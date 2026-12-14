@@ -2315,7 +2315,7 @@ paths:
     get:
       tags:
       - Operations
-      summary: Execution log of a run (text)
+      summary: Execution log of a run
       operationId: get_run_logs_api_v1_ops_runs__run_id__logs_get
       security:
       - HTTPBearer: []
@@ -2331,9 +2331,9 @@ paths:
         '200':
           description: Successful Response
           content:
-            text/plain:
+            application/json:
               schema:
-                type: string
+                $ref: '#/components/schemas/RunLogs'
         '403':
           description: PERMISSION_DENIED (not a super admin)
         '502':
@@ -5032,6 +5032,19 @@ components:
       - limit
       - offset
       title: RunList
+    RunLogs:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        text:
+          type: string
+          title: Text
+          default: ''
+      type: object
+      required:
+      - run_id
+      title: RunLogs
     SaveIn:
       properties:
         version:

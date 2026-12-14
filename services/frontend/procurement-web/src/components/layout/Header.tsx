@@ -121,6 +121,11 @@ export const Header: React.FC = () => {
           title: t('header.settingsTitle', 'System Configuration & Governance'),
           subtitle: t('header.settingsSubtitle', 'Overdue alerts, interlock rules & offline database sync')
         };
+      case 'ops':
+        return {
+          title: t('header.opsTitle', 'Operations'),
+          subtitle: t('header.opsSubtitle', 'ops-workflow runs, steps, logs and workflows (super admins)')
+        };
       default:
         return {
           title: t('header.defaultTitle', 'Procurement Operations'),

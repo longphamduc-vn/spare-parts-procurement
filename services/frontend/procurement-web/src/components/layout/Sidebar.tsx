@@ -16,7 +16,8 @@ import {
   Layers,
   ShoppingCart,
   Lightbulb,
-  Truck
+  Truck,
+  Activity
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -97,6 +98,7 @@ export const Sidebar: React.FC = () => {
     can.editReasons || can.editSg || can.editSourcing
       ? [{ id: 'settings' as NavView, label: t('nav.settings', 'Settings & Policy'), icon: <Settings className="w-4 h-4" /> }]
       : []),
+    ...(can.readOps ? [{ id: 'ops' as NavView, label: t('nav.ops', 'Operations'), icon: <Activity className="w-4 h-4" /> }] : []),
   ];
   const sections: { title: string; items: NavItem[] }[] = [
     { title: t('nav.groupOverview'), items: overviewItems },

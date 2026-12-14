@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Request
-from fastapi.responses import PlainTextResponse
 from pydantic import TypeAdapter
 
 from procurement_api.api.auth import require
@@ -22,6 +21,7 @@ from procurement_api.ops_models import (
     Run,
     RunApprovals,
     RunList,
+    RunLogs,
     StepRun,
     WorkflowSummary,
 )
@@ -88,14 +88,14 @@ async def get_run_steps(request: Request, run_id: RunId, _user: OpsReader) -> li
     return _steps.validate_python(await _console(request).get_json(f"/runs/{run_id}/steps", "ops_run_steps"))
 
 
-@router.get("/runs/{run_id}/logs", summary="Execution log of a run (text)",
-            response_class=PlainTextResponse, responses=_ERRORS)
-async def get_run_logs(request: Request, run_id: RunId, _user: OpsReader) -> PlainTextResponse:
+@router.get("/runs/{run_id}/logs", summary="Execution log of a run", response_model=RunLogs,
+            responses=_ERRORS)
+async def get_run_logs(request: Request, run_id: RunId, _user: OpsReader) -> RunLogs:
     try:
         text = await _console(request).get_text(f"/runs/{run_id}/logs", "ops_run_logs")
     except NotFoundError:
         text = ""  # no log written yet, or it was deleted: an empty log, not an error
-    return PlainTextResponse(text)
+    return RunLogs(run_id=run_id, text=text)
 
 
 @router.get("/runs/{run_id}/approvals", summary="Approval gates of a run", response_model=RunApprovals,

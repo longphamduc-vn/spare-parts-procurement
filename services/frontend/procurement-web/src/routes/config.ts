@@ -11,6 +11,7 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   REQUISITIONS: '/requisitions',
   SETTINGS: '/settings',
+  OPS: '/ops',
 } as const;
 
 export const VIEW_PATHS: Record<NavView, string> = {
@@ -21,6 +22,7 @@ export const VIEW_PATHS: Record<NavView, string> = {
   dashboard: ROUTES.DASHBOARD,
   requisitions: ROUTES.REQUISITIONS,
   settings: `${ROUTES.SETTINGS}/organisation`,
+  ops: `${ROUTES.OPS}/dashboard`,
 };
 
 export const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
@@ -55,6 +57,7 @@ export function viewFromPath(pathname: string): NavView {
     'dashboard',
     'requisitions',
     'settings',
+    'ops',
   ];
   return valid.includes(seg as NavView) ? (seg as NavView) : 'qcode-lookup';
 }
@@ -67,3 +70,14 @@ export function settingsTabFromSlug(slug?: string): SettingsTab {
 export function settingsPathForTab(tab: SettingsTab): string {
   return `${ROUTES.SETTINGS}/${SETTINGS_TAB_SLUGS[tab]}`;
 }
+
+/** Tabs of the Operations area (super admins); `run` is the run inspector. */
+export const OPS_TABS = ['dashboard', 'runs', 'run', 'workflows'] as const;
+export type OpsTab = (typeof OPS_TABS)[number];
+
+export function opsTabFromSlug(slug?: string): OpsTab {
+  return OPS_TABS.find((tab) => tab === slug?.toLowerCase()) ?? 'dashboard';
+}
+
+export const opsPath = (tab: OpsTab) => `${ROUTES.OPS}/${tab}`;
+export const opsRunPath = (runId: string) => `${ROUTES.OPS}/run/${encodeURIComponent(runId)}`;

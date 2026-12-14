@@ -106,8 +106,8 @@ def test_super_admin_reads_through_the_server_key(client: TestClient, engine: Fa
     assert client.get("/api/v1/ops/runs/r1", headers=h).json()["inputs"] == {"codes": ["A"]}
     steps = client.get("/api/v1/ops/runs/r1/steps", headers=h).json()
     assert steps[0]["progress"] == {"done": 1, "total": 2, "failed": 0}
-    logs = client.get("/api/v1/ops/runs/r1/logs", headers=h)
-    assert logs.text == "line 1\nline 2" and logs.headers["content-type"].startswith("text/plain")
+    logs = client.get("/api/v1/ops/runs/r1/logs", headers=h).json()
+    assert logs == {"run_id": "r1", "text": "line 1\nline 2"}
     assert client.get("/api/v1/ops/runs/r1/approvals", headers=h).json()["pending"] == []
 
     assert {r.headers["X-API-Key"] for r in engine.seen} == {"ops-key"}
@@ -150,7 +150,7 @@ def test_engine_down(settings: Settings, migrated: str) -> None:
 def test_missing_log_is_empty(client: TestClient, engine: FakeEngine) -> None:
     engine.answers["/api/v1/runs/r1/logs"] = httpx.Response(404, json={"detail": "no log"})
     res = client.get("/api/v1/ops/runs/r1/logs", headers=login(client, "boss01"))
-    assert (res.status_code, res.text) == (200, "")
+    assert (res.status_code, res.json()["text"]) == (200, "")
 
 
 def test_bad_run_id_never_reaches_the_engine(client: TestClient, engine: FakeEngine) -> None:

@@ -74,6 +74,12 @@ class StepRun(BaseModel):
     progress: StepProgress | None = None
 
 
+class RunLogs(BaseModel):
+    run_id: str
+    #: The engine's log text; empty when no log was written yet or it was deleted.
+    text: str = ""
+
+
 class PendingApproval(BaseModel):
     step_id: str
     waiting_since: str | None = None

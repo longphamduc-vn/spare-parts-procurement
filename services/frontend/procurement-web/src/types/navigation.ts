@@ -10,7 +10,9 @@ export type NavView =
   | 'progress'
   | 'requisitions'
   | 'dashboard'
-  | 'settings';
+  | 'settings'
+  /** Operations: ops-workflow's runs and workflows, super admins only. */
+  | 'ops';
 
 export type UserRole = 'ADMIN' | 'REQUESTOR' | 'APPROVER' | 'AUDITOR' | 'VIEWER';
 
