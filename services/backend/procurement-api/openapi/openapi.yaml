@@ -777,6 +777,126 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/master/teams/{key}/budget:
+    put:
+      tags:
+      - Master data
+      summary: Change the Budget Team of a team
+      operationId: budget_team_api_v1_master_teams__key__budget_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Budget Team Api V1 Master Teams  Key  Budget Put
+        '403':
+          description: PERMISSION_DENIED
+        '404':
+          description: NOT_FOUND
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/master/parts/{key}/budget:
+    put:
+      tags:
+      - Master data
+      summary: Change the Budget Team of a part
+      operationId: budget_part_api_v1_master_parts__key__budget_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Budget Part Api V1 Master Parts  Key  Budget Put
+        '403':
+          description: PERMISSION_DENIED
+        '404':
+          description: NOT_FOUND
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/master/units/{key}/budget:
+    put:
+      tags:
+      - Master data
+      summary: Change the Budget Team of a unit
+      operationId: budget_unit_api_v1_master_units__key__budget_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Budget Unit Api V1 Master Units  Key  Budget Put
+        '403':
+          description: PERMISSION_DENIED
+        '404':
+          description: NOT_FOUND
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/master/departments/ems/search:
     post:
       tags:
@@ -804,6 +924,47 @@ paths:
           description: DIRECTORY_SEARCH_TIMEOUT
       security:
       - HTTPBearer: []
+  /api/v1/master/org/import:
+    post:
+      tags:
+      - Master data
+      summary: Replace the organisation (Department, Team, Part, Unit, Process) from
+        a pasted table
+      operationId: import_org_api_v1_master_org_import_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: dry_run
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: 'true: only the preview; false: replace'
+          default: true
+          title: Dry Run
+        description: 'true: only the preview; false: replace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgImportIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgImportOut'
+        '409':
+          description: 'ORG_IMPORT_IN_USE: entries that would disappear are still
+            used'
+        '422':
+          description: 'ORG_IMPORT_INVALID: rows with errors'
+        '502':
+          description: OPSFLOW_* or an EMS error
+        '504':
+          description: DIRECTORY_SEARCH_TIMEOUT
   /api/v1/items/{qcode}/drawings:
     get:
       tags:
@@ -3001,6 +3162,22 @@ components:
       - updated
       - deleted
       title: BatchOut
+    BudgetIn:
+      properties:
+        budget_code:
+          type: string
+          maxLength: 50
+          title: Budget Code
+          description: Budget Team code (EMS department code)
+          default: ''
+        budget_name:
+          type: string
+          maxLength: 300
+          title: Budget Name
+          description: Budget Team name
+          default: ''
+      type: object
+      title: BudgetIn
     BulkIn:
       properties:
         items:
@@ -4091,6 +4268,29 @@ components:
       - previous_checked_at
       - source
       title: HistoryRowOut
+    InUseOut:
+      properties:
+        kind:
+          type: string
+          title: Kind
+        key:
+          type: string
+          title: Key
+        name:
+          type: string
+          title: Name
+        used_by:
+          items:
+            type: string
+          type: array
+          title: Used By
+      type: object
+      required:
+      - kind
+      - key
+      - name
+      - used_by
+      title: InUseOut
     InputParam:
       properties:
         type:
@@ -4111,6 +4311,25 @@ components:
       required:
       - type
       title: InputParam
+    IssueOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Field
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - code
+      - field
+      - message
+      title: IssueOut
     ItemBuyerOut:
       properties:
         item:
@@ -4530,6 +4749,29 @@ components:
       - last_error
       title: ItemStatusOut
     JsonValue: {}
+    KindChangesOut:
+      properties:
+        added:
+          items:
+            type: string
+          type: array
+          title: Added
+        changed:
+          items:
+            type: string
+          type: array
+          title: Changed
+        removed:
+          items:
+            type: string
+          type: array
+          title: Removed
+      type: object
+      required:
+      - added
+      - changed
+      - removed
+      title: KindChangesOut
     LineIn:
       properties:
         updated_at:
@@ -4797,6 +5039,243 @@ components:
       required:
       - status
       title: OpsHealth
+    OrgDepartmentOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        teams:
+          items:
+            $ref: '#/components/schemas/OrgTeamOut'
+          type: array
+          title: Teams
+      type: object
+      required:
+      - code
+      - name
+      - teams
+      title: OrgDepartmentOut
+    OrgImportIn:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/OrgRowIn'
+          type: array
+          maxItems: 5000
+          title: Rows
+      type: object
+      required:
+      - rows
+      title: OrgImportIn
+    OrgImportOut:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        applied:
+          type: boolean
+          title: Applied
+        departments:
+          items:
+            $ref: '#/components/schemas/OrgDepartmentOut'
+          type: array
+          title: Departments
+        teams_without_department:
+          items:
+            $ref: '#/components/schemas/OrgTeamOut'
+          type: array
+          title: Teams Without Department
+        rows:
+          items:
+            $ref: '#/components/schemas/RowReportOut'
+          type: array
+          title: Rows
+        changes:
+          additionalProperties:
+            $ref: '#/components/schemas/KindChangesOut'
+          type: object
+          title: Changes
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+        in_use:
+          items:
+            $ref: '#/components/schemas/InUseOut'
+          type: array
+          title: In Use
+      type: object
+      required:
+      - dry_run
+      - applied
+      - departments
+      - teams_without_department
+      - rows
+      - changes
+      - counts
+      - in_use
+      title: OrgImportOut
+    OrgPartOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        ems_parent:
+          type: string
+          title: Ems Parent
+        budget_code:
+          type: string
+          title: Budget Code
+        budget_name:
+          type: string
+          title: Budget Name
+        ems_budget_code:
+          type: string
+          title: Ems Budget Code
+        ems_budget_name:
+          type: string
+          title: Ems Budget Name
+        units:
+          items:
+            $ref: '#/components/schemas/OrgUnitOut'
+          type: array
+          title: Units
+      type: object
+      required:
+      - code
+      - name
+      - ems_parent
+      - budget_code
+      - budget_name
+      - ems_budget_code
+      - ems_budget_name
+      - units
+      title: OrgPartOut
+    OrgRowIn:
+      properties:
+        department:
+          type: string
+          maxLength: 300
+          title: Department
+          description: EMS department name (exact)
+          default: ''
+        team:
+          type: string
+          maxLength: 300
+          title: Team
+          description: EMS name of the team (exact)
+          default: ''
+        part:
+          type: string
+          maxLength: 300
+          title: Part
+          description: EMS name of the part (exact)
+          default: ''
+        unit:
+          type: string
+          maxLength: 300
+          title: Unit
+          description: EMS name of the unit (exact)
+          default: ''
+        process:
+          type: string
+          maxLength: 50
+          title: Process
+          description: Process code, typed
+          default: ''
+        budget_team:
+          type: string
+          maxLength: 300
+          title: Budget Team
+          description: Budget Team name
+          default: ''
+      type: object
+      title: OrgRowIn
+    OrgTeamOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        budget_code:
+          type: string
+          title: Budget Code
+        budget_name:
+          type: string
+          title: Budget Name
+        ems_budget_code:
+          type: string
+          title: Ems Budget Code
+        ems_budget_name:
+          type: string
+          title: Ems Budget Name
+        parts:
+          items:
+            $ref: '#/components/schemas/OrgPartOut'
+          type: array
+          title: Parts
+      type: object
+      required:
+      - code
+      - id
+      - name
+      - budget_code
+      - budget_name
+      - ems_budget_code
+      - ems_budget_name
+      - parts
+      title: OrgTeamOut
+    OrgUnitOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        ems_parent:
+          type: string
+          title: Ems Parent
+        processes:
+          items:
+            type: string
+          type: array
+          title: Processes
+        budget_code:
+          type: string
+          title: Budget Code
+        budget_name:
+          type: string
+          title: Budget Name
+        ems_budget_code:
+          type: string
+          title: Ems Budget Code
+        ems_budget_name:
+          type: string
+          title: Ems Budget Name
+      type: object
+      required:
+      - code
+      - name
+      - ems_parent
+      - processes
+      - budget_code
+      - budget_name
+      - ems_budget_code
+      - ems_budget_name
+      title: OrgUnitOut
     PartIn:
       properties:
         updated_at:
@@ -4804,6 +5283,20 @@ components:
           - type: string
           - type: 'null'
           title: Updated At
+        budget_code:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Budget Code
+          description: Budget Team code; left out keeps it (master.budget.edit)
+        budget_name:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Budget Name
+          description: Budget Team name; as budget_code
         code:
           type: string
           maxLength: 50
@@ -4839,6 +5332,8 @@ components:
             type: array
           - type: string
           title: Processes
+          description: 'Derived from the units'' processes on every save: what is
+            sent here is ignored'
         lead_employee_id:
           type: string
           maxLength: 50
@@ -4933,13 +5428,23 @@ components:
         role:
           type: string
           title: Role
-          description: ENGINEER, LEC or LEADER
+          description: ENGINEER, LEC, LEADER or TECHNICIAN
           default: ENGINEER
         process:
           type: string
           maxLength: 50
           title: Process
+          description: 'Process worked on now: one of processes'
           default: ''
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 100
+          - type: 'null'
+          title: Processes
+          description: Processes of the person; left out keeps them
         team:
           type: string
           maxLength: 200
@@ -5003,6 +5508,11 @@ components:
         process:
           type: string
           title: Process
+        processes:
+          items:
+            type: string
+          type: array
+          title: Processes
         team:
           type: string
           title: Team
@@ -5060,6 +5570,7 @@ components:
       - ems_person_id
       - role
       - process
+      - processes
       - team
       - notes
       - is_active
@@ -5127,6 +5638,14 @@ components:
             maxLength: 50
           - type: 'null'
           title: Process
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 100
+          - type: 'null'
+          title: Processes
         team:
           anyOf:
           - type: string
@@ -5513,6 +6032,27 @@ components:
       required:
       - role
       title: RoleIn
+    RowReportOut:
+      properties:
+        row:
+          type: integer
+          title: Row
+        errors:
+          items:
+            $ref: '#/components/schemas/IssueOut'
+          type: array
+          title: Errors
+        warnings:
+          items:
+            $ref: '#/components/schemas/IssueOut'
+          type: array
+          title: Warnings
+      type: object
+      required:
+      - row
+      - errors
+      - warnings
+      title: RowReportOut
     RowsOut:
       properties:
         items:
@@ -5949,6 +6489,20 @@ components:
           - type: string
           - type: 'null'
           title: Updated At
+        budget_code:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Budget Code
+          description: Budget Team code; left out keeps it (master.budget.edit)
+        budget_name:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Budget Name
+          description: Budget Team name; as budget_code
         id:
           type: string
           maxLength: 50
@@ -5981,6 +6535,8 @@ components:
             type: array
           - type: string
           title: Processes
+          description: 'Derived from the units'' processes on every save: what is
+            sent here is ignored'
         lines:
           anyOf:
           - items:
@@ -6094,6 +6650,20 @@ components:
           - type: string
           - type: 'null'
           title: Updated At
+        budget_code:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Budget Code
+          description: Budget Team code; left out keeps it (master.budget.edit)
+        budget_name:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Budget Name
+          description: Budget Team name; as budget_code
         code:
           type: string
           maxLength: 50
@@ -6122,6 +6692,14 @@ components:
           title: Part
           description: Code of the part the unit belongs to
           default: ''
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Processes
+          description: 'Process codes: list, or "PA, PB"'
         lead_employee_id:
           type: string
           maxLength: 50

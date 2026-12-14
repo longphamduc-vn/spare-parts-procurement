@@ -77,3 +77,32 @@ def test_teams_stored_before_departments_get_a_default_one(database_url: str) ->
     schema_migrations.upgrade(database_url)
     assert asyncio.run(run("SELECT dept_code FROM team")) == [("TECH-1",)]
     assert asyncio.run(run("SELECT code, kind FROM department")) == [("TECH-1", "TECH")]
+
+
+def test_the_process_of_a_person_becomes_their_list_of_processes(database_url: str) -> None:
+    from sqlalchemy import text
+
+    schema_migrations.upgrade(database_url, "0029_ems_binding")
+
+    async def run(sql: str) -> list[tuple]:
+        engine = create_engine(database_url)
+        try:
+            async with engine.begin() as conn:
+                res = await conn.execute(text(sql))
+                return [tuple(r) for r in res] if res.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    cols = ("employee_no, name, email, phone, title, department, department_code, ems_user_id, ems_person_id, "
+            "role, process, team, notes, is_active, source, part, created_at, updated_at")
+    for no, process in (("VH500001", "PA"), ("VH500002", "")):
+        asyncio.run(run(f"INSERT INTO personnel ({cols}) VALUES ('{no}', 'Employee', '', '', '', '', '', '', '', "
+                        f"'ENGINEER', '{process}', '', '', 1, 'MANUAL', '', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+    schema_migrations.upgrade(database_url)
+    rows = asyncio.run(run("SELECT employee_no, process, processes FROM personnel ORDER BY employee_no"))
+    assert rows == [("VH500001", "PA", '["PA"]'), ("VH500002", "", "[]")]
+    assert asyncio.run(run("SELECT processes, budget_code, ems_budget_code FROM unit")) == []
+
+    schema_migrations.downgrade(database_url, "0029_ems_binding")
+    assert asyncio.run(run("SELECT employee_no, process FROM personnel ORDER BY employee_no")) == [
+        ("VH500001", "PA"), ("VH500002", "")]

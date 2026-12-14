@@ -153,7 +153,7 @@ def test_reading_needs_a_login_and_changes_need_admin(client: TestClient) -> Non
     alice = login(client, "alice01")
     res = client.get("/api/v1/personnel", headers=alice)
     assert res.status_code == 200
-    assert res.json()["roles"] == ["ENGINEER", "LEC", "LEADER"]
+    assert res.json()["roles"] == ["ENGINEER", "LEC", "LEADER", "TECHNICIAN"]
     assert client.post("/api/v1/personnel", json=PERSON, headers=alice).status_code == 403
     assert client.post("/api/v1/personnel/ems/search", json={"employee_name": "a"},
                        headers=alice).status_code == 403

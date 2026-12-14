@@ -2,8 +2,11 @@
 
 * The key is the EMS employee number, upper case.
 * EMS fields are overwritten by a load or a refresh from EMS (the ems_employees dataset of
-  ops-workflow, see ``directory``); workflow fields (role, process,
+  ops-workflow, see ``directory``); workflow fields (role, processes, process,
   team, notes, active) are never touched by EMS.
+* ``processes`` are the person's processes (may be empty: no process); ``process`` is the one they
+  work on now, "" or one of the list (``settle_processes``). An Engineer's processes are a subset
+  of their part's (``check_processes``).
 * ``sso_id`` links a person to their login and app role. It is guessed from the EMS e-mail,
   and set from the EMS profile when the person signs in (common.login.login is authoritative).
 """
@@ -23,7 +26,7 @@ from procurement_api.auth.roles import normalize
 from procurement_api.db import utcnow
 from procurement_api.directory import EmsEmployee
 from procurement_api.errors import AppError, ConflictError, NotFoundError
-from procurement_api.models import Personnel
+from procurement_api.models import Part, Personnel
 from procurement_api.models.personnel import PERSONNEL_ROLES
 
 _EMPLOYEE_NO = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,49}$")
@@ -48,7 +51,9 @@ def employee_key(value: str) -> str:
 
 def _clean(values: dict[str, Any]) -> dict[str, Any]:
     """Validate and normalise the editable fields present in ``values``."""
-    out: dict[str, Any] = {}
+    # ``processes`` (a list) is a workflow field too; None leaves it out.
+    out: dict[str, Any] = {} if values.get("processes") is None else {
+        "processes": _process_codes(values["processes"])}
     for name in EDITABLE_FIELDS:
         if name not in values:
             continue
@@ -82,6 +87,46 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _process_codes(value: Any) -> list[str]:
+    """Process codes from a list or from "PA, PB": upper case, no repeats."""
+    items = value if isinstance(value, list) else str(value).replace(";", ",").split(",")
+    return list(dict.fromkeys(c for c in (str(i).strip().upper() for i in items) if c))
+
+
+async def check_processes(db: AsyncSession, role: str, part: str, processes: list[str]) -> None:
+    """An Engineer placed in a part works only on processes of that part (its units')."""
+    if role != "ENGINEER" or not part or not processes:
+        return
+    part_row = await db.get(Part, part)
+    allowed = set(part_row.processes or []) if part_row else set()
+    outside = [p for p in processes if p not in allowed]
+    if outside:
+        raise AppError(f"Not a process of part {part}: {', '.join(outside)}.",
+                       code="PROCESSES_NOT_IN_PART", status_code=422)
+
+
+async def settle_processes(db: AsyncSession, row: Personnel | None, data: dict[str, Any]) -> None:
+    """Keep ``process`` one of ``processes`` (``data``: cleaned values, changed in place).
+
+    A new list drops a current process that is not in it (the first of the list takes its place);
+    a current process alone (the older one-process form) is added to the list. Then checks the
+    list against the part (``check_processes``)."""
+    old_list = list(row.processes or []) if row else []
+    old_current = row.process if row else ""
+    if "processes" in data:
+        new_list = data["processes"]
+        if "process" in data:
+            if data["process"] and data["process"] not in new_list:
+                raise AppError(f"Process {data['process']} is not one of the person's processes.",
+                               code="PROCESS_NOT_IN_LIST", status_code=422)
+        elif old_current not in new_list:
+            data["process"] = new_list[0] if new_list else ""
+    elif data.get("process") and data["process"] not in old_list:
+        data["processes"] = [*old_list, data["process"]]
+    role = data.get("role", row.role if row else "ENGINEER")
+    await check_processes(db, role, row.part if row else "", data.get("processes", old_list))
+
+
 async def list_personnel(db: AsyncSession) -> list[Personnel]:
     rows = (await db.execute(select(Personnel))).scalars()
     return sorted(rows, key=lambda p: (not p.is_active, p.team, p.name.lower(), p.employee_no))
@@ -113,6 +158,7 @@ async def create_person(db: AsyncSession, values: dict[str, Any], source: str = 
     if "name" not in data:
         raise AppError("Name is required.", code="NAME_REQUIRED", status_code=422)
     await _check_sso_id(db, data.get("sso_id"), key)
+    await settle_processes(db, None, data)
     row = Personnel(employee_no=key, source=source, **data)
     db.add(row)
     await db.commit()
@@ -131,6 +177,7 @@ async def update_person(db: AsyncSession, employee_no: str, values: dict[str, An
                            code="EMS_FIELD_LOCKED", status_code=422)
     if "sso_id" in data:
         await _check_sso_id(db, data["sso_id"], row.employee_no)
+    await settle_processes(db, row, data)
     for name, value in data.items():
         setattr(row, name, value)
     await db.commit()
@@ -163,6 +210,7 @@ async def upsert_many(
         data = _clean({"role": "ENGINEER", **item})
         if "name" not in data:
             raise AppError(f"{key}: name is required.", code="NAME_REQUIRED", status_code=422)
+        await settle_processes(db, await db.get(Personnel, key) if overwrite else None, data)
         prepared[key] = data
     result = UpsertResult()
     for key, data in prepared.items():
@@ -201,6 +249,7 @@ async def import_from_ems(
     """Add EMS employees (workflow fields from ``defaults``); refresh the EMS fields of people
     already in the list, keeping their workflow fields."""
     base = _clean({"role": "ENGINEER", **defaults})
+    await settle_processes(db, None, base)
     result = UpsertResult()
     for emp in employees:
         row = await db.get(Personnel, emp.employee_no)

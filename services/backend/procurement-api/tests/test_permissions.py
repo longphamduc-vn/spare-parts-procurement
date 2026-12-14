@@ -29,3 +29,16 @@ def test_roles() -> None:
 def test_unknown_permission() -> None:
     with pytest.raises(KeyError):
         p.scope_of(p.ADMIN, "nope")
+
+
+def test_budget_team_is_admin_only() -> None:
+    assert p.MATRIX["master.budget.edit"] == {p.ADMIN: p.ALL}
+
+
+def test_technician_is_a_personnel_role_that_only_reads() -> None:
+    from procurement_api.models.personnel import PERSONNEL_ROLES
+
+    # A personnel role, not an app role: the login of a Technician keeps VIEWER, which writes nothing.
+    assert "TECHNICIAN" in PERSONNEL_ROLES and "TECHNICIAN" not in ROLES
+    assert p.permissions_for(p.VIEWER) == {}
+    assert all(p.VIEWER not in row for row in p.MATRIX.values())

@@ -54,6 +54,8 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
     "master.process_line.edit": {ADMIN: ALL},
     "master.department.edit": {ADMIN: ALL},
     "master.org.edit": {LEC: DEPT},
+    # Budget Team of teams, parts and units (docs/plans/org-structure-plan.md).
+    "master.budget.edit": {ADMIN: ALL},
     "master.emno.edit": {LEC: DEPT, ENGINEER: TEAM},
     # People and users
     "personnel.edit": {ADMIN: ALL, LEC: DEPT},

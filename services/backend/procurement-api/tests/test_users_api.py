@@ -178,7 +178,11 @@ def test_positions(client: TestClient) -> None:
     res = place(lec, "carl04", team="Beta")
     assert res.status_code == 403 and res.json()["code"] == "POSITION_FORBIDDEN"
     assert place(lec, "alice01", part="P9").status_code == 422
-    # The engineer changes their own process, nothing else, nobody else.
+    # The engineer changes their own process, to one of their processes, nothing else, nobody else.
+    res = place(alice, "alice01", process="PB")
+    assert res.status_code == 422 and res.json()["code"] == "POSITION_INVALID"
+    res = client.put("/api/v1/personnel/VH000002", json={"processes": ["PA", "PB"]}, headers=boss)
+    assert res.status_code == 200 and (res.json()["processes"], res.json()["process"]) == (["PA", "PB"], "PA")
     assert place(alice, "alice01", process="PB").status_code == 200
     assert place(alice, "alice01", team="Beta").status_code == 403
     assert place(alice, "carl04", process="PB").status_code == 403
@@ -191,17 +195,51 @@ def test_positions(client: TestClient) -> None:
 
 
 def make_org(client: TestClient, boss: dict[str, str]) -> None:
-    """Departments T1 (team Alpha, part P1) and T2 (team Beta), processes PA and PB."""
+    """Departments T1 (team Alpha, part P1 with unit U1) and T2 (team Beta), processes PA and PB.
+
+    Part and team processes are derived from the unit's (PA, PB)."""
     m = "/api/v1/master"
     for kind, rows in (
         ("departments", [{"code": "T1", "name": "Tech Team 1"}, {"code": "T2", "name": "Tech Team 2"}]),
         ("processes", [{"code": "PA", "name": "Process A"}, {"code": "PB", "name": "PB"}]),
         ("teams", [{"code": "A", "name": "Alpha", "dept_code": "T1", "processes": ["PA", "PB"]},
                    {"code": "B", "name": "Beta", "dept_code": "T2"}]),
-        ("parts", [{"code": "P1", "name": "Part one", "team": "A", "processes": ["PA"]}]),
+        ("parts", [{"code": "P1", "name": "Part one", "team": "A"}]),
+        ("units", [{"code": "U1", "name": "Unit one", "part": "P1", "processes": ["PA", "PB"]}]),
     ):
         res = client.post(f"{m}/{kind}/bulk", json={"upserts": rows}, headers=boss)
         assert res.status_code == 200, res.text
+
+
+def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
+    boss, _ = login(client, "boss01")
+    make_org(client, boss)
+    login(client, "alice01")
+    save_process = client.post("/api/v1/master/processes/bulk",
+                               json={"upserts": [{"code": "PC", "name": "Process C"}]}, headers=boss)
+    assert save_process.status_code == 200
+    # Placed by ADMIN on a process: it joins the list.
+    res = client.put("/api/v1/users/alice01/position", json={"team": "Alpha", "part": "P1", "process": "PA"},
+                     headers=boss)
+    assert res.status_code == 200
+    url = "/api/v1/personnel/VH000002"
+
+    def put(**body: object) -> Any:
+        return client.put(url, json=body, headers=boss)
+
+    assert client.get("/api/v1/personnel", headers=boss).json()["personnel"][0]["processes"] == ["PA"]
+    res = put(processes=["PA", "PC"])
+    assert res.status_code == 422 and res.json()["code"] == "PROCESSES_NOT_IN_PART"
+    res = put(processes=["PB"], process="PA")
+    assert res.status_code == 422 and res.json()["code"] == "PROCESS_NOT_IN_LIST"
+    # The current process follows the list; an empty list means no process.
+    assert (put(processes=["pb", "pa"]).json()["process"], put(processes=["PB"]).json()["process"]) == ("PA", "PB")
+    res = put(processes=[])
+    assert res.status_code == 200 and (res.json()["processes"], res.json()["process"]) == ([], "")
+    res = client.put("/api/v1/users/alice01/position", json={"process": "PC"}, headers=boss)
+    assert res.status_code == 422 and res.json()["code"] == "PROCESSES_NOT_IN_PART"
+    # A Technician is not held to the part (they see the whole part and only read).
+    assert put(role="TECHNICIAN", processes=["PC"]).status_code == 200
 
 
 def test_common_items(client: TestClient, migrated: str) -> None:

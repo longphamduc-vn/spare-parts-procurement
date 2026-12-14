@@ -1,7 +1,7 @@
 """Master data of Settings (docs/data-grid-plan.md, section 5): processes, parts, lines, teams, EM Nos.
 
 Shared by every browser (they used to live in localStorage). Lists of codes (the processes of a
-line, the processes and lines of a team) are JSON arrays; references are checked by
+line or a unit, the processes and lines of a team) are JSON arrays; references are checked by
 ``procurement_api.master_data`` when a batch is saved.
 """
 
@@ -18,6 +18,17 @@ EM_NO_STATUSES = ("ACTIVE", "MAINTENANCE_REQUIRED", "DOWN_ALERT", "STANDBY")
 EM_NO_CRITICALITIES = ("CRITICAL", "HIGH", "MEDIUM", "STANDARD")
 # TECH: has teams, parts, processes and its own LEC. SUPPORT: Purchase, Cost, ... (no login yet).
 DEPARTMENT_KINDS = ("TECH", "SUPPORT")
+
+
+class BudgetMixin:
+    """Budget Team of a team, part or unit (docs/plans/org-structure-plan.md): it starts as the EMS
+    budget department and an ADMIN may change it; ``ems_budget_code`` is the value last read from
+    EMS, so a difference can be shown as a warning."""
+
+    budget_code: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
+    budget_name: Mapped[str] = mapped_column(String(300), default="", nullable=False, server_default="")
+    ems_budget_code: Mapped[str] = mapped_column(String(50), default="", nullable=False,
+                                                 server_default="")
 
 
 class Department(TimestampMixin, Base):
@@ -58,7 +69,7 @@ class Line(TimestampMixin, Base):
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 
 
-class Part(TimestampMixin, Base):
+class Part(BudgetMixin, TimestampMixin, Base):
     """A part of a team (as in EMS: Team > Part > Unit). Loaded from the EMS department list or
     typed in; ``name`` is the short name used in the app."""
 
@@ -72,6 +83,7 @@ class Part(TimestampMixin, Base):
     department_id: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     # The team the part belongs to (Team.id).
     team: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
+    # Derived: the union of the processes of its units, recomputed on every save of the organisation.
     processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     # Leader of the department (employee number), as typed in Settings > Organisation.
     lead_employee_id: Mapped[str] = mapped_column(String(50), default="", nullable=False,
@@ -81,7 +93,7 @@ class Part(TimestampMixin, Base):
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 
 
-class Unit(TimestampMixin, Base):
+class Unit(BudgetMixin, TimestampMixin, Base):
     """A unit of a part (EMS: Team > Part > Unit), e.g. "PE/PF B1"."""
 
     __tablename__ = "unit"
@@ -93,6 +105,9 @@ class Unit(TimestampMixin, Base):
     department_id: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     # The part the unit belongs to (Part.code).
     part: Mapped[str] = mapped_column(String(50), default="", nullable=False, index=True)
+    # Process codes of the unit (one pasted row per unit and process).
+    processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False,
+                                                 server_default="[]")
     # Leader of the department (employee number), as typed in Settings > Organisation.
     lead_employee_id: Mapped[str] = mapped_column(String(50), default="", nullable=False,
                                                   server_default="")
@@ -101,7 +116,7 @@ class Unit(TimestampMixin, Base):
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 
 
-class Team(TimestampMixin, Base):
+class Team(BudgetMixin, TimestampMixin, Base):
     __tablename__ = "team"
 
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
@@ -109,6 +124,7 @@ class Team(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
     lead_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     lead_employee_id: Mapped[str] = mapped_column(String(50), default="", nullable=False)
+    # Derived: the union of the processes of its parts, recomputed on every save of the organisation.
     processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     lines: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     location: Mapped[str] = mapped_column(String(200), default="", nullable=False)

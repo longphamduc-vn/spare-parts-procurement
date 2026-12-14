@@ -127,6 +127,19 @@ def require(*permissions: str) -> Any:
     return Depends(check)
 
 
+def require_all(*permissions: str) -> Any:
+    """Dependency: a logged-in user who has every one of ``permissions``, or 403."""
+    checks = [require(p).dependency for p in permissions]
+
+    async def check(request: Request, user: CurrentUser,
+                    db: Annotated[AsyncSession, Depends(get_session)]) -> UserSession:
+        for one in checks:
+            await one(request, user, db)
+        return user
+
+    return Depends(check)
+
+
 def allowed(*permissions: str) -> Any:
     """``Annotated`` type of a route parameter: the user, who has one of ``permissions``."""
     return Annotated[UserSession, require(*permissions)]

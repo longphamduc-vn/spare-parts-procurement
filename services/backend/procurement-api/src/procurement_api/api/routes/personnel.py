@@ -43,8 +43,10 @@ class PersonFields(BaseModel):
     title: str = Field("", max_length=100)
     department: str = Field("", max_length=200)
     department_code: str = Field("", max_length=50)
-    role: str = Field("ENGINEER", description="ENGINEER, LEC or LEADER")
-    process: str = Field("", max_length=50)
+    role: str = Field("ENGINEER", description="ENGINEER, LEC, LEADER or TECHNICIAN")
+    process: str = Field("", max_length=50, description="Process worked on now: one of processes")
+    processes: list[str] | None = Field(None, max_length=100,
+                                        description="Processes of the person; left out keeps them")
     team: str = Field("", max_length=200)
     notes: str = Field("", max_length=1000)
     is_active: bool = True
@@ -64,6 +66,7 @@ class PersonPatch(BaseModel):
     department_code: str | None = Field(None, max_length=50)
     role: str | None = None
     process: str | None = Field(None, max_length=50)
+    processes: list[str] | None = Field(None, max_length=100)
     team: str | None = Field(None, max_length=200)
     notes: str | None = Field(None, max_length=1000)
     is_active: bool | None = None
@@ -82,6 +85,7 @@ class PersonOut(BaseModel):
     ems_person_id: str
     role: str
     process: str
+    processes: list[str]
     team: str
     notes: str
     is_active: bool
@@ -185,6 +189,7 @@ async def _out(db: AsyncSession, settings: Settings, rows: list[Personnel]) -> l
             ems_person_id=r.ems_person_id,
             role=r.role,
             process=r.process,
+            processes=list(r.processes or []),
             team=r.team,
             notes=r.notes,
             is_active=r.is_active,

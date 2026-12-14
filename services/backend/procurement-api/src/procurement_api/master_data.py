@@ -5,9 +5,13 @@ A batch is what the Excel-like grid sends when "Save" is pressed: rows to add or
 the batch, then written in one transaction: all or nothing. Every problem is reported with the
 row key and the field, so the grid can mark the cell.
 
-Checks: required values, duplicate keys, references (a line's processes, a team's processes and
+Checks: required values, duplicate keys, references (a line's or a unit's processes, a team's
 lines, an EM No's process and line must exist), unique team code and name, rows changed by
 someone else since they were read (``updated_at``), and keys still in use when deleted.
+
+The processes of a part and of a team are derived (``recompute_processes``): the union of their
+units' processes, recomputed on every save of the organisation; what a batch sends for them is
+ignored. Budget Team (``budget_code``, ``budget_name``) changes need ``master.budget.edit``.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.auth.sessions import as_utc
-from procurement_api.errors import AppError
+from procurement_api.errors import AppError, ForbiddenError, NotFoundError
 from procurement_api.models import Department, EmNo, Line, Part, Personnel, Process, Team, Unit
 from procurement_api.models.master_data import DEPARTMENT_KINDS, EM_NO_CRITICALITIES, EM_NO_STATUSES
 
@@ -83,14 +87,21 @@ def _clean_line(r: Row) -> Row:
             "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
 
 
+BUDGET_FIELDS = ("budget_code", "budget_name")
+
+
+def _budget(r: Row) -> Row:
+    """Budget Team fields sent with the row; a field left out (None) keeps the stored value."""
+    return {f: _text(r[f]) for f in BUDGET_FIELDS if r.get(f) is not None}
+
+
 def _clean_part(r: Row) -> Row:
     return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
             "department": _text(r.get("department")),
             "department_id": _text(r.get("department_id")),
             "team": _text(r.get("team")).upper(),
-            "processes": _codes(r.get("processes")),
             "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
+            "active": bool(r.get("active", True)), "note": _text(r.get("note")), **_budget(r)}
 
 
 def _clean_unit(r: Row) -> Row:
@@ -98,8 +109,9 @@ def _clean_unit(r: Row) -> Row:
             "department": _text(r.get("department")),
             "department_id": _text(r.get("department_id")),
             "part": _text(r.get("part")).upper(),
+            "processes": _codes(r.get("processes")),
             "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
+            "active": bool(r.get("active", True)), "note": _text(r.get("note")), **_budget(r)}
 
 
 def _clean_team(r: Row) -> Row:
@@ -107,11 +119,11 @@ def _clean_team(r: Row) -> Row:
     return {"id": _text(r.get("id")) or code, "code": code, "name": _text(r.get("name")),
             "lead_name": _text(r.get("lead_name")),
             "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "processes": _codes(r.get("processes")), "lines": _line_ids(r.get("lines")),
+            "lines": _line_ids(r.get("lines")),
             "location": _text(r.get("location")), "active": bool(r.get("active", True)),
             "department": _text(r.get("department")),
             "department_code": _text(r.get("department_code")),
-            "dept_code": _text(r.get("dept_code")).upper()}
+            "dept_code": _text(r.get("dept_code")).upper(), **_budget(r)}
 
 
 _EM_TEXT = ("factory", "line", "line_hex", "model_product", "machine", "unit", "assembly",
@@ -198,11 +210,13 @@ def _parse_time(value: Any) -> datetime | None:
 @dataclass
 class BatchChange:
     """Rows to save and keys to delete. ``dept``: the LEC's department: teams and parts of other
-    departments are refused, and a team saved without a department goes to theirs (None: any)."""
+    departments are refused, and a team saved without a department goes to theirs (None: any).
+    ``budget_edit``: the user may change Budget Team (``master.budget.edit``)."""
 
     upserts: Iterable[Row]
     deletes: Iterable[str] = ()
     dept: str | None = None
+    budget_edit: bool = True
 
 
 @dataclass
@@ -226,6 +240,8 @@ async def apply_batch(
     _check_values(batch)
     _read_deletes(batch, change.deletes)
     await _load_existing(db, batch)
+    if not change.budget_edit:
+        _check_budget(batch)
     _check_stale(batch)
     if change.dept is not None:
         await _check_department(db, batch, change.dept)
@@ -290,6 +306,18 @@ async def _load_existing(db: AsyncSession, batch: _Batch) -> None:
     batch.existing = {getattr(o, kind.key): o for o in stored}
 
 
+def _check_budget(batch: _Batch) -> None:
+    """Without ``master.budget.edit`` the Budget Team is kept: sending it back unchanged is fine."""
+    changed = [key for key, row in batch.rows.items()
+               for f in BUDGET_FIELDS
+               if f in row and row[f] != getattr(batch.existing.get(key), f, "")]
+    if changed:
+        raise ForbiddenError(
+            f"Only ADMIN changes the Budget Team ({', '.join(dict.fromkeys(changed))}).",
+            code="BUDGET_EDIT_FORBIDDEN",
+        )
+
+
 def _check_stale(batch: _Batch) -> None:
     """A row changed by someone else since it was read, or a delete of a row that is gone."""
     label = batch.kind.label
@@ -319,8 +347,49 @@ async def _save(db: AsyncSession, batch: _Batch, user: str) -> BatchResult:
     for key in batch.to_delete:
         await db.delete(batch.existing[key])
         result.deleted.append(key)
+    if batch.kind.name in ORG_KINDS:
+        await db.flush()
+        await recompute_processes(db)
     await db.commit()
     return result
+
+
+ORG_KINDS = ("teams", "parts", "units")
+
+
+def _union(lists: Iterable[list[str]]) -> list[str]:
+    return list(dict.fromkeys(code for codes in lists for code in codes))
+
+
+async def recompute_processes(db: AsyncSession) -> None:
+    """Part processes = union of its units'; team processes = union of its parts'. No commit."""
+    units = sorted(await _all(db, Unit), key=lambda u: u.code)
+    parts = sorted(await _all(db, Part), key=lambda p: p.code)
+    for part in parts:
+        derived = _union(u.processes or [] for u in units if u.part == part.code)
+        if part.processes != derived:
+            part.processes = derived
+    for team in await _all(db, Team):
+        derived = _union(p.processes for p in parts if p.team == team.id)
+        if team.processes != derived:
+            team.processes = derived
+
+
+BUDGET_KINDS = ORG_KINDS
+
+
+async def set_budget(db: AsyncSession, kind: Kind, key: str, values: Row, user: str) -> Row:
+    """Change the Budget Team of one team, part or unit (``master.budget.edit``)."""
+    if kind.name not in BUDGET_KINDS:
+        raise NotFoundError(f"{kind.label} has no Budget Team.")
+    obj = await db.get(kind.model, key.strip())
+    if obj is None:
+        raise NotFoundError(f"{kind.label} {key} does not exist.")
+    for name, value in _budget(values).items():
+        setattr(obj, name, value)
+    obj.updated_by = user
+    await db.commit()
+    return row_of(obj)
 
 
 async def _check_department(db: AsyncSession, batch: _Batch, dept: str) -> None:
@@ -383,11 +452,10 @@ _TABLES: dict[str, tuple[type[Any], str]] = {
 # References a row makes: (field, table it points to, its name in the message, many values).
 _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
     "lines": (("processes", "processes", "process", True),),
-    "parts": (("processes", "processes", "process", True), ("team", "teams", "team", False)),
-    "units": (("part", "parts", "part", False),),
+    "parts": (("team", "teams", "team", False),),
+    "units": (("part", "parts", "part", False), ("processes", "processes", "process", True)),
     "teams": (
         ("dept_code", "departments", "department", False),
-        ("processes", "processes", "process", True),
         ("lines", "lines", "line", True),
     ),
     "em-nos": (("process", "processes", "process", False), ("line", "lines", "line", False)),
@@ -453,23 +521,29 @@ async def _used_by(db: AsyncSession, kind_name: str, key: str,
         used += [f"team {r['name']}" for r in teams.values() if r["dept_code"] == key]
     elif kind_name == "processes":
         used += [f"line {i}" for i, r in lines.items() if key in r["processes"]]
-        used += [f"team {r['name']}" for r in teams.values() if key in r["processes"]]
-        used += [f"part {r['name']}" for r in parts.values() if key in r["processes"]]
-        used += await _counted(db, (EmNo.process, key, "EM No"), (Personnel.process, key, "people"))
+        used += [f"unit {r['name']}" for r in units.values() if key in (r.get("processes") or [])]
+        used += await counted(db, (EmNo.process, key, "EM No"))
+        used += await _people_with_process(db, key)
     elif kind_name == "lines":
         used += [f"team {r['name']}" for r in teams.values() if key in r["lines"]]
-        used += await _counted(db, (EmNo.line, key, "EM No"))
+        used += await counted(db, (EmNo.line, key, "EM No"))
     elif kind_name == "parts":
         used += [f"unit {r['name']}" for r in units.values() if r["part"] == key]
     elif kind_name == "teams":
         used += [f"part {r['name']}" for r in parts.values() if r["team"] == key]
         stored = await db.get(Team, key)
         if stored:
-            used += await _counted(db, (Personnel.team, stored.name, "people"))
+            used += await counted(db, (Personnel.team, stored.name, "people"))
     return used
 
 
-async def _counted(db: AsyncSession, *checks: tuple[Any, str, str]) -> list[str]:
+async def _people_with_process(db: AsyncSession, code: str) -> list[str]:
+    people = await db.execute(select(Personnel.process, Personnel.processes))
+    n = sum(1 for current, codes in people if current == code or code in (codes or []))
+    return [f"{n} people"] if n else []
+
+
+async def counted(db: AsyncSession, *checks: tuple[Any, str, str]) -> list[str]:
     """``"<n> <what>"`` for each (column, value, what) with rows."""
     out: list[str] = []
     for column, value, what in checks:

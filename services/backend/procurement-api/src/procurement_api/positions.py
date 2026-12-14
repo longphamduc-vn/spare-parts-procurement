@@ -1,14 +1,18 @@
 """Where a user works: department > team > part > process (docs/plans/permissions-plan.md).
 
 Kept on the user's row of People (``Personnel``, matched by employee number): ``team`` (team
-name, as People keeps it), ``part`` (part code; "" = the whole team) and ``process``. The
-department is the team's (``Team.dept_code``). Scopes of permissions are read from here.
+name, as People keeps it), ``part`` (part code; "" = the whole team) and ``process``, the process
+they work on now: "" or one of their ``processes``. The department is the team's
+(``Team.dept_code``). Scopes of permissions are read from here.
 
 Who sets a position (``users.position.edit``):
 
 * ADMIN (and super admins): anyone's;
 * LEC: people of their own department (or not placed yet), inside that department;
-* Engineer: only their own current process (``OWN``): they change process themselves.
+* Engineer: only their own current process (``OWN``), one of their processes.
+
+Placing someone on a process that is not in their list (ADMIN, LEC) adds it to the list; an
+Engineer's list must stay inside their part's processes (``personnel.check_processes``).
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api.auth import permissions as perms
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
 from procurement_api.models import AppUser, Part, Personnel, Process, Team
+from procurement_api.personnel import check_processes
 from procurement_api.requisitions import Actor
 
 
@@ -121,10 +126,17 @@ async def set_position(
         if not mine or current.dept_code not in ("", mine) or new_dept not in ("", mine):
             raise ForbiddenError("LEC places only people of their own department.", code="POSITION_FORBIDDEN")
 
+    processes = list(row.processes or []) if row else []
+    if new_process and new_process not in processes:
+        if scope == perms.OWN:
+            raise _invalid(f"Process '{new_process}' is not one of your processes.")
+        processes.append(new_process)
+    await check_processes(db, row.role if row else "ENGINEER", new_part, processes)
+
     if row is None:
         row = Personnel(employee_no=key, sso_id=user.sso_id, name=user.employee_name or user.sso_id,
                         department=user.department_name, role="ENGINEER", source="MANUAL")
         db.add(row)
-    row.team, row.part, row.process = new_team, new_part, new_process
+    row.team, row.part, row.process, row.processes = new_team, new_part, new_process, processes
     await db.commit()
     return await position_of(db, key)
