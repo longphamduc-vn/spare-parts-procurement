@@ -1,26 +1,22 @@
 ---
 paths:
-  - "services/backend/procurement-api/seed/**"
-  - "services/backend/procurement-api/src/procurement_api/sample_seed.py"
   - "services/backend/ems-simulation/**"
   - "services/frontend/procurement-web/src/test/**"
-  - "services/frontend/procurement-web/scripts/export-sample-seed.ts"
   - "**/tests/**"
   - "**/*.test.{ts,tsx}"
 ---
 
 # Sample data, fixtures and the simulation
 
-## Three kinds, three places
+## Two kinds, two places
 | Kind | Lives in | Used by |
 |---|---|---|
-| Sample profile seed (demo, SSO test PC) | `procurement-api/seed/sample/*.json` | `procurement-api seed-sample`, profile `sample` only |
 | EMS simulation responses | `ems-simulation/catalog/fixtures/*.json` | ems-simulation (port 9000) |
 | Test fixtures | `procurement-web/src/test/fixtures`, `*/tests/` | tests only |
 
-- Master data and People for the seed come from `procurement-web/src/test/sample/*` through
-  `scripts/export-sample-seed.ts`. Change the source, re-run the export, commit both. Never hand-edit
-  the exported master-data files.
+- procurement-api has no seed: every profile starts with an empty database, like a first install.
+  Master data, People and settings are entered in Settings; items and people come from (simulated) EMS.
+  Do not add a seed back: the demo must go through the real setup steps.
 - The app ships no sample data: no fallback lists in components or contexts. If the API is down,
   show an error, not fake rows.
 - Profile `sample` is refused in production (`settings.py`). Keep it that way.
@@ -40,8 +36,8 @@ paths:
   zero/large amounts, past and future dates, every status.
 - Small: enough rows to show each case (tens, not thousands). Dates relative to a stated
   reference month, so the demo does not age.
-- Consistent: references between files must resolve (a requisition's department, Q-Code and
-  people exist in the seed). `test_sample_seed.py` guards this; extend it when adding a file.
+- Consistent: references between fixture files must resolve (a requisition's department, Q-Code
+  and people exist in the same fixtures).
 
 ## The EMS simulation
 - Answer with every column the real EMS returns: compare with a captured answer
