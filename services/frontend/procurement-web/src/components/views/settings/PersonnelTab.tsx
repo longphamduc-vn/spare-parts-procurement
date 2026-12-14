@@ -12,8 +12,9 @@ import type { PersonnelMember, ProcessType } from '../../../types';
 import { EmsEmployeeSearchModal } from './EmsEmployeeSearchModal';
 import { PeopleGrid } from './PeopleGrid';
 import { OrgLinkPanel } from './OrgLinkPanel';
-import { ViewSwitch, useMasterView } from './masterUi';
-import { ROLE_ORDER, roleLabel } from '../../../utils/permissions';
+import { CodeTags, ViewSwitch, useMasterView } from './masterUi';
+import { PERSONNEL_ROLE_ORDER, ROLE_ORDER, personnelRoleLabel, roleLabel } from '../../../utils/permissions';
+import { processesOf } from '../../../utils/personnelImport';
 
 interface PersonnelTabProps {
   personnelList: PersonnelMember[];
@@ -58,6 +59,11 @@ const WorkflowRoleBadge: React.FC<{ person: PersonnelMember }> = ({ person }) =>
       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800 inline-flex items-center gap-1">
         <Shield className="w-2.5 h-2.5 text-indigo-600" />TEAM LEADER
       </span>
+    );
+  }
+  if (person.role === 'TECHNICIAN') {
+    return (
+      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700">TECHNICIAN</span>
     );
   }
   if (person.role === 'LEC') {
@@ -257,9 +263,9 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
             <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1 dark:text-slate-400" htmlFor="people-role">{t('people.filterRole', 'Workflow role')}</label>
             <select id="people-role" value={personnelRoleFilter} onChange={(e) => setPersonnelRoleFilter(e.target.value)} className={select}>
               <option value="ALL">{t('people.allRoles', 'All ({{count}})', { count: personnelList.length })}</option>
-              <option value="ENGINEER">Engineers</option>
-              <option value="LEC">LEC Reviewers</option>
-              <option value="LEADER">Leaders</option>
+              {PERSONNEL_ROLE_ORDER.map((r) => (
+                <option key={r} value={r}>{t(`personnel.role.${r}`, personnelRoleLabel(r))}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -301,7 +307,7 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
                 <th className="py-3 px-3 min-w-[180px]">{t('people.name', 'Name')}</th>
                 {signedIn && <th className="py-3 px-3 w-48">{t('people.appRole', 'Login & app role')}</th>}
                 <th className="py-3 px-3 w-28">{t('people.filterRole', 'Workflow role')}</th>
-                <th className="py-3 px-3 w-20">{t('people.process', 'Process')}</th>
+                <th className="py-3 px-3 w-32">{t('personnel.processes', 'Processes')}</th>
                 <th className="py-3 px-3 min-w-[180px]">{t('people.teamDept', 'Team / department')}</th>
                 <th className="py-3 px-3 min-w-[140px]">{t('people.notes', 'Notes')}</th>
                 {canEdit && <th className="py-3 px-3 w-20 text-right" />}
@@ -366,7 +372,10 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
                     )}
                     <td className="py-2.5 px-3"><WorkflowRoleBadge person={person} /></td>
                     <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">{person.process || '—'}</span>
+                      <CodeTags codes={processesOf(person)} max={4} />
+                      {processesOf(person).length > 1 && person.process && (
+                        <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">{t('personnel.currentIs', 'Now: {{process}}', { process: person.process })}</div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 text-slate-700 dark:text-slate-300 max-w-[240px]">
                       <div className="font-semibold truncate" title={person.team}>{person.team || '—'}</div>

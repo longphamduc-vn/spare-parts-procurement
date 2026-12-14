@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { useMasterData } from '../../../context/MasterDataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import type { PersonnelMember, ProcessType } from '../../../types';
 import { useToast } from '../../common/Toast';
 import { useConfirm } from '../../common/Confirm';
 import { downloadCsv } from '../../../utils/csv';
-import { parsePersonnelRows } from '../../../utils/personnelImport';
+import { joinCodes, parsePersonnelRows, personnelErrorText, processesOf } from '../../../utils/personnelImport';
 import { PersonnelTab } from './PersonnelTab';
 import { PersonnelModal } from './PersonnelModal';
 import { PersonnelExcelImportModal } from './PersonnelExcelImportModal';
@@ -15,6 +16,7 @@ export const PersonnelSection: React.FC = () => {
   const { teamsList, personnelList, addPersonnel, updatePersonnel, deletePersonnel, importPersonnelFromExcel } = useProcurement();
   const { activeProcessCodes } = useMasterData();
   const notify = useToast();
+  const { t } = useLanguage();
   const confirm = useConfirm();
   const showToast = (msg: string, warning = false) => notify(msg, warning ? { tone: 'warning' } : undefined);
 
@@ -31,6 +33,7 @@ export const PersonnelSection: React.FC = () => {
     role: 'ENGINEER',
     title: '',
     process: '' as ProcessType,
+    processes: [],
     team: '',
     email: '',
     phone: '',
@@ -49,7 +52,7 @@ export const PersonnelSection: React.FC = () => {
   const filteredPersonnel = useMemo(() => {
     return personnelList.filter(p => {
       if (personnelRoleFilter !== 'ALL' && p.role !== personnelRoleFilter) return false;
-      if (personnelProcessFilter !== 'ALL' && p.process !== personnelProcessFilter) return false;
+      if (personnelProcessFilter !== 'ALL' && !processesOf(p).includes(personnelProcessFilter)) return false;
       if (personnelSearch.trim()) {
         const q = personnelSearch.toLowerCase();
         return (
@@ -78,6 +81,7 @@ export const PersonnelSection: React.FC = () => {
       role: person.role,
       title: person.title ?? '',
       process: person.process,
+      processes: processesOf(person),
       team: person.team,
       email: person.email || '',
       phone: person.phone || '',
@@ -88,20 +92,25 @@ export const PersonnelSection: React.FC = () => {
     setIsPersonnelModalOpen(true);
   };
 
-  const handlePersonnelFormSubmit = (e: React.FormEvent) => {
+  // A person may have no process yet (an empty list is allowed).
+  const handlePersonnelFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!personnelForm.employeeId.trim() || !personnelForm.name.trim() || !personnelForm.team || !personnelForm.process) return;
-
-    if (editingPersonnelId) {
-      // The source is not a field to save; EMS data the server keeps is sent back unchanged.
-      const { source: _source, ...patch } = personnelForm;
-      updatePersonnel(editingPersonnelId, patch);
-      showToast(`Updated employee: ${personnelForm.name} (${personnelForm.employeeId})`);
-    } else {
-      addPersonnel(personnelForm);
-      showToast(`Added employee: ${personnelForm.name} (${personnelForm.employeeId})`);
+    if (!personnelForm.employeeId.trim() || !personnelForm.name.trim() || !personnelForm.team) return;
+    try {
+      if (editingPersonnelId) {
+        // The source is not a field to save; EMS data the server keeps is sent back unchanged.
+        const { source: _source, ...patch } = personnelForm;
+        await updatePersonnel(editingPersonnelId, patch);
+        showToast(`Updated employee: ${personnelForm.name} (${personnelForm.employeeId})`);
+      } else {
+        await addPersonnel(personnelForm);
+        showToast(`Added employee: ${personnelForm.name} (${personnelForm.employeeId})`);
+      }
+      setIsPersonnelModalOpen(false);
+    } catch (err) {
+      // The form stays open with the person's input, so the process list can be fixed.
+      showToast(t('personnel.saveFailed', 'Not saved: {{reason}}', { reason: personnelErrorText(err, t) }), true);
     }
-    setIsPersonnelModalOpen(false);
   };
 
   const handleDeletePersonnelConfirm = async (id: string, name: string) => {
@@ -111,7 +120,7 @@ export const PersonnelSection: React.FC = () => {
     }
   };
 
-  const handleImportExcelSubmit = () => {
+  const handleImportExcelSubmit = async () => {
     if (!rawExcelText.trim()) return;
     const { members, errors } = parsePersonnelRows(rawExcelText, {
       teams: teamsList,
@@ -122,7 +131,12 @@ export const PersonnelSection: React.FC = () => {
       setExcelParseError(errors.length ? errors.slice(0, 8).join(' · ') : 'No rows found: paste the columns from Excel.');
       return;
     }
-    importPersonnelFromExcel(members);
+    try {
+      await importPersonnelFromExcel(members);
+    } catch (err) {
+      setExcelParseError(personnelErrorText(err, t));
+      return;
+    }
     setIsExcelImportOpen(false);
     setRawExcelText('');
     setExcelParseError(null);
@@ -130,9 +144,9 @@ export const PersonnelSection: React.FC = () => {
   };
 
   const handleExportPersonnelCSV = () => {
-    const headers = ['Employee ID', 'Name', 'Role', 'Title', 'Process', 'Team', 'Email', 'Phone', 'Notes'];
+    const headers = ['Employee ID', 'Name', 'Role', 'Title', 'Processes', 'Current process', 'Team', 'Email', 'Phone', 'Notes'];
     const rows = filteredPersonnel.map((p) => [
-      p.employeeId, p.name, p.role, p.title ?? '', p.process, p.team, p.email ?? '', p.phone ?? '', p.notes ?? '',
+      p.employeeId, p.name, p.role, p.title ?? '', joinCodes(processesOf(p)), p.process, p.team, p.email ?? '', p.phone ?? '', p.notes ?? '',
     ]);
     // Quoted cells, a UTF-8 BOM for Excel (Vietnamese names), no URL-encoding limits.
     downloadCsv(`Personnel_Roster_${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
@@ -165,7 +179,7 @@ export const PersonnelSection: React.FC = () => {
         teamsList={teamsList}
         allProcesses={allProcesses}
         onClose={() => setIsPersonnelModalOpen(false)}
-        onSubmit={handlePersonnelFormSubmit}
+        onSubmit={(e) => void handlePersonnelFormSubmit(e)}
       />
 
       <PersonnelExcelImportModal
@@ -174,7 +188,7 @@ export const PersonnelSection: React.FC = () => {
         setRawText={setRawExcelText}
         parseError={excelParseError}
         onClose={() => setIsExcelImportOpen(false)}
-        onImport={handleImportExcelSubmit}
+        onImport={() => void handleImportExcelSubmit()}
       />
 
     </>

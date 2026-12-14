@@ -7,9 +7,22 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { ApiError, AppRole, PositionChange, RoleChange, UserList, UserRoleEntry, usersApi } from '../../../services/procurementApi';
 import { roleLabel } from '../../../utils/permissions';
+import { isProcessError, personnelErrorText } from '../../../utils/personnelImport';
+import type { TeamConfig } from '../../../types';
+import type { PartConfig } from '../../../types/masterData';
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
 const selectCls = 'px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] max-w-[9rem]';
+
+/** Processes a user can be placed on: their part's, else their team's, else every active one. */
+const processChoices = (u: UserRoleEntry, parts: readonly PartConfig[], teams: readonly TeamConfig[], active: readonly string[]): string[] => {
+  const ofPart = parts.find((p) => p.code === u.part)?.processes ?? [];
+  const ofTeam = teams.find((tm) => tm.name === u.team)?.assignedProcesses ?? [];
+  const allowed = ofPart.length ? ofPart : ofTeam;
+  const list = allowed.length ? active.filter((c) => allowed.includes(c)) : [...active];
+  // The stored process stays visible even when it no longer fits.
+  return u.process && !list.includes(u.process) ? [u.process, ...list] : list;
+};
 
 /**
  * Settings > System > Users & roles (ADMIN only). Roles live in procurement-api:
@@ -41,7 +54,8 @@ export const UsersRolesTab: React.FC = () => {
   const isAdmin = usePermissions().grantRoles;
   const { teamsList } = useProcurement();
   const { parts, processes } = useMasterData();
-  const activeProcesses = processes.filter((p) => p.active);
+  const activeCodes = processes.filter((p) => p.active).map((p) => p.code);
+  const processName = (code: string) => processes.find((p) => p.code === code)?.name || code;
   const me = session?.user.sso_id.toLowerCase() ?? '';
 
   const load = useCallback(async () => {
@@ -172,7 +186,13 @@ export const UsersRolesTab: React.FC = () => {
 
       {error && (
         <div role="alert" className="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
-          <span className="font-mono font-semibold">{error.code}</span> · {error.detail}
+          {isProcessError(error) ? (
+            personnelErrorText(error, t)
+          ) : (
+            <>
+              <span className="font-mono font-semibold">{error.code}</span> · {error.detail}
+            </>
+          )}
         </div>
       )}
       {notice && (
@@ -278,9 +298,9 @@ export const UsersRolesTab: React.FC = () => {
                           className={selectCls}
                         >
                           <option value="">{t('users.noProcess', '— process —')}</option>
-                          {activeProcesses.map((p) => (
-                            <option key={p.code} value={p.code}>
-                              {p.name || p.code}
+                          {processChoices(u, parts, teamsList, activeCodes).map((code) => (
+                            <option key={code} value={code}>
+                              {processName(code)}
                             </option>
                           ))}
                         </select>

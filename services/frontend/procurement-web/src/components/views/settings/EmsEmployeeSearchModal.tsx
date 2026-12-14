@@ -6,6 +6,8 @@ import { ApiError, EmsEmployee, EmsEmployeeSearch, personnelApi } from '../../..
 import type { PersonnelRole, ProcessType, TeamConfig } from '../../../types';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { departmentTeamIndex, teamOfDepartment } from '../../../utils/orgMap';
+import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
+import { personnelErrorText } from '../../../utils/personnelImport';
 import { DataGrid } from '../../grid/DataGrid';
 import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
 
@@ -31,7 +33,6 @@ interface EmsEmployeeRow {
   in_list: boolean;
 }
 
-const ROLES: PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER'];
 const text = (v: unknown) => String(v ?? '').trim();
 
 const input =
@@ -102,7 +103,7 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
         type: 'select',
         width: 110,
         required: true,
-        options: ROLES.map((r) => ({ value: r, label: r })),
+        options: PERSONNEL_ROLE_ORDER.map((r) => ({ value: r, label: t(`personnel.role.${r}`, personnelRoleLabel(r)) })),
         get: (r) => r.role,
       },
       {
@@ -201,7 +202,7 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
         onClose();
         return [];
       } catch (err) {
-        const msg = err instanceof ApiError ? `${err.detail} (${err.code})` : String(err);
+        const msg = personnelErrorText(err, t);
         setError(msg);
         return [{ key: '', field: null, message: msg }];
       }

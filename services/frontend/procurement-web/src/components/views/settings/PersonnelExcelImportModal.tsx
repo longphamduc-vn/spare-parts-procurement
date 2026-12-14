@@ -1,5 +1,7 @@
 import React from 'react';
 import { FileSpreadsheet, X, AlertTriangle, ArrowRight } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { PERSONNEL_ROLE_ORDER } from '../../../utils/permissions';
 
 interface PersonnelExcelImportModalProps {
   isOpen: boolean;
@@ -18,6 +20,7 @@ export const PersonnelExcelImportModal: React.FC<PersonnelExcelImportModalProps>
   onClose,
   onImport,
 }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -38,7 +41,11 @@ export const PersonnelExcelImportModal: React.FC<PersonnelExcelImportModalProps>
 
         <div className="space-y-3 text-xs">
           <p className="text-slate-500 dark:text-slate-400">
-            Paste rows from Excel, columns in this order: Name, Employee no., Team, E-mail, Phone, Title, Process, Role (ENGINEER, LEC or LEADER; empty: ENGINEER). The team must exist in Settings and the process must be one of the team's. Rows that do not fit are listed, not guessed.
+            {t(
+              'personnel.excelHelp',
+              'Paste rows from Excel, columns in this order: Name, Employee no., Team, E-mail, Phone, Title, Processes (codes joined with ", "; may be empty), Role ({{roles}}; empty: ENGINEER). The team must exist in Settings and each process must be one of the team\'s. Rows that do not fit are listed, not guessed.',
+              { roles: PERSONNEL_ROLE_ORDER.join(', ') },
+            )}
           </p>
 
           <textarea

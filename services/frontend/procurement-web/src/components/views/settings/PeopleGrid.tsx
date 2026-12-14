@@ -4,12 +4,29 @@ import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
 import { useAuth } from '../../../context/AuthContext';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { useMasterData } from '../../../context/MasterDataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
-import { ApiError, personnelApi, type ApiPersonInput } from '../../../services/procurementApi';
-import type { PersonnelMember, PersonnelRole } from '../../../types';
+import { ApiError, personnelApi } from '../../../services/procurementApi';
+import { toApi } from '../../../services/personnelSync';
+import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types';
+import type { Translate } from '../../../i18n/translate';
+import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
+import { joinCodes, personnelErrorText, processesOf, splitCodes } from '../../../utils/personnelImport';
 
-const ROLES: PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER'];
 const text = (v: unknown) => String(v ?? '').trim();
+
+/** Grid checks of a row's processes: within its team's, and the current one among them. */
+const processChecks = (teamsList: readonly TeamConfig[], t: Translate) => ({
+  processes: (value: unknown, draft: Record<string, unknown>) => {
+    const allowed = teamsList.find((tm) => tm.name === text(draft.team))?.assignedProcesses ?? [];
+    const outside = splitCodes(value).filter((p) => allowed.length && !allowed.includes(p));
+    return outside.length ? t('personnel.notInTeam', 'Not a process of the team ({{allowed}})', { allowed: joinCodes(allowed) }) : null;
+  },
+  process: (value: unknown, draft: Record<string, unknown>) =>
+    text(value) && !splitCodes(draft.processes).includes(text(value))
+      ? t('personnel.error.processNotInList', "The current process must be one of the person's processes.")
+      : null,
+});
 
 /**
  * People in the Excel-like grid. Workflow role, process and team are edited here; the app role
@@ -19,15 +36,19 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { getToken } = useAuth();
   const { personnelList, personnelSource, reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, teamsList } = useProcurement();
   const { processes } = useMasterData();
+  const { t } = useLanguage();
   const notify = useToast();
 
-  const columns = useMemo<GridColumn<PersonnelMember>[]>(
-    () => [
+  const columns = useMemo<GridColumn<PersonnelMember>[]>(() => {
+    const check = processChecks(teamsList, t);
+    const processOptions = processes.map((p) => ({ value: p.code, label: p.name }));
+    return [
       { key: 'employeeId', title: 'Employee no.', type: 'text', width: 110, required: true, upper: true, apiField: 'employee_no', get: (p) => p.employeeId },
       { key: 'name', title: 'Name', type: 'text', width: 170, required: true, get: (p) => p.name },
       { key: 'ssoId', title: 'Login name', type: 'text', width: 120, apiField: 'sso_id', get: (p) => p.ssoId ?? '' },
-      { key: 'role', title: 'Workflow role', type: 'select', width: 110, required: true, options: ROLES.map((r) => ({ value: r, label: r })), get: (p) => p.role },
-      { key: 'process', title: 'Process', type: 'select', width: 80, options: processes.map((p) => ({ value: p.code, label: p.name })), get: (p) => p.process },
+      { key: 'role', title: 'Workflow role', type: 'select', width: 110, required: true, options: PERSONNEL_ROLE_ORDER.map((r) => ({ value: r, label: t(`personnel.role.${r}`, personnelRoleLabel(r)) })), get: (p) => p.role },
+      { key: 'processes', title: t('personnel.processes', 'Processes'), type: 'multiselect', width: 150, options: processOptions, get: (p) => processesOf(p), validate: check.processes },
+      { key: 'process', title: t('personnel.currentProcess', 'Current process'), type: 'select', width: 90, options: processOptions, get: (p) => p.process, validate: check.process },
       { key: 'team', title: 'Team', type: 'select', width: 190, options: teamsList.map((t) => ({ value: t.name, label: t.name })), get: (p) => p.team },
       { key: 'email', title: 'E-mail', type: 'text', width: 190, get: (p) => p.email ?? '' },
       { key: 'phone', title: 'Phone', type: 'text', width: 110, get: (p) => p.phone ?? '' },
@@ -36,9 +57,8 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       { key: 'isActive', title: 'Active', type: 'checkbox', width: 70, apiField: 'is_active', get: (p) => p.isActive },
       { key: 'notes', title: 'Note', type: 'text', width: 160, get: (p) => p.notes ?? '' },
       { key: 'appRole', title: 'App role', type: 'text', width: 100, readOnly: true, get: (p) => (p.isSuperAdmin ? 'SUPER ADMIN' : p.appRole ?? '') },
-    ],
-    [processes, teamsList],
-  );
+    ];
+  }, [processes, teamsList, t]);
 
   const onSave = useCallback(
     async ({ upserts, deletes }: GridChanges): Promise<GridSaveError[]> => {
@@ -48,6 +68,7 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         ssoId: text(draft.ssoId) || null,
         role: text(draft.role) as PersonnelRole,
         process: text(draft.process),
+        processes: splitCodes(draft.processes),
         team: text(draft.team),
         email: text(draft.email),
         phone: text(draft.phone),
@@ -60,20 +81,7 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       const token = getToken();
       try {
         if (token && personnelSource === 'server') {
-          const items: ApiPersonInput[] = people.map((p) => ({
-            employee_no: p.employeeId,
-            name: p.name,
-            sso_id: p.ssoId,
-            role: p.role,
-            process: p.process,
-            team: p.team,
-            email: p.email,
-            phone: p.phone,
-            title: p.title,
-            department: p.department,
-            is_active: p.isActive,
-            notes: p.notes,
-          }));
+          const items = people.map((p) => toApi(p));
           if (items.length) await personnelApi.bulk(token, items, true);
           for (const no of deletes) await personnelApi.remove(token, no);
           await reloadPersonnel();
@@ -92,12 +100,12 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         if (token) await reloadPersonnel().catch(() => undefined);
         const body = err instanceof ApiError ? err.body : null;
         if (body && Array.isArray(body.errors)) return body.errors as GridSaveError[];
-        return [{ key: '', field: null, message: err instanceof ApiError ? `${err.detail} (${err.code})` : String(err) }];
+        return [{ key: '', field: null, message: personnelErrorText(err, t) }];
       }
       notify(`Saved: ${upserts.length} people added or changed, ${deletes.length} removed`);
       return [];
     },
-    [personnelList, personnelSource, getToken, reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, notify],
+    [personnelList, personnelSource, getToken, reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, notify, t],
   );
 
   return (
@@ -110,7 +118,7 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       canEdit={canEdit}
       height={520}
       onSave={onSave}
-      hint="Paste rows from a spreadsheet (Employee no., Name, Login name, Workflow role, Process, Team, E-mail, Phone, Title, Department, Active, Note). App roles (permissions) are granted in the list view."
+      hint="Paste rows from a spreadsheet (Employee no., Name, Login name, Workflow role, Processes, Current process, Team, E-mail, Phone, Title, Department, Active, Note). App roles (permissions) are granted in the list view."
     />
   );
 };

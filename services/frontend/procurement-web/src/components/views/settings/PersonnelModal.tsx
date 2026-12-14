@@ -1,6 +1,10 @@
 import React from 'react';
 import { PersonnelMember, PersonnelRole, ProcessType, TeamConfig } from '../../../types';
 import { User, X } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
+import { withProcesses } from '../../../utils/personnelImport';
+import { ChipMultiSelect } from './masterUi';
 
 interface PersonnelModalProps {
   isOpen: boolean;
@@ -13,6 +17,30 @@ interface PersonnelModalProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+/** The process worked on now: one of the person's processes, or none. */
+const CurrentProcessSelect: React.FC<{ value: ProcessType; processes: ProcessType[]; onChange: (p: ProcessType) => void }> = ({ value, processes, onChange }) => {
+  const { t } = useLanguage();
+  const label = t('personnel.currentProcess', 'Current process');
+  return (
+    <>
+      <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">{label}</label>
+      <select
+        aria-label={label}
+        value={value}
+        disabled={processes.length === 0}
+        title={processes.length === 0 ? t('personnel.pickProcessesFirst', 'Pick the processes first') : undefined}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold outline-none disabled:opacity-60"
+      >
+        <option value="">{t('personnel.noProcess', '— none —')}</option>
+        {processes.map((p) => (
+          <option key={p} value={p}>{p}</option>
+        ))}
+      </select>
+    </>
+  );
+};
+
 export const PersonnelModal: React.FC<PersonnelModalProps> = ({
   isOpen,
   isEditing,
@@ -23,12 +51,18 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
   // Loaded from EMS: the EMS data (name, title, e-mail, phone) follows EMS, only refreshed from it.
   const emsLocked = formData.source === 'EMS';
-  // Processes: only those of the team picked (all when the team has none set).
-  const team = teamsList.find((t) => t.name === formData.team);
-  const processOptions = team?.assignedProcesses.length ? allProcesses.filter((p) => team.assignedProcesses.includes(p)) : allProcesses;
+  // Processes: only those of the team picked (all when the team has none set). People carry no
+  // part on the web side, so the server checks the part (PROCESSES_NOT_IN_PART).
+  const processesOfTeam = (name: string) => {
+    const team = teamsList.find((tm) => tm.name === name);
+    return team?.assignedProcesses.length ? allProcesses.filter((p) => team.assignedProcesses.includes(p)) : allProcesses;
+  };
+  const processOptions = processesOfTeam(formData.team);
+  const processes = formData.processes ?? [];
   const lockedClass = emsLocked ? ' opacity-70 cursor-not-allowed' : '';
 
   return (
@@ -134,32 +168,19 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
                 Role Category *
               </label>
               <select
+                aria-label={t('personnel.role.label', 'Workflow role')}
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value as PersonnelRole })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold outline-none"
               >
-                <option value="ENGINEER">ENGINEER</option>
-                <option value="LEC">LEC REVIEWER (Gatekeeper)</option>
-                <option value="LEADER">LEADER (Part Leader / Team Leader)</option>
+                {PERSONNEL_ROLE_ORDER.map((r) => (
+                  <option key={r} value={r}>{t(`personnel.role.${r}`, personnelRoleLabel(r))}</option>
+                ))}
               </select>
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                Process Step *
-              </label>
-              <select
-                required
-                aria-label="Process"
-                value={formData.process}
-                onChange={(e) => setFormData({ ...formData, process: e.target.value as ProcessType })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold outline-none"
-              >
-                <option value="">— Pick —</option>
-                {processOptions.map(p => (
-                  <option key={p} value={p}>{p} Process</option>
-                ))}
-              </select>
+              <CurrentProcessSelect value={formData.process} processes={processes} onChange={(process) => setFormData({ ...formData, process })} />
             </div>
           </div>
 
@@ -172,10 +193,10 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
               aria-label="Team"
               value={formData.team}
               onChange={(e) => {
-                // A process outside the new team is cleared, to be picked again.
-                const next = teamsList.find((t) => t.name === e.target.value);
-                const keep = !next?.assignedProcesses.length || next.assignedProcesses.includes(formData.process);
-                setFormData({ ...formData, team: e.target.value, process: keep ? formData.process : ('' as ProcessType) });
+                // Processes outside the new team are dropped, to be picked again.
+                const allowed = processesOfTeam(e.target.value);
+                const kept = processes.filter((p) => allowed.includes(p));
+                setFormData({ ...formData, team: e.target.value, ...withProcesses(kept, formData.process) });
               }}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold outline-none"
             >
@@ -184,6 +205,18 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
                 <option key={t.id} value={t.name}>{t.name}</option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <span className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+              {t('personnel.processes', 'Processes')}
+            </span>
+            <ChipMultiSelect
+              label={t('personnel.processes', 'Processes')}
+              options={processOptions.map((p) => ({ value: p }))}
+              value={processes}
+              onChange={(next) => setFormData({ ...formData, ...withProcesses(next, formData.process) })}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
