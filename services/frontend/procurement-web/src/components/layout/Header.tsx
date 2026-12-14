@@ -16,6 +16,7 @@ import {
   Users, 
   Workflow, 
   Sun, 
+  CloudMoon,
   Moon, 
   Crown,
   Globe,
@@ -169,7 +170,7 @@ export const Header: React.FC = () => {
             className="hidden xl:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
             title="Process"
           >
-            <Workflow className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+            <Workflow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <select
               aria-label="Process"
               value={currentProcess}
@@ -190,7 +191,7 @@ export const Header: React.FC = () => {
               className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
               title="Team"
             >
-              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
                 {teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
               </span>
@@ -206,7 +207,7 @@ export const Header: React.FC = () => {
               className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
               title="Team"
             >
-              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
                 aria-label="Team"
                 value={currentTeam}
@@ -228,7 +229,7 @@ export const Header: React.FC = () => {
               data-testid="header-role"
               className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span className="font-bold text-blue-600 dark:text-blue-400">{roleLabel(currentRole)}</span>
             </div>
           ) : (
@@ -236,7 +237,7 @@ export const Header: React.FC = () => {
               className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
               title={session ? t('users.viewAs', 'View as') : 'Role'}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
                 aria-label={session ? t('users.viewAs', 'View as') : 'Role'}
                 value={currentRole}
@@ -341,7 +342,7 @@ export const Header: React.FC = () => {
             title={t('header.switchLanguage')}
             className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
           >
-            <Globe className="w-3.5 h-3.5 text-blue-500" />
+            <Globe className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span className="uppercase text-[11px] font-mono">
               {language}
             </span>
@@ -349,13 +350,20 @@ export const Header: React.FC = () => {
 
           <OverdueAlerts />
 
-          {/* Theme Switcher Button */}
+          {/* Theme Switcher Button (Light -> Dim -> Dark) */}
           <button
             onClick={toggleTheme}
-            aria-label="Toggle Color Theme"
+            title={`Theme: ${theme === 'dim' ? 'Soft / Dim' : theme === 'dark' ? 'Dark' : 'Light'}`}
+            aria-label={`Toggle Color Theme (current: ${theme})`}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
-            {theme === 'dark' ? <Moon className="w-4 h-4 text-amber-400" /> : <Sun className="w-4 h-4 text-amber-700 dark:text-amber-400" />}
+            {theme === 'dark' ? (
+              <Moon className="w-4 h-4 text-blue-300" />
+            ) : theme === 'dim' ? (
+              <CloudMoon className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Sun className="w-4 h-4 text-amber-700" />
+            )}
           </button>
         </div>
       </div>

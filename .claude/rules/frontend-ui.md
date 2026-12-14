@@ -18,6 +18,7 @@ No hex colours in class names or code (`bg-[#338ced]`): use the palette below.
 | Warning / waiting | `amber` | yellow, orange |
 | Danger / error / delete | `rose` | red |
 | Categories, tags, chart series only | `indigo`, `violet`, `cyan` | — |
+| Simulated-environment warning badge only (`SIMULATED EMS`) | `fuchsia` | — |
 
 ### Readable text (WCAG AA, 4.5:1)
 | Text | Light | Dark |
@@ -49,8 +50,11 @@ Tailwind colours only (`fill-blue-500`, `bg-rose-600`), each with a dark-mode pa
 stages is one hue light to dark (`blue-300` → `blue-900`, reversed in dark mode); a second series
 is `amber`; over limit / over budget is `rose`.
 
-### Dark mode
-The app follows the system light/dark setting until the user picks one (then it is stored).
+### Dark mode & Soft / Dim mode
+The app follows the system light/dark setting until the user picks one (then it is stored), and
+cycles `light → dim → dark` on the theme button. `dim` applies both `dark` and `dim` classes on
+`<html>` so all `dark:*` utilities activate while CSS variables in `src/index.css` soften the dark
+slate surfaces (`#1c2128` / `#22272e` / `#2d333b`).
 Every light surface needs its dark pair:
 `bg-surface dark:bg-slate-900` for cards and panels (`surface` = a touch under white, against glare;
 inputs and buttons stay `bg-white dark:bg-slate-800`), `border-slate-200 dark:border-slate-800`,

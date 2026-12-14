@@ -56,28 +56,28 @@ export const Sidebar: React.FC = () => {
     id: 'suggestions',
     label: t('nav.suggestions', 'Purchase Suggestions'),
     badge: actionableCount > 0 ? actionableCount : undefined,
-    badgeColor: 'bg-rose-500 text-white',
+    badgeColor: 'bg-rose-600 text-white',
     icon: <Lightbulb className="w-4 h-4" />,
   };
   const register: NavItem = {
     id: 'purchase-prep',
     label: t('nav.purchasePrep', 'Purchase Registration'),
     badge: cart.length > 0 ? cart.length : undefined,
-    badgeColor: 'bg-blue-100 text-blue-700',
+    badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
     icon: <ShoppingCart className="w-4 h-4" />,
   };
   const progress: NavItem = {
     id: 'progress',
     label: t('nav.progress', 'Progress Tracking'),
     badge: lateCount > 0 ? lateCount : undefined,
-    badgeColor: 'bg-rose-500 text-white',
+    badgeColor: 'bg-rose-600 text-white',
     icon: <Truck className="w-4 h-4" />,
   };
   const review: NavItem = {
     id: 'requisitions',
     label: t('nav.requisitionsReviewer', 'Requisitions'),
     badge: pendingReviewCount > 0 ? pendingReviewCount : undefined,
-    badgeColor: 'bg-amber-500 text-white',
+    badgeColor: 'bg-amber-700 text-white',
     icon: <FileCheck className="w-4 h-4" />,
   };
   const dashboard: NavItem = {
@@ -146,7 +146,7 @@ export const Sidebar: React.FC = () => {
           {sections.map((section) => (
             <div key={section.title}>
               {!isSidebarCollapsed && (
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 px-3 mb-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-3 mb-1.5">
                   {section.title}
                 </div>
               )}

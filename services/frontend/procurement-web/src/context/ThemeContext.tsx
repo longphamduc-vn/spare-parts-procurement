@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dim' | 'dark';
+
+const THEME_ORDER: Theme[] = ['light', 'dim', 'dark'];
 
 interface ThemeContextType {
   theme: Theme;
@@ -13,19 +15,21 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem('ops_theme');
-    if (saved === 'dark' || saved === 'light') return saved;
+    if (saved === 'dark' || saved === 'dim' || saved === 'light') return saved;
     // No choice yet: follow the operating system, so a dark desktop gets a dark app.
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   });
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
+    root.classList.remove('light', 'dim', 'dark');
+    if (theme === 'dim') {
+      // Reuse all dark:* utilities while CSS variables soften the dark slate surfaces.
+      root.classList.add('dark', 'dim');
+    } else if (theme === 'dark') {
       root.classList.add('dark');
-      root.classList.remove('light');
     } else {
       root.classList.add('light');
-      root.classList.remove('dark');
     }
   }, [theme]);
 
@@ -35,7 +39,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setThemeState(t);
   };
 
-  const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light');
+  const toggleTheme = () => {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
+    setTheme(next);
+  };
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>

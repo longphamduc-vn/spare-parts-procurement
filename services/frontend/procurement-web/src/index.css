@@ -2,16 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Light mode: softened surface to cut glare during long sessions. */
+  --c-surface: 244 246 249;     /* #f4f6f9 */
+  --c-slate-700: 51 65 85;      /* #334155 */
+  --c-slate-800: 30 41 59;      /* #1e293b */
+  --c-slate-850: 21 31 51;      /* #151f33 */
+  --c-slate-900: 15 23 42;      /* #0f172a */
+  --c-slate-950: 8 13 26;       /* #080d1a */
+}
+
+/* Soft / Dim mode: gentler dark navy-grey for prolonged office lighting. */
+.dim {
+  --c-slate-700: 68 76 86;      /* #444c56 */
+  --c-slate-800: 45 51 59;      /* #2d333b */
+  --c-slate-850: 40 46 54;      /* #282e36 */
+  --c-slate-900: 34 39 46;      /* #22272e */
+  --c-slate-950: 28 33 40;      /* #1c2128 */
+}
+
 @layer base {
   body {
-    @apply bg-slate-100 text-slate-900 transition-colors duration-200 antialiased;
+    @apply bg-slate-200/70 text-slate-900 transition-colors duration-200 antialiased;
   }
   .dark body, body.dark {
     @apply bg-slate-950 text-slate-200;
   }
 }
 
-/* Custom scrollbars for both Light and Dark mode */
+/* Custom scrollbars for Light, Dim and Dark mode */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -32,6 +51,13 @@
 }
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #475569;
+}
+
+.dim ::-webkit-scrollbar-thumb {
+  background: #444c56;
+}
+.dim ::-webkit-scrollbar-thumb:hover {
+  background: #545d68;
 }
 
 

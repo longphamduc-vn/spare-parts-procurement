@@ -32,7 +32,7 @@
 }
 .dg-root .jss_worksheet > thead > tr > td:first-child { text-align: center; }
 .dg-root .jss_worksheet > thead > tr > td.selected { background-color: #dbeafe; color: #1d4ed8; }
-.dg-root .jss_worksheet > thead > tr.jss_filter > td { padding: 3px 4px; background-color: #fff; }
+.dg-root .jss_worksheet > thead > tr.jss_filter > td { padding: 3px 4px; background-color: #f4f6f9; }
 .dg-root .jss_worksheet > thead > tr.jss_filter > td > input {
   padding: 3px 6px;
   border: 1px solid #e2e8f0;
@@ -45,16 +45,16 @@
   padding: 6px 8px;
   height: 30px;
   line-height: 1.25;
-  border-top: 1px solid #eef2f6;
-  border-left: 1px solid #eef2f6;
-  background-color: #fff;
+  border-top: 1px solid #e8edf3;
+  border-left: 1px solid #e8edf3;
+  background-color: #f8fafc;
 }
-.dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #f8fafc; }
+.dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #eef2f6; }
 
 /* Row numbers */
 .dg-root .jss_worksheet > tbody > tr > td:first-child {
-  background-color: #f8fafc;
-  color: #94a3b8;
+  background-color: #f1f5f9;
+  color: #64748b;
   font-size: 11px;
   text-align: center;
   border-right: 1px solid #e2e8f0;
@@ -103,7 +103,7 @@
 /* Dark mode */
 .dark .dg-root .jss_worksheet { color: #e2e8f0; }
 .dark .dg-root .jss_worksheet > tbody > tr > td { background-color: #0f172a; border-color: #1e293b; }
-.dark .dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #131c31; }
+.dark .dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #1e293b; }
 .dark .dg-root .jss_worksheet > thead > tr > td,
 .dark .dg-root .jss_worksheet > tbody > tr > td:first-child { background-color: #1e293b; color: #94a3b8; border-color: #334155; }
 .dark .dg-root .jss_worksheet > thead > tr > td.selected,
@@ -121,3 +121,21 @@
 .dark .dg-root .jdropdown-item:hover,
 .dark .dg-root .jdropdown-cursor,
 .dark .dg-root .jdropdown-selected { background-color: #1e3a8a; color: #bfdbfe; }
+
+/* Soft / Dim mode */
+.dim .dg-root .jss_worksheet { color: #dce3ec; }
+.dim .dg-root .jss_worksheet > tbody > tr > td { background-color: #22272e; border-color: #373e47; }
+.dim .dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #2d333b; }
+.dim .dg-root .jss_worksheet > thead > tr > td,
+.dim .dg-root .jss_worksheet > tbody > tr > td:first-child { background-color: #2d333b; color: #9ea7b3; border-color: #444c56; }
+.dim .dg-root .jss_worksheet > thead > tr > td.selected,
+.dim .dg-root .jss_worksheet > tbody > tr.selected > td:first-child { background-color: #1e3a8a; color: #bfdbfe; }
+.dim .dg-root .jss_worksheet > thead > tr.jss_filter > td { background-color: #22272e; }
+.dim .dg-root .jss_worksheet > tbody > tr > td.editor { background-color: #22272e; }
+.dim .dg-root .jss_worksheet > tbody > tr > td.dg-new { background-color: #143326; }
+.dim .dg-root .jss_worksheet > tbody > tr > td.dg-changed { background-color: #3b2e13; }
+.dim .dg-root .jss_worksheet > tbody > tr > td.dg-error { background-color: #411b22; color: #fda4af; }
+.dim .dg-root .jss_search,
+.dim .dg-root .jss_filters_input,
+.dim .dg-root .jss_worksheet > thead > tr.jss_filter > td > input { background-color: #2d333b; color: #dce3ec; border-color: #444c56; }
+.dim .dg-root .jdropdown-container { background-color: #2d333b; color: #dce3ec; border-color: #444c56; }

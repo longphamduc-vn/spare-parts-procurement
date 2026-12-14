@@ -24,11 +24,14 @@ export default {
         slideInRight: 'slideInRight 200ms ease-out',
       },
       colors: {
-        // Cards and panels in light mode: a touch below pure white to cut glare.
-        surface: '#fafbfc',
+        // Cards and panels in light mode: slightly below pure white to cut glare.
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
         slate: {
-          850: '#151f33',
-          950: '#080d1a',
+          700: 'rgb(var(--c-slate-700) / <alpha-value>)',
+          800: 'rgb(var(--c-slate-800) / <alpha-value>)',
+          850: 'rgb(var(--c-slate-850) / <alpha-value>)',
+          900: 'rgb(var(--c-slate-900) / <alpha-value>)',
+          950: 'rgb(var(--c-slate-950) / <alpha-value>)',
         },
       },
     },

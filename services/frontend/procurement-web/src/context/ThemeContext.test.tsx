@@ -44,4 +44,26 @@ describe('ThemeProvider', () => {
     const { result } = renderHook(() => useTheme(), { wrapper });
     expect(result.current.theme).toBe('light');
   });
+
+  it('cycles light -> dim -> dark -> light and applies matching root classes', () => {
+    systemPrefersDark(false);
+    const { result } = renderHook(() => useTheme(), { wrapper });
+    expect(result.current.theme).toBe('light');
+    expect(document.documentElement.classList.contains('light')).toBe(true);
+
+    act(() => result.current.toggleTheme());
+    expect(result.current.theme).toBe('dim');
+    expect(localStorage.getItem('ops_theme')).toBe('dim');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('dim')).toBe(true);
+
+    act(() => result.current.toggleTheme());
+    expect(result.current.theme).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('dim')).toBe(false);
+
+    act(() => result.current.toggleTheme());
+    expect(result.current.theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
 });
