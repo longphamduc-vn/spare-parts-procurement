@@ -15,6 +15,7 @@ vi.mock('../../../context/LanguageContext', async () => {
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken, session: null }) }));
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => can }));
 
+import { ToastProvider } from '../../common/Toast';
 import { OpsView } from './OpsView';
 import { runErrorText, runFigures } from './DashboardTab';
 import { defaultStepId } from './RunInspectorTab';
@@ -29,11 +30,13 @@ const run = (over: Partial<RunRecord>): RunRecord => ({
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/" element={<div>home</div>} />
-        <Route path="/ops/:tab" element={<OpsView />} />
-        <Route path="/ops/run/:runId" element={<OpsView />} />
-      </Routes>
+      <ToastProvider>
+        <Routes>
+          <Route path="/" element={<div>home</div>} />
+          <Route path="/ops/:tab" element={<OpsView />} />
+          <Route path="/ops/run/:runId" element={<OpsView />} />
+        </Routes>
+      </ToastProvider>
     </MemoryRouter>,
   );
 }

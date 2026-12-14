@@ -33,7 +33,7 @@ OpsReader = Annotated[UserSession, require("ops.read")]
 RunId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_\-]{1,64}$")]
 MAX_PAGE = 100
 
-_ERRORS: dict[int | str, dict[str, str]] = {
+ERRORS: dict[int | str, dict[str, str]] = {
     403: {"description": "PERMISSION_DENIED (not a super admin)"},
     502: {"description": "OPSFLOW_FORBIDDEN, OPSFLOW_ERROR"},
     503: {"description": "OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE"},
@@ -42,15 +42,15 @@ _workflows = TypeAdapter(list[WorkflowSummary])
 _steps = TypeAdapter(list[StepRun])
 
 
-def _console(request: Request) -> OpsConsole:
+def console(request: Request) -> OpsConsole:
     console: OpsConsole = request.app.state.ops_console
     return console
 
 
-@router.get("/health", summary="Is ops-workflow up", response_model=OpsHealth, responses=_ERRORS)
+@router.get("/health", summary="Is ops-workflow up", response_model=OpsHealth, responses=ERRORS)
 async def health(request: Request, _user: OpsReader) -> OpsHealth:
     try:
-        body = await _console(request).get_json("/health", "ops_health")
+        body = await console(request).get_json("/health", "ops_health")
     except AppError as exc:
         if exc.code != "OPSFLOW_UNAVAILABLE":
             raise
@@ -59,12 +59,12 @@ async def health(request: Request, _user: OpsReader) -> OpsHealth:
 
 
 @router.get("/workflows", summary="Workflow catalogue", response_model=list[WorkflowSummary],
-            responses=_ERRORS)
+            responses=ERRORS)
 async def list_workflows(request: Request, _user: OpsReader) -> list[WorkflowSummary]:
-    return _workflows.validate_python(await _console(request).get_json("/workflows", "ops_workflows"))
+    return _workflows.validate_python(await console(request).get_json("/workflows", "ops_workflows"))
 
 
-@router.get("/runs", summary="Runs, newest first", response_model=RunList, responses=_ERRORS)
+@router.get("/runs", summary="Runs, newest first", response_model=RunList, responses=ERRORS)
 async def list_runs(
     request: Request,
     _user: OpsReader,
@@ -74,32 +74,32 @@ async def list_runs(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> RunList:
     params = {"status": status, "workflow_name": workflow_name, "limit": limit, "offset": offset}
-    return RunList.model_validate(await _console(request).get_json("/runs", "ops_runs", params))
+    return RunList.model_validate(await console(request).get_json("/runs", "ops_runs", params))
 
 
-@router.get("/runs/{run_id}", summary="One run", response_model=Run, responses=_ERRORS)
+@router.get("/runs/{run_id}", summary="One run", response_model=Run, responses=ERRORS)
 async def get_run(request: Request, run_id: RunId, _user: OpsReader) -> Run:
-    return Run.model_validate(await _console(request).get_json(f"/runs/{run_id}", "ops_run"))
+    return Run.model_validate(await console(request).get_json(f"/runs/{run_id}", "ops_run"))
 
 
 @router.get("/runs/{run_id}/steps", summary="Steps of a run", response_model=list[StepRun],
-            responses=_ERRORS)
+            responses=ERRORS)
 async def get_run_steps(request: Request, run_id: RunId, _user: OpsReader) -> list[StepRun]:
-    return _steps.validate_python(await _console(request).get_json(f"/runs/{run_id}/steps", "ops_run_steps"))
+    return _steps.validate_python(await console(request).get_json(f"/runs/{run_id}/steps", "ops_run_steps"))
 
 
 @router.get("/runs/{run_id}/logs", summary="Execution log of a run", response_model=RunLogs,
-            responses=_ERRORS)
+            responses=ERRORS)
 async def get_run_logs(request: Request, run_id: RunId, _user: OpsReader) -> RunLogs:
     try:
-        text = await _console(request).get_text(f"/runs/{run_id}/logs", "ops_run_logs")
+        text = await console(request).get_text(f"/runs/{run_id}/logs", "ops_run_logs")
     except NotFoundError:
         text = ""  # no log written yet, or it was deleted: an empty log, not an error
     return RunLogs(run_id=run_id, text=text)
 
 
 @router.get("/runs/{run_id}/approvals", summary="Approval gates of a run", response_model=RunApprovals,
-            responses=_ERRORS)
+            responses=ERRORS)
 async def get_run_approvals(request: Request, run_id: RunId, _user: OpsReader) -> RunApprovals:
-    body = await _console(request).get_json(f"/runs/{run_id}/approvals", "ops_run_approvals")
+    body = await console(request).get_json(f"/runs/{run_id}/approvals", "ops_run_approvals")
     return RunApprovals.model_validate(body)

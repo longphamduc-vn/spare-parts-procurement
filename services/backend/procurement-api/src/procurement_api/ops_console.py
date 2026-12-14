@@ -121,3 +121,10 @@ class OpsConsole:
 
     async def get_text(self, path: str, step: str) -> str:
         return (await self.request("GET", f"{API}{path}", step)).text
+
+    async def send(self, method: str, path: str, step: str, *, body: Any = None,
+                   headers: dict[str, str] | None = None) -> Any:
+        """``method`` on ``/api/v1<path>`` with a JSON body; the JSON answer."""
+        resp = await self.request(method, f"{API}{path}", step, json=body, headers=headers)
+        return resp.json()
+

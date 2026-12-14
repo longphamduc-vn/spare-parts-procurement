@@ -1,6 +1,11 @@
 import { request } from './procurementApi';
 import type {
+  DecisionResult,
+  JsonObject,
   OpsHealth,
+  ReloadResult,
+  RunChange,
+  StartedRun,
   RunApprovals,
   RunListResponse,
   RunLogs,
@@ -41,4 +46,21 @@ export const opsApi = {
   steps: (token: string, runId: string) => request<StepRunRecord[]>(`${run(runId)}/steps`, { token }),
   logs: (token: string, runId: string) => request<RunLogs>(`${run(runId)}/logs`, { token }),
   approvals: (token: string, runId: string) => request<RunApprovals>(`${run(runId)}/approvals`, { token }),
+
+  // Actions (ops.run)
+  reload: (token: string) => request<ReloadResult>(`${BASE}/workflows/reload`, { method: 'POST', token }),
+  start: (token: string, workflow: string, inputs: JsonObject, idempotencyKey: string) =>
+    request<StartedRun>(`${BASE}/workflows/${encodeURIComponent(workflow)}/runs`, {
+      method: 'POST', token, body: { inputs, idempotency_key: idempotencyKey },
+    }),
+  replay: (token: string, runId: string, newRun: boolean) =>
+    request<StartedRun>(`${run(runId)}/replay`, { method: 'POST', token, body: { resume_from_failed: !newRun, new_run: newRun } }),
+  cancel: (token: string, runId: string) => request<RunChange>(`${run(runId)}/cancel`, { method: 'POST', token }),
+  decide: (token: string, runId: string, stepId: string, decision: 'approve' | 'reject', comment: string) =>
+    request<DecisionResult>(`${run(runId)}/approvals/${encodeURIComponent(stepId)}`, {
+      method: 'POST', token, body: { decision, comment },
+    }),
+  deleteLogs: (token: string, runId: string) => request<RunChange>(`${run(runId)}/logs`, { method: 'DELETE', token }),
+  deleteRun: (token: string, runId: string) => request<RunChange>(run(runId), { method: 'DELETE', token }),
+  deleteAll: (token: string) => request<RunChange>(`${BASE}/runs`, { method: 'DELETE', token }),
 };

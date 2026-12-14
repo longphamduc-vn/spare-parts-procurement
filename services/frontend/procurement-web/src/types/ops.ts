@@ -105,3 +105,36 @@ export interface RunApprovals {
   pending: PendingApproval[];
   decisions: Record<string, ApprovalDecision>;
 }
+
+export interface StartedRun {
+  run_id: string;
+  workflow_name: string;
+  status: string;
+  created_at: string;
+}
+
+/** What ops-workflow did on cancel / delete. */
+export interface RunChange {
+  run_id: string;
+  status: string;
+  message: string;
+  deleted_count?: number | null;
+  deleted_logs_count?: number | null;
+}
+
+export interface DecisionResult {
+  run_id: string;
+  step_id: string;
+  decision: string;
+  /** The logged-in user who decided. */
+  decided_by: string;
+  status: string;
+}
+
+export interface ReloadResult {
+  status: string;
+  message: string;
+  count: number;
+  workflows: JsonValue[];
+  errors: JsonValue[];
+}

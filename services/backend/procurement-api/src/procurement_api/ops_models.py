@@ -7,6 +7,8 @@ step outputs, errors) are any JSON: ``JsonValue`` checks they are JSON, nothing 
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, JsonValue
 
 
@@ -101,3 +103,61 @@ class RunApprovals(BaseModel):
     status: str
     pending: list[PendingApproval] = Field(default_factory=list)
     decisions: dict[str, ApprovalDecision] = Field(default_factory=dict)
+
+
+# Actions (ops.run) ---------------------------------------------------------------------------
+
+#: Room left in ops-workflow's 2000-character comment for the "<user>: " prefix.
+MAX_COMMENT = 1700
+
+
+class TriggerIn(BaseModel):
+    inputs: dict[str, JsonValue] = Field(default_factory=dict)
+    #: The same key twice starts one run (ops-workflow keeps it per workflow).
+    idempotency_key: str | None = Field(default=None, max_length=200)
+
+
+class ReplayIn(BaseModel):
+    resume_from_failed: bool = True
+    new_run: bool = False
+
+
+class DecisionIn(BaseModel):
+    """Who decides is the logged-in user: a ``by`` in the body is ignored."""
+
+    decision: Literal["approve", "reject"]
+    comment: str = Field(default="", max_length=MAX_COMMENT)
+
+
+class StartedRun(BaseModel):
+    run_id: str
+    workflow_name: str
+    status: str
+    created_at: str = ""
+
+
+class RunChange(BaseModel):
+    """Answer of cancel / delete: what ops-workflow did."""
+
+    run_id: str = ""
+    status: str
+    message: str = ""
+    deleted_count: int | None = None
+    deleted_logs_count: int | None = None
+
+
+class DecisionOut(BaseModel):
+    run_id: str
+    step_id: str
+    decision: str
+    #: The logged-in user who decided.
+    decided_by: str
+    status: str
+
+
+class ReloadOut(BaseModel):
+    status: str
+    message: str = ""
+    count: int = 0
+    workflows: list[JsonValue] = Field(default_factory=list)
+    errors: list[JsonValue] = Field(default_factory=list)

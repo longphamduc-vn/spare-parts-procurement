@@ -13,7 +13,9 @@ import { StepDetailInspector } from '../../ops/StepDetailInspector';
 import { WireDebugger } from '../../ops/WireDebugger';
 import { usePolling } from '../../ops/usePolling';
 import { codeBlock, emptyBox, panel, sectionTitle } from '../../ops/styles';
+import { ApprovalPanel } from './ApprovalPanel';
 import { OpsLoadError, OpsLoading } from './OpsStates';
+import { RunActions } from './RunActions';
 import { useOpsLoad } from './useOpsLoad';
 
 type Panel = 'step' | 'wire' | 'log' | 'io';
@@ -84,11 +86,14 @@ const RunDetail: React.FC<{ run: RunRecord; steps: StepRunRecord[]; logs: string
 const RunInspector: React.FC<{ runId: string }> = ({ runId }) => {
   const navigate = useNavigate();
   const [status, setStatus] = useState<string | undefined>(undefined);
+  // Bumped after an action, to read the run again at once.
+  const [changes, setChanges] = useState(0);
+  const changed = () => setChanges((n) => n + 1);
   const tick = usePolling(pollMsFor(status));
   const idleTick = usePolling(IDLE_POLL_MS);
-  const run = useOpsLoad((token) => opsApi.run(token, runId), [runId, tick]);
-  const steps = useOpsLoad((token) => opsApi.steps(token, runId), [runId, tick]);
-  const logs = useOpsLoad((token) => opsApi.logs(token, runId), [runId, tick]);
+  const run = useOpsLoad((token) => opsApi.run(token, runId), [runId, tick, changes]);
+  const steps = useOpsLoad((token) => opsApi.steps(token, runId), [runId, tick, changes]);
+  const logs = useOpsLoad((token) => opsApi.logs(token, runId), [runId, tick, changes]);
   const recent = useOpsLoad((token) => opsApi.runs(token, { limit: SWITCHER_RUNS }), [idleTick]);
   const current = run.data?.run_id === runId ? run.data : null;
   useEffect(() => setStatus(current?.status), [current?.status]);
@@ -98,7 +103,9 @@ const RunInspector: React.FC<{ runId: string }> = ({ runId }) => {
   return (
     <div className="space-y-4">
       <OpsLoadError error={error} />
-      <RunHeader run={current} runs={recent.data?.items ?? []} onSelectRun={(id) => navigate(opsRunPath(id))} />
+      <RunHeader run={current} runs={recent.data?.items ?? []} onSelectRun={(id) => navigate(opsRunPath(id))}
+        actions={<RunActions run={current} onChanged={changed} />} />
+      <ApprovalPanel run={current} onChanged={changed} />
       <RunDetail
         key={runId}
         run={current}

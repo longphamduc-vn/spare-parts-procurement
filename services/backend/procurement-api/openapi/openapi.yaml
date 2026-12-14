@@ -2238,6 +2238,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Operations
+      summary: Delete every run and log
+      operationId: delete_all_runs_api_v1_ops_runs_delete
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunChange'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
   /api/v1/ops/runs/{run_id}:
     get:
       tags:
@@ -2261,6 +2281,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Operations
+      summary: Delete a run
+      operationId: delete_run_api_v1_ops_runs__run_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunChange'
         '403':
           description: PERMISSION_DENIED (not a super admin)
         '502':
@@ -2346,6 +2400,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Operations
+      summary: Delete a run's log
+      operationId: delete_run_logs_api_v1_ops_runs__run_id__logs_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunChange'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/ops/runs/{run_id}/approvals:
     get:
       tags:
@@ -2375,6 +2463,209 @@ paths:
           description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
         '503':
           description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/workflows/reload:
+    post:
+      tags:
+      - Operations
+      summary: Reload the workflow definitions
+      operationId: reload_workflows_api_v1_ops_workflows_reload_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReloadOut'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+      security:
+      - HTTPBearer: []
+  /api/v1/ops/workflows/{name}/runs:
+    post:
+      tags:
+      - Operations
+      summary: Start a workflow run
+      operationId: start_run_api_v1_ops_workflows__name__runs_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_.\-]{1,100}$
+          title: Name
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriggerIn'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartedRun'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '409':
+          description: OPS_CONFLICT (the run is not in a state for this)
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/replay:
+    post:
+      tags:
+      - Operations
+      summary: Replay or resume a run
+      operationId: replay_run_api_v1_ops_runs__run_id__replay_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplayIn'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartedRun'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '409':
+          description: OPS_CONFLICT (the run is not in a state for this)
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/cancel:
+    post:
+      tags:
+      - Operations
+      summary: Cancel a run
+      operationId: cancel_run_api_v1_ops_runs__run_id__cancel_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunChange'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '409':
+          description: OPS_CONFLICT (the run is not in a state for this)
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/approvals/{step_id}:
+    post:
+      tags:
+      - Operations
+      summary: Approve or reject a waiting step
+      operationId: decide_approval_api_v1_ops_runs__run_id__approvals__step_id__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      - name: step_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,128}$
+          title: Step Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionOut'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '409':
+          description: OPS_CONFLICT (the run is not in a state for this)
         '422':
           description: Validation Error
           content:
@@ -2837,6 +3128,49 @@ components:
       - last_skipped
       - last_error
       title: DailyRefreshOut
+    DecisionIn:
+      properties:
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          title: Decision
+        comment:
+          type: string
+          maxLength: 1700
+          title: Comment
+          default: ''
+      type: object
+      required:
+      - decision
+      title: DecisionIn
+      description: 'Who decides is the logged-in user: a ``by`` in the body is ignored.'
+    DecisionOut:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        step_id:
+          type: string
+          title: Step Id
+        decision:
+          type: string
+          title: Decision
+        decided_by:
+          type: string
+          title: Decided By
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - run_id
+      - step_id
+      - decision
+      - decided_by
+      - status
+      title: DecisionOut
     DepartmentIn:
       properties:
         updated_at:
@@ -4758,6 +5092,45 @@ components:
       - finished_at
       - last_error
       title: RefreshJobOut
+    ReloadOut:
+      properties:
+        status:
+          type: string
+          title: Status
+        message:
+          type: string
+          title: Message
+          default: ''
+        count:
+          type: integer
+          title: Count
+          default: 0
+        workflows:
+          items:
+            $ref: '#/components/schemas/JsonValue'
+          type: array
+          title: Workflows
+        errors:
+          items:
+            $ref: '#/components/schemas/JsonValue'
+          type: array
+          title: Errors
+      type: object
+      required:
+      - status
+      title: ReloadOut
+    ReplayIn:
+      properties:
+        resume_from_failed:
+          type: boolean
+          title: Resume From Failed
+          default: true
+        new_run:
+          type: boolean
+          title: New Run
+          default: false
+      type: object
+      title: ReplayIn
     RequisitionList:
       properties:
         items:
@@ -5009,6 +5382,34 @@ components:
       - run_id
       - status
       title: RunApprovals
+    RunChange:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+          default: ''
+        status:
+          type: string
+          title: Status
+        message:
+          type: string
+          title: Message
+          default: ''
+        deleted_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deleted Count
+        deleted_logs_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Deleted Logs Count
+      type: object
+      required:
+      - status
+      title: RunChange
+      description: 'Answer of cancel / delete: what ops-workflow did.'
     RunList:
       properties:
         items:
@@ -5150,6 +5551,27 @@ components:
       - item
       - status
       title: SingleItemStatusOut
+    StartedRun:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        workflow_name:
+          type: string
+          title: Workflow Name
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          title: Created At
+          default: ''
+      type: object
+      required:
+      - run_id
+      - workflow_name
+      - status
+      title: StartedRun
     StepProgress:
       properties:
         done:
@@ -5412,6 +5834,21 @@ components:
       title: ThumbsOut
       description: Thumbnail path of each Q-code with a stored drawing; codes without
         one are left out.
+    TriggerIn:
+      properties:
+        inputs:
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+          type: object
+          title: Inputs
+        idempotency_key:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Idempotency Key
+      type: object
+      title: TriggerIn
     UnitIn:
       properties:
         updated_at:
