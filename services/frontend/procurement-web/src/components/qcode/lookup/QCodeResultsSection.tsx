@@ -5,6 +5,8 @@ import { useReplenishment } from '../../../context/ReplenishmentContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useViewState } from '../../../hooks/useViewState';
 import { FilterChips } from '../../common/FilterChips';
+import { Panel } from '../../common/Panel';
+import { EmptyState } from '../../common/EmptyState';
 import { Pager, QCODE_COLUMNS, QCodeTableHead, ViewTypeToggle } from '../table/QCodeTable';
 import { CodeCell, DescriptionCell, InAppCell, LeadTimeCell, MoqCell, PriceCell, SelectCell, StockCell, VerdictCell, reasonTarget } from '../table/QCodeCells';
 import { QCodeImageGrid } from '../QCodeImageGrid';
@@ -120,12 +122,9 @@ const ResultsTable: React.FC<{ ctx: RowContext }> = ({ ctx }) => {
         />
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
           {results.displayedItems.length === 0 ? (
-            <tr>
-              <td colSpan={QCODE_COLUMNS} className="py-14 text-center text-slate-500 dark:text-slate-400">
-                <Boxes className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
-                No components match the current search and filters.
-              </td>
-            </tr>
+            <EmptyState icon={Boxes} colSpan={QCODE_COLUMNS}>
+              No components match the current search and filters.
+            </EmptyState>
           ) : (
             results.pageItems.map((item) => <QCodeRow key={item.item_code} item={item} ctx={ctx} />)
           )}
@@ -144,7 +143,7 @@ export const QCodeResultsSection: React.FC<RowContext & { token: string | null; 
   /** How the results are shown: rows, or one large picture per Q-code. */
   const [viewType, setViewType] = useViewState<'table' | 'images'>('qcode:viewType', 'table');
   return (
-    <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-hidden">
+    <Panel className="overflow-hidden">
       <SelectAllBanner results={results} selection={selection} />
       <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-xs">
         <FilterChips
@@ -175,6 +174,6 @@ export const QCodeResultsSection: React.FC<RowContext & { token: string | null; 
       {result.total > 0 && (
         <Pager page={result.page} pageCount={results.pageCount} pageSize={result.pageSize} total={results.total} onPage={results.setPage} onPageSize={results.setPageSize} />
       )}
-    </section>
+    </Panel>
   );
 };

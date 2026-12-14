@@ -11,7 +11,7 @@ import { FilterChips } from '../common/FilterChips';
 import { FindInput } from '../common/FindInput';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
-import { SelectionBar, selectionButton } from '../qcode/table/QCodeTable';
+import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { lookupQCode, type NexacroItemInfo } from '../../data/nexacroItems';
 import { isSsoDataMode } from '../../data/dataMode';
 import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';

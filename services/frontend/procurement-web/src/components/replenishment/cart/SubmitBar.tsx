@@ -2,7 +2,7 @@ import React from 'react';
 import { useReplenishment } from '../../../context/ReplenishmentContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { buttonClass } from '../../common/Drawer';
-import { SelectionBar, selectionButton } from '../../qcode/table/QCodeTable';
+import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { lookupQCode } from '../../../data/nexacroItems';
 import type { PurchasePrepItem } from '../../../types/replenishment';
 

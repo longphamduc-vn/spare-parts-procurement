@@ -6,7 +6,8 @@ import { useMasterData } from '../../context/MasterDataContext';
 import { useToast } from '../common/Toast';
 import { useLanguage } from '../../context/LanguageContext';
 import { buttonClass } from '../common/Drawer';
-import { Tabs } from '../common/Tabs';
+import { PageToolbar } from '../common/PageToolbar';
+import { Panel } from '../common/Panel';
 import { FilterChips } from '../common/FilterChips';
 import { SortHeader, nextSort, type SortState } from '../common/SortHeader';
 import { useViewState } from '../../hooks/useViewState';
@@ -150,15 +151,12 @@ export const CartTab: React.FC = () => {
 
   return (
     <div className="space-y-3 pb-20">
-      <Tabs
+      <PageToolbar
         tabs={[{ id: 'lines', label: t('purchasePrep.tabLines'), count: cart.length, icon: <ListChecks className="w-4 h-4" /> }]}
         active="lines"
-        onChange={() => undefined}
+        count={t('purchasePrep.shown', { shown: orderedCart.length, total: cart.length })}
         actions={
           <>
-            <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
-              {t('purchasePrep.shown', { shown: orderedCart.length, total: cart.length })}
-            </span>
             <button type="button" onClick={() => setExpanded(new Set(orderedCart.map((l) => l.id)))} className={buttonClass.secondary}>
               {t('purchasePrep.expandAll')}
             </button>
@@ -187,7 +185,7 @@ export const CartTab: React.FC = () => {
         </p>
       )}
 
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-hidden">
+      <Panel className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-xs">
           <FilterChips
             ariaLabel={t('purchasePrep.chipsLabel')}
@@ -249,7 +247,7 @@ export const CartTab: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </section>
+      </Panel>
 
       <SubmitBar
         submittable={submittable}

@@ -1,7 +1,7 @@
 import React from 'react';
-import { FileSpreadsheet, ListChecks, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
+import { FileSpreadsheet, ListChecks, Loader2, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { Tabs } from '../../common/Tabs';
+import { PageToolbar } from '../../common/PageToolbar';
 import { qcodeStatusLabels } from '../../../utils/qcodeStatusLabels';
 import { refreshPhaseLabel, refreshProgressPct } from '../../../services/qcodeSource';
 import type { useQCodeEmsData } from '../../../hooks/useQCodeEmsData';
@@ -45,39 +45,26 @@ export const QCodeLookupToolbar: React.FC<{
   const { t } = useLanguage();
   const job = ems?.refreshJob;
   return (
-    <div className="relative">
-      <Tabs
-        tabs={[{ id: 'list', label: t('qcode.codeList'), icon: <ListChecks className="w-4 h-4" /> }]}
-        active="list"
-        onChange={() => undefined}
-        actions={
-          <>
-            <span className="text-slate-600 dark:text-slate-400 tabular-nums">
-              {loading && <Loader2 className="w-3.5 h-3.5 inline animate-spin mr-1 text-blue-600" />}
-              {t('qcode.itemsShown', { shown, total })}
-            </span>
-            {onReset && (
-              <button type="button" onClick={onReset} className="inline-flex items-center gap-1 font-semibold text-rose-600 hover:underline">
-                <RotateCcw className="w-3 h-3" /> {t('common.reset')}
-              </button>
-            )}
-            {ems && <RefreshPricesButton ems={ems} disabled={refreshDisabled} onRefresh={onRefresh} />}
-            <button
-              type="button"
-              data-tour="qcode-export-csv"
-              onClick={onExport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('qcode.exportCsv')}
-            </button>
-          </>
-        }
-      />
-      {job?.running && (
-        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-slate-100 dark:bg-slate-800" role="progressbar" aria-valuenow={refreshProgressPct(job)}>
-          <div className="h-full bg-blue-600 transition-all" style={{ width: `${refreshProgressPct(job)}%` }} />
-        </div>
-      )}
-    </div>
+    <PageToolbar
+      tabs={[{ id: 'list', label: t('qcode.codeList'), icon: <ListChecks className="w-4 h-4" /> }]}
+      active="list"
+      count={t('qcode.itemsShown', { shown, total })}
+      loading={loading}
+      onReset={onReset}
+      progress={job?.running ? refreshProgressPct(job) : undefined}
+      actions={
+        <>
+          {ems && <RefreshPricesButton ems={ems} disabled={refreshDisabled} onRefresh={onRefresh} />}
+          <button
+            type="button"
+            data-tour="qcode-export-csv"
+            onClick={onExport}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('qcode.exportCsv')}
+          </button>
+        </>
+      }
+    />
   );
 };

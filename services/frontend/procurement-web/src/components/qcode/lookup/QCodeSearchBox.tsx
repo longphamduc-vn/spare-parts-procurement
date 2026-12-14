@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, Search, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { FindInput } from '../../common/FindInput';
+import { Panel } from '../../common/Panel';
 import type { CodeList } from './useQCodeLookup';
 
 /** Small text button inside the code-list box (Edit list, Done). */
@@ -88,9 +89,7 @@ export const QCodeSearchBox: React.FC<{
   }, [keyword]);
 
   return (
-    <section
-      className={`bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex flex-wrap gap-4 ${list.isOpen ? 'items-start' : 'items-center'}`}
-    >
+    <Panel className={`p-4 flex flex-wrap gap-4 ${list.isOpen ? 'items-start' : 'items-center'}`}>
       <div className={`text-xs shrink-0 ${list.isOpen ? 'w-full sm:w-64' : ''}`} data-tour="qcode-tab-batch">
         {list.isOpen ? <OpenList list={list} onSearch={onSearch} /> : <FoldedList list={list} />}
         {unknownCodes.length > 0 && (
@@ -127,6 +126,6 @@ export const QCodeSearchBox: React.FC<{
           title={hasItems ? undefined : t('qcode.findNeedsCodes')}
         />
       </div>
-    </section>
+    </Panel>
   );
 };

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, Mail, RefreshCw, UserCheck, Zap } from 'lucide-react';
-import { SelectionBar, selectionButton } from '../qcode/table/QCodeTable';
+import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { useLanguage } from '../../context/LanguageContext';
 import type { SourcingContacts } from '../../utils/sourcing';
 import type { RequisitionItem } from '../../types';
@@ -26,7 +26,7 @@ export interface ReviewBatch {
 }
 
 /**
- * The LEC's selection bar on the Review list (Part lookup's SelectionBar): the buttons depend on
+ * The LEC's selection bar on the Review list (the shared SelectionBar): the buttons depend on
  * the chip (price steps, Active Code or the review steps) and show only what applies.
  */
 export const ReviewBatchBar: React.FC<{
