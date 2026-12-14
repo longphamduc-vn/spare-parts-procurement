@@ -10,6 +10,7 @@ const ProgressView = React.lazy(() => import('../components/views/ProgressView')
 const DashboardView = React.lazy(() => import('../components/views/DashboardView').then((m) => ({ default: m.DashboardView })));
 const RequisitionsView = React.lazy(() => import('../components/views/RequisitionsView').then((m) => ({ default: m.RequisitionsView })));
 const SettingsView = React.lazy(() => import('../components/views/SettingsView').then((m) => ({ default: m.SettingsView })));
+const SetupView = React.lazy(() => import('../components/views/SetupView').then((m) => ({ default: m.SetupView })));
 const OpsView = React.lazy(() => import('../components/views/ops/OpsView').then((m) => ({ default: m.OpsView })));
 
 const ViewSkeleton: React.FC = () => (
@@ -48,6 +49,8 @@ export const AppRoutes: React.FC = () => (
         <Route path={ROUTES.REQUISITIONS} element={<RequisitionsView />} />
         <Route path={ROUTES.SETTINGS} element={<Navigate to={`${ROUTES.SETTINGS}/organisation`} replace />} />
         <Route path={`${ROUTES.SETTINGS}/:tab`} element={<SettingsView />} />
+        <Route path={ROUTES.SETUP} element={<Navigate to={`${ROUTES.SETUP}/organisation`} replace />} />
+        <Route path={`${ROUTES.SETUP}/:section`} element={<SetupView />} />
         <Route path={ROUTES.OPS} element={<Navigate to={`${ROUTES.OPS}/dashboard`} replace />} />
         <Route path={`${ROUTES.OPS}/:tab`} element={<OpsView />} />
         <Route path={`${ROUTES.OPS}/run/:runId`} element={<OpsView />} />

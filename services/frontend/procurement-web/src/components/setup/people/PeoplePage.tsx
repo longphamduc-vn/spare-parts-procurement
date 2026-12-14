@@ -22,17 +22,20 @@ import { PEOPLE_CHIPS, peopleCsvRows } from './peopleModel';
 import { PeopleTable } from './PeopleTable';
 import { PersonDrawer } from './PersonDrawer';
 import { usePeople } from './usePeople';
+import type { SectionTabs } from '../sectionTabs';
 
 type People = ReturnType<typeof usePeople>;
 const CSV_COLUMNS = ['employeeNo', 'name', 'role', 'title', 'processes', 'currentProcess', 'team', 'department', 'email', 'active'] as const;
 const csvHeaders = (t: Translate) => CSV_COLUMNS.map((c) => t(`setup.people.csv.${c}`));
 
-const PeopleToolbar: React.FC<{ people: People; onEms?: () => void; onExcel?: () => void; onExport: () => void }> = ({ people, onEms, onExcel, onExport }) => {
+const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: () => void; onExcel?: () => void; onExport: () => void }> = ({ people, sections, onEms, onExcel, onExport }) => {
   const { t } = useLanguage();
   return (
     <PageToolbar
-      tabs={[{ id: 'people', label: t('setup.people.tab'), icon: <Users className="w-4 h-4" /> }]}
-      active="people"
+      tabs={sections?.tabs ?? [{ id: 'people', label: t('setup.people.tab'), icon: <Users className="w-4 h-4" /> }]}
+      active={sections?.active ?? 'people'}
+      onChange={sections?.onChange}
+      ariaLabel={sections?.ariaLabel}
       count={t('setup.people.count', { shown: people.rows.length, total: people.total })}
       onReset={people.reset}
       actions={
@@ -110,9 +113,10 @@ const PeopleImports: React.FC<{ people: People; emsOpen: boolean; onEmsClose: ()
 
 /**
  * Settings › People in the Part lookup layout: toolbar, find, chips by role and "No process", a
- * drawer per person. No props: data and permissions come from the contexts.
+ * drawer per person. Data and permissions come from the contexts; `sections` puts the screen's
+ * section tabs on the toolbar.
  */
-export const PeoplePage: React.FC = () => {
+export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) => {
   const { t } = useLanguage();
   const { session } = useAuth();
   const can = usePermissions();
@@ -128,6 +132,7 @@ export const PeoplePage: React.FC = () => {
       {!canEdit && <ReadOnlyNotice>{t('setup.people.readOnly')}</ReadOnlyNotice>}
       <PeopleToolbar
         people={people}
+        sections={sections}
         onEms={canEdit && session ? () => setEmsOpen(true) : undefined}
         onExcel={canEdit ? people.excel.show : undefined}
         onExport={() => exportRows(people.rows)}

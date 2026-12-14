@@ -1,0 +1,45 @@
+import React from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Network, Users } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } from '../../routes/config';
+import type { SectionTabs } from '../setup/sectionTabs';
+import { OrganisationPage } from '../setup/organisation/OrganisationPage';
+import { PeoplePage } from '../setup/people/PeoplePage';
+
+const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
+  organisation: <Network className="w-4 h-4" />,
+  people: <Users className="w-4 h-4" />,
+};
+
+const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
+  organisation: 'setup.org.tab',
+  people: 'setup.people.tab',
+};
+
+/**
+ * The new Settings at /setup/:section. The old Settings stays at /settings until every section
+ * has moved here. Each page shows the section tabs on its own toolbar: one tab line.
+ */
+export const SetupView: React.FC = () => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const section = setupSectionFromSlug(useParams<{ section?: string }>().section);
+  if (!section) return <Navigate to={setupPath('organisation')} replace />;
+
+  const sections: SectionTabs = {
+    tabs: SETUP_SECTIONS.map((id) => ({ id, label: t(SECTION_LABEL_KEYS[id]), icon: SECTION_ICONS[id] })),
+    active: section,
+    onChange: (id) => {
+      const next = setupSectionFromSlug(id);
+      if (next) navigate(setupPath(next));
+    },
+    ariaLabel: t('setup.sections'),
+  };
+  return (
+    <div className="animate-fadeIn">
+      {section === 'organisation' && <OrganisationPage sections={sections} />}
+      {section === 'people' && <PeoplePage sections={sections} />}
+    </div>
+  );
+};

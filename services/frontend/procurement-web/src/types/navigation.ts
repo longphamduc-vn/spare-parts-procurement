@@ -11,6 +11,8 @@ export type NavView =
   | 'requisitions'
   | 'dashboard'
   | 'settings'
+  /** The new Settings, section by section, while the old one stays (settings-redesign-plan). */
+  | 'setup'
   /** Operations: ops-workflow's runs and workflows, super admins only. */
   | 'ops';
 

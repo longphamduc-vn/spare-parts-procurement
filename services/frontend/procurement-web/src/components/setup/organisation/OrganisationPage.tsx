@@ -20,17 +20,20 @@ import { OrgDrawer } from './OrgDrawer';
 import { OrgImportModal } from './OrgImportModal';
 import { pageButton } from './pageButtons';
 import { useOrganisation } from './useOrganisation';
+import type { SectionTabs } from '../sectionTabs';
 
 type Org = ReturnType<typeof useOrganisation>;
 const CSV_COLUMNS = ['kind', 'name', 'code', 'parent', 'emsDepartment', 'processes', 'budgetCode', 'budgetName', 'emsBudgetCode'] as const;
 const csvHeaders = (t: Translate) => CSV_COLUMNS.map((c) => t(`setup.org.csv.${c}`));
 
-const OrgToolbar: React.FC<{ org: Org; onImport?: () => void; onEms?: () => void; onExport: () => void }> = ({ org, onImport, onEms, onExport }) => {
+const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => void; onEms?: () => void; onExport: () => void }> = ({ org, sections, onImport, onEms, onExport }) => {
   const { t } = useLanguage();
   return (
     <PageToolbar
-      tabs={[{ id: 'organisation', label: t('setup.org.tab'), icon: <Network className="w-4 h-4" /> }]}
-      active="organisation"
+      tabs={sections?.tabs ?? [{ id: 'organisation', label: t('setup.org.tab'), icon: <Network className="w-4 h-4" /> }]}
+      active={sections?.active ?? 'organisation'}
+      onChange={sections?.onChange}
+      ariaLabel={sections?.ariaLabel}
       count={t('setup.org.count', { shown: org.rows.length, total: org.total })}
       loading={org.loading}
       onReset={org.reset}
@@ -91,9 +94,9 @@ const OrgResults: React.FC<{ org: Org; readOnly: boolean }> = ({ org, readOnly }
 /**
  * Settings › Organisation in the Part lookup layout: toolbar, find, chips with a Table / Tree
  * switch, a drawer per team, part or unit, and the paste import that replaces the organisation.
- * No props: data and permissions come from the contexts.
+ * Data and permissions come from the contexts; `sections` puts the screen's section tabs on the toolbar.
  */
-export const OrganisationPage: React.FC = () => {
+export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ sections }) => {
   const { t } = useLanguage();
   const can = usePermissions();
   const notify = useToast();
@@ -108,6 +111,7 @@ export const OrganisationPage: React.FC = () => {
       {readOnly && <ReadOnlyNotice>{t('settings.readOnlyOrg')}</ReadOnlyNotice>}
       <OrgToolbar
         org={org}
+        sections={sections}
         onImport={can.importOrg ? () => setModal('import') : undefined}
         onEms={can.editMasterData ? () => setModal('ems') : undefined}
         onExport={() => exportRows(org.rows)}

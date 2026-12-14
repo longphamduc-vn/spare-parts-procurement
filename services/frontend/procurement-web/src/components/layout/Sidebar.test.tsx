@@ -30,4 +30,16 @@ describe('Sidebar', () => {
     render(<Sidebar />);
     expect(screen.getByRole('button', { name: 'Operations' })).toBeTruthy();
   });
+
+  it('shows Settings (new) to the same users as Settings', () => {
+    can = permissionsFor('VIEWER');
+    render(<Sidebar />);
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Settings (new)' })).toBeNull();
+    cleanup();
+    can = permissionsFor('ADMIN');
+    render(<Sidebar />);
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Settings (new)' })).toBeTruthy();
+  });
 });

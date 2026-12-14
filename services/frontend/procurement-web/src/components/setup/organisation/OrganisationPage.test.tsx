@@ -139,4 +139,17 @@ describe('OrganisationPage', () => {
     fireEvent.click(screen.getByText('Retry'));
     expect(reload).toHaveBeenCalled();
   });
+
+  it("shows the screen's section tabs on its toolbar when given, else its own tab", () => {
+    const onChange = vi.fn();
+    const tabs = [{ id: 'organisation', label: 'Org' }, { id: 'people', label: 'Staff' }];
+    render(<OrganisationPage sections={{ tabs, active: 'organisation', onChange, ariaLabel: 'Sections' }} />);
+    const line = screen.getByRole('tablist', { name: 'Sections' });
+    expect(within(line).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Org', 'Staff']);
+    fireEvent.click(within(line).getByRole('tab', { name: 'Staff' }));
+    expect(onChange).toHaveBeenCalledWith('people');
+    cleanup();
+    render(<OrganisationPage />);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Organisation']);
+  });
 });
