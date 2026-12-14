@@ -14,7 +14,7 @@ import replenishment from '../fixtures/replenishment.json';
 /** Test requisitions: hand-written ones (req-00x), then the generated sample set (req-s-xxx). */
 const REQUISITIONS = fixture as RequisitionItem[];
 const SAMPLE_REQUISITIONS = REQUISITIONS.filter((r) => r.id.startsWith('req-s-'));
-/** Test replenishment data (also the sample profile's seed in procurement-api). */
+/** Test replenishment data (the app keeps it on procurement-api). */
 const SAMPLE_RULES = replenishment.rules as ReplenishmentRule[];
 const SAMPLE_GROUPS = replenishment.groups as SubstituteGroup[];
 const SAMPLE_LEAD_TIMES: Record<string, number> = replenishment.leadTimes;

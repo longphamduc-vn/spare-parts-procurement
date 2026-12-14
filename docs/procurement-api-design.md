@@ -283,7 +283,7 @@ POST                   /api/v1/admin/import                  (nhập dữ liệu
 | DB | SQLite khi phát triển (giống `ops-workflow`); PostgreSQL nếu chạy nhiều người dùng thật. Viết bằng SQLAlchemy và Alembic để đổi được. |
 | Xác thực người dùng | Hiện web chưa có đăng nhập (chọn người trong danh sách personnel). Bước đầu: API key cho web + header người thao tác; sau đó nối SSO / EDMS (engine đã có `/auth/edms`). |
 | Quy tắc nghiệp vụ nằm ở đâu | Trạng thái, SLA, quyền duyệt phải kiểm tra ở server. Web chỉ hiển thị và gửi action. |
-| Dữ liệu mẫu (`sampleData.ts`) | Chuyển thành seed của DB, chỉ nạp khi phát triển. |
+| Dữ liệu mẫu (`sampleData.ts`) | Chỉ dùng cho test. DB không có seed: mọi profile bắt đầu trống, master data nhập ở Settings. |
 | Cách nhận kết quả workflow | Webhook là chính; `?wait=N` cho thao tác ngắn người dùng đang chờ. |
 
 ## 9. Đăng nhập người dùng (đã làm, 2026-12-05)

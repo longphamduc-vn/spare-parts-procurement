@@ -3,7 +3,7 @@
  Ops Platform - Unified Runner & Setup Script (Windows / PowerShell)
  Usage:
    .\run.ps1 [start]          Start all 5 services locally (auto-setups if needed)
-   .\run.ps1 start -Profile real   Real EMS and SSO (default: sample = ems-simulation + seed data)
+   .\run.ps1 start -Profile real   Real EMS and SSO (default: sample = ems-simulation, empty DB)
    .\run.ps1 setup            Run environment & dependency setup only
    .\run.ps1 docker [args]    Run with Docker Compose (default: up --build)
    .\run.ps1 help             Show this help message
@@ -14,7 +14,7 @@
 param(
     [Parameter(Position = 0)]
     [string]$Command = "start",
-    # Data profile: sample (ems-simulation, seed data) or real (real EMS / SSO). Default: OPS_PROFILE
+    # Data profile: sample (ems-simulation, own empty DB files) or real (real EMS / SSO). Default: OPS_PROFILE
     # in .env, else sample. ($Profile itself is a PowerShell automatic variable, hence the alias.)
     [Alias("Profile")]
     [ValidateSet("", "sample", "real")]
@@ -63,7 +63,7 @@ function Show-Help {
     Write-Host ""
     Write-Host "Usage:"
     Write-Host "  .\run.ps1 [start]        Start all 5 services locally (auto-setups if needed)"
-    Write-Host "      -Profile sample      ems-simulation (EMS + SSO) and sample seed data; own DB files (default)"
+    Write-Host "      -Profile sample      ems-simulation (EMS + simulated SSO); own DB files, empty at first (default)"
     Write-Host "      -Profile real        real EMS and SSO; settings of .env.real on top of .env"
     Write-Host "  .\run.ps1 setup          Run environment & dependency setup only"
     Write-Host "  .\run.ps1 docker [args]  Run via Docker Compose (default: up --build)"
@@ -542,17 +542,6 @@ function Invoke-Start {
         # 6b. Start [3/5] Procurement API (applies pending DB migrations first)
         Write-Host "[3/5] Starting Procurement API (Port $procApiPort)..." -ForegroundColor Cyan
         $env:PROCUREMENT_API_DATABASE_URL = "sqlite+aiosqlite:///$dbRoot/procurement$dbSuffix.db"
-        if ($isSample) {
-            # First start of the sample profile: load master data and People (skipped when the DB holds data).
-            $previous = $ErrorActionPreference
-            $ErrorActionPreference = "Continue"  # migrations log on stderr
-            Push-Location $procApiDir
-            & $procApiVenvPy -m procurement_api.cli seed-sample --if-empty 2>&1 | ForEach-Object { "$_" } | Out-File -Append -Encoding utf8 (Join-Path $ScriptDir "logs\procurement-api-seed.log")
-            $seedExit = $LASTEXITCODE
-            Pop-Location
-            $ErrorActionPreference = $previous
-            if ($seedExit -ne 0) { Write-Host "[WARNING] Sample seed failed (see logs/procurement-api-seed.log)." -ForegroundColor Yellow }
-        }
         $procApiLog = Join-Path $ScriptDir "logs\procurement-api.log"
         $pProcApi = Start-Process -FilePath $procApiVenvPy `
             -ArgumentList "-m procurement_api.cli serve --host 0.0.0.0 --port $procApiPort" `

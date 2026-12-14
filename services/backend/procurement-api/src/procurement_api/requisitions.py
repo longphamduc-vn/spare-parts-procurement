@@ -96,16 +96,6 @@ def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
-def _parse_time(value: Any) -> datetime:
-    if isinstance(value, str) and value:
-        try:
-            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-            return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
-        except ValueError:
-            pass  # not an ISO time: treated as missing, like an empty value
-    return utcnow()
-
-
 def event_dict(ev: RequisitionEvent) -> dict[str, Any]:
     out: dict[str, Any] = {
         "id": ev.event_id, "action": ev.action, "by": ev.by_name, "byEmployeeId": ev.by_employee_id,
@@ -258,7 +248,8 @@ def _set_requestor(doc: dict[str, Any], actor: Actor) -> None:
 
 async def _next_codes(db: AsyncSession, count: int) -> list[str]:
     """``count`` new numbers of this year. The first time in a year the count starts after the
-    highest ``REQ-<year>-NNN`` already stored (requisitions loaded by the sample seed)."""
+    highest ``REQ-<year>-NNN`` already stored, so a number given before the counter row existed
+    is never given again."""
     year = utcnow().year
     counter = await db.scalar(select(RequisitionCounter).where(RequisitionCounter.year == year)
                               .with_for_update())
@@ -350,22 +341,3 @@ async def save(db: AsyncSession, actor: Actor, requisition_id: str, change: Chan
     db.add_all(new_events)
     await db.commit()
     return await get(db, row.id)
-
-
-async def import_documents(db: AsyncSession, docs: list[dict[str, Any]], user: str) -> int:
-    """Load requisitions with their history as they are (sample seed). Does not commit."""
-    for doc in docs:
-        row = Requisition(id=_text(doc, "id")[:50], version=1, created_by=user, updated_by=user)
-        _apply(row, doc)
-        db.add(row)
-        for ev in doc.get("reviewHistory") or []:
-            db.add(RequisitionEvent(
-                requisition_id=row.id, event_id=(_text(ev, "id") or _new_id("RE"))[:80],
-                action=_text(ev, "action")[:30] or "COMMENT", role=_text(ev, "role") or "REQUESTOR",
-                stage=_text(ev, "stage")[:20], note=_text(ev, "note"), by_sso_id=user,
-                by_employee_id=_text(ev, "byEmployeeId"), by_name=_text(ev, "by"),
-                at=_parse_time(ev.get("at")),
-                data={k: v for k, v in ev.items() if k not in (*_STAMPED, *_EVENT_COLUMNS)},
-            ))
-    await db.flush()
-    return len(docs)

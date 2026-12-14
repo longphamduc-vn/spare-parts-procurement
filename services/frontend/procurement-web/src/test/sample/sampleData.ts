@@ -340,13 +340,13 @@ export const SAMPLE_EM_NOS: EmNoRecord[] = [...INITIAL_EM_NO_RECORDS, ...generat
 const emNosOn = (line: string, process: string) => SAMPLE_EM_NOS.filter((r) => r.line === line && r.process === process);
 
 // ---------------------------------------------------------------- dates
-// Rules, substitute groups, custom names and lead times: none here (procurement-api; sample
-// profile: its seed; tests: src/test/fixtures/replenishment.json).
+// Rules, substitute groups, custom names and lead times: none here (the app keeps them on
+// procurement-api; tests use src/test/fixtures/replenishment.json).
 
 const NOW = '2026-11-23';
 // ---------------------------------------------------------------- requisitions
-// None here: the app keeps requisitions on procurement-api (sample profile: its seed,
-// seed/sample/requisitions.json); tests use src/test/fixtures/requisitions.json.
+// None here: the app keeps requisitions on procurement-api; tests use
+// src/test/fixtures/requisitions.json.
 
 /**
  * SG (monthly cost target) samples, from two months back to three ahead of today: the department
