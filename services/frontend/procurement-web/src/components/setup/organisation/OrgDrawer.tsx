@@ -1,0 +1,148 @@
+import React, { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { useToast } from '../../common/Toast';
+import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
+import { ChipMultiSelect, CodeTags } from '../../views/settings/masterUi';
+import type { BudgetChange } from '../../../services/masterApi';
+import type { ProcessConfig, UnitConfig } from '../../../types/masterData';
+import { KindBadge } from './orgUi';
+import type { OrgNode, OrgRow } from './orgModel';
+
+export interface OrgDrawerProps {
+  row: OrgRow;
+  /** The stored unit when the entry is one (its processes are edited here). */
+  unit?: UnitConfig;
+  processOptions: readonly ProcessConfig[];
+  canEditBudget: boolean;
+  canEditProcesses: boolean;
+  /** Each returns an error text, or null when saved. */
+  onSaveBudget: (change: BudgetChange) => Promise<string | null>;
+  onSaveProcesses: (unit: UnitConfig, processes: string[]) => Promise<string | null>;
+  onClose: () => void;
+}
+
+const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div>
+    <span className={labelClass}>{label}</span>
+    <div className="text-xs text-slate-700 dark:text-slate-200">{children}</div>
+  </div>
+);
+
+const SECTION = 'space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800';
+const NOTE = 'text-[11px] text-slate-500 dark:text-slate-400';
+
+const BudgetSection: React.FC<{
+  node: OrgNode;
+  draft: { code: string; name: string };
+  onChange: (draft: { code: string; name: string }) => void;
+  canEdit: boolean;
+}> = ({ node, draft, onChange, canEdit }) => {
+  const { t } = useLanguage();
+  const differs = !!node.emsBudgetCode && !!draft.code.trim() && draft.code.trim() !== node.emsBudgetCode;
+  return (
+    <section className={SECTION}>
+      <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('setup.org.budgetTeam')}</h4>
+      <div className="grid grid-cols-2 gap-3">
+        <label>
+          <span className={labelClass}>{t('setup.org.budgetCode')}</span>
+          <input value={draft.code} onChange={(e) => onChange({ ...draft, code: e.target.value })} disabled={!canEdit} className={`${inputClass} font-mono`} />
+        </label>
+        <label>
+          <span className={labelClass}>{t('setup.org.budgetName')}</span>
+          <input value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} disabled={!canEdit} className={inputClass} />
+        </label>
+      </div>
+      <p className={NOTE}>{t('setup.org.emsBudget', { ems: [node.emsBudgetCode, node.emsBudgetName].filter(Boolean).join(' · ') || '—' })}</p>
+      {differs && (
+        <p role="status" className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> {t('setup.org.budgetDiffersHint', { ems: node.emsBudgetName || node.emsBudgetCode })}
+        </p>
+      )}
+      {!canEdit && <p className={NOTE}>{t('setup.org.budgetAdminOnly')}</p>}
+    </section>
+  );
+};
+
+const ProcessSection: React.FC<{
+  node: OrgNode;
+  unit?: UnitConfig;
+  value: string[];
+  onChange: (next: string[]) => void;
+  options: readonly ProcessConfig[];
+  canEdit: boolean;
+}> = ({ node, unit, value, onChange, options, canEdit }) => {
+  const { t } = useLanguage();
+  return (
+    <section className={SECTION}>
+      <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('setup.org.col.processes')}</h4>
+      {unit ? (
+        <ChipMultiSelect
+          label={t('setup.org.col.processes')}
+          options={options.filter((p) => p.active || value.includes(p.code)).map((p) => ({ value: p.code, hint: p.name }))}
+          value={value}
+          onChange={onChange}
+          disabled={!canEdit}
+        />
+      ) : (
+        <>
+          <CodeTags codes={node.processes} max={20} />
+          <p className={NOTE}>{t('setup.org.processesDerived')}</p>
+        </>
+      )}
+    </section>
+  );
+};
+
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v) => b.includes(v));
+
+/** A team, part or unit: where it sits, its Budget Team (ADMIN) and, for a unit, its processes. */
+export const OrgDrawer: React.FC<OrgDrawerProps> = ({ row, unit, processOptions, canEditBudget, canEditProcesses, onSaveBudget, onSaveProcesses, onClose }) => {
+  const { t } = useLanguage();
+  const notify = useToast();
+  const { node, parent } = row;
+  const [budget, setBudget] = useState({ code: node.budgetCode, name: node.budgetName });
+  const [processes, setProcesses] = useState<string[]>(unit?.processes ?? []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const budgetChanged = budget.code.trim() !== node.budgetCode || budget.name.trim() !== node.budgetName;
+  const processesChanged = !!unit && !sameList(processes, unit.processes ?? []);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    let failed: string | null = null;
+    if (budgetChanged && canEditBudget) failed = await onSaveBudget({ budget_code: budget.code.trim(), budget_name: budget.name.trim() });
+    if (!failed && processesChanged && unit) failed = await onSaveProcesses(unit, processes);
+    setSaving(false);
+    if (failed) return setError(failed);
+    notify(t('setup.org.saved', { name: node.name }));
+    onClose();
+  };
+
+  const footer = (canEditBudget || (unit && canEditProcesses)) && (
+    <div className="flex justify-end gap-2">
+      <button type="button" onClick={onClose} className={buttonClass.secondary}>
+        {t('common.cancel')}
+      </button>
+      <button type="button" onClick={() => void save()} disabled={saving || (!budgetChanged && !processesChanged)} className={buttonClass.primary}>
+        {t('common.save')}
+      </button>
+    </div>
+  );
+
+  return (
+    <Drawer open onClose={onClose} title={<span className="inline-flex items-center gap-2"><KindBadge kind={node.kind} /> {node.name}</span>} subtitle={node.code} footer={footer || undefined}>
+      <div className="space-y-4">
+        {error && <p role="alert" className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs">{error}</p>}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('setup.org.col.parent')}>{parent || '—'}</Field>
+          <Field label={t('setup.org.emsDepartment')}>{node.emsName || t('setup.org.chip.notInEms')}</Field>
+        </div>
+        <BudgetSection node={node} draft={budget} onChange={setBudget} canEdit={canEditBudget} />
+        <ProcessSection node={node} unit={unit} value={processes} onChange={setProcesses} options={processOptions} canEdit={canEditProcesses} />
+      </div>
+    </Drawer>
+  );
+};
