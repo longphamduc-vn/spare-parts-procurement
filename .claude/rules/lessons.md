@@ -18,6 +18,8 @@ Lessons with no better topic file. See `self-learning.md` for how this file grow
   pipe returns grep's status, so failing tests were committed twice. Run the tests, read the result, then commit.
 - A test mock of a hook must return the same function each render (`const getToken = () => 't'`
   outside the mock): a new one per render reruns effects that depend on it, and the load never ends.
+- Run the Python services' pytest without `-q`: their pyproject already sets `-q`, and a second one hides
+  the pass/fail summary line, so a run looks silent; read the exit code as well.
 - Run eslint on the changed files without `--quiet` too: unused imports are warnings, and `--quiet`
   hid ones a refactor left behind.
 - Never run `prettier --write`: the repo has no prettier config, so it rewrote a whole file to double
