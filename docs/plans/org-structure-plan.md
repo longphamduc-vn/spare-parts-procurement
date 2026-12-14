@@ -23,13 +23,15 @@ Rules decided:
 - Parent rule: the parent of an EMS entry is its **budget department, unless that is itself**.
   EMS gives no Part → Team or Team → Department link: those come from the pasted row.
 - Process is typed by hand and belongs to a **Unit** (one row per Unit–Process pair).
-- **Budget Team** is stored on the Unit. It starts as the pasted value (or the EMS budget
-  department), and an ADMIN may change it later. When it differs from the EMS budget department,
+- **Budget Team** is stored on the **Team, Part and Unit**. It starts as the EMS budget department
+  (for the Unit, the pasted value), and an ADMIN may change it later. When it differs from the EMS budget department,
   the UI shows both (warning only).
 - A row with only Department and Team is a support team (no part, unit or process).
 - Pasting **replaces the whole stored organisation** (after a preview and a confirm).
-- People: an **Engineer has a list of processes** (was one). A **Technician** sees the whole part
-  and for now only reads (view only).
+- People: an **Engineer has a list of processes** (was one), which **may be empty**. A
+  **Technician** sees the whole part and for now only reads (view only).
+- The screens are built in the new Settings screen, in the layout of Part Lookup / Registration:
+  `docs/plans/settings-redesign-plan.md`.
 
 ## 2. Data model (procurement-api)
 
@@ -39,8 +41,8 @@ creating it, another session may add one).
 | Table | Change |
 |---|---|
 | `department` | unchanged (code = EMS department code; `kind` TECH/SUPPORT kept, set by hand) |
-| `team` | `code` = EMS department code of the team (today a typed code + `department_code`); keep `dept_code` → `department` |
-| `part` | unchanged (`code` = EMS code, `team`) |
+| `team` | `code` = EMS department code of the team (today a typed code + `department_code`); keep `dept_code` → `department`; add `budget_code`, `budget_name`, `ems_budget_code` |
+| `part` | `code` = EMS code, `team`; add `budget_code`, `budget_name`, `ems_budget_code` |
 | `unit` | add `processes` (JSON list of process codes), `budget_code`, `budget_name` (editable by ADMIN), `ems_budget_code` (last value read from EMS, for the warning) |
 | `process` | unchanged; created on import when a code is new (name = code, edited later) |
 | `part.processes`, `team.processes` | **derived**: recomputed on every org save as the union of their units' processes; read-only in the UI. Readers (scopes, EM No checks) keep working unchanged |
@@ -68,7 +70,9 @@ there is no real data to convert, but the migration must still be correct.
   Budget Team edit: a new permission `master.budget.edit` = `{ADMIN: ALL}`.
 
 **People** (`personnel.py`, `positions.py`, `scopes.py`, `auth/permissions.py`):
-- Engineer: `processes` must be a subset of their part's processes (part processes = union of its units).
+- Engineer: `processes` must be a subset of their part's processes (part processes = union of its
+  units). An empty list is allowed and keeps today's meaning of "no process": in `PROCESS` scope
+  the engineer may only act on items marked common in the department (`scopes.check_process`).
 - The user's current position (`positions.py`, the process they work on now) must be one of their
   `processes`; an Engineer with several processes chooses the current one as today.
 - Scope `PROCESS` keeps meaning "the current process" (no change in `scopes.py` beyond the list check).
@@ -82,8 +86,9 @@ TECHNICIAN has no write permission. EMS through the simulator fixtures / a mock 
 
 ## 4. Frontend (procurement-web): reuse what Settings already uses
 
-Settings › Organisation (`components/views/settings/OrganisationTab.tsx`) gets an
-**"Import / paste organisation"** button next to the existing EMS import.
+The screens are built in the **new Settings screen** (`docs/plans/settings-redesign-plan.md`,
+section Organisation, then People), not in the old `OrganisationTab`. The table below lists the
+pieces to reuse inside that layout.
 
 | Need | Use (existing) | Do not |
 |---|---|---|
@@ -93,7 +98,7 @@ Settings › Organisation (`components/views/settings/OrganisationTab.tsx`) gets
 | Confirm "replace everything" | `common/Confirm` (danger), listing counts that will be added / changed / removed | `window.confirm` |
 | Errors and result | `Toast` for the result, `SaveErrorBanner` for a failed save, row errors inside the preview | silent catch |
 | Data and saving | `MasterDataContext` (reload after import), `services/masterApi.ts` (new `importOrg`) | fetch in the component |
-| Budget Team edit (ADMIN) | an editable column in `OrganisationGrid` / the unit inline editor (`OrgInlineEditor`), gated by a new flag `editBudget` in `utils/permissions.ts` | a role check in the component |
+| Budget Team edit (ADMIN) | a field in the team / part / unit drawer of the new Organisation section (`common/Drawer`), gated by a new flag `editBudget` in `utils/permissions.ts` | a role check in the component |
 | Unit processes | `CodeTags` + the process picker already used for part processes | free text |
 | Texts | `t('org.import.*', '...')`, en and vi in `i18n/translations.ts` | hard-coded strings |
 
@@ -122,7 +127,7 @@ import in its own `OrgImportModal.tsx` and a hook `useOrgImport.ts`, do not grow
 1. Migration + models + derived part/team processes + `TECHNICIAN` + `processes` for people (API only).
 2. Import endpoint with dry run and replace; Budget Team permission.
 3. Web: People screens use `processes` and `TECHNICIAN`.
-4. Web: `OrgImportModal` (ImportDialog) with preview tree, confirm, reload; Budget Team column.
+4. Web: `OrgImportModal` (ImportDialog) with preview tree, confirm, reload; Budget Team in the drawers.
 5. Docs: `docs/procurement-api-design.md` (org section), rule lines in `sample-data.md` if test
    fixtures change.
 
@@ -131,6 +136,4 @@ Checks before each commit: procurement-api `pytest`; procurement-web `npm run li
 
 ## 7. Open points
 
-- **OPEN**: Budget Team on Part as well, or only on Unit? (Plan: Unit only.)
 - **OPEN**: Lines stay on Team (`team.lines`); the paste has no Line column.
-- **OPEN**: what an Engineer with an empty process list means (plan: not allowed; at least one).
