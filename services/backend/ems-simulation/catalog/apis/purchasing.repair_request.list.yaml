@@ -1,0 +1,30 @@
+id: purchasing.repair_request.list
+name: purchasing.repair_request.list (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/purchasing/repair_request/list.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_search
+    schema: purchasing.repair_request.list.ds_search.schema
+  - name: ds_ItemInfo
+    schema: purchasing.repair_request.list.ds_ItemInfo.schema
+  - name: ds_PoRvNo
+    schema: purchasing.repair_request.list.ds_PoRvNo.schema
+execution:
+  type: fixture
+  fixture_id: fixture.purchasing.repair_request.list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_list
+    schema: purchasing.repair_request.list.ds_list.schema

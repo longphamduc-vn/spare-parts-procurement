@@ -1,0 +1,24 @@
+id: spare_parts.po_price_by_site.ds_search.schema
+name: ds_search Dataset Schema (price-by-site spare_parts.po_price_by_site.list)
+version: 1.0.0
+columns:
+- name: organizationId
+  type: string
+- name: userId
+  type: string
+- name: responsibilityId
+  type: string
+- name: itemType
+  type: string
+- name: orgCode
+  type: string
+- name: poOptTarget
+  type: string
+- name: gapFrom
+  type: string
+- name: gapTo
+  type: string
+- name: itemYn
+  type: string
+- name: itemList
+  type: string

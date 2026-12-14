@@ -1,0 +1,21 @@
+id: work_orders.factory.list
+name: Retrieve Factory List (factory_list)
+domain: work_orders
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/work_orders/factory/list.do
+request:
+  params: []
+  datasets: []
+execution:
+  type: fixture
+  fixture_id: fixture.work_orders.factory.list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_cbo_factory
+    schema: common.ds_List.schema

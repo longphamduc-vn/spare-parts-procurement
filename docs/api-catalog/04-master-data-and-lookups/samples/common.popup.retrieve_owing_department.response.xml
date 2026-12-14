@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Root xmlns="http://www.nexacroplatform.com/platform/dataset">
+	<Parameters>
+		<Parameter id="errorCode" type="int">1</Parameter>
+		<Parameter id="errorMsg" type="string"></Parameter>
+	</Parameters>
+	<Dataset id="ds_List">
+		<ColumnInfo>
+			<Column id="organizationId" type="string" size="32"/>
+			<Column id="departmentId" type="string" size="32"/>
+			<Column id="departmentCode" type="string" size="32"/>
+			<Column id="description" type="string" size="32"/>
+			<Column id="enabledFlag" type="string" size="32"/>
+			<Column id="hrDeptEnableFlag" type="string" size="32"/>
+			<Column id="budgetDeptCode" type="string" size="32"/>
+			<Column id="budgetDeptDesc" type="string" size="32"/>
+			<Column id="chkFlag" type="string" size="32"/>
+		</ColumnInfo>
+		<Rows>
+			<Row>
+				<Col id="organizationId">20001</Col>
+				<Col id="departmentId">3788653</Col>
+				<Col id="departmentCode">62014</Col>
+				<Col id="description">SITE-A&#32;Assy&#32;Technology&#32;PE/PF&#32;Unit&#32;B1</Col>
+				<Col id="enabledFlag">Y</Col>
+				<Col id="hrDeptEnableFlag">Y</Col>
+				<Col id="budgetDeptCode">62729</Col>
+				<Col id="budgetDeptDesc">ORG.SITE-A&#32;Assy&#32;Technology&#32;PE/PF&#32;Part</Col>
+				<Col id="chkFlag"></Col>
+			</Row>
+		</Rows>
+	</Dataset>
+</Root>

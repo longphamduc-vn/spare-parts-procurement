@@ -1,0 +1,228 @@
+import React, { useMemo, useState } from 'react';
+import { usePermissions } from '../../hooks/usePermissions';
+import { Repeat, ShoppingCart } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useProcurement } from '../../context/ProcurementContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { useReplenishment } from '../../context/ReplenishmentContext';
+import { useToast } from '../common/Toast';
+import { isSsoDataMode } from '../../data/dataMode';
+import { SelectionBar, selectionButton } from '../qcode/table/QCodeTable';
+import { NexacroItemInfo, lookupQCode } from '../../data/nexacroItems';
+import { itemsApi } from '../../services/itemsApi';
+import { qcodeStatusLabels } from '../../utils/qcodeStatusLabels';
+import { CustomNameModal } from '../qcode/ItemModals';
+import { ImagePreviewModal } from '../qcode/ImagePreviewModal';
+import { DrawingCompareProvider } from '../qcode/drawingCompare';
+import { DetailTarget } from '../qcode/ItemBadges';
+import { QCodeDetailDrawer } from '../qcode/QCodeDetailDrawer';
+import { RuleDrawer } from '../replenishment/RuleDrawer';
+import { downloadCsv } from '../../utils/csv';
+import { parseCodeList } from '../../utils/qcodeFilters';
+import { useQCodeEmsData } from '../../hooks/useQCodeEmsData';
+import { useCodeList, useDrawingThumbs, useQCodeResults, useQCodeSelection } from '../qcode/lookup/useQCodeLookup';
+import { qcodeCsvRows } from '../qcode/lookup/qcodeExport';
+import { QCodeSearchBox } from '../qcode/lookup/QCodeSearchBox';
+import { QCodeLookupToolbar } from '../qcode/lookup/QCodeLookupToolbar';
+import { QCodeResultsSection, type QCodeRowActions } from '../qcode/lookup/QCodeResultsSection';
+
+export const QCodeLookupView: React.FC = () => {
+  const { getToken } = useAuth();
+  const { language, t } = useLanguage();
+  const statusLabels = qcodeStatusLabels(language);
+  const ssoMode = isSsoDataMode();
+  const { setActiveView } = useProcurement();
+  const can = usePermissions();
+  const { customNames, setCustomName, rulesByCode, groupByCode, addToCart, openReqsByCode } = useReplenishment();
+  const notify = useToast();
+
+  const list = useCodeList();
+  const { parsedCodes } = list;
+  const [detailItem, setDetailItemState] = useState<NexacroItemInfo | null>(null);
+  // Label clicked in the table: the drawer opens on its tab and highlights its row.
+  const [detailFocus, setDetailFocus] = useState<{ target?: DetailTarget; key: number }>({ key: 0 });
+  const openDetail = (item: NexacroItemInfo | null, target?: DetailTarget) => {
+    setDetailItemState(item);
+    setDetailFocus((f) => ({ target, key: f.key + 1 }));
+  };
+  const [ruleTarget, setRuleTarget] = useState<{ codes?: string[]; ruleIds?: string[] } | null>(null);
+  const [previewItem, setPreviewItem] = useState<NexacroItemInfo | null>(null);
+  const [nameItem, setNameItem] = useState<NexacroItemInfo | null>(null);
+
+  // SSO mode: the codes read from procurement-api / EMS, their status, and the refresh runs.
+  const emsData = useQCodeEmsData(parsedCodes, (mapped) =>
+    setDetailItemState((cur) => (cur ? (mapped.find((m) => m.item_code === cur.item_code) ?? cur) : null)),
+  );
+  const { apiItems, apiUnknown, statusByCode, setStatusByCode, refreshJob, refreshStarting } = emsData;
+
+  const { baseItems, unknownCodes } = useMemo(() => {
+    if (ssoMode) return { baseItems: apiItems, unknownCodes: apiUnknown };
+    const found: NexacroItemInfo[] = [];
+    const unknown: string[] = [];
+    for (const c of parsedCodes) {
+      const item = lookupQCode(c);
+      if (item) found.push(item);
+      else unknown.push(c);
+    }
+    return { baseItems: found, unknownCodes: unknown };
+  }, [ssoMode, apiItems, apiUnknown, parsedCodes]);
+
+  const results = useQCodeResults(baseItems, parsedCodes, statusByCode, ssoMode);
+  const { result, verdictFor, displayedItems, pageItems } = results;
+  const selection = useQCodeSelection(pageItems, displayedItems);
+  const { selected } = selection;
+  const { thumbs, addThumb } = useDrawingThumbs(ssoMode, pageItems, previewItem !== null);
+
+  /** Substitute group click: its codes join the list and the search runs again. */
+  const addCodesToSearch = (codes: string[]) => {
+    const merged = parseCodeList([list.submittedInput, ...codes].join('\n'));
+    if (merged.length === parsedCodes.length) {
+      notify(t('qcode.groupAlreadyListed'));
+      return;
+    }
+    list.submit(merged);
+    results.setPage(0);
+    notify(t('qcode.groupAdded', { n: merged.length - parsedCodes.length }));
+  };
+
+  const addCodesToCart = (codes: string[]) => {
+    const byCode = new Map(result.matching.map((i) => [i.item_code, i] as const));
+    const blocked = codes.filter((c) => {
+      const item = byCode.get(c) ?? (detailItem?.item_code === c ? detailItem : undefined);
+      return item ? verdictFor(item).verdict === 'BLOCKED' : false;
+    });
+    if (blocked.length > 0) notify(`${statusLabels.skippedBlocked}: ${blocked.join(', ')}`);
+    const allowed = codes.filter((c) => !blocked.includes(c));
+    if (allowed.length === 0) return;
+    const { added, skipped } = addToCart(allowed.map((itemCode) => ({ itemCode })));
+    if (added.length === 0) return;
+    const token = ssoMode ? getToken() : null;
+    // Watching the code is a background nicety: the line is already in prep, so a failure is not shown.
+    if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
+    notify(`${added.length} purchase line${added.length > 1 ? 's' : ''} added to prep${skipped.length ? ` (${skipped.length} skipped)` : ''}`, {
+      action: { label: 'Open', onClick: () => setActiveView('purchase-prep') },
+    });
+  };
+
+  const exportCsv = (items: NexacroItemInfo[]) =>
+    downloadCsv(`qcode_export_${new Date().toISOString().slice(0, 10)}.csv`, qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode }));
+
+  const rowActions: QCodeRowActions = {
+    openDetail,
+    preview: setPreviewItem,
+    editName: setNameItem,
+    addRule: (codes) => setRuleTarget({ codes }),
+    addToCart: addCodesToCart,
+    addGroupToSearch: addCodesToSearch,
+  };
+
+  return (
+    <DrawingCompareProvider>
+      <div className="space-y-4 w-full max-w-full overflow-hidden">
+        <QCodeLookupToolbar
+          shown={result.total}
+          total={baseItems.length}
+          loading={emsData.apiLoading}
+          onReset={results.isFilterActive ? results.resetFilters : undefined}
+          ems={ssoMode ? emsData : undefined}
+          refreshDisabled={selected.size === 0 && pageItems.length === 0}
+          onRefresh={() => void emsData.refreshDetails(selected.size > 0 ? [...selected] : pageItems.map((i) => i.item_code))}
+          onExport={() => exportCsv(displayedItems)}
+        />
+
+        <QCodeSearchBox
+          list={list}
+          onSearch={() => {
+            list.submit(list.draftCodes);
+            results.setPage(0);
+          }}
+          unknownCodes={unknownCodes}
+          unknownLabel={ssoMode ? statusLabels.notInEms : t('qcode.notInCatalog')}
+          keyword={results.filters.keyword}
+          onKeyword={results.setKeyword}
+          hasItems={baseItems.length > 0}
+        />
+
+        <QCodeResultsSection
+          results={results}
+          selection={selection}
+          actions={rowActions}
+          statusByCode={statusByCode}
+          ssoMode={ssoMode}
+          thumbs={thumbs}
+          onThumb={addThumb}
+          token={ssoMode ? getToken() : null}
+        />
+
+        {selected.size > 0 && (
+          <SelectionBar count={selected.size} onClear={() => selection.setSelected(new Set())}>
+            {can.registerPurchases && (
+              <button
+                type="button"
+                onClick={() => {
+                  addCodesToCart([...selected]);
+                  selection.setSelected(new Set());
+                }}
+                className={selectionButton.primary}
+              >
+                <ShoppingCart className="w-3.5 h-3.5" /> Add to purchase prep
+              </button>
+            )}
+            {can.editRules && (
+              <button type="button" onClick={() => setRuleTarget({ codes: [...selected] })} className={selectionButton.secondary}>
+                <Repeat className="w-3.5 h-3.5" /> Register rule
+              </button>
+            )}
+            <button type="button" onClick={() => exportCsv(displayedItems.filter((i) => selected.has(i.item_code)))} className={selectionButton.secondary}>
+              Export CSV
+            </button>
+          </SelectionBar>
+        )}
+
+        {detailItem && (
+          <QCodeDetailDrawer
+            item={detailItem}
+            onClose={() => openDetail(null)}
+            focus={detailFocus.target}
+            focusKey={detailFocus.key}
+            onEditRule={setRuleTarget}
+            onEditName={setNameItem}
+            onPreviewImage={setPreviewItem}
+            onRefreshItem={ssoMode ? (code) => void emsData.triggerStatusRefresh([code]) : undefined}
+            refreshing={refreshStarting || Boolean(refreshJob?.running)}
+            status={statusByCode[detailItem.item_code]}
+            onStatusUpdated={(st) => setStatusByCode((prev) => ({ ...prev, [st.item]: st }))}
+          />
+        )}
+        {ruleTarget && (
+          <RuleDrawer key={(ruleTarget.ruleIds ?? ruleTarget.codes ?? []).join(',')} codes={ruleTarget.codes} ruleIds={ruleTarget.ruleIds} onClose={() => setRuleTarget(null)} />
+        )}
+        {previewItem && (
+          <ImagePreviewModal
+            item={previewItem}
+            customName={customNames[previewItem.item_code]}
+            verdict={verdictFor(previewItem)}
+            onClose={() => setPreviewItem(null)}
+            onProceedRegistration={(target) => {
+              setPreviewItem(null);
+              openDetail(target);
+            }}
+          />
+        )}
+        {nameItem && (
+          <CustomNameModal
+            item={nameItem}
+            currentCustomName={customNames[nameItem.item_code]}
+            onClose={() => setNameItem(null)}
+            onSave={(code, name) => {
+              const previous = customNames[code] ?? '';
+              setCustomName(code, name);
+              setNameItem(null);
+              notify(name ? `Custom name saved for ${code}` : `Custom name removed for ${code}`, { undo: () => setCustomName(code, previous) });
+            }}
+          />
+        )}
+      </div>
+    </DrawingCompareProvider>
+  );
+};

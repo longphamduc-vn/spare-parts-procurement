@@ -1,0 +1,220 @@
+{
+  "id": "fixture.common.popup.retrieve_owing_department",
+  "api_id": "common.popup.retrieve_owing_department",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_List": {
+        "cols": [
+          "organizationId",
+          "departmentId",
+          "departmentCode",
+          "description",
+          "enabledFlag",
+          "hrDeptEnableFlag",
+          "budgetDeptCode",
+          "budgetDeptDesc",
+          "chkFlag"
+        ],
+        "rows": [
+          [
+            "20001",
+            "2956751",
+            "62727",
+            "SITE-A Assembly Integrated Process Section",
+            "Y",
+            "Y",
+            "62727",
+            "ORG.SITE-A Assembly Integrated Process Section",
+            ""
+          ],
+          [
+            "20001",
+            "2699074",
+            "62015",
+            "SITE-A Assembly Production Section",
+            "Y",
+            "Y",
+            "62015",
+            "ORG.SITE-A Assembly Production Section",
+            ""
+          ],
+          [
+            "20001",
+            "3714942",
+            "62763",
+            "SITE-A Assy Technology PD/PA Part",
+            "Y",
+            "Y",
+            "62763",
+            "ORG.SITE-A Assy Technology PD/PA Part",
+            ""
+          ],
+          [
+            "20001",
+            "2952728",
+            "62769",
+            "SITE-A Assy Technology L2 Unit B1",
+            "Y",
+            "N",
+            "",
+            "",
+            ""
+          ],
+          [
+            "20001",
+            "2952795",
+            "62762",
+            "SITE-A Assy Technology PE/PF Unit A1",
+            "Y",
+            "Y",
+            "",
+            "",
+            ""
+          ],
+          [
+            "20001",
+            "2952792",
+            "62765",
+            "SITE-A Assy Technology PE/PF Unit B1",
+            "Y",
+            "N",
+            "",
+            "",
+            ""
+          ],
+          [
+            "20001",
+            "3741692",
+            "62729",
+            "SITE-A Assy Technology PE/PF Part",
+            "Y",
+            "Y",
+            "62729",
+            "ORG.SITE-A Assy Technology PE/PF Part",
+            ""
+          ],
+          [
+            "20001",
+            "3772696",
+            "62786",
+            "SITE-A Assy Technology L2 Unit C1",
+            "Y",
+            "Y",
+            "62763",
+            "ORG.SITE-A Assy Technology PD/PA Part",
+            ""
+          ],
+          [
+            "20001",
+            "2994077",
+            "62789",
+            "SITE-A Assy Technology PE/PF Unit C1",
+            "Y",
+            "Y",
+            "62729",
+            "ORG.SITE-A Assy Technology PE/PF Part",
+            ""
+          ],
+          [
+            "20001",
+            "2988016",
+            "62011",
+            "SITE-A Assy Technology Improvement Unit B",
+            "Y",
+            "N",
+            "62729",
+            "ORG.SITE-A Assy Technology PE/PF Part",
+            ""
+          ],
+          [
+            "20001",
+            "3788653",
+            "62014",
+            "SITE-A Assy Technology PE/PF Unit B1",
+            "Y",
+            "Y",
+            "62729",
+            "ORG.SITE-A Assy Technology PE/PF Part",
+            ""
+          ],
+          [
+            "20001",
+            "2988014",
+            "62013",
+            "SITE-A Assy Technology L2 Unit B1",
+            "Y",
+            "Y",
+            "62763",
+            "ORG.SITE-A Assy Technology PD/PA Part",
+            ""
+          ],
+          [
+            "20001",
+            "3788655",
+            "62016",
+            "SITE-A Assy Technology L2 Unit A1",
+            "Y",
+            "Y",
+            "62763",
+            "ORG.SITE-A Assy Technology PD/PA Part",
+            ""
+          ],
+          [
+            "20001",
+            "2602018",
+            "62074",
+            "Assembly Technology Team 2",
+            "Y",
+            "Y",
+            "62074",
+            "ORG.Assembly Technology Team 2",
+            ""
+          ],
+          [
+            "20001",
+            "3125978",
+            "62320",
+            "SITE-A Assy Technology PB/PC Part",
+            "Y",
+            "Y",
+            "62320",
+            "ORG.SITE-A Assy Technology PB/PC Part",
+            ""
+          ],
+          [
+            "20001",
+            "3181900",
+            "62325",
+            "SITE-A Assy Technology L2 Unit A2",
+            "Y",
+            "Y",
+            "62763",
+            "ORG.SITE-A Assy Technology PD/PA Part",
+            ""
+          ],
+          [
+            "20001",
+            "9585763",
+            "62328",
+            "SITE-A Assy Technology PE/PF Unit B2",
+            "Y",
+            "Y",
+            "62729",
+            "ORG.SITE-A Assy Technology PE/PF Part",
+            ""
+          ]
+        ],
+        "count": 17
+      }
+    }
+  }
+}

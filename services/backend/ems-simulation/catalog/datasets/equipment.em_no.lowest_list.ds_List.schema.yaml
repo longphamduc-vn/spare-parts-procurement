@@ -1,0 +1,34 @@
+id: equipment.em_no.lowest_list.ds_List.schema
+name: ds_List Dataset Schema
+version: 1.0.0
+columns:
+- name: emNo
+  type: string
+- name: emNoDesc
+  type: string
+- name: equipmentLevel
+  type: string
+- name: owningDeptCode
+  type: string
+- name: owningDeptDesc
+  type: string
+- name: instanceId
+  type: string
+- name: chkFlag
+  type: string
+- name: owningDeptId
+  type: string
+- name: budgetDeptCode
+  type: string
+- name: budgetDeptDesc
+  type: string
+- name: ebomQty
+  type: string
+- name: division
+  type: string
+- name: poAbleFlag
+  type: string
+- name: reason
+  type: string
+- name: equipmentGroup
+  type: string

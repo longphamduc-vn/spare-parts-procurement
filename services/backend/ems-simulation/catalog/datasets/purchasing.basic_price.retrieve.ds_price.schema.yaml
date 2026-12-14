@@ -1,0 +1,22 @@
+id: purchasing.basic_price.retrieve.ds_price.schema
+name: ds_price Dataset Schema
+version: 1.0.0
+columns:
+- name: vendorSiteId
+  type: string
+- name: vendorId
+  type: string
+- name: vendorName
+  type: string
+- name: vendorSiteCode
+  type: string
+- name: reviewerId
+  type: string
+- name: reviewerName
+  type: string
+- name: overShortQty
+  type: string
+- name: timelyPurchaseDate
+  type: string
+- name: interlockFlag
+  type: string

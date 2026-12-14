@@ -1,0 +1,25 @@
+id: common.popup.retrieve_category_code
+name: Retrieve Category Code Popup
+domain: common
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/common/popup/retrieve_category_code.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets: []
+execution:
+  type: handler
+  handler: popup.retrieve_category_code
+  fixture_id: fixture.common.popup.retrieve_category_code
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_List
+    schema: common.ds_List.schema

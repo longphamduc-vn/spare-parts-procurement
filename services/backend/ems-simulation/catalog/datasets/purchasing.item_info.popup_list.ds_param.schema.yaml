@@ -1,0 +1,24 @@
+id: purchasing.item_info.popup_list.ds_param.schema
+name: ds_param Dataset Schema
+version: 1.0.0
+columns:
+- name: txnGroupId
+  type: string
+- name: organizationId
+  type: string
+- name: userId
+  type: string
+- name: itemType
+  type: string
+- name: inventoryItemId
+  type: string
+- name: type
+  type: string
+- name: qReqFlag
+  type: string
+- name: emNo
+  type: string
+- name: item
+  type: string
+- name: itemOrgId
+  type: string

@@ -1,0 +1,1704 @@
+openapi: 3.1.0
+info:
+  title: Opsflow Workflow Engine API (Component 1)
+  description: Public REST API for Component 1 (Core Workflow & Integration Engine)
+    of the Operations Management System.
+  version: 1.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Liveness probe
+      description: Check service liveness (unauthenticated).
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Check Health Get
+  /ready:
+    get:
+      tags:
+      - Health
+      summary: Readiness probe
+      description: Check that the database is reachable (unauthenticated).
+      operationId: readiness_check_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /api/v1/workflows:
+    get:
+      tags:
+      - Workflows
+      summary: List workflows
+      description: List all registered workflows and their input schemas.
+      operationId: list_workflows_api_v1_workflows_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WorkflowSummary'
+                type: array
+                title: Response List Workflows Api V1 Workflows Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/workflows/reload:
+    post:
+      tags:
+      - Workflows
+      summary: Reload workflow definitions from disk
+      description: Reload all workflow definitions from disk into the runtime registry.
+      operationId: reload_workflows_api_v1_workflows_reload_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Reload Workflows Api V1 Workflows Reload Post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/workflows/{name}:
+    get:
+      tags:
+      - Workflows
+      summary: Get workflow metadata
+      description: Retrieve detailed metadata for a specific workflow (excluding secrets).
+      operationId: get_workflow_api_v1_workflows__name__get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Name
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDetail'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/workflows/{name}/runs:
+    post:
+      tags:
+      - Workflows
+      summary: Start a workflow run
+      description: 'Trigger a new asynchronous workflow run with idempotency protection.
+
+
+        With ``?wait=N`` the request blocks up to N seconds; if the run has not
+
+        finished by then it keeps running in the background (it is never restarted).'
+      operationId: start_workflow_run_api_v1_workflows__name__runs_post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Name
+      - name: wait
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 300
+            minimum: 0
+          - type: 'null'
+          description: Wait up to N seconds for completion
+          title: Wait
+        description: Wait up to N seconds for completion
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRunRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartRunResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs:
+    get:
+      tags:
+      - Runs
+      summary: List runs with pagination and filters
+      description: Retrieve paginated list of workflow runs with optional filters.
+      operationId: list_runs_api_v1_runs_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by run status
+          title: Status
+        description: Filter by run status
+      - name: workflow_name
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by workflow name
+          title: Workflow Name
+        description: Filter by workflow name
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Items per page
+          default: 50
+          title: Limit
+        description: Items per page
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Offset index
+          default: 0
+          title: Offset
+        description: Offset index
+      - name: actor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Part of the ssoId or name of the user
+          title: Actor
+        description: Part of the ssoId or name of the user
+      - name: trigger
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: api, cron, replay, approval...
+          title: Trigger
+        description: api, cron, replay, approval...
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunListResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Runs
+      summary: Delete all workflow runs and their execution logs
+      description: Cancel active runs, then permanently delete all runs, step runs
+        and log files.
+      operationId: delete_all_runs_api_v1_runs_delete
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Delete All Runs Api V1 Runs Delete
+  /api/v1/runs/{run_id}:
+    get:
+      tags:
+      - Runs
+      summary: Get run status
+      description: Retrieve run status, execution timestamps, and summary.
+      operationId: get_run_status_api_v1_runs__run_id__get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunStatusResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Runs
+      summary: Delete a single workflow run
+      description: Delete a specific run (cancelling it first if active), its step
+        runs and its log file.
+      operationId: delete_run_api_v1_runs__run_id__delete
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Delete Run Api V1 Runs  Run Id  Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/steps:
+    get:
+      tags:
+      - Runs
+      summary: Get per-step execution details
+      description: Retrieve per-step execution status, latency, and error diagnostics.
+      operationId: get_run_steps_api_v1_runs__run_id__steps_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepRunResponse'
+                title: Response Get Run Steps Api V1 Runs  Run Id  Steps Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/result:
+    get:
+      tags:
+      - Runs
+      summary: Get final published run result
+      description: Retrieve final published outputs for a successful workflow run.
+      operationId: get_run_result_api_v1_runs__run_id__result_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Run Result Api V1 Runs  Run Id  Result Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/logs:
+    get:
+      tags:
+      - Runs
+      summary: Get detailed execution log text for a run
+      description: Retrieve detailed execution log text for a specific run.
+      operationId: get_run_logs_api_v1_runs__run_id__logs_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Runs
+      summary: Delete execution log file for a run
+      description: Delete the execution log file for a specific run.
+      operationId: delete_run_logs_api_v1_runs__run_id__logs_delete
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Delete Run Logs Api V1 Runs  Run Id  Logs Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/cancel:
+    post:
+      tags:
+      - Runs
+      summary: Cancel a running run
+      description: Cancel an active, pending or approval-waiting workflow run.
+      operationId: cancel_run_api_v1_runs__run_id__cancel_post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response Cancel Run Api V1 Runs  Run Id  Cancel Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/replay:
+    post:
+      tags:
+      - Runs
+      summary: Replay or resume a workflow run
+      description: Replay a workflow run, optionally resuming from existing successful
+        steps.
+      operationId: replay_run_api_v1_runs__run_id__replay_post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      - name: wait
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 300
+            minimum: 0
+          - type: 'null'
+          description: Wait up to N seconds for completion
+          title: Wait
+        description: Wait up to N seconds for completion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplayRunRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartRunResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/approvals:
+    get:
+      tags:
+      - Runs
+      summary: List approval gates of a run
+      description: Return approval steps that are waiting plus decisions already recorded.
+      operationId: list_run_approvals_api_v1_runs__run_id__approvals_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response List Run Approvals Api V1 Runs  Run Id  Approvals
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/runs/{run_id}/approvals/{step_id}:
+    post:
+      tags:
+      - Runs
+      summary: Approve or reject a waiting approval step
+      description: Record a decision for a waiting approval step and resume the run.
+      operationId: decide_run_approval_api_v1_runs__run_id__approvals__step_id__post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          description: Run identifier
+          title: Run Id
+        description: Run identifier
+      - name: step_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,128}$
+          title: Step Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Decide Run Approval Api V1 Runs  Run Id  Approvals  Step
+                  Id  Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/datasets:
+    get:
+      tags:
+      - Datasets
+      summary: List published datasets
+      description: List datasets with row counts and last synchronization time.
+      operationId: list_datasets_api_v1_datasets_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Datasets Api V1 Datasets Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/datasets/{dataset}:
+    get:
+      tags:
+      - Datasets
+      summary: Query a published dataset
+      description: Query a stable published read model dataset with cursor pagination.
+      operationId: query_dataset_api_v1_datasets__dataset__get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: dataset
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Dataset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          description: Page size limit
+          default: 50
+          title: Limit
+        description: Page size limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Pagination cursor
+          title: Cursor
+        description: Pagination cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetQueryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/datasets/{dataset}/schema:
+    get:
+      tags:
+      - Datasets
+      summary: Get published dataset schema
+      description: Retrieve column names and data types for a published dataset.
+      operationId: get_dataset_schema_api_v1_datasets__dataset__schema_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: dataset
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Dataset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Dataset Schema Api V1 Datasets  Dataset  Schema
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/database/tables:
+    get:
+      tags:
+      - Database
+      summary: List database tables and metadata across opsflow and ems-sim
+      description: Inspect and list all tables across opsflow and ems-simulation SQLite
+        databases.
+      operationId: list_tables_api_v1_database_tables_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Tables Api V1 Database Tables Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/database/query:
+    get:
+      tags:
+      - Database
+      summary: Query table data with pagination and search
+      description: Query rows from a table with pagination, column search, and JSON
+        parsing.
+      operationId: query_table_api_v1_database_query_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: db
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 'Database name: opsflow or ems_sim'
+          default: opsflow
+          title: Db
+        description: 'Database name: opsflow or ems_sim'
+      - name: table
+        in: query
+        required: true
+        schema:
+          type: string
+          description: Table name to inspect
+          title: Table
+        description: Table name to inspect
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          description: Items limit
+          default: 50
+          title: Limit
+        description: Items limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Items offset
+          default: 0
+          title: Offset
+        description: Items offset
+      - name: search
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Search term filter
+          title: Search
+        description: Search term filter
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Column to sort by
+          title: Order By
+        description: Column to sort by
+      - name: order_dir
+        in: query
+        required: false
+        schema:
+          type: string
+          description: 'Sort direction: asc or desc'
+          default: desc
+          title: Order Dir
+        description: 'Sort direction: asc or desc'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Query Table Api V1 Database Query Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/webhooks/subscriptions:
+    get:
+      tags:
+      - Webhooks
+      summary: List webhook subscriptions
+      description: List webhook subscriptions owned by the caller.
+      operationId: list_webhook_subscriptions_api_v1_webhooks_subscriptions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WebhookSubscriptionResponse'
+                type: array
+                title: Response List Webhook Subscriptions Api V1 Webhooks Subscriptions
+                  Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+    post:
+      tags:
+      - Webhooks
+      summary: Register a webhook subscription
+      description: Register a consumer endpoint to receive signed event notifications.
+      operationId: create_webhook_subscription_api_v1_webhooks_subscriptions_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookSubscriptionRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSubscriptionResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/webhooks/subscriptions/{sub_id}:
+    delete:
+      tags:
+      - Webhooks
+      summary: Delete a webhook subscription
+      operationId: delete_webhook_subscription_api_v1_webhooks_subscriptions__sub_id__delete
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: sub_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Sub Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response Delete Webhook Subscription Api V1 Webhooks Subscriptions  Sub
+                  Id  Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/webhooks/dead-letters:
+    get:
+      tags:
+      - Webhooks
+      summary: List undeliverable webhook events
+      description: Events that exhausted all delivery attempts since the engine started.
+      operationId: list_dead_letters_api_v1_webhooks_dead_letters_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response List Dead Letters Api V1 Webhooks Dead Letters Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /metrics:
+    get:
+      tags:
+      - Metrics
+      summary: Prometheus metrics
+      description: Expose engine runtime metrics for Prometheus scraping.
+      operationId: get_metrics_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/auth/edms/status:
+    get:
+      tags:
+      - EDMS Authentication
+      summary: Get Edms Status
+      description: Check EDMS SSO authentication status and configuration (no secrets
+        returned).
+      operationId: get_edms_status_api_v1_auth_edms_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Get Edms Status Api V1 Auth Edms Status Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/auth/edms/authenticate:
+    post:
+      tags:
+      - EDMS Authentication
+      summary: Trigger Edms Authenticate
+      description: 'Execute SSO authentication against the local SSO agent and EDMS.
+
+
+        The blocking HTTP/WebSocket client runs in a worker thread so the event
+
+        loop is never blocked; concurrent requests are serialized.'
+      operationId: trigger_edms_authenticate_api_v1_auth_edms_authenticate_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EDMSAuthResponse'
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/auth/ems/session:
+    get:
+      tags:
+      - EMS session
+      summary: Ems Session Status
+      description: Sessions made so far (one per EMS base URL); none before the first
+        ``ems`` call.
+      operationId: ems_session_status_api_v1_auth_ems_session_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ems Session Status Api V1 Auth Ems Session Get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/auth/ems/session/login:
+    post:
+      tags:
+      - EMS session
+      summary: Ems Session Login
+      description: Log in to the EMS of ``EMS_BASE_URL`` unless already logged in.
+      operationId: ems_session_login_api_v1_auth_ems_session_login_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ems Session Login Api V1 Auth Ems Session Login Post
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+  /api/v1/fdm/drawings:
+    get:
+      tags:
+      - FDM drawings
+      summary: Fdm Drawings
+      operationId: fdm_drawings_api_v1_fdm_drawings_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          title: Qcode
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/fdm/drawings/file:
+    get:
+      tags:
+      - FDM drawings
+      summary: Fdm Drawing File
+      operationId: fdm_drawing_file_api_v1_fdm_drawings_file_get
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+      parameters:
+      - name: drawing_oid
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          title: Drawing Oid
+      - name: fab_oid
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Fab Oid
+      - name: folder_path
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Folder Path
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/mail/send:
+    post:
+      tags:
+      - Mail
+      summary: Send Mail
+      operationId: send_mail_api_v1_mail_send_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - APIKeyHeader: []
+      - HTTPBearer: []
+components:
+  schemas:
+    ApprovalDecisionRequest:
+      properties:
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          title: Decision
+        comment:
+          type: string
+          maxLength: 2000
+          title: Comment
+          default: ''
+      type: object
+      required:
+      - decision
+      title: ApprovalDecisionRequest
+    DatasetQueryResponse:
+      properties:
+        dataset:
+          type: string
+          title: Dataset
+        items:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+        count:
+          type: integer
+          title: Count
+      type: object
+      required:
+      - dataset
+      - items
+      - count
+      title: DatasetQueryResponse
+      description: Paginated result set for a published dataset query.
+    EDMSAuthResponse:
+      properties:
+        success:
+          type: boolean
+          title: Success
+        message:
+          type: string
+          title: Message
+        edms_host:
+          type: string
+          title: Edms Host
+        sso_host:
+          type: string
+          title: Sso Host
+        has_token:
+          type: boolean
+          title: Has Token
+          default: false
+        cookies_present:
+          items:
+            type: string
+          type: array
+          title: Cookies Present
+          default: []
+      type: object
+      required:
+      - success
+      - message
+      - edms_host
+      - sso_host
+      title: EDMSAuthResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    InputParamSchema:
+      properties:
+        type:
+          type: string
+          title: Type
+        required:
+          type: boolean
+          title: Required
+          default: false
+        default:
+          title: Default
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+      type: object
+      required:
+      - type
+      title: InputParamSchema
+      description: Schema describing an accepted workflow input parameter.
+    MailIn:
+      properties:
+        to:
+          items:
+            $ref: '#/components/schemas/RecipientIn'
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: To
+        cc:
+          items:
+            $ref: '#/components/schemas/RecipientIn'
+          type: array
+          maxItems: 50
+          title: Cc
+        subject:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Subject
+        text:
+          type: string
+          maxLength: 100000
+          title: Text
+          default: ''
+        html:
+          type: string
+          maxLength: 500000
+          title: Html
+          default: ''
+      type: object
+      required:
+      - to
+      - subject
+      title: MailIn
+    RecipientIn:
+      properties:
+        email:
+          type: string
+          maxLength: 200
+          minLength: 3
+          pattern: ^[^@\s]+@[^@\s]+$
+          title: Email
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+      type: object
+      required:
+      - email
+      title: RecipientIn
+    ReplayRunRequest:
+      properties:
+        resume_from_failed:
+          type: boolean
+          title: Resume From Failed
+          default: true
+        new_run:
+          type: boolean
+          title: New Run
+          default: false
+        inputs:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Inputs
+      type: object
+      title: ReplayRunRequest
+      description: Payload to replay or resume an existing run.
+    RunContext:
+      properties:
+        actor_id:
+          type: string
+          maxLength: 200
+          title: Actor Id
+          description: Login name (ssoId) of the user
+          default: ''
+        actor_name:
+          type: string
+          maxLength: 200
+          title: Actor Name
+          description: Employee number and name
+          default: ''
+        action:
+          type: string
+          maxLength: 200
+          title: Action
+          description: What the user did, e.g. 'Look up items in EMS'
+          default: ''
+        screen:
+          type: string
+          maxLength: 200
+          title: Screen
+          description: Screen of the calling app, e.g. '/qcode'
+          default: ''
+      type: object
+      title: RunContext
+      description: Who asks for the run, by doing what (shown in OpsFlow Portal).
+        Never a secret.
+    RunListResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/RunStatusResponse'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: RunListResponse
+      description: Paginated list of workflow runs.
+    RunStatusResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        workflow_name:
+          type: string
+          title: Workflow Name
+        status:
+          type: string
+          title: Status
+        inputs:
+          additionalProperties: true
+          type: object
+          title: Inputs
+        outputs:
+          additionalProperties: true
+          type: object
+          title: Outputs
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        completed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed At
+        trigger:
+          type: string
+          title: Trigger
+          default: api
+        consumer_id:
+          type: string
+          title: Consumer Id
+          default: ''
+        actor_id:
+          type: string
+          title: Actor Id
+          default: ''
+        actor_name:
+          type: string
+          title: Actor Name
+          default: ''
+        action:
+          type: string
+          title: Action
+          default: ''
+        screen:
+          type: string
+          title: Screen
+          default: ''
+      type: object
+      required:
+      - run_id
+      - workflow_name
+      - status
+      - created_at
+      title: RunStatusResponse
+      description: Execution status and metadata for a run.
+    StartRunRequest:
+      properties:
+        inputs:
+          additionalProperties: true
+          type: object
+          title: Inputs
+        idempotency_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency Key
+        context:
+          anyOf:
+          - $ref: '#/components/schemas/RunContext'
+          - type: 'null'
+      type: object
+      title: StartRunRequest
+      description: Payload to trigger a new workflow run.
+    StartRunResponse:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        workflow_name:
+          type: string
+          title: Workflow Name
+        status:
+          type: string
+          title: Status
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - run_id
+      - workflow_name
+      - status
+      - created_at
+      title: StartRunResponse
+      description: Response returned upon accepting a workflow run (HTTP 202).
+    StepRunResponse:
+      properties:
+        step_id:
+          type: string
+          title: Step Id
+        status:
+          type: string
+          title: Status
+        attempt:
+          type: integer
+          title: Attempt
+        latency_ms:
+          type: integer
+          title: Latency Ms
+        outputs:
+          title: Outputs
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        completed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed At
+        error:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Error
+        progress:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Progress
+      type: object
+      required:
+      - step_id
+      - status
+      - attempt
+      - latency_ms
+      title: StepRunResponse
+      description: Execution status and logs for a single workflow step.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WebhookSubscriptionRequest:
+      properties:
+        target_url:
+          type: string
+          title: Target Url
+        event_types:
+          items:
+            type: string
+          type: array
+          title: Event Types
+        secret:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Secret
+      type: object
+      required:
+      - target_url
+      title: WebhookSubscriptionRequest
+      description: Request to register an outbound webhook consumer.
+    WebhookSubscriptionResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        target_url:
+          type: string
+          title: Target Url
+        event_types:
+          items:
+            type: string
+          type: array
+          title: Event Types
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - id
+      - target_url
+      - event_types
+      - created_at
+      title: WebhookSubscriptionResponse
+      description: Registration confirmation for an outbound webhook.
+    WorkflowDetail:
+      properties:
+        name:
+          type: string
+          title: Name
+        version:
+          type: string
+          title: Version
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        trigger:
+          additionalProperties: true
+          type: object
+          title: Trigger
+        inputs:
+          additionalProperties:
+            $ref: '#/components/schemas/InputParamSchema'
+          type: object
+          title: Inputs
+        env:
+          additionalProperties:
+            type: string
+          type: object
+          title: Env
+        steps_count:
+          type: integer
+          title: Steps Count
+        publish_dataset:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Publish Dataset
+      type: object
+      required:
+      - name
+      - version
+      - trigger
+      - steps_count
+      title: WorkflowDetail
+      description: Detailed metadata for a specific workflow.
+    WorkflowSummary:
+      properties:
+        name:
+          type: string
+          title: Name
+        version:
+          type: string
+          title: Version
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        trigger_type:
+          type: string
+          title: Trigger Type
+        inputs:
+          additionalProperties:
+            $ref: '#/components/schemas/InputParamSchema'
+          type: object
+          title: Inputs
+      type: object
+      required:
+      - name
+      - version
+      - trigger_type
+      title: WorkflowSummary
+      description: Summary of a registered workflow.
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    HTTPBearer:
+      type: http
+      scheme: bearer

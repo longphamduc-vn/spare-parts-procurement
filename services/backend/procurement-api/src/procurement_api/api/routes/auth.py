@@ -1,0 +1,184 @@
+"""Login of procurement-web users.
+
+The web calls ``GET /auth/config`` and ``GET /auth/session`` on start; without a valid session
+it calls ``POST /auth/login``, which needs no input: the ssoId comes from the SSO agent on the
+user's machine (or the simulated SSO of ems-simulation, profile sample).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from ems_auth.errors import SSO_LOGIN_REQUIRED_CODES
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from procurement_api.api.auth import CurrentUser, require_diagnostic_access
+from procurement_api.auth import permissions as perms
+from procurement_api.auth.authenticator import Authenticator
+from procurement_api.auth.roles import record_login, role_of
+from procurement_api.auth.sessions import as_utc, create_session, revoke_session
+from procurement_api.db import get_session
+from procurement_api.models import UserSession
+from procurement_api.personnel import link_login
+from procurement_api.positions import position_of
+from procurement_api.settings import Settings
+
+router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
+
+
+class AuthConfig(BaseModel):
+    mode: Literal["sso"] = "sso"
+    #: Data profile: "sample" means simulated EMS and seed data (the web shows a SAMPLE label).
+    profile: Literal["real", "sample"] = "real"
+    session_hours: int
+    sso_agent_url: str | None = None
+    ssoid_source_configured: bool = False
+    #: Error codes after which the web should ask the user to log in to SSO and retry.
+    sso_login_required_codes: list[str]
+
+
+class SessionUser(BaseModel):
+    sso_id: str
+    user_id: str
+    employee_number: str
+    employee_name: str
+    department_code: str
+    department_name: str
+    organization_id: str
+
+
+class SessionInfo(BaseModel):
+    user: SessionUser
+    #: Always "sso" now; "dev" only on a session opened before the dev login was removed.
+    auth_method: Literal["sso", "dev"]
+    expires_at: datetime
+    #: Role in procurement-web (ADMIN, REQUESTOR, APPROVER, AUDITOR, VIEWER), read on each call.
+    role: str
+    #: Listed in PROCUREMENT_API_SUPER_ADMINS: always ADMIN, may grant ADMIN.
+    is_super_admin: bool = False
+    #: What the user may do: permission -> scope (auth/permissions.py).
+    permissions: dict[str, str] = Field(default_factory=dict)
+    #: Where the user works (People): dept_code, team, team_id, part, process; empty when not placed.
+    position: dict[str, str] = Field(default_factory=dict)
+
+
+class LoginResponse(SessionInfo):
+    token: str
+
+
+class DiagnoseStep(BaseModel):
+    step: str
+    ok: bool
+    detail: str = ""
+    status_code: int | None = None
+    url: str | None = None
+    #: Cookie names only, never values.
+    cookie_names: list[str] = Field(default_factory=list)
+
+
+class DiagnoseReport(BaseModel):
+    mode: str
+    ok: bool
+    code: str | None = None
+    detail: str | None = None
+    #: The ssoId SSO gave (encrypted value EMS expects), when that step worked.
+    sso_id: str | None = None
+    start_url: str
+    ssoid_source: str
+    sso_agent_url: str
+    #: What the agent is asked for (sso.agent_target of the endpoint map) and the Origin sent.
+    agent_request: str
+    agent_origin: str
+    steps: list[DiagnoseStep]
+
+
+async def _info(db: AsyncSession, settings: Settings, row: UserSession) -> dict[str, Any]:
+    role = await role_of(db, settings, row.sso_id)
+    return {
+        "role": role.role,
+        "is_super_admin": role.is_super_admin,
+        "permissions": perms.permissions_for(role.role, super_admin=role.is_super_admin),
+        "position": (await position_of(db, row.employee_number)).as_dict(),
+        "user": SessionUser(
+            sso_id=row.sso_id,
+            user_id=row.user_id,
+            employee_number=row.employee_number,
+            employee_name=row.employee_name,
+            department_code=row.department_code,
+            department_name=row.department_name,
+            organization_id=row.organization_id,
+        ),
+        "auth_method": row.auth_method,
+        "expires_at": as_utc(row.expires_at),
+    }
+
+
+@router.get("/config", response_model=AuthConfig, summary="Login mode (public)")
+async def auth_config(request: Request) -> AuthConfig:
+    settings: Settings = request.app.state.settings
+    a = settings.auth
+    return AuthConfig(
+        profile="sample" if settings.profile == "sample" else "real",
+        session_hours=a.session_hours,
+        sso_agent_url=a.sso_agent_url,
+        ssoid_source_configured=bool(a.ssoid_source),
+        sso_login_required_codes=sorted(SSO_LOGIN_REQUIRED_CODES),
+    )
+
+
+@router.post(
+    "/login",
+    response_model=LoginResponse,
+    summary="Log in through SSO (no body)",
+    responses={
+        401: {"description": "SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND"},
+        502: {"description": "SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)"},
+        503: {"description": "SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED"},
+    },
+)
+async def login(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_session)],
+) -> LoginResponse:
+    authenticator: Authenticator = request.app.state.authenticator
+    lock: asyncio.Lock = request.app.state.login_lock
+    async with lock:  # one SSO agent per machine: no concurrent handshakes
+        user = await asyncio.to_thread(authenticator.login)
+    settings: Settings = request.app.state.settings
+    token, row = await create_session(
+        db, user, method=authenticator.mode, hours=settings.auth.session_hours
+    )
+    await record_login(db, user)
+    await link_login(db, user)
+    return LoginResponse(token=token, **await _info(db, settings, row))
+
+
+@router.get("/session", response_model=SessionInfo, summary="Check the current session")
+async def current_session(
+    request: Request, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> SessionInfo:
+    return SessionInfo(**await _info(db, request.app.state.settings, user))
+
+
+@router.post("/logout", status_code=204, summary="End the current session")
+async def logout(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> None:
+    # Same request-scoped DB session as the CurrentUser dependency (FastAPI caches it).
+    await revoke_session(db, user)
+
+
+@router.post(
+    "/sso/diagnose",
+    response_model=DiagnoseReport,
+    summary="Run the SSO steps and report each one (development, or admin key)",
+    dependencies=[Depends(require_diagnostic_access)],
+)
+async def sso_diagnose(request: Request) -> DiagnoseReport:
+    authenticator: Authenticator = request.app.state.authenticator
+    lock: asyncio.Lock = request.app.state.login_lock
+    async with lock:
+        report = await asyncio.to_thread(authenticator.diagnose)
+    return DiagnoseReport(**report)

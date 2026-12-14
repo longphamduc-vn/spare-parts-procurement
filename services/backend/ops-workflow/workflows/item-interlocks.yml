@@ -1,0 +1,107 @@
+version: "1.0"
+name: item-interlocks
+description: >-
+  Fetch PO interlock flags for up to 100 EMS inventoryItemIds in a single call to
+  purchasing.item_po_status.list and publish the latest result as a
+  snapshot to ems_item_interlocks.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - purchasing.item_po_status.list
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  inventory_item_ids:
+    type: list
+    default: []
+    description: EMS inventoryItemId values to check (1 to 100 per call)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_ids
+    type: assert
+    with:
+      that: "len(inputs.inventory_item_ids) >= 1 and len(inputs.inventory_item_ids) <= 100"
+      message: "Give 1 to 100 inventory_item_ids."
+
+  - id: inventory_id_list
+    type: transform
+    needs: [check_ids]
+    with:
+      input: "${inputs.inventory_item_ids}"
+      expression: "join(',', @)"
+
+  - id: fetch_po_interlocks
+    type: call
+    needs: [inventory_id_list]
+    with:
+      connector: ems
+      operation: purchasing.item_po_status.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_Search:
+          - inventoryItemId: ""
+            organizationId: "@session.organization_id"
+            enabledFlag: ""
+            alternatePartNo: ""
+            invItemList: "${steps.inventory_id_list.outputs}"
+      out_datasets: [ds_Rtn]
+    outputs:
+      rows: "$.ds_Rtn"
+
+  # ds_Rtn of the real EMS has no inventoryItemId and its rows do not follow invItemList: join by
+  # item. Meanings confirmed by the owner (2026-12-08): poOptTargetFlag = transfer purchase
+  # (Internal PO), disuseInventoryFlag = manual lock, qltyMgtTargetFlag = quality management
+  # target, unitPriceFlag = Y exactly when unitPriceStatusCode is UP005 (None Price).
+  - id: interlocks
+    type: transform
+    needs: [fetch_po_interlocks]
+    with:
+      input: "${steps.fetch_po_interlocks.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          stop_po_flag: stopPoFlag,
+          disuse_inventory_flag: disuseInventoryFlag,
+          aging_flag: agingInterlockFlag,
+          unit_price_status_code: unitPriceStatusCode,
+          unit_price_flag: unitPriceFlag,
+          transfer_flag: transferFlag,
+          transfer_qty: transferQty,
+          wait_repair_flag: waitRepairFlag,
+          wait_repair_qty: waitRepairQty,
+          po_opt_target_flag: poOptTargetFlag,
+          quality_mgt_target_flag: qltyMgtTargetFlag,
+          item_status_code: inventoryItemStatusCode
+        }
+
+publish:
+  dataset: ems_item_interlocks
+  source: "${steps.interlocks.outputs}"
+  mode: snapshot
+  event: ems_item_interlocks.fetched

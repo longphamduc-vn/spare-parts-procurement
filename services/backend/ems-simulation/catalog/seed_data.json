@@ -1,0 +1,1596 @@
+{
+  "organizations": [
+    {
+      "id": "20001",
+      "code": "S05",
+      "name": "Plant One",
+      "description": "Main EMS Organization"
+    }
+  ],
+  "users": [
+    {
+      "id": "600001",
+      "username": "ops_user",
+      "name": "Employee 039",
+      "language": "EN",
+      "organizationId": "20001"
+    },
+    {
+      "id": "600002",
+      "username": "test_requestor",
+      "name": "Test Requestor",
+      "language": "EN",
+      "organizationId": "20001"
+    },
+    {
+      "id": "600003",
+      "username": "test_approver",
+      "name": "Test Approver",
+      "language": "EN",
+      "organizationId": "20001"
+    },
+    {
+      "id": "600004",
+      "username": "test_buyer",
+      "name": "Test Buyer",
+      "language": "EN",
+      "organizationId": "20001"
+    },
+    {
+      "id": "600005",
+      "username": "test_auditor",
+      "name": "Test Auditor",
+      "language": "EN",
+      "organizationId": "20001"
+    }
+  ],
+  "items": [
+    {
+      "item": "QCAB07457",
+      "itemDescription": "LM Guide(Set) ** SR15W2UUMF+1300LMF, MAKER-14, Block Size:M24*W34*L57*K18.2, Precision Mark Of Classification:NORMAL",
+      "maker": "MAKER-14",
+      "model": "SR15W2UUMF+1300LMF",
+      "inventoryItemId": "387152",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 18,
+        "available": 16,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAA91500",
+      "itemDescription": "Cable Duct ** SL-022-55R-B92-1694L",
+      "maker": "",
+      "model": "SL-022-55R-B92-1694L",
+      "inventoryItemId": "509001",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 3,
+        "available": 1,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAC06726",
+      "itemDescription": "Hose/Tube ** TU0604BU3-100, MAKER-03, Diameter:6㎜",
+      "maker": "MAKER-03",
+      "model": "TU0604BU3-100",
+      "inventoryItemId": "500001",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 3,
+        "available": 2,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAC66130",
+      "itemDescription": "Signal Cable ** HW0471485-A, MAKER-40, Cross Section Diameter:20㎜",
+      "maker": "MAKER-40",
+      "model": "HW0471485-A",
+      "inventoryItemId": "509002",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 3,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAD20056",
+      "itemDescription": "Pneumatic Cylinder ** CDQ2YA32-30DCM, MAKER-03, Inner Diameter:32㎜",
+      "maker": "MAKER-03",
+      "model": "CDQ2YA32-30DCM",
+      "inventoryItemId": "500019",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 15,
+        "available": 15,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAA77854",
+      "itemDescription": "Signal Cable ** C-M8-REGL-11M-H-TOP, MAKER-05",
+      "maker": "MAKER-05",
+      "model": "C-M8-REGL-11M-H-TOP",
+      "inventoryItemId": "509003",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 18,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAA70998",
+      "itemDescription": "Signal Cable ** SWY-CKI01-15, MAKER-04",
+      "maker": "MAKER-04",
+      "model": "SWY-CKI01-15",
+      "inventoryItemId": "509004",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 13,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAA70190",
+      "itemDescription": "Signal Cable ** SD787C-TP-4*2*0.25-1M, MAKER-41, Cross Section Diameter:6.4㎜",
+      "maker": "MAKER-41",
+      "model": "SD787C-TP-4*2*0.25-1M",
+      "inventoryItemId": "509005",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 18,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAA73717",
+      "itemDescription": "Signal Cable ** SWM-PWS1CBL5M-A1-L, MAKER-04",
+      "maker": "MAKER-04",
+      "model": "SWM-PWS1CBL5M-A1-L",
+      "inventoryItemId": "509006",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 14,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAA76348",
+      "itemDescription": "Signal Cable ** CB-A07, MAKER-42, Cross Section Diameter:7㎜",
+      "maker": "MAKER-42",
+      "model": "CB-A07",
+      "inventoryItemId": "509007",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 17,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAB76216",
+      "itemDescription": "Sensor Accessory ** CN-73-C2, MAKER-15, Feature:SQUARE",
+      "maker": "MAKER-15",
+      "model": "CN-73-C2",
+      "inventoryItemId": "509008",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 18,
+        "available": 17,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAB79663",
+      "itemDescription": "Flow Sensor/Flow Switch ** PF2W511-10-1, MAKER-03, Detection Method:KALMAN VORTEX",
+      "maker": "MAKER-03",
+      "model": "PF2W511-10-1",
+      "inventoryItemId": "509009",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 0,
+        "available": 0,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD61047",
+      "itemDescription": "Pneumatic Cylinder ** MXQ16-100B, MAKER-03, Inner Diameter:16㎜, Applicable Pressure:0.7㎫, Road Method:SLIDE, The Diameter Of A Pipe:, Installation Method:BASIC, Stroke:100㎜, Working Method:DOUBLE ACTING, Cushion:, Pistone Maxim",
+      "maker": "MAKER-03",
+      "model": "MXQ16-100B",
+      "inventoryItemId": "10001",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 13,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAD03365",
+      "itemDescription": "Board ** 9829237, MAKER-09, Application:CENTRAL PROCESSOR(CPX) CONTROLS, Remark:CPX V4 STANDARD",
+      "maker": "MAKER-09",
+      "model": "9829237",
+      "inventoryItemId": "3808802",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 10,
+        "available": 9,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAC70366",
+      "itemDescription": "AC Adapter ** DAD12050DKA, MAKER-39, Output Voltage:12VDC, Output Current:500㎃, Input Supply Voltage:100~240VAC, Addition Specification:, Remark:",
+      "maker": "MAKER-39",
+      "model": "DAD12050DKA",
+      "inventoryItemId": "9818538",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 9,
+        "available": 7,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAB76700",
+      "itemDescription": "Photo Sensor ** EE-SX670, MAKER-18, Detection Target:ETC., Detection Method:, Detection Object Type:NONCLEANING MATRIAL 2*0.8㎜↑, Measuring Range:5㎜, Amp(Separate/Integral):ETC., Response Time:, Output(Current/Voltage):35㎃,",
+      "maker": "MAKER-18",
+      "model": "EE-SX670",
+      "inventoryItemId": "375673",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 19,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAB61113",
+      "itemDescription": "Non-contacting Relay/Terminal Relay ** G6DN-1A-24VDC, MAKER-18, Voltage Rating:24VDC, Current Rating:4.6㎃, Contact Arrangement:1A, Type:POWER RELAY, Remark:",
+      "maker": "MAKER-18",
+      "model": "G6DN-1A-24VDC",
+      "inventoryItemId": "9649186",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 6,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAB62530",
+      "itemDescription": "Sensor Accessory ** EE-1006-2M, MAKER-18, Feature:, Set Item Maker Part No:EE SERIES PHOTO SENSOR, Shape Size:, Remark:",
+      "maker": "MAKER-18",
+      "model": "EE-1006-2M",
+      "inventoryItemId": "2815681",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 4,
+        "target": 2,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAC67989",
+      "itemDescription": "Solenoid Valve ** VQ21M1-5GZ-C6, MAKER-03, Voltage:24VDC, The Diameter Of A Pipe:, Wiring Method:GROMMET, Conversion Method:2PORT 2WAY NORMAL CLOSED, Remark:VQ20/MANIFOLD USE",
+      "maker": "MAKER-03",
+      "model": "VQ21M1-5GZ-C6",
+      "inventoryItemId": "801480",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 1,
+        "available": 0,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAB62301",
+      "itemDescription": "Selector Switch ** STK-22-TOR-S, MAKER-37, Voltage Rating:24VDC, Impeller Stage No.:2STAGE, Current Rating:89㎃, Switch Type:MANUAL OPERATION RETURN TYPE, A Species Of Handle:, Remark:",
+      "maker": "MAKER-37",
+      "model": "STK-22-TOR-S",
+      "inventoryItemId": "2188920",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 10,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAC58076",
+      "itemDescription": "Speed Con ** AS1002F-06A, MAKER-03, Connection Mode:SCREW CONNECTION, The Diameter Of A Pipe:6㎜, Control Method:METER OUT, Species:STRAIGHT, Remark:, Detail Outside Diameter(mm):",
+      "maker": "MAKER-03",
+      "model": "AS1002F-06A",
+      "inventoryItemId": "9337811",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 3,
+        "available": 1,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAC62820",
+      "itemDescription": "Hose/Tube ** HOSAJ2-10-1-C1, MAKER-35, Diameter:16㎜, Inner Diameter:6.3㎜, Material:POM, Shape:, Application:AIR FLOW, Remark:",
+      "maker": "MAKER-35",
+      "model": "HOSAJ2-10-1-C1",
+      "inventoryItemId": "9955136",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 4,
+        "available": 4,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAA73839",
+      "itemDescription": "Power Cable ** MR-BKS1CBL10M-A1-H, MAKER-13, Cross Section Diameter:6㎜, Cable Length:10M, Material:, Number Of Core:2C, Voltage:, Remark:",
+      "maker": "MAKER-13",
+      "model": "MR-BKS1CBL10M-A1-H",
+      "inventoryItemId": "351458",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 16,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAC32310",
+      "itemDescription": "Fitting/One Touch Fitting ** KQ2U04-06A, MAKER-03, Diameter:, Connection Mode:TUBE CONNECTION, The Diameter Of A Pipe:6㎜, Species:DIFFERENT DIAMETER UNION-Y, Remark:",
+      "maker": "MAKER-03",
+      "model": "KQ2U04-06A",
+      "inventoryItemId": "363348",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 19,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAC08040",
+      "itemDescription": "Cable Duct ** 2-KSH-24-42-28-HD-HD, MAKER-36, Face Width:40㎜, Material:ENGINEERING PLASTIC, Pitch:24㎜, Curvature Radius:R42, Remark:L:672㎜",
+      "maker": "MAKER-36",
+      "model": "2-KSH-24-42-28-HD-HD",
+      "inventoryItemId": "3233069",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 4,
+        "available": 4,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAC36897",
+      "itemDescription": "Hose/Tube ** SA-2203001.0010, MAKER-29, Outside Diameter(mm):1.59mm, Inside Diameter(mm):1.4mm, Material:N/A, Shape:, Application:, Remark:",
+      "maker": "MAKER-29",
+      "model": "SA-2203001.0010",
+      "inventoryItemId": "500002",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 18,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAC25569",
+      "itemDescription": "Solenoid Valve ** VX244BZ2AXB, MAKER-03, Voltage:24VDC, The Diameter Of A Pipe:, Wiring Method:DIN TYPE TERMINAL, Conversion Method:2PORT 2WAY NORMAL OPEN, Remark:",
+      "maker": "MAKER-03",
+      "model": "VX244BZ2AXB",
+      "inventoryItemId": "500003",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 18,
+        "available": 16,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAD91015",
+      "itemDescription": "Vacuum Pad(except Robot) ** ZP2-B08MBN, MAKER-03, Shape:CIRCLE, Thickness:9mm, Material:NBR, Robot Maker:, Application:GLASS ADSORB, Remark:, Pad Area:9mm",
+      "maker": "MAKER-03",
+      "model": "ZP2-B08MBN",
+      "inventoryItemId": "500004",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 0,
+        "available": 0,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD50267",
+      "itemDescription": "Vacuum Pad(except Robot) ** ZP2-B08MBS, MAKER-03, Shape:CIRCLE, Thickness:9mm, Material:SILICONE RUBBER, Robot Maker:, Application:GLASS ADSORB, Remark:, Pad Area:",
+      "maker": "MAKER-03",
+      "model": "ZP2-B08MBS",
+      "inventoryItemId": "500005",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 17,
+        "available": 15,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAD58823",
+      "itemDescription": "ATM Robot ** RC-070-Z10SS-ST400(B07S02L18-01), MAKER-30, Size:, X-Axis Existence:NOTHING, Y-Axis Existence:NOTHING, Z-Axis Existence:EXISTENCE, Theta-Axis Existence:NOTHING, Remark:",
+      "maker": "MAKER-30",
+      "model": "RC-070-Z10SS-ST400(B07S02L18-01)",
+      "inventoryItemId": "500006",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 13,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAKA3150",
+      "itemDescription": "Sticking Jig ** OSVD-1000-AL2D, MAKER-08, Size:193.8*186.3*86.5, Material:N/A, Application:, Remark:",
+      "maker": "MAKER-08",
+      "model": "OSVD-1000-AL2D",
+      "inventoryItemId": "500007",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 8,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAB97914",
+      "itemDescription": "Pressure Sensor/Pressure Switch ** H1637754, MAKER-09, Detection Method:, Detection Object Type:, Measuring Range:69MBAR, Amp(Separate/Integral):SENSOR HEAD, Output(Current/Voltage):, Input Voltage:5VDC, O",
+      "maker": "MAKER-09",
+      "model": "H1637754",
+      "inventoryItemId": "500008",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 4,
+        "available": 4,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAC77617",
+      "itemDescription": "Power Supply ** BACK-UPS-RS500, MAKER-31, Rating Power:300W, Output Voltage:, Output Current:, Input Supply Voltage:220VDC, Addition Specification:, Remark:UPS CATEGORY PART",
+      "maker": "MAKER-31",
+      "model": "BACK-UPS-RS500",
+      "inventoryItemId": "500009",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 4,
+        "available": 4,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAD06387",
+      "itemDescription": "Vision Controller ** MVT-SC160, MAKER-32, Input Voltage(V):110/220VAC, Equipment:P6TGCL, Application:VISION CONTROLLER, Remark:",
+      "maker": "MAKER-32",
+      "model": "MVT-SC160",
+      "inventoryItemId": "500010",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 6,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAE73095",
+      "itemDescription": "Back Light ** SRDVN5-2609-SA1A, MAKER-08, Width(mm):55mm, Rating capacity:4.32W, Length(mm):330mm, Input Voltage(V):12VDC, Type:ETC., Remark:",
+      "maker": "MAKER-08",
+      "model": "",
+      "inventoryItemId": "500011",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 17,
+        "available": 16,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAE38107",
+      "itemDescription": "Back Light ** DGBS-210170W-12, MAKER-16, Face Width:210mm, Power Rating:0, Length:170mm, Input Supply Voltage:12VDC, Type:LED, Remark:",
+      "maker": "MAKER-16",
+      "model": "DGBS-210170W-12",
+      "inventoryItemId": "500012",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 6,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAE31937",
+      "itemDescription": "Back Light ** DGB-4024W-12, MAKER-16, Face Width:23mm, Power Rating:0, Length:41mm, Input Supply Voltage:12VDC, Type:LED, Remark:",
+      "maker": "MAKER-16",
+      "model": "DGB-4024W-12",
+      "inventoryItemId": "500013",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 6,
+        "available": 4,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAE31287",
+      "itemDescription": "Back Light ** DBRL-C4020W, MAKER-06, Face Width:20mm, Power Rating:0, Length:40mm, Input Supply Voltage:12VDC, Type:BACK LIGHT, Remark:",
+      "maker": "MAKER-06",
+      "model": "DBRL-C4020W",
+      "inventoryItemId": "500014",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 13,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAE31553",
+      "itemDescription": "LED Lamp ** WL-DGS-08R-12, MAKER-06, Voltage Rating:12VDC, Material:ALUMINUM, Color:, Temperature Rating:, Insulation Resistance:, Lighting Color:RED, Rating Turn On An Electric Current:2",
+      "maker": "MAKER-06",
+      "model": "WL-DGS-08R-12",
+      "inventoryItemId": "500015",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 11,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAE31556",
+      "itemDescription": "LED Lamp ** WL-DGBS-4723RC-12, MAKER-06, Voltage Rating:12VDC, Material:ALUMINUM, Color:, Temperature Rating:, Insulation Resistance:, Lighting Color:RED, Rating Turn On An Electric Current:4",
+      "maker": "MAKER-06",
+      "model": "WL-DGBS-4723RC-12",
+      "inventoryItemId": "500016",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 0,
+        "available": 0,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAG70100",
+      "itemDescription": "Network Hardware ** HG25008T1, MAKER-19, Application:SWITCHING HUB, Remark:",
+      "maker": "MAKER-19",
+      "model": "HG25008T1",
+      "inventoryItemId": "500017",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 9,
+        "available": 8,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAB22783",
+      "itemDescription": "Shaft ** NAPFTH-1.5A-10-K, MAKER-17, Material:STAINLESS, Length:57mm, Shape:, Remark:, Detail Outside Diameter(mm):",
+      "maker": "MAKER-17",
+      "model": "NAPFTH-1.5A-10-K",
+      "inventoryItemId": "500018",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 15,
+        "available": 14,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD28923",
+      "itemDescription": "Vacuum Pad(except Robot) ** ZPT04USK6-04-A8, MAKER-03, Shape:CIRCLE, Thickness:12mm, Material:SILICONE RUBBER, Robot Maker:, Application:GLASS ADSORB, Remark:, Pad Area:4mm",
+      "maker": "MAKER-03",
+      "model": "ZPT04USK6-04-A8",
+      "inventoryItemId": "500020",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 15,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAF97636",
+      "itemDescription": "Gas Filter ** ZFC100-06, MAKER-03, Type:, Material Of Media:PVF, Material Of O-Ring:NBR, Pore Size:10㎛, Remark:, Rating:",
+      "maker": "MAKER-03",
+      "model": "ZFC100-06",
+      "inventoryItemId": "500021",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "StopPO",
+      "stock": {
+        "onhand": 0,
+        "available": 0,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAB68558",
+      "itemDescription": "Pressure Sensor/Pressure Switch ** ZSE30AF-01-N, MAKER-03, Detection Method:DIAPHRAGM, Detection Object Type:AIR/INCOMBUSTIBLE GAS/NONCORROSIVE GAS, Measuring Range:-100~100㎪, Amp(Separate/Integral):INTEGRAL, Output(Current/Voltage",
+      "maker": "MAKER-03",
+      "model": "ZSE30AF-01-N",
+      "inventoryItemId": "500022",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 1,
+        "available": 0,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAD61531",
+      "itemDescription": "PLC CPU ** Q13UDVCPU, MAKER-13, Application:CPU UNIT, Remark:",
+      "maker": "MAKER-13",
+      "model": "",
+      "inventoryItemId": "500023",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 2,
+        "available": 2,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAKA1916",
+      "itemDescription": "Block ** 5026141BD11, ACME PRI, Size:39*14, Material:S45C+ELECTROLESS NICKEL PLATING, Division:, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500024",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 18,
+        "available": 17,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAKA1917",
+      "itemDescription": "Block ** 5026141BK07, ACME PRI, Size:39.5*19.8*14, Material:S45C+ELECTROLESS NICKEL PLATING, Division:, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500025",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 11,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAB98196",
+      "itemDescription": "Shaft ** 5026141BD21, ACME PRI, Material:STAINLESS303, Length(mm):35mm, Shape:, Remark:, Outside Diameter(mm):5mm",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500026",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 3,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAD04224",
+      "itemDescription": "Guide Roller ** 5026141BD19, ACME PRI, Type:, Width(mm):10mm, Inside Diameter(mm):9mm, Material:STAINLESS303, Remark:, Outside Diameter(mm):13mm",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500027",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 15,
+        "target": 2,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAD04257",
+      "itemDescription": "Guide Roller ** 5026141BD20, ACME PRI, Type:, Width(mm):10mm, Inside Diameter(mm):9mm, Material:STAINLESS303, Remark:, Outside Diameter(mm):13mm",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500028",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 2,
+        "available": 2,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAF73839",
+      "itemDescription": "CCD Camera ** SW#202COPPRE, ACME PRI, Image Sensor:, Camera Pixel Element Number:4024*3036, Shutter Speed:, Cell Size(Pixel Size):1.85㎛*1.85㎛, Remark:, Camera Type:MONO",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500029",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 10,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAG70641",
+      "itemDescription": "Hard Disk Drive ** MZ-77E1T0BW, MAKER-20, Capacity:1TB, Processing Speed:560MB/S, Remark:870 EVO SATA 2.5INCH SSD 1TB",
+      "maker": "MAKER-20",
+      "model": "",
+      "inventoryItemId": "500030",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 3,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAE78899",
+      "itemDescription": "Spacer/Shim ** 5026141BD23, ACME PRI, Size:6*2, Thickness(mm):2mm, Material:STAINLESS303, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500031",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 14,
+        "available": 13,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAG70289",
+      "itemDescription": "Desktop ** PC-ASSET-0001, ACME PRI, CPU Capacity:0, HDD Capacity:2TB, Memory Capacity:1TB, Remark:INTEL I7-14700",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500032",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 8,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAA20346",
+      "itemDescription": "Signal Cable ** DSC-1CH-12M-R, MAKER-06, Cross Section Diameter:6.3mm, Cable Length:12M, Material:, Number Of Core:12C, Remark:",
+      "maker": "MAKER-06",
+      "model": "",
+      "inventoryItemId": "500033",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 14,
+        "available": 13,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAD09272",
+      "itemDescription": "Guide Roller ** 3-FS14008-008-E006D, ACME PRI, Type:, Face Width:45mm, Inner Diameter:15mm, Material:STAINLESS304+URETHANE, Remark:, Detail Outside Diameter(mm):30mm",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500034",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 15,
+        "target": 2,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAB58512",
+      "itemDescription": "Ball Screw ** PSS2005N1D0573, MAKER-21, Screw Direction:, Outside Diameter Of Screw Shaft:20mm, A Species Of Nut:, The Number Of Screw Thread:, Screw Unit Length:388mm, Precision Mark:C5, Designation Form Number:PSS2005, Lead Length:5mm,",
+      "maker": "MAKER-21",
+      "model": "",
+      "inventoryItemId": "500035",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 6,
+        "available": 5,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAE70032",
+      "itemDescription": "LED Lamp ** MTS-LWCO-148*90*60H-2CH, MAKER-10, Voltage Rating:24VDC, Material:, Color:WHITE, Temperature Rating:, Insulation Resistance:, Lighting Color:WHITE, Rating Turn On An Electric Current:16",
+      "maker": "MAKER-10",
+      "model": "",
+      "inventoryItemId": "500036",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 7,
+        "available": 5,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAB92953",
+      "itemDescription": "Timing Belt ** ER13106A-BB-P01, MAKER-22, Thickness(mm):4.8mm, Material:PU, Pitch(mm):12.7mm, Width(mm):0, Length(mm):7442.2mm, Belt Type:RING SHAPE, Number of Teeth(EA):586EA, Remark:",
+      "maker": "MAKER-22",
+      "model": "",
+      "inventoryItemId": "500037",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 13,
+        "available": 13,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAE73078",
+      "itemDescription": "Excimer Lamp/UV Lamp ** OL-H-0600<L>-16-EGL, MAKER-23, Luminescence Length(mm):600mm, Length(mm):720mm, Rating Power(W):9.5㎾, Wavelength:350㎚, Shape:, Remark:",
+      "maker": "MAKER-23",
+      "model": "",
+      "inventoryItemId": "500038",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 14,
+        "available": 13,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAKA1918",
+      "itemDescription": "Block ** 5026141BD11-1, ACME PRI, Size:39*14, Material:S45C+ELECTROLESS NICKEL PLATING, Division:, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500039",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 16,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD09828",
+      "itemDescription": "Guide Roller ** L21-002-ISTA-E00-67, MAKER-24, Type:, Width(mm):79mm, Inside Diameter(mm):19mm, Material:STAINLESS304+URETHANE, Remark:, Outside Diameter(mm):32mm",
+      "maker": "MAKER-24",
+      "model": "",
+      "inventoryItemId": "500040",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 4,
+        "available": 3,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAD08151",
+      "itemDescription": "Conveyor Roller ** OCLC-100-AB20-A, MAKER-08, Length(mm):626mm, Outside Diameter(mm):60mm, Inside Diameter(mm):, Material:S45C+HARD CHROMIUM PLATING, Remark:",
+      "maker": "MAKER-08",
+      "model": "",
+      "inventoryItemId": "500041",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 7,
+        "available": 7,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAB31429",
+      "itemDescription": "Sensor Amplifier ** FX-501, MAKER-15, Input Supply Voltage:12~24VDC, Output Type:NPN OPEN COLLECTOR, Cable Length:2M, Response Time(Below Ms):250㎲↓, Control Power(Below Ma):, Size(External Size):75*32*10, Remark:",
+      "maker": "MAKER-15",
+      "model": "",
+      "inventoryItemId": "500042",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 17,
+        "available": 16,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAD74373",
+      "itemDescription": "Pneumatic Actuator ** MHS4-25D-M9N, MAKER-03, Size:, Shaft Type:ETC., The Diameter Of A Pipe:25mm, Shaking Angle:ETC., Type:, Addition Specification:, Remark:",
+      "maker": "MAKER-03",
+      "model": "",
+      "inventoryItemId": "500043",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 9,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAD04933",
+      "itemDescription": "Conveyor Roller ** GIE-22VH2-CPC-RL-01, MAKER-25, Length(mm):853mm, Outside Diameter(mm):60mm, Inside Diameter(mm):, Material:S45C+ELECTROLESS NICKEL PLATING, Remark:",
+      "maker": "MAKER-25",
+      "model": "",
+      "inventoryItemId": "500044",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 3,
+        "available": 3,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAKA1919",
+      "itemDescription": "Block ** 5026141BK07-2, ACME PRI, Size:42.5*19.8*14, Material:S45C+ELECTROLESS NICKEL PLATING, Division:, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500045",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 5,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAD06976",
+      "itemDescription": "Lamp Controller ** CON-130107D-01, MAKER-10, Current(A):, Input Voltage(V):220VAC, Rating Power(W):65W, Remark:",
+      "maker": "MAKER-10",
+      "model": "",
+      "inventoryItemId": "500046",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 11,
+        "target": 8,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD01332",
+      "itemDescription": "Rubber Pad/Cushion Pad ** PC2503006-001-00119-0, MAKER-05, Size:95*65*9, Application:, Remark:",
+      "maker": "MAKER-05",
+      "model": "",
+      "inventoryItemId": "500047",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 10,
+        "available": 9,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAK46758",
+      "itemDescription": "Bracket ** PC2512005-001-00021-0, MAKER-05, Size:110*45*11, Material:ALUMINUM6061+ANODIZING(BLACK), Application:, Addition Specification:, Remark:",
+      "maker": "MAKER-05",
+      "model": "",
+      "inventoryItemId": "500048",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 17,
+        "available": 15,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAK46075",
+      "itemDescription": "Bracket ** PC2512005-001-00023-0, MAKER-05, Size:110*49*11, Material:ALUMINUM6061+ANODIZING(BLACK), Application:, Addition Specification:, Remark:",
+      "maker": "MAKER-05",
+      "model": "",
+      "inventoryItemId": "500049",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 2,
+        "available": 2,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAD01558",
+      "itemDescription": "Rubber Pad/Cushion Pad ** PC2503007-001-00036-0, MAKER-05, Size:95*68*9, Application:, Remark:",
+      "maker": "MAKER-05",
+      "model": "",
+      "inventoryItemId": "500050",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 12,
+        "available": 11,
+        "target": 11,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAK46908",
+      "itemDescription": "Bracket ** D192-LARGE-VH201, MAKER-26, Size:320*95*3, Material:ALUMINUM6061+ANODIZING(WHITE), Application:, Addition Specification:, Remark:",
+      "maker": "MAKER-26",
+      "model": "",
+      "inventoryItemId": "500051",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 9,
+        "available": 9,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAK48752",
+      "itemDescription": "Block ** OPBL-408-HA01-A, ACME PRI, Size:85*72*20.08, Material:ALUMINUM6061+HARD ANODIZING(BLACK), Division:, Addition Specification:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500052",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 18,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAA07331",
+      "itemDescription": "Cable Accessory ** EF-S-41001-5, MAKER-04, Size:30000*108.8, Width(mm):108.8mm, Material:, Application:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500053",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 10,
+        "available": 10,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAA07339",
+      "itemDescription": "Cable Accessory ** EF-S-41001-4, MAKER-04, Size:30000*87.5, Width(mm):87.5mm, Material:, Application:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500054",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 19,
+        "available": 18,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QDAA07302",
+      "itemDescription": "Cable Accessory ** EF-S-41001-3, MAKER-04, Size:30000*66.2, Width(mm):66.2mm, Material:, Application:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500055",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 14,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QDAA07335",
+      "itemDescription": "Cable Accessory ** EF-S-41001-2, MAKER-04, Size:30000*44.9, Width(mm):44.9mm, Material:, Application:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500056",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 9,
+        "target": 12,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAB91818",
+      "itemDescription": "Link ** EF-S-R40, MAKER-04, Size:, Material:PA66, Length(mm):0, Addition Specification:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500057",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 14,
+        "available": 13,
+        "target": 10,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QCAB91467",
+      "itemDescription": "Link ** EF-S-R100, MAKER-04, Size:41*8, Material:PA66, Length(mm):0, Addition Specification:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500058",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 5,
+        "available": 5,
+        "target": 6,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QCAB91460",
+      "itemDescription": "Link ** EF-S-R130, MAKER-04, Size:41*8.5, Material:PA66, Length(mm):0, Addition Specification:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500059",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 14,
+        "available": 14,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QCAB94750",
+      "itemDescription": "Link ** EF-S-R70, MAKER-04, Size:34*8, Material:PA66, Length(mm):0, Addition Specification:, Remark:",
+      "maker": "MAKER-04",
+      "model": "",
+      "inventoryItemId": "500060",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 15,
+        "available": 14,
+        "target": 13,
+        "safety": 4
+      }
+    },
+    {
+      "item": "QBAB32289",
+      "itemDescription": "Coolant ** PRI-CH1000025, ACME PRI, Capacity:5ℓ, Boiling Point:, Viscosity:, Remark:",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventoryItemId": "500061",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 8,
+        "available": 7,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAC70316",
+      "itemDescription": "AC Adapter ** WQ-1812, MAKER-27, Output Voltage:12VDC, Output Current:1.5A, Input Supply Voltage:100~240VAC, Addition Specification:, Remark:",
+      "maker": "MAKER-27",
+      "model": "",
+      "inventoryItemId": "500062",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 11,
+        "available": 9,
+        "target": 3,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAB04799",
+      "itemDescription": "Ball Screw ** BNK1530K-1.5G2+1362LCT7G, MAKER-14, Screw Direction:, Outside Diameter Of Screw Shaft:15mm, A Species Of Nut:, The Number Of Screw Thread:, Screw Unit Length:1286mm, Precision Mark:CT7, Designation Form Number:BNK1530K-1.",
+      "maker": "MAKER-14",
+      "model": "",
+      "inventoryItemId": "500064",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 1,
+        "available": 1,
+        "target": 7,
+        "safety": 2
+      }
+    },
+    {
+      "item": "QDAE70446",
+      "itemDescription": "LED Lamp ** SRDVN-KLF-D-150*14-W3P, MAKER-08, Input Voltage(V):12~24VDC, Material:, Color:BLACK, Temperature of Use(℃):, Insulation Resistance:, Lighting Color:WHITE, Current(A):, Remark:",
+      "maker": "MAKER-08",
+      "model": "",
+      "inventoryItemId": "500065",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 3,
+        "available": 3,
+        "target": 9,
+        "safety": 3
+      }
+    },
+    {
+      "item": "QDAD00232",
+      "itemDescription": "Board ** 3029440, MAKER-09, Application:CONTROLLER BOARD, Remark:",
+      "maker": "MAKER-09",
+      "model": "",
+      "inventoryItemId": "500066",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 9,
+        "available": 9,
+        "target": 4,
+        "safety": 1
+      }
+    },
+    {
+      "item": "QCAD08935",
+      "itemDescription": "Vacuum Pad(except Robot) ** 2-2B7-X6-SE-1, MAKER-28, Shape:CIRCLE, Thickness(mm):10mm, Material:CONDUCTIVITY NBR, Robot Maker:, Application:, Remark:, Pad Area:7mm",
+      "maker": "MAKER-28",
+      "model": "2-2B7-X6-SE-1",
+      "inventoryItemId": "500067",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 0,
+        "available": 0,
+        "target": 5,
+        "safety": 1
+      }
+    },
+    {
+      "item": "Q00001",
+      "itemDescription": "High-Durability Pneumatic PU Tube 6mm (Demo Q00001)",
+      "maker": "MAKER-03",
+      "model": "TU0604BU3-100-PRO",
+      "inventoryItemId": "500068",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 12,
+        "available": 12,
+        "target": 2,
+        "safety": 1
+      }
+    },
+    {
+      "item": "Q00002",
+      "itemDescription": "Precision Vacuum Sensor & Suction Pad 7mm (Demo Q00002)",
+      "maker": "MAKER-28",
+      "model": "ZP2-B08MBN-EXP",
+      "inventoryItemId": "500069",
+      "organizationId": "20001",
+      "uom": "EA",
+      "status": "Active",
+      "stock": {
+        "onhand": 16,
+        "available": 16,
+        "target": 11,
+        "safety": 3
+      }
+    }
+  ],
+  "wip_entities": [
+    {
+      "wipEntityId": "337389615",
+      "wipEntityName": "WO-738484766",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337389616",
+      "wipEntityName": "WO-738484769",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "336644278",
+      "wipEntityName": "WO-735949479",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337389617",
+      "wipEntityName": "WO-738484762",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "327182461",
+      "wipEntityName": "WO-734391150",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "325783682",
+      "wipEntityName": "WO-731025627",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "262871989",
+      "wipEntityName": "WO-485036068",
+      "workOrderType": "12",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337037120",
+      "wipEntityName": "WO-735879184",
+      "workOrderType": "BM",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337561741",
+      "wipEntityName": "WO-738048416",
+      "workOrderType": "BM",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337561728",
+      "wipEntityName": "WO-738048187",
+      "workOrderType": "BM",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    },
+    {
+      "wipEntityId": "337561729",
+      "wipEntityName": "WO-738048180",
+      "workOrderType": "BM",
+      "workOrderTypeDesc": "Breakdown Maintenance",
+      "organizationId": "20001",
+      "status": "Released"
+    }
+  ],
+  "common_codes": {}
+}

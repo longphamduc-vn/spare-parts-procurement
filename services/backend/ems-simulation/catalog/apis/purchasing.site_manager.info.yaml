@@ -1,0 +1,26 @@
+id: purchasing.site_manager.info
+name: purchasing.site_manager.info (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/purchasing/site_manager/info.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_param
+    schema: purchasing.site_manager.info.ds_param.schema
+execution:
+  type: fixture
+  fixture_id: fixture.purchasing.site_manager.info
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_rtn
+    schema: purchasing.site_manager.info.ds_rtn.schema

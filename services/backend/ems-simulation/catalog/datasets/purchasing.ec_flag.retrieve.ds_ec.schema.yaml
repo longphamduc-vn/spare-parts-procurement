@@ -1,0 +1,8 @@
+id: purchasing.ec_flag.retrieve.ds_ec.schema
+name: ds_ec Dataset Schema
+version: 1.0.0
+columns:
+- name: ecCode
+  type: string
+- name: ecCodeDesc
+  type: string

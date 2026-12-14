@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ems-auth"
+version = "0.1.0"
+description = "SSO / EMS login shared by procurement-api and ops-workflow"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "Ops Team" }]
+dependencies = [
+    # SSO login through the local SSO agent (same libraries as the EDMSAuth script)
+    "requests>=2.31.0",
+    "websocket-client>=1.7.0",
+    # The endpoint map file (ems_auth.endpoints).
+    "pyyaml>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "types-requests",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ems_auth"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["ems_auth"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["websocket", "websocket.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+pythonpath = ["."]

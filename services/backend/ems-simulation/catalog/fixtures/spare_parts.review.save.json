@@ -1,0 +1,20 @@
+{
+  "id": "fixture.spare_parts.review.save",
+  "api_id": "spare_parts.review.save",
+  "match": {
+    "params": {
+      "_ems_userId": "600001",
+      "_ems_organizationId": "20001",
+      "_ems_language": "EN"
+    }
+  },
+  "response": {
+    "params": {
+      "ErrorCode": "0",
+      "errorCode": "1",
+      "ErrorMsg": "",
+      "errorMsg": ""
+    },
+    "datasets": {}
+  }
+}

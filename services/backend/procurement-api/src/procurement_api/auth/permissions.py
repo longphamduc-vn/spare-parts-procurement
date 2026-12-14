@@ -1,0 +1,94 @@
+"""Who may do what, and over which data (docs/plans/permissions-plan.md, section 3).
+
+One table: permission -> role -> scope. A role missing from a permission's row may not do it.
+Super admins may do everything over everything. The API checks the role here; the scope says
+which rows the permission covers:
+
+* ``ALL``: every department;
+* ``DEPT``: the department the user belongs to (an LEC handles one department);
+* ``TEAM`` / ``PART``: the user's team / part (a Lead may widen ``PART`` to the team to read);
+* ``PROCESS``: the user's current process, plus items marked common;
+* ``OWN``: rows the user created or is named on.
+
+The web gets the user's permissions from ``/api/v1/auth/session`` and shows only what is allowed.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+ALL: Final = "ALL"
+DEPT: Final = "DEPT"
+TEAM: Final = "TEAM"
+PART: Final = "PART"
+PROCESS: Final = "PROCESS"
+OWN: Final = "OWN"
+SCOPES = (ALL, DEPT, TEAM, PART, PROCESS, OWN)
+
+# Codes stored for the roles (shown in the web as Admin, LEC, Engineer, Lead, Viewer).
+ADMIN, LEC, ENGINEER, LEAD, VIEWER = "ADMIN", "APPROVER", "REQUESTOR", "AUDITOR", "VIEWER"
+
+MATRIX: Final[dict[str, dict[str, str]]] = {
+    # Requisitions
+    "requisition.read": {ADMIN: ALL, LEC: DEPT, ENGINEER: TEAM, LEAD: PART},
+    "requisition.create": {ENGINEER: PROCESS},
+    "requisition.edit": {ENGINEER: OWN},
+    "requisition.review": {LEC: DEPT},
+    "requisition.leader_step": {LEC: DEPT},
+    "requisition.delivery": {LEC: DEPT},
+    "requisition.price_steps": {LEC: DEPT},
+    # Replenishment
+    "replenishment.read": {ADMIN: ALL, LEC: DEPT, ENGINEER: TEAM, LEAD: PART},
+    "replenishment.rule.edit": {ENGINEER: PROCESS},
+    "replenishment.substitute.edit": {LEC: DEPT, ENGINEER: PROCESS},
+    "replenishment.item_note.edit": {LEC: DEPT, ENGINEER: PROCESS},
+    "replenishment.cart": {ENGINEER: OWN},
+    "item.common.mark": {LEC: DEPT},
+    # Shared settings
+    "config.reasons.edit": {ADMIN: ALL, LEC: DEPT},
+    "config.alerts.edit": {ADMIN: ALL},
+    "config.sg.edit": {ADMIN: ALL, LEC: DEPT},
+    "config.sourcing.edit": {ADMIN: ALL, LEC: DEPT},
+    "config.lec.assign": {ADMIN: ALL},
+    # Master data
+    "master.process_line.edit": {ADMIN: ALL},
+    "master.department.edit": {ADMIN: ALL},
+    "master.org.edit": {LEC: DEPT},
+    "master.emno.edit": {LEC: DEPT, ENGINEER: TEAM},
+    # People and users
+    "personnel.edit": {ADMIN: ALL, LEC: DEPT},
+    "users.role.grant": {ADMIN: ALL},
+    "users.position.edit": {ADMIN: ALL, LEC: DEPT, ENGINEER: OWN},
+    "items.load": {ADMIN: ALL},
+    # Drawings: every role but Viewer (it only reads) adds pictures; ADMIN and LEC hide FDM images
+    # and remove others' uploads.
+    "drawings.upload": {ADMIN: ALL, LEC: ALL, ENGINEER: ALL, LEAD: ALL},
+    "drawings.manage": {ADMIN: ALL, LEC: ALL},
+    "audit.read": {ADMIN: ALL},
+}
+
+PERMISSIONS: Final = tuple(MATRIX)
+
+
+def scope_of(role: str, permission: str, *, super_admin: bool = False) -> str | None:
+    """The scope ``role`` has for ``permission``; None when it may not."""
+    if permission not in MATRIX:
+        raise KeyError(f"Unknown permission '{permission}'")
+    if super_admin:
+        return ALL
+    return MATRIX[permission].get(role)
+
+
+def permissions_for(role: str, *, super_admin: bool = False) -> dict[str, str]:
+    """Every permission the role has, with its scope."""
+    out: dict[str, str] = {}
+    for permission in MATRIX:
+        scope = scope_of(role, permission, super_admin=super_admin)
+        if scope:
+            out[permission] = scope
+    return out
+
+
+def roles_with(permission: str) -> tuple[str, ...]:
+    """Roles that have ``permission`` (super admins always do)."""
+    return tuple(MATRIX[permission])

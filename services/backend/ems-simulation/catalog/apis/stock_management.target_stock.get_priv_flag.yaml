@@ -1,0 +1,26 @@
+id: stock_management.target_stock.get_priv_flag
+name: Get Spare Parts Privilege Flag (target_stock)
+domain: stock_management
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/stock_management/target_stock/get_priv_flag.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_search
+    schema: stock_management.ds_search.schema
+execution:
+  type: fixture
+  fixture_id: fixture.stock_management.target_stock.get_priv_flag
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_result
+    schema: stock_management.ds_priv_result.schema

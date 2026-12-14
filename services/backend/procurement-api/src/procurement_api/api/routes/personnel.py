@@ -1,0 +1,322 @@
+"""People of the procurement workflow (Settings > People), loaded from EMS or entered by hand.
+
+Reading: any signed-in user. Changes, EMS search and load: role ADMIN. Each person carries the
+app role of their login (``sso_id``); roles are granted with ``/api/v1/users``.
+
+The EMS directory is read through ops-workflow (``directory``): a search runs the workflow
+employee-directory-search, a refresh reads the ems_employees dataset. procurement-api never
+calls EMS for it.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Path, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from procurement_api import personnel as svc
+from procurement_api.api.auth import CurrentUser, PersonnelEditor
+from procurement_api.auth.roles import normalize, role_info
+from procurement_api.auth.sessions import as_utc
+from procurement_api.db import get_session
+from procurement_api.directory import EmployeeSearch, EmsEmployee, OpsflowDirectory
+from procurement_api.errors import AppError, ForbiddenError
+from procurement_api.models import AppUser, Personnel, Team
+from procurement_api.models.personnel import PERSONNEL_ROLES
+from procurement_api.settings import Settings
+
+router = APIRouter(prefix="/api/v1/personnel", tags=["Personnel"])
+
+EmployeeNoPath = Annotated[str, Path(max_length=50, description="EMS employee number")]
+Db = Annotated[AsyncSession, Depends(get_session)]
+
+
+class PersonFields(BaseModel):
+    sso_id: str | None = Field(None, max_length=100, description="Login name (EMS ssoId)")
+    name: str = Field(..., max_length=200)
+    email: str = Field("", max_length=200)
+    phone: str = Field("", max_length=100)
+    title: str = Field("", max_length=100)
+    department: str = Field("", max_length=200)
+    department_code: str = Field("", max_length=50)
+    role: str = Field("ENGINEER", description="ENGINEER, LEC or LEADER")
+    process: str = Field("", max_length=50)
+    team: str = Field("", max_length=200)
+    notes: str = Field("", max_length=1000)
+    is_active: bool = True
+
+
+class PersonIn(PersonFields):
+    employee_no: str = Field(..., max_length=50)
+
+
+class PersonPatch(BaseModel):
+    sso_id: str | None = Field(None, max_length=100)
+    name: str | None = Field(None, max_length=200)
+    email: str | None = Field(None, max_length=200)
+    phone: str | None = Field(None, max_length=100)
+    title: str | None = Field(None, max_length=100)
+    department: str | None = Field(None, max_length=200)
+    department_code: str | None = Field(None, max_length=50)
+    role: str | None = None
+    process: str | None = Field(None, max_length=50)
+    team: str | None = Field(None, max_length=200)
+    notes: str | None = Field(None, max_length=1000)
+    is_active: bool | None = None
+
+
+class PersonOut(BaseModel):
+    employee_no: str
+    sso_id: str | None
+    name: str
+    email: str
+    phone: str
+    title: str
+    department: str
+    department_code: str
+    ems_user_id: str
+    ems_person_id: str
+    role: str
+    process: str
+    team: str
+    notes: str
+    is_active: bool
+    source: str
+    ems_synced_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    #: App role of the login (None without sso_id).
+    app_role: str | None
+    is_super_admin: bool
+    #: False: the default role (nobody granted one).
+    app_role_granted: bool
+    last_login_at: datetime | None
+
+
+class PersonnelList(BaseModel):
+    roles: list[str]
+    personnel: list[PersonOut]
+
+
+class BulkIn(BaseModel):
+    items: list[PersonIn] = Field(..., max_length=5000)
+    #: Also update the people already in the list (default: add only the new ones).
+    overwrite: bool = False
+
+
+class UpsertOut(BaseModel):
+    created: list[str]
+    updated: list[str]
+    skipped: list[str]
+
+
+class EmsSearchIn(BaseModel):
+    employee_no: str = Field("", max_length=50)
+    employee_name: str = Field("", max_length=200)
+    email: str = Field("", max_length=200)
+    department: str = Field("", max_length=200)
+    department_code: str = Field("", max_length=50)
+
+
+class EmsEmployeeModel(BaseModel):
+    employee_no: str = Field(..., max_length=50)
+    name: str = Field(..., max_length=200)
+    email: str = Field("", max_length=200)
+    phone: str = Field("", max_length=100)
+    title: str = Field("", max_length=100)
+    department: str = Field("", max_length=200)
+    department_code: str = Field("", max_length=50)
+    ems_user_id: str = Field("", max_length=50)
+    ems_person_id: str = Field("", max_length=50)
+    enabled_flag: str = Field("", max_length=10)
+    #: Login name guessed from the e-mail.
+    sso_id: str = Field("", max_length=100)
+
+
+class EmsEmployeeOut(EmsEmployeeModel):
+    in_list: bool
+
+
+class EmsSearchOut(BaseModel):
+    employees: list[EmsEmployeeOut]
+
+
+class EmsImportIn(BaseModel):
+    employees: list[EmsEmployeeModel] = Field(..., min_length=1, max_length=2000)
+    role: str = "ENGINEER"
+    process: str = Field("", max_length=50)
+    team: str = Field("", max_length=200)
+
+
+class EmsRefreshOut(BaseModel):
+    #: Department codes of the people loaded from EMS: the ones employee-directory-sync
+    #: (ops-workflow) should follow.
+    departments: list[str]
+    updated: list[str]
+    #: People loaded from EMS that are not in the directory dataset.
+    not_found: list[str]
+    #: When the directory dataset was last written (search or sync), None when it is empty.
+    directory_synced_at: str | None = None
+
+
+async def _out(db: AsyncSession, settings: Settings, rows: list[Personnel]) -> list[PersonOut]:
+    logins = {r.sso_id for r in rows if r.sso_id}
+    users = {
+        u.sso_id: u
+        for u in (await db.execute(select(AppUser).where(AppUser.sso_id.in_(logins)))).scalars()
+    } if logins else {}
+    out = []
+    for r in rows:
+        info = role_info(settings, r.sso_id, users.get(r.sso_id)) if r.sso_id else None
+        out.append(PersonOut(
+            employee_no=r.employee_no,
+            sso_id=r.sso_id,
+            name=r.name,
+            email=r.email,
+            phone=r.phone,
+            title=r.title,
+            department=r.department,
+            department_code=r.department_code,
+            ems_user_id=r.ems_user_id,
+            ems_person_id=r.ems_person_id,
+            role=r.role,
+            process=r.process,
+            team=r.team,
+            notes=r.notes,
+            is_active=r.is_active,
+            source=r.source,
+            ems_synced_at=as_utc(r.ems_synced_at) if r.ems_synced_at else None,
+            created_at=as_utc(r.created_at),
+            updated_at=as_utc(r.updated_at),
+            app_role=info.role if info else None,
+            is_super_admin=bool(info and info.is_super_admin),
+            app_role_granted=bool(info and info.granted),
+            last_login_at=as_utc(info.last_login_at) if info and info.last_login_at else None,
+        ))
+    return out
+
+
+def _directory(request: Request) -> OpsflowDirectory:
+    directory: OpsflowDirectory = request.app.state.directory
+    return directory
+
+
+def _settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+@router.get("", response_model=PersonnelList, summary="People and the app role of their login")
+async def list_people(request: Request, _user: CurrentUser, db: Db) -> PersonnelList:
+    rows = await svc.list_personnel(db)
+    return PersonnelList(roles=list(PERSONNEL_ROLES), personnel=await _out(db, _settings(request), rows))
+
+
+async def _check_dept(request: Request, db: AsyncSession, user: Any, *teams: str | None) -> None:
+    """personnel.edit with scope DEPT (the LEC): only people of teams of their department, or
+    of no department yet (as for user roles). ``teams``: the person's team now and the new one."""
+    from procurement_api.api.routes.requisitions import current_actor
+
+    actor = await current_actor(request, db, user)
+    if not actor.scoped or actor.scope("personnel.edit") != "DEPT":
+        return
+    names = {t for t in teams if t}
+    if not names:
+        return
+    depts = {t.name: t.dept_code for t in await db.scalars(select(Team).where(Team.name.in_(names)))}
+    outside = sorted(n for n in names if depts.get(n, "") not in ("", actor.dept_code))
+    if outside:
+        raise ForbiddenError(f"Team {', '.join(outside)} is not in your department.", code="PERSONNEL_OUT_OF_SCOPE")
+
+
+async def _team_of(db: AsyncSession, employee_no: str) -> str | None:
+    row = await db.get(Personnel, svc.employee_key(employee_no))
+    return row.team if row else None
+
+
+@router.post("", response_model=PersonOut, status_code=201, summary="Add a person",
+             responses={409: {"description": "EMPLOYEE_EXISTS"}})
+async def create(request: Request, body: PersonIn, editor: PersonnelEditor, db: Db) -> PersonOut:
+    await _check_dept(request, db, editor, body.team)
+    row = await svc.create_person(db, body.model_dump())
+    return (await _out(db, _settings(request), [row]))[0]
+
+
+@router.post("/bulk", response_model=UpsertOut, summary="Add many people (Excel, browser list)")
+async def bulk(request: Request, body: BulkIn, editor: PersonnelEditor, db: Db) -> UpsertOut:
+    await _check_dept(request, db, editor, *(i.team for i in body.items))
+    result = await svc.upsert_many(
+        db, [i.model_dump() for i in body.items], overwrite=body.overwrite
+    )
+    return UpsertOut(created=result.created, updated=result.updated, skipped=result.skipped)
+
+
+@router.put("/{employee_no}", response_model=PersonOut, summary="Change a person")
+async def update(
+    request: Request, employee_no: EmployeeNoPath, body: PersonPatch, editor: PersonnelEditor, db: Db
+) -> PersonOut:
+    values: dict[str, Any] = body.model_dump(exclude_unset=True)
+    await _check_dept(request, db, editor, await _team_of(db, employee_no), values.get("team"))
+    row = await svc.update_person(db, employee_no, values)
+    return (await _out(db, _settings(request), [row]))[0]
+
+
+@router.delete("/{employee_no}", status_code=204, summary="Remove a person")
+async def delete(request: Request, employee_no: EmployeeNoPath, editor: PersonnelEditor, db: Db) -> None:
+    await _check_dept(request, db, editor, await _team_of(db, employee_no))
+    await svc.delete_person(db, employee_no)
+
+
+@router.post(
+    "/ems/search",
+    response_model=EmsSearchOut,
+    summary="Search the EMS employee directory",
+    responses={
+        422: {"description": "SEARCH_CRITERIA_REQUIRED"},
+        502: {"description": "The workflow failed (SSO_*, EMS_*: the engine's EMS login)"},
+        503: {"description": "OPSFLOW_UNAVAILABLE"},
+        504: {"description": "DIRECTORY_SEARCH_TIMEOUT"},
+    },
+)
+async def ems_search(request: Request, body: EmsSearchIn, _admin: PersonnelEditor, db: Db) -> EmsSearchOut:
+    criteria = EmployeeSearch(**body.model_dump())
+    if criteria.is_empty:
+        raise AppError(
+            "Enter an employee number, a name, an e-mail or a department.",
+            code="SEARCH_CRITERIA_REQUIRED", status_code=422,
+        )
+    found = await _directory(request).search(criteria)
+    known = set((await db.execute(select(Personnel.employee_no))).scalars())
+    return EmsSearchOut(employees=[
+        EmsEmployeeOut(**e.__dict__, in_list=e.employee_no in known) for e in found
+    ])
+
+
+@router.post("/ems/import", response_model=UpsertOut,
+             summary="Add EMS employees, or refresh the EMS data of those in the list")
+async def ems_import(request: Request, body: EmsImportIn, editor: PersonnelEditor, db: Db) -> UpsertOut:
+    await _check_dept(request, db, editor, body.team)
+    employees = [
+        EmsEmployee(**{**e.model_dump(), "employee_no": svc.employee_key(e.employee_no),
+                       "sso_id": normalize(e.sso_id)})
+        for e in body.employees
+    ]
+    result = await svc.import_from_ems(
+        db, employees, {"role": body.role, "process": body.process, "team": body.team}
+    )
+    return UpsertOut(created=result.created, updated=result.updated, skipped=result.skipped)
+
+
+@router.post("/ems/refresh", response_model=EmsRefreshOut,
+             summary="Refresh the people loaded from EMS from the directory dataset (no EMS call)")
+async def ems_refresh(request: Request, _admin: PersonnelEditor, db: Db) -> EmsRefreshOut:
+    snapshot = await _directory(request).dataset()
+    updated, missing = await svc.refresh_from_ems(db, snapshot.employees)
+    return EmsRefreshOut(
+        departments=svc.followed_departments(await svc.list_personnel(db)),
+        updated=updated, not_found=missing, directory_synced_at=snapshot.synced_at,
+    )

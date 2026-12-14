@@ -1,0 +1,22 @@
+id: equipment.em_no.lowest_list.ds_Search.schema
+name: ds_Search Dataset Schema
+version: 1.0.0
+columns:
+- name: emNo
+  type: string
+- name: emNoDesc
+  type: string
+- name: owningDept
+  type: string
+- name: owningDeptDesc
+  type: string
+- name: rootEmNo
+  type: string
+- name: organizationId
+  type: string
+- name: enabledFlag
+  type: string
+- name: inventoryItemId
+  type: string
+- name: iamType
+  type: string

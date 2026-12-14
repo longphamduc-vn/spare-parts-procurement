@@ -1,0 +1,86 @@
+# Shape of the endpoint map: the page, service and form names of the company systems (EMS, SSO,
+# FDM, webmail). The values below are the neutral ones ems-simulation serves, which also apply
+# when EMS_ENDPOINTS_FILE is not set.
+#
+# On a machine that talks to the real systems: copy this file OUTSIDE the repository (or to a name
+# matching ems-endpoints*.yaml, which git ignores), put the real names in it, and point
+# EMS_ENDPOINTS_FILE at it (absolute path, in .env.real). Never commit the real file; keep a backup.
+#
+# ems.services: logical name (the ems-simulation API id, used by the workflows) -> path.
+# A name missing here is called at /ems/<name with dots as slashes>.do.
+# mail.send_form: the webmail write screen's form; {recipients} {subject} {html} {upload_folder}
+# {upload_path} are filled in. mail.recipient: one recipient ({seq} {kind} {user_id} {name} {email}).
+ems:
+  login_id_field: ssoId
+  login_id_source: page:/ems/start|addVariable\(\s*"gv_SsoId"\s*,\s*"([0-9A-Fa-f]{16,})"
+  login_service: common.login.login
+  services:
+    common.code.list: /ems/common/code/list.do
+    common.login.login: /ems/common/login/login.do
+    common.popup.retrieve_category_code: /ems/common/popup/retrieve_category_code.do
+    common.popup.retrieve_department: /ems/common/popup/retrieve_department.do
+    common.popup.retrieve_employee: /ems/common/popup/retrieve_employee.do
+    common.popup.retrieve_owing_department: /ems/common/popup/retrieve_owing_department.do
+    common.seq.ret_request_master_id: /ems/common/seq/ret_request_master_id.do
+    purchasing.item_info.list: /ems/purchasing/item_info/list.do
+    equipment.em_no.lowest_list: /ems/equipment/em_no/lowest_list.do
+    purchasing.site_manager.info: /ems/purchasing/site_manager/info.do
+    purchasing.basic_price.retrieve: /ems/purchasing/basic_price/retrieve.do
+    purchasing.item_info.popup_list: /ems/purchasing/item_info/popup_list.do
+    purchasing.ec_flag.retrieve: /ems/purchasing/ec_flag/retrieve.do
+    purchasing.repair_request.list: /ems/purchasing/repair_request/list.do
+    purchasing.item.popup_retrieve: /ems/purchasing/item/popup_retrieve.do
+    purchasing.item_po_status.list: /ems/purchasing/item_po_status/list.do
+    spare_parts.auth.emergency_po: /ems/spare_parts/auth/emergency_po.do
+    spare_parts.emergency_po.list: /ems/spare_parts/emergency_po/list.do
+    spare_parts.estimate_request.list: /ems/spare_parts/estimate_request/list.do
+    spare_parts.item_detail.retrieve: /ems/spare_parts/item_detail/retrieve.do
+    spare_parts.other_site_po_review.list: /ems/spare_parts/other_site_po_review/list.do
+    spare_parts.rfq.create_insert: /ems/spare_parts/rfq/create_insert.do
+    spare_parts.buy_review.list: /ems/spare_parts/buy_review/list.do
+    spare_parts.po_request.retrieve: /ems/spare_parts/po_request/retrieve.do
+    spare_parts.review.save: /ems/spare_parts/review/save.do
+    spare_parts.po_price_by_site.list: /ems/spare_parts/po_price_by_site/list.do
+    spare_parts.stock_status.search: /ems/spare_parts/stock_status/search.do
+    spare_parts.transfer_request.list: /ems/spare_parts/transfer_request/list.do
+    stock_management.target_stock.get_optimize_info: /ems/stock_management/target_stock/get_optimize_info.do
+    stock_management.target_stock.get_priv_flag: /ems/stock_management/target_stock/get_priv_flag.do
+    stock_management.target_stock.search: /ems/stock_management/target_stock/search.do
+    stock_management.target_stock.detail_search: /ems/stock_management/target_stock/detail_search.do
+    work_orders.master.ret_init: /ems/work_orders/master/ret_init.do
+    work_orders.status_history.retrieve: /ems/work_orders/status_history/retrieve.do
+    work_orders.wip_entity.retrieve: /ems/work_orders/wip_entity/retrieve.do
+    work_orders.factory.list: /ems/work_orders/factory/list.do
+    work_orders.materials.save_init: /ems/work_orders/materials/save_init.do
+  start_page: /ems/start
+  trace_skip:
+  - /ems/app/start_log.do
+fdm:
+  detail_path: /fdm/drawing/detail
+  fab: '10001'
+  site: S1
+mail:
+  gate_form_id: frm-mail-logon
+  gate_marks:
+  - mail-gate
+  - frm-mail-logon
+  ok_prefix: OK
+  portal_user_field: userId
+  recipient: <Recipient kind="{kind}" seq="{seq}"><Id>{user_id}</Id><Name>{name}</Name><Email>{email}</Email></Recipient>
+  recipient_kinds:
+    cc: cc
+    to: to
+  recipient_list: <Recipients>{users}</Recipients>
+  result_pattern: <result>(.*?)</result>
+  send_form:
+    body: '{html}'
+    subject: '{subject}'
+    to: '{recipients}'
+    uploadFolder: '{upload_folder}'
+    uploadPath: '{upload_path}'
+  write_upload_folder_field: uploadFolder
+  write_upload_path_field: uploadPath
+sso:
+  edms_start_page: /edms/main
+  exchange_path: /sso/exchange
+  login_page_mark: sso-login.form

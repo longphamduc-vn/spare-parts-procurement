@@ -1,0 +1,32 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/.ruff_cache": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/*.db": true,
+    "**/*.db-journal": true,
+    "**/*.sqlite": true,
+    "**/*.sqlite3": true,
+    "**/logs": true,
+    "**/traces": true,
+    "**/.~lock.*#": true
+  },
+  "search.exclude": {
+    "**/.venv": true,
+    "**/venv": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/build": true,
+    "**/*.db": true,
+    "**/logs": true,
+    "**/traces": true
+  }
+}

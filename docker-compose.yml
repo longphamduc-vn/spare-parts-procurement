@@ -1,0 +1,134 @@
+# ops-platform - local orchestration of all five services.
+#   docker compose up --build
+# Values come from the root .env (copy .env.example). Defaults are development-only.
+services:
+  ems-simulation:
+    build:
+      context: ./services/backend/ems-simulation
+    container_name: ems-simulator
+    restart: unless-stopped
+    ports:
+      - "${EMS_SIM_PORT:-9000}:9000"
+    environment:
+      EMS_SIM_LOG_LEVEL: ${EMS_SIM_LOG_LEVEL:-INFO}
+      EMS_SIM_RECORD_PAYLOADS: ${EMS_SIM_RECORD_PAYLOADS:-true}
+      EMS_SIM_STRICT_REQUEST_VALIDATION: ${EMS_SIM_STRICT_REQUEST_VALIDATION:-true}
+      # Simulated SSO: its agent must be reachable from the other containers.
+      EMS_SIM_SSO_AGENT_HOST: 0.0.0.0
+      EMS_SIM_SSO_USER: ${EMS_SIM_SSO_USER:-ops_user}
+    volumes:
+      - ./services/backend/ems-simulation/catalog:/app/catalog:ro
+      - ems-sim-data:/app/data
+
+  ops-workflow:
+    build:
+      # Repository root: the image also needs packages/ems-auth (Dockerfile.dockerignore keeps
+      # the context to those two folders).
+      context: .
+      dockerfile: services/backend/ops-workflow/Dockerfile
+    container_name: opsflow-engine
+    restart: unless-stopped
+    ports:
+      - "${OPSFLOW_PORT:-8000}:8000"
+    environment:
+      OPSFLOW_ENV: ${OPSFLOW_ENV:-development}
+      OPSFLOW_LOG_LEVEL: ${OPSFLOW_LOG_LEVEL:-INFO}
+      OPSFLOW_DEV: ${OPSFLOW_DEV:-1}
+      OPSFLOW_WORKER_CONCURRENCY: ${OPSFLOW_WORKER_CONCURRENCY:-5}
+      OPSFLOW_TIMEZONE: ${PLATFORM_TIMEZONE:-Asia/Ho_Chi_Minh}
+      OPSFLOW_ENABLE_CRON: ${OPSFLOW_ENABLE_CRON:-1}
+      OPSFLOW_ENABLE_DB_EXPLORER: ${OPSFLOW_ENABLE_DB_EXPLORER:-1}
+      OPSFLOW_EMS_SIM_DATABASE_PATH: /app/ems-data/ems_simulation.db
+      OPSFLOW_INSECURE_SKIP_VERIFY: ${OPSFLOW_INSECURE_SKIP_VERIFY:-0}
+      OPSFLOW_API_KEY: ${OPSFLOW_API_KEY:-}
+      OPSFLOW_ADMIN_KEY: ${OPSFLOW_ADMIN_KEY:-}
+      OPSFLOW_API_KEYS_HASHED: ${OPSFLOW_API_KEYS_HASHED:-}
+      OPSFLOW_WEBHOOK_SECRET: ${OPSFLOW_WEBHOOK_SECRET:-}
+      # Workflows talk to the simulator over the compose network
+      EMS_BASE_URL: ${EMS_BASE_URL_DOCKER:-http://ems-simulation:9000}
+      # EMS session of the workflows (auth: {type: ems}): SSO login. The real SSO agent runs on
+      # the user's PC, out of reach of the container: compose uses the simulated SSO.
+      EDMS_HOST: ${EDMS_HOST_DOCKER:-http://ems-simulation:9000}
+      EDMS_SSO_HOST: ${EDMS_SSO_HOST_DOCKER:-http://ems-simulation:9000}
+      EDMS_WS_AGENT_URL: ${EDMS_WS_AGENT_URL_DOCKER:-ws://ems-simulation:28084/}
+      OPSFLOW_EMS_MAX_CONCURRENT: ${OPSFLOW_EMS_MAX_CONCURRENT:-3}
+      # Drawings from the simulated FDM of ems-simulation (behind the same simulated SSO)
+      FDM_BASE_URL: ${FDM_BASE_URL_DOCKER:-http://ems-simulation:9000}
+      FDM_SEARCH_PATH: ${FDM_SEARCH_PATH:-/fdm/drawing/search}
+      FDM_LOGIN_PATH: ${FDM_LOGIN_PATH:-/fdm/app/}
+    volumes:
+      - ./services/backend/ops-workflow/workflows:/app/workflows:ro
+      - opsflow-data:/app/data
+      - ems-sim-data:/app/ems-data:ro
+    depends_on:
+      ems-simulation:
+        condition: service_healthy
+
+  procurement-api:
+    build:
+      # Repository root: the image also needs packages/ems-auth (Dockerfile.dockerignore keeps
+      # the context to those two folders).
+      context: .
+      dockerfile: services/backend/procurement-api/Dockerfile
+    container_name: opsflow-procurement-api
+    restart: unless-stopped
+    ports:
+      - "${PROCUREMENT_API_PORT:-8100}:8100"
+    environment:
+      PROCUREMENT_API_ENV: ${PROCUREMENT_API_ENV:-development}
+      PROCUREMENT_API_LOG_LEVEL: ${PROCUREMENT_API_LOG_LEVEL:-INFO}
+      PROCUREMENT_API_CORS_ORIGINS: ${PROCUREMENT_API_CORS_ORIGINS:-}
+      PROCUREMENT_API_KEY: ${PROCUREMENT_API_KEY:-}
+      PROCUREMENT_API_ADMIN_KEY: ${PROCUREMENT_API_ADMIN_KEY:-}
+      # Login through SSO only; compose runs the sample profile with the simulated SSO.
+      PROCUREMENT_API_PROFILE: ${PROCUREMENT_API_PROFILE_DOCKER:-sample}
+      PROCUREMENT_API_SESSION_HOURS: ${PROCUREMENT_API_SESSION_HOURS:-12}
+      PROCUREMENT_API_SSO_SSOID_SOURCE: ${PROCUREMENT_API_SSO_SSOID_SOURCE:-}
+      PROCUREMENT_API_SUPER_ADMINS: ${PROCUREMENT_API_SUPER_ADMINS:-}
+      PROCUREMENT_API_DEFAULT_ROLE: ${PROCUREMENT_API_DEFAULT_ROLE:-REQUESTOR}
+      PROCUREMENT_API_OPSFLOW_URL: http://ops-workflow:8000
+      PROCUREMENT_API_OPSFLOW_KEY: ${PROCUREMENT_API_OPSFLOW_KEY:-}
+      EMS_BASE_URL: ${EMS_BASE_URL_DOCKER:-http://ems-simulation:9000}
+      EDMS_HOST: ${EDMS_HOST_DOCKER:-http://ems-simulation:9000}
+      EDMS_SSO_HOST: ${EDMS_SSO_HOST_DOCKER:-http://ems-simulation:9000}
+      EDMS_WS_AGENT_URL: ${EDMS_WS_AGENT_URL_DOCKER:-ws://ems-simulation:28084/}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - procurement-data:/app/data
+    depends_on:
+      ems-simulation:
+        condition: service_healthy
+
+  ops-portal:
+    build:
+      context: ./services/frontend/ops-portal
+      args:
+        VITE_API_KEY: ${VITE_API_KEY:-test_api_key}
+    container_name: opsflow-portal
+    restart: unless-stopped
+    ports:
+      - "${OPS_PORTAL_PORT:-5174}:80"
+    depends_on:
+      ops-workflow:
+        condition: service_healthy
+      ems-simulation:
+        condition: service_healthy
+
+  procurement-web:
+    build:
+      context: ./services/frontend/procurement-web
+    container_name: opsflow-procurement-web
+    restart: unless-stopped
+    depends_on:
+      ems-simulation:
+        condition: service_healthy
+      procurement-api:
+        condition: service_healthy
+    ports:
+      - "${PROCUREMENT_WEB_PORT:-5173}:80"
+
+volumes:
+  opsflow-data:
+  ems-sim-data:
+  procurement-data:

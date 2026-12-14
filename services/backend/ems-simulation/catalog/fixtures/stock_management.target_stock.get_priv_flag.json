@@ -1,0 +1,28 @@
+{
+  "api_id": "stock_management.target_stock.get_priv_flag",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "id": "fixture.stock_management.target_stock.get_priv_flag",
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_result": {
+        "cols": [
+          "xResult"
+        ],
+        "rows": [
+          [
+            "N"
+          ]
+        ],
+        "count": 1
+      }
+    }
+  }
+}

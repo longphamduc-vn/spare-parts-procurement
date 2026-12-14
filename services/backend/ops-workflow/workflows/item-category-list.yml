@@ -1,0 +1,70 @@
+version: "1.0"
+name: item-category-list
+description: >-
+  Fetch the EMS item category list (common.popup.retrieve_category_code) with the engine's EMS session
+  and publish a snapshot to the ems_item_categories dataset. Used by procurement-api to iterate
+  through categories when synchronizing the item catalog from EMS.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - common.popup.retrieve_category_code
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: fetch
+    type: call
+    with:
+      connector: ems
+      operation: common.popup.retrieve_category_code
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      out_datasets: [ds_List]
+    outputs:
+      rows: "$.ds_List"
+
+  - id: categories
+    type: transform
+    needs: [fetch]
+    with:
+      input: "${steps.fetch.outputs.rows}"
+      expression: |
+        [?code].{
+          code: code,
+          description: description,
+          catalog_group_id: catalogGroupId,
+          unique_no: uniqueNo
+        }
+      distinct: true
+
+publish:
+  dataset: ems_item_categories
+  source: "${steps.categories.outputs}"
+  mode: snapshot
+  event: ems_item_categories.fetched

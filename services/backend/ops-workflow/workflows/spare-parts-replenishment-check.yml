@@ -1,0 +1,423 @@
+version: "1.0"
+name: spare-parts-replenishment-check
+description: >-
+  Data retrieval workflow for spare parts replenishment.
+  Calls EMS APIs (target-stock, stock-status, item-PO-status, item-detail, item-popup) to collect raw data
+  for requested item codes and combines all data at the final step without calculations.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    # The engine's own EMS session (SSO on this PC, or the simulator's dev login), shared by
+    # every run and renewed only when EMS rejects it: see OPSFLOW_EMS_AUTH_MODE in .env.
+    auth:
+      type: ems
+    allowed_services:
+      - stock_management.target_stock.get_priv_flag
+      - spare_parts.stock_status.search
+      - stock_management.target_stock.search
+      - purchasing.item_po_status.list
+      - spare_parts.item_detail.retrieve
+      - purchasing.item.popup_retrieve
+    limits:
+      max_concurrent: 3
+      min_interval: 100ms
+
+trigger:
+  type: manual
+
+inputs:
+  organization_id:
+    type: string
+    default: "20001"
+    description: EMS organization of the logged-in session
+  user_id:
+    type: string
+    default: "600001"
+    description: EMS user id of the logged-in session (sent as _ems_userId, as the EMS screens do)
+  language:
+    type: string
+    default: "EN"
+  item_codes:
+    type: list
+    default:
+      - "QCAB07457"
+      - "QDAB76216"
+    description: Q-codes to check; every code gets a result row, also when EMS does not know it
+  optimize_flag:
+    type: string
+    default: "Y"
+    description: Optimize filter of the stock status / target stock screens (EMS default Y)
+  optimized_apply_date:
+    type: string
+    default: "20210316"
+    description: Optimization apply date filter (EMS screen default)
+
+defaults:
+  timeout: 30s
+  retry:
+    max_attempts: 3
+    backoff: exponential
+    delay: 1s
+    on: [timeout, network]
+
+steps:
+  # ---------------------------------------------------------------------------
+  # 1. Session check: stock_management.target_stock.get_priv_flag
+  # ---------------------------------------------------------------------------
+  - id: check_session
+    type: call
+    with:
+      connector: ems
+      operation: stock_management.target_stock.get_priv_flag
+      params: &session
+        _ems_userId: "${inputs.user_id}"
+        _ems_organizationId: "${inputs.organization_id}"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "${inputs.organization_id}"
+            userId: "${inputs.user_id}"
+            itemYn: "N"
+            accelerationFlag: "Y"
+      out_datasets: [ds_result]
+    outputs:
+      priv: "$.ds_result"
+
+  # ---------------------------------------------------------------------------
+  # 2. Danh sách item codes đầu vào
+  # ---------------------------------------------------------------------------
+  - id: requested_items
+    type: transform
+    with:
+      input: "${inputs.item_codes}"
+      expression: "[].{item_code: @}"
+
+  # ---------------------------------------------------------------------------
+  # 3. Call API Stock Status (stock-status)
+  # ---------------------------------------------------------------------------
+  - id: fetch_stock_status
+    type: call
+    needs: [check_session]
+    with:
+      connector: ems
+      operation: spare_parts.stock_status.search
+      params: *session
+      in_datasets:
+        ds_search:
+          - organizationId: "${inputs.organization_id}"
+            userId: ""
+            itemCond: "Y"
+            optimizeFlag: "${inputs.optimize_flag}"
+            optimizedApplyDate: "${inputs.optimized_apply_date}"
+        ds_ItemInfo:
+          - item: "${inputs.item_codes}"
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_result]
+    outputs:
+      rows: "$.ds_result"
+
+  - id: stock_status
+    type: transform
+    needs: [fetch_stock_status]
+    with:
+      input: "${steps.fetch_stock_status.outputs.rows}"
+      expression: |
+        [].{
+          item_code: itemName,
+          inventory_item_id: inventoryItemId,
+          organization_id: organizationId,
+          description: itemDescription,
+          item_status: itemStatus,
+          uom: uomCode,
+          maker: maker,
+          model: model,
+          catalog_group: catalogGroupName,
+          supplier_name: supplierName,
+          onhand_qty: onhandQuantity,
+          allocated_qty: allocatedQuantity,
+          available_qty: availableQuantity,
+          unit_price: unitPriceNew,
+          fdm_url: fdmUrl,
+          wait_repair_qty: waitRepairQty,
+          transfer_available_qty: availableTransferQtyAll,
+          disuse_flag: disuseFlag,
+          periodic_flag: periodicFlag,
+          stock_department: stockDepartment,
+          timely_purchase_date: timelyPurchaseDate,
+          red_flag: redFlag
+        }
+
+  # ---------------------------------------------------------------------------
+  # 4. Call API Target Stock (target-stock)
+  # ---------------------------------------------------------------------------
+  - id: fetch_target_stock
+    type: call
+    needs: [check_session]
+    with:
+      connector: ems
+      operation: stock_management.target_stock.search
+      params: *session
+      in_datasets:
+        ds_search:
+          - organizationId: "${inputs.organization_id}"
+            userId: "${inputs.user_id}"
+            itemYn: "Y"
+            privFlag: "${steps.check_session.outputs.priv.0.xResult}"
+            optimizeFlag: "${inputs.optimize_flag}"
+            optimizedApplyDate: "${inputs.optimized_apply_date}"
+            accelerationFlag: "Y"
+        ds_ItemInfo:
+          - item: "${inputs.item_codes}"
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_StockInfomation]
+    outputs:
+      rows: "$.ds_StockInfomation"
+
+  - id: target_stock
+    type: transform
+    needs: [fetch_target_stock]
+    with:
+      input: "${steps.fetch_target_stock.outputs.rows}"
+      expression: |
+        [].{
+          item_code: item,
+          target_qty: targetQty,
+          logic_qty: logicQty,
+          optimized_qty: optimizedLogicQty,
+          user_qty: userQty,
+          safety_qty: safetyQty,
+          target_apply_type: targetApplyType,
+          min_order_qty_target: minOrderQty,
+          lead_time_days_target: fullLeadTime,
+          order_buffer_date: orderBufDay,
+          due_days: dueDays,
+          pr_qty: purchaseRequisitionQty,
+          manager_name: manager,
+          issue_qty: issueQty,
+          issue_count: issueCount,
+          hold_reason: holdReasonContent
+        }
+
+  # ---------------------------------------------------------------------------
+  # 5. Call API PO Interlocks (item-PO-status Popup)
+  # ---------------------------------------------------------------------------
+  - id: inventory_id_list
+    type: transform
+    needs: [stock_status]
+    with:
+      input: "${steps.stock_status.outputs}"
+      expression: "join(',', [?inventory_item_id].inventory_item_id)"
+
+  - id: fetch_po_interlocks
+    type: call
+    needs: [inventory_id_list]
+    with:
+      connector: ems
+      operation: purchasing.item_po_status.list
+      params: *session
+      in_datasets:
+        ds_Search:
+          - inventoryItemId: ""
+            organizationId: "${inputs.organization_id}"
+            enabledFlag: ""
+            alternatePartNo: ""
+            invItemList: "${steps.inventory_id_list.outputs}"
+      out_datasets: [ds_Rtn]
+    outputs:
+      rows: "$.ds_Rtn"
+
+  - id: po_interlocks
+    type: transform
+    needs: [fetch_po_interlocks]
+    with:
+      input: "${steps.fetch_po_interlocks.outputs.rows}"
+      expression: |
+        [].{
+          item_code: item,
+          stop_po_flag: stopPoFlag,
+          disuse_inventory_flag: disuseInventoryFlag,
+          item_status_code: inventoryItemStatusCode,
+          aging_flag: agingInterlockFlag,
+          unit_price_status_code: unitPriceStatusCode,
+          unit_price_flag: unitPriceFlag,
+          buyer_id: buyerId,
+          transfer_qty: transferQty,
+          transfer_flag: transferFlag,
+          wait_repair_qty_po: waitRepairQty,
+          wait_repair_flag: waitRepairFlag,
+          po_opt_target_flag: poOptTargetFlag,
+          quality_target_flag: qltyMgtTargetFlag
+        }
+
+  # ---------------------------------------------------------------------------
+  # 6. Call API Item Detail (item-detail)
+  # ---------------------------------------------------------------------------
+  - id: fetch_item_details
+    type: foreach
+    needs: [stock_status]
+    with:
+      items: "${steps.stock_status.outputs}"
+      concurrency: 3
+      on_item_error: continue
+      merge_first_rows: [ds_Item, ds_Inv, ds_Summary]
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: spare_parts.item_detail.retrieve
+          params: *session
+          in_datasets:
+            ds_Input:
+              - organizationId: "${inputs.organization_id}"
+                inventoryItemId: "${item.inventory_item_id}"
+                requestCode: ""
+                requestMasterId: ""
+                rcodeItemId: ""
+          out_datasets: [ds_Item, ds_Inv, ds_Summary]
+
+  - id: item_details
+    type: transform
+    needs: [fetch_item_details]
+    with:
+      input: "${steps.fetch_item_details.outputs}"
+      expression: |
+        [?item].{
+          item_code: item,
+          po_vendor_name: vendorName,
+          maker_part: makerPart,
+          unit_price_po: unitPricePo,
+          unit_price_sp: unitPriceSp,
+          unit_price_spr: unitPriceSpr,
+          stop_po: stopPo,
+          stop_po_desc: stopPoDesc,
+          alternate_item: alterItem,
+          min_order_qty: minOrderQty,
+          buy_item_type: buyItemType,
+          price_reg_status: priceRegStatus,
+          detail_target_qty: targetQty,
+          request_qty: requestQty,
+          po_waiting_qty: poWaitingQty,
+          po_remained_qty: notReceivingQty,
+          ems_over_qty: overQty,
+          other_site_onhand_qty: otherSiteOnHandQty,
+          mtbf_days: mtbfDay,
+          lead_time_days_detail: fullLeadTimeNew,
+          usage_month_avg_3m: monthAvgUsage3m,
+          usage_month_avg_1y: monthAvgUsage1y,
+          usage_month_avg_2y: monthAvgUsage2y,
+          issue_this_month: thisMonthIssueQty,
+          detail_loaded: `true`
+        }
+
+  # ---------------------------------------------------------------------------
+  # 7. Call API Item Master (item-popup Popup)
+  # ---------------------------------------------------------------------------
+  - id: fetch_item_master
+    type: foreach
+    needs: [stock_status]
+    with:
+      items: "${steps.stock_status.outputs}"
+      concurrency: 3
+      on_item_error: continue
+      collect_rows: ds_List
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: purchasing.item.popup_retrieve
+          params: *session
+          in_datasets:
+            ds_Search:
+              - item: "${item.item_code}"
+                itemDescription: ""
+                makerPart: ""
+                itemType: "Q"
+                exceptionType: ""
+                itemCategoryId: ""
+                maker: ""
+                organizationId: "${inputs.organization_id}"
+                enabledFlag: "Y"
+                issuePartsInvId: ""
+                itemExclType: ""
+                raeFlag: ""
+          out_datasets: [ds_List]
+
+  - id: item_master
+    type: transform
+    needs: [fetch_item_master]
+    with:
+      input: "${steps.fetch_item_master.outputs}"
+      expression: |
+        [?item].{
+          item_code: item,
+          buyer_name: buyerName,
+          buyer_id_master: buyerId,
+          buy_item_type_master: buyItemType,
+          po_type: poType,
+          po_ownership: poOwnership,
+          discontinued_flag: isDiscontinuedItem,
+          po_interlock_flag: poInterlockFlag
+        }
+
+  # ---------------------------------------------------------------------------
+  # 8. Kết hợp toàn bộ data từ các API (Step cuối)
+  # ---------------------------------------------------------------------------
+  - id: join_stock_status
+    type: join
+    needs: [requested_items, stock_status]
+    with:
+      left: "${steps.requested_items.outputs}"
+      right: "${steps.stock_status.outputs}"
+      on: item_code
+      how: left
+
+  - id: join_target_stock
+    type: join
+    needs: [join_stock_status, target_stock]
+    with:
+      left: "${steps.join_stock_status.outputs}"
+      right: "${steps.target_stock.outputs}"
+      on: item_code
+      how: left
+
+  - id: join_po_interlocks
+    type: join
+    needs: [join_target_stock, po_interlocks]
+    with:
+      left: "${steps.join_target_stock.outputs}"
+      right: "${steps.po_interlocks.outputs}"
+      on: item_code
+      how: left
+
+  - id: join_item_details
+    type: join
+    needs: [join_po_interlocks, item_details]
+    with:
+      left: "${steps.join_po_interlocks.outputs}"
+      right: "${steps.item_details.outputs}"
+      on: item_code
+      how: left
+
+  - id: combine_all_data
+    type: join
+    needs: [join_item_details, item_master]
+    with:
+      left: "${steps.join_item_details.outputs}"
+      right: "${steps.item_master.outputs}"
+      on: item_code
+      how: left
+
+publish:
+  dataset: spare_parts_replenishment
+  source: "${steps.combine_all_data.outputs}"
+  mode: upsert
+  key: [item_code]
+  event: spare_parts.replenishment.checked

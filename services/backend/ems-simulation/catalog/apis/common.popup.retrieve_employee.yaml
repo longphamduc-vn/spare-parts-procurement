@@ -1,0 +1,26 @@
+id: common.popup.retrieve_employee
+name: Retrieve Employee Popup
+domain: common
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/common/popup/retrieve_employee.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  # Also sends ds_Search (one row: employeeNo, employeeName, emailAddress, departmentDesc,
+  # departmentCode, organizationId, enabledFlag, ...), as the EMS employee popup does.
+  datasets: []
+execution:
+  type: handler
+  handler: popup.retrieve_employee
+  fixture_id: fixture.common.popup.retrieve_employee
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_List
+    schema: common.ds_List.schema

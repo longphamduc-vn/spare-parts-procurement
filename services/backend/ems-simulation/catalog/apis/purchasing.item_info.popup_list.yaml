@@ -1,0 +1,24 @@
+id: purchasing.item_info.popup_list
+name: purchasing.item_info.popup_list (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/purchasing/item_info/popup_list.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_param
+    schema: purchasing.item_info.popup_list.ds_param.schema
+execution:
+  type: fixture
+  fixture_id: fixture.purchasing.item_info.popup_list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets: []

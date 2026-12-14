@@ -1,0 +1,60 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+!.env.real.example
+dist/
+build/
+*.egg-info/
+*.Zone.Identifier
+read_models_data/
+logs/
+
+node_modules/
+
+
+# Raw production traces / spreadsheets (contain personal data) - keep outside the repo
+nexacro_api_*.yaml
+*.xlsb
+*.xlsx
+.claude/settings.local.json
+
+# Captured EMS / SSO pages (real hosts, IPs and user data): never commit
+/trang_1.html
+/t1
+/t2.html
+/ems_temp_data/
+
+# Drawing images scraped from FDM (procurement-api)
+**/data/drawings/
+
+# Real .env of the PC with SSO (real hosts, login names): never committed
+/.env-ems
+
+# Scratch EMS captures and office lock files: never committed
+/d
+.~lock.*#
+
+# Task list of each parallel Claude session (see .claude/rules/parallel-sessions.md)
+.claude/sessions/
+
+# Real system names (EMS paths, login field, FDM, webmail form): local only, never committed.
+ems-endpoints*.yaml
+!ems-endpoints.example.yaml
+
+# Vite dependency cache
+.vite/

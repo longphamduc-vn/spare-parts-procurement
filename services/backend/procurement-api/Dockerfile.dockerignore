@@ -1,0 +1,14 @@
+# Build context of this Dockerfile is the repository root: send only what the image needs.
+*
+!packages/ems-auth/
+!services/backend/procurement-api/
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/*.db
+**/logs
+**/.env*
+**/tests

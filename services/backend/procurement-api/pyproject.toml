@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "procurement-api"
+version = "0.1.0"
+description = "Procurement backend: requisitions, master data and replenishment for procurement-web"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "Ops Team" }]
+dependencies = [
+    "pydantic>=2.7.0",
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "alembic>=1.13.1",
+    "aiosqlite>=0.20.0",
+    "greenlet>=3.0.0",
+    "httpx>=0.27.0",
+    "typer>=0.12.0",
+    # SSO / EMS login: ems-auth (packages/ems-auth, installed by setup / CI / Docker, it is
+    # not on a package index); requests for the login sessions it hands back.
+    "requests>=2.31.0",
+    # Drawing images from FDM, stored as WebP.
+    "pillow>=10.3.0",
+]
+
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.29.0"]
+# PDF drawings (page 1 rendered to an image).
+pdf = ["pymupdf>=1.24.0"]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.6",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "pyyaml>=6.0.1",
+    "types-PyYAML",
+    "types-requests",
+]
+
+[project.scripts]
+procurement-api = "procurement_api.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/procurement_api"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["procurement_api"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "procurement_api.migrations.*"
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

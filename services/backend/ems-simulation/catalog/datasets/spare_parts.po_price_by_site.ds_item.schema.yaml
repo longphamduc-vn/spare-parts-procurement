@@ -1,0 +1,14 @@
+id: spare_parts.po_price_by_site.ds_item.schema
+name: ds_item Dataset Schema (price-by-site spare_parts.po_price_by_site.list)
+version: 1.0.0
+columns:
+- name: item
+  type: string
+- name: organizationId
+  type: string
+- name: itemDesc
+  type: string
+- name: inventoryItemId
+  type: string
+- name: remark
+  type: string

@@ -1,0 +1,29 @@
+id: spare_parts.po_price_by_site.list
+name: PO Unit Price by Site
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/po_price_by_site/list.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_search
+    schema: spare_parts.po_price_by_site.ds_search.schema
+  - name: ds_item
+    schema: spare_parts.po_price_by_site.ds_item.schema
+execution:
+  type: handler
+  handler: inventory.po_unit_price_by_site
+  fixture_id: fixture.spare_parts.po_price_by_site.list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_list
+    schema: spare_parts.po_price_by_site.ds_list.schema

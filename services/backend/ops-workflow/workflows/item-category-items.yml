@@ -1,0 +1,95 @@
+version: "1.0"
+name: item-category-items
+description: >-
+  Fetch all Q-codes belonging to one EMS item category (spare_parts.stock_status.search filtered by
+  itemCategory with empty ds_ItemInfo) and publish the latest result as a snapshot to
+  ems_category_items. Large categories may be slow, so the step timeout is 300s.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.stock_status.search
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  category_code:
+    type: string
+    default: ""
+    description: EMS item category code (at least 4 characters, e.g. QBAB0201)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 300s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_category
+    type: assert
+    with:
+      that: "len(inputs.category_code.strip()) >= 4"
+      message: "Give a category_code of at least 4 characters: the whole item list is never queried without a category."
+
+  # ds_search as: filtered by itemCategory, empty ds_ItemInfo,
+  # itemCond=Y, optimizeFlag=Y, optimizedApplyDate=20210316 (EMS screen defaults).
+  - id: search
+    type: call
+    needs: [check_category]
+    with:
+      connector: ems
+      operation: spare_parts.stock_status.search
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            itemCond: "Y"
+            itemCategory: "${inputs.category_code}"
+            optimizeFlag: "Y"
+            optimizedApplyDate: "20210316"
+        ds_ItemInfo:
+          columns: [item, itemDesc, inventoryItemId, remark]
+          rows: []
+      out_datasets: [ds_result]
+    outputs:
+      rows: "$.ds_result"
+
+  - id: items
+    type: transform
+    needs: [search]
+    with:
+      input: "${steps.search.outputs.rows}"
+      expression: |
+        [?itemName].{
+          item: itemName,
+          item_desc: itemDescription,
+          catalog_group: catalogGroupName,
+          maker: maker,
+          model: model,
+          inventory_item_id: inventoryItemId
+        }
+      distinct: true
+
+publish:
+  dataset: ems_category_items
+  source: "${steps.items.outputs}"
+  mode: snapshot
+  event: ems_category_items.fetched

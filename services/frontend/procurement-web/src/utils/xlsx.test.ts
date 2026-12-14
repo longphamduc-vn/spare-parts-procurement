@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { columnName, readXlsx, unzipFiles, xlsxBytes, zipFiles } from './xlsx';
+
+describe('xlsx', () => {
+  it('names columns like Excel', () => {
+    expect([0, 25, 26, 27, 701, 702].map(columnName)).toEqual(['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA']);
+  });
+
+  it('reads back what it writes: text, numbers, empty cells, XML characters', async () => {
+    const rows = [
+      ['Q-Code', 'Min stock', 'Note', 'Owner ID'],
+      ['QCAC06726', 10, 'a < b & "c"', '007'],
+      ['QCAD08935', '2.5', undefined, '1234567890123456789'],
+    ];
+    const bytes = await xlsxBytes(rows, 'Rules');
+    expect(await readXlsx(bytes)).toEqual([
+      ['Q-Code', 'Min stock', 'Note', 'Owner ID'],
+      ['QCAC06726', '10', 'a < b & "c"', '007'],
+      ['QCAD08935', '2.5', '', '1234567890123456789'],
+    ]);
+  });
+
+  it('reads a workbook as Excel saves it: shared strings, dates, a sparse row', async () => {
+    const enc = new TextEncoder();
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const files = {
+      'xl/workbook.xml': `<workbook ${ns} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId7"/></sheets></workbook>`,
+      'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId7" Target="worksheets/data.xml"/></Relationships>',
+      'xl/sharedStrings.xml': `<sst ${ns}><si><t>Q-Code</t></si><si><t>Last ordered</t></si><si><r><t>QCA</t></r><r><t>C1</t></r></si></sst>`,
+      'xl/styles.xml': `<styleSheet ${ns}><numFmts><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="14"/></cellXfs></styleSheet>`,
+      'xl/worksheets/data.xml': `<worksheet ${ns}><sheetData>
+        <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>
+        <row r="3"><c r="A3" t="s"><v>2</v></c><c r="B3" s="1"><v>46327</v></c><c r="D3"><v>0.30000000000000004</v></c></row>
+        <row r="4"><c r="B4" s="2"><v>46328</v></c></row>
+      </sheetData></worksheet>`,
+    };
+    const bytes = await zipFiles(Object.entries(files).map(([name, xml]) => ({ name, data: enc.encode(xml) })));
+    expect(await readXlsx(bytes)).toEqual([
+      ['Q-Code', 'Last ordered', '', ''],
+      ['QCAC1', '2026-11-01', '', '0.3'],
+      ['', '2026-11-02', '', ''],
+    ]);
+  });
+
+  it('formats the sheet: bold filled header, frozen first row, filter, widths, numbers as numbers', async () => {
+    const files = await unzipFiles(await xlsxBytes([['Code', 'Qty'], ['QCAC06726', '5']]));
+    const sheet = new TextDecoder().decode(files.get('xl/worksheets/sheet1.xml'));
+    expect(sheet).toContain('<c r="A1" s="1" t="inlineStr">');
+    expect(sheet).toContain('<c r="B2"><v>5</v></c>');
+    expect(sheet).toContain('state="frozen"');
+    expect(sheet).toContain('<autoFilter ref="A1:B2"/>');
+    expect(sheet).toContain('<col min="1" max="1" width="11" customWidth="1"/>');
+    expect(new TextDecoder().decode(files.get('xl/styles.xml'))).toContain('<b/>');
+  });
+
+  it('refuses a file that is not a workbook', async () => {
+    await expect(readXlsx(new TextEncoder().encode('qcode,min\nA,1'))).rejects.toThrow(/xlsx/);
+  });
+});

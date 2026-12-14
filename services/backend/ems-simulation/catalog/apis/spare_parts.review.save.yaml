@@ -1,0 +1,34 @@
+id: spare_parts.review.save
+name: Save PRV Data
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/review/save.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_search
+    schema: spare_parts.po_request.ds_search.schema
+  - name: ds_param
+    schema: spare_parts.po_request.ds_param.schema
+  - name: ds_FileMain
+    schema: spare_parts.po_request.ds_FileMain.schema
+  - name: ds_FileSscs
+    schema: spare_parts.po_request.ds_FileSscs.schema
+execution:
+  type: handler
+  handler: inventory.save_130_prv_data
+  fixture_id: fixture.spare_parts.review.save
+response:
+  params:
+  - ErrorCode
+  - errorCode
+  - ErrorMsg
+  - errorMsg
+  datasets: []
+

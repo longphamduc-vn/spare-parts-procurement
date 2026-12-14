@@ -1,0 +1,32 @@
+id: spare_parts.po_request.retrieve
+name: Retrieve PO Request
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/po_request/retrieve.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_search
+    schema: spare_parts.po_request.ds_search.schema
+  - name: ds_param
+    schema: spare_parts.po_request.ds_param.schema
+execution:
+  type: handler
+  handler: inventory.retrieve_po_request
+  fixture_id: fixture.spare_parts.po_request.retrieve
+response:
+  params:
+  - ErrorCode
+  - errorCode
+  - ErrorMsg
+  - errorMsg
+  datasets:
+  - name: ds_param
+    schema: spare_parts.po_request.ds_param.schema
+

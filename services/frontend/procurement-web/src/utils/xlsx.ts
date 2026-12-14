@@ -1,0 +1,342 @@
+/**
+ * Minimal .xlsx (Office Open XML) writer and reader without a library: a zip of a few XML files.
+ * Writes one sheet with a bold, filled, frozen header row, a filter, column widths and real numbers.
+ * Reads the first sheet of any workbook Excel saves (shared or inline strings, numbers, dates).
+ * Compression uses the browser's CompressionStream / DecompressionStream ('deflate-raw').
+ */
+
+export type XlsxCell = string | number | undefined | null;
+
+/** Header fill, ARGB: slate-200 of the app palette. */
+const HEADER_FILL_ARGB = 'FFE2E8F0';
+const MIN_WIDTH = 8;
+const MAX_WIDTH = 60;
+/** Numbers Excel keeps exactly; longer digit strings (IDs) stay text. */
+const MAX_NUMBER_DIGITS = 15;
+const NUMBER_TEXT = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+const MS_PER_DAY = 86_400_000;
+/** Excel's day 0 (with its 1900 leap-year bug folded in). */
+const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
+
+// ---------------------------------------------------------------- zip
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(data: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+async function pipe(data: Uint8Array, transform: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const source = new ReadableStream<BufferSource>({
+    start(controller) {
+      // A copy on its own ArrayBuffer: a view of a SharedArrayBuffer is not a BufferSource.
+      controller.enqueue(new Uint8Array(data));
+      controller.close();
+    },
+  });
+  const reader = source.pipeThrough(transform).getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.length;
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+const canCompress = () => typeof CompressionStream !== 'undefined';
+
+/** Zip the files (deflated when the browser can). Exported for tests that build a workbook by hand. */
+export async function zipFiles(files: { name: string; data: Uint8Array }[]): Promise<Uint8Array<ArrayBuffer>> {
+  const enc = new TextEncoder();
+  const parts: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const deflate = canCompress();
+    const body = deflate ? await pipe(f.data, new CompressionStream('deflate-raw')) : f.data;
+    const crc = crc32(f.data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(8, deflate ? 8 : 0, true);
+    local.setUint16(12, 0x21, true); // 1980-01-01
+    local.setUint32(14, crc, true);
+    local.setUint32(18, body.length, true);
+    local.setUint32(22, f.data.length, true);
+    local.setUint16(26, name.length, true);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(6, 20, true);
+    entry.setUint16(10, deflate ? 8 : 0, true);
+    entry.setUint16(14, 0x21, true);
+    entry.setUint32(16, crc, true);
+    entry.setUint32(20, body.length, true);
+    entry.setUint32(24, f.data.length, true);
+    entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    parts.push(new Uint8Array(local.buffer), name, body);
+    central.push(new Uint8Array(entry.buffer), name);
+    offset += 30 + name.length + body.length;
+  }
+  const centralSize = central.reduce((n, p) => n + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  const all = [...parts, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of all) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/** The files of a zip by name (stored or deflated). */
+export async function unzipFiles(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error('Not an Excel (.xlsx) file');
+  const count = view.getUint16(eocd + 10, true);
+  let at = view.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  const files = new Map<string, Uint8Array>();
+  for (let i = 0; i < count; i++) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw new Error('Damaged .xlsx file');
+    const method = view.getUint16(at + 10, true);
+    const size = view.getUint32(at + 20, true);
+    const nameLen = view.getUint16(at + 28, true);
+    const extraLen = view.getUint16(at + 30, true);
+    const commentLen = view.getUint16(at + 32, true);
+    const local = view.getUint32(at + 42, true);
+    const name = dec.decode(bytes.subarray(at + 46, at + 46 + nameLen));
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const body = bytes.subarray(start, start + size);
+    if (method === 0) files.set(name, body);
+    else if (method === 8) files.set(name, await pipe(body, new DecompressionStream('deflate-raw')));
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+// ---------------------------------------------------------------- write
+
+const escapeXml = (s: string) =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    // Control characters other than tab and new lines are not allowed in XML.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+
+/** A, B, …, Z, AA, … for a 0-based column. */
+export function columnName(index: number): string {
+  let s = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  return s;
+}
+
+const isNumberCell = (v: XlsxCell): v is number | string =>
+  typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && NUMBER_TEXT.test(v) && v.replace(/\D/g, '').length <= MAX_NUMBER_DIGITS;
+
+function sheetXml(rows: readonly (readonly XlsxCell[])[]): string {
+  const width = Math.max(1, ...rows.map((r) => r.length));
+  const widths = Array.from({ length: width }, (_, c) =>
+    Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, ...rows.map((r) => String(r[c] ?? '').length + 2))),
+  );
+  const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  const body = rows
+    .map((row, r) => {
+      const cells = row
+        .map((v, c) => {
+          if (v === undefined || v === null || v === '') return '';
+          const ref = `${columnName(c)}${r + 1}`;
+          const style = r === 0 ? ' s="1"' : '';
+          if (r > 0 && isNumberCell(v)) return `<c r="${ref}"${style}><v>${Number(v)}</v></c>`;
+          return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(v))}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${r + 1}">${cells}</row>`;
+    })
+    .join('');
+  const pane =
+    rows.length > 1 ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>' : '';
+  const filter = rows.length > 1 ? `<autoFilter ref="A1:${columnName(width - 1)}${rows.length}"/>` : '';
+  return (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>` +
+    `<cols>${cols}</cols><sheetData>${body}</sheetData>${filter}</worksheet>`
+  );
+}
+
+const STYLES_XML =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+  `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="${HEADER_FILL_ARGB}"/></patternFill></fill></fills>` +
+  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+  '</styleSheet>';
+
+/** One-sheet workbook: the first row is the header. Strings that are plain numbers become numbers. */
+export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1'): Promise<Uint8Array<ArrayBuffer>> {
+  const enc = new TextEncoder();
+  const name = escapeXml(sheetName.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31));
+  const files = [
+    {
+      name: '[Content_Types].xml',
+      xml:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    },
+    {
+      name: '_rels/.rels',
+      xml:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    },
+    {
+      name: 'xl/workbook.xml',
+      xml:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        `<sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets>` +
+        (rows.length > 1
+          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$1:$${columnName(Math.max(1, ...rows.map((r) => r.length)) - 1)}$${rows.length}</definedName></definedNames>`
+          : '') +
+        '</workbook>',
+    },
+    {
+      name: 'xl/_rels/workbook.xml.rels',
+      xml:
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    },
+    { name: 'xl/styles.xml', xml: STYLES_XML },
+    { name: 'xl/worksheets/sheet1.xml', xml: sheetXml(rows) },
+  ];
+  return zipFiles(files.map((f) => ({ name: f.name, data: enc.encode(f.xml) })));
+}
+
+// ---------------------------------------------------------------- read
+
+const parseXml = (bytes: Uint8Array | undefined) => (bytes ? new DOMParser().parseFromString(new TextDecoder().decode(bytes), 'application/xml') : null);
+const all = (node: Document | Element, tag: string) => Array.from(node.getElementsByTagNameNS('*', tag));
+const textOf = (node: Element) => all(node, 't').map((t) => t.textContent ?? '').join('');
+
+/** Built-in number formats that show a date. */
+const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
+
+function dateStyles(styles: Document | null): Set<number> {
+  const out = new Set<number>();
+  if (!styles) return out;
+  const custom = new Map(all(styles, 'numFmt').map((f) => [Number(f.getAttribute('numFmtId')), f.getAttribute('formatCode') ?? '']));
+  const xfs = all(styles, 'cellXfs')[0];
+  if (!xfs) return out;
+  Array.from(xfs.children).forEach((xf, i) => {
+    const id = Number(xf.getAttribute('numFmtId') ?? 0);
+    // A custom format is a date when it has d, m or y outside quoted text and [colour] parts.
+    const code = (custom.get(id) ?? '').replace(/"[^"]*"|\[[^\]]*\]/g, '');
+    if (DATE_FORMAT_IDS.has(id) || /[dy]/i.test(code)) out.add(i);
+  });
+  return out;
+}
+
+const columnIndex = (ref: string) => {
+  let n = 0;
+  for (const ch of ref.replace(/\d+$/, '').toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+};
+
+/** The first sheet as text cells (dates as YYYY-MM-DD), trimmed, empty rows left out. */
+export async function readXlsx(data: ArrayBuffer | Uint8Array): Promise<string[][]> {
+  const files = await unzipFiles(data instanceof Uint8Array ? data : new Uint8Array(data));
+  const workbook = parseXml(files.get('xl/workbook.xml'));
+  const rels = parseXml(files.get('xl/_rels/workbook.xml.rels'));
+  const firstSheet = workbook && all(workbook, 'sheet')[0];
+  const relId = firstSheet?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') ?? firstSheet?.getAttribute('r:id');
+  const target = rels && all(rels, 'Relationship').find((r) => r.getAttribute('Id') === relId)?.getAttribute('Target');
+  const path = target ? (target.startsWith('/') ? target.slice(1) : `xl/${target}`) : 'xl/worksheets/sheet1.xml';
+  const sheet = parseXml(files.get(path));
+  if (!sheet) throw new Error('No sheet found in the .xlsx file');
+
+  const shared = (() => {
+    const doc = parseXml(files.get('xl/sharedStrings.xml'));
+    return doc ? all(doc, 'si').map(textOf) : [];
+  })();
+  const dates = dateStyles(parseXml(files.get('xl/styles.xml')));
+
+  const rows: string[][] = [];
+  for (const row of all(sheet, 'row')) {
+    const r = Number(row.getAttribute('r') ?? rows.length + 1) - 1;
+    const cells: string[] = [];
+    all(row, 'c').forEach((c, i) => {
+      const ref = c.getAttribute('r');
+      const col = ref ? columnIndex(ref) : i;
+      const type = c.getAttribute('t');
+      const v = all(c, 'v')[0]?.textContent ?? '';
+      let value: string;
+      if (type === 's') value = shared[Number(v)] ?? '';
+      else if (type === 'inlineStr') value = textOf(c);
+      else if (type === 'b') value = v === '1' ? 'TRUE' : 'FALSE';
+      else if (type === 'str' || type === 'e') value = v;
+      else if (v === '') value = '';
+      else if (dates.has(Number(c.getAttribute('s') ?? 0))) value = new Date(EXCEL_EPOCH_MS + Math.round(Number(v) * MS_PER_DAY)).toISOString().slice(0, 10);
+      else value = String(Number(Number(v).toPrecision(MAX_NUMBER_DIGITS)));
+      cells[col] = value.trim();
+    });
+    rows[r] = Array.from(cells, (x) => x ?? '');
+  }
+  const width = Math.max(0, ...rows.filter(Boolean).map((r) => r.length));
+  return rows.filter((r) => r && r.some((c) => c !== '')).map((r) => [...r, ...Array<string>(width - r.length).fill('')]);
+}
+
+/** Save the rows as a formatted .xlsx file in the browser. */
+export async function downloadXlsx(filename: string, rows: readonly (readonly XlsxCell[])[], sheetName?: string): Promise<void> {
+  const blob = new Blob([await xlsxBytes(rows, sheetName)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

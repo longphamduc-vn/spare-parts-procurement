@@ -1,0 +1,365 @@
+{
+  "id": "fixture.common.popup.retrieve_category_code",
+  "api_id": "common.popup.retrieve_category_code",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_List": {
+        "cols": [
+          "uniqueNo",
+          "code",
+          "description",
+          "catalogGroupId",
+          "chkFlag"
+        ],
+        "rows": [
+          [
+            "001",
+            "QBAA0101",
+            "Q4.Gas",
+            "420",
+            ""
+          ],
+          [
+            "002",
+            "QBAB0201",
+            "Q4.Coolant",
+            "423",
+            ""
+          ],
+          [
+            "003",
+            "QBAB0202",
+            "Q4.Thinner",
+            "424",
+            ""
+          ],
+          [
+            "004",
+            "QBAB0203",
+            "Q4.Pretreatment Chemical",
+            "425",
+            ""
+          ],
+          [
+            "005",
+            "QBAB0204",
+            "Q4.Adhesive",
+            "426",
+            ""
+          ],
+          [
+            "006",
+            "QBAB0205",
+            "Q4.Silicon",
+            "427",
+            ""
+          ],
+          [
+            "007",
+            "QBAB0206",
+            "Q4.Chemical Product",
+            "428",
+            ""
+          ],
+          [
+            "008",
+            "QBAB0301",
+            "Q4.Antifreezing Solution",
+            "430",
+            ""
+          ],
+          [
+            "009",
+            "QBAB0302",
+            "Q4.Cleaners",
+            "431",
+            ""
+          ],
+          [
+            "010",
+            "QBAB0401",
+            "Q4.Pump Oil",
+            "433",
+            ""
+          ],
+          [
+            "011",
+            "QBAB0402",
+            "Q4.Grease",
+            "434",
+            ""
+          ],
+          [
+            "012",
+            "QBAB0403",
+            "Q4.Lubricant",
+            "435",
+            ""
+          ],
+          [
+            "013",
+            "QBAC0501",
+            "Q4.Tungsten",
+            "438",
+            ""
+          ],
+          [
+            "014",
+            "QCAA0101",
+            "Q4.Geared Motor",
+            "442",
+            ""
+          ],
+          [
+            "015",
+            "QCAA0102",
+            "Q4.Linear Motor",
+            "443",
+            ""
+          ],
+          [
+            "016",
+            "QCAA0103",
+            "Q4.Reversible Motor",
+            "444",
+            ""
+          ],
+          [
+            "017",
+            "QCAA0104",
+            "Q4.Moduturol Motor",
+            "445",
+            ""
+          ],
+          [
+            "018",
+            "QCAA0105",
+            "Q4.DC Motor",
+            "446",
+            ""
+          ],
+          [
+            "019",
+            "QCAA0106",
+            "Q4.Servo Motor",
+            "447",
+            ""
+          ],
+          [
+            "020",
+            "QCAA0107",
+            "Q4.Stepping Motor",
+            "448",
+            ""
+          ],
+          [
+            "021",
+            "QCAA0108",
+            "Q4.Spindle Motor",
+            "449",
+            ""
+          ],
+          [
+            "022",
+            "QCAA0109",
+            "Q4.Encoder",
+            "450",
+            ""
+          ],
+          [
+            "023",
+            "QCAA0110",
+            "Q4.SMC",
+            "451",
+            ""
+          ],
+          [
+            "024",
+            "QCAA0111",
+            "Q4.Induction Motor",
+            "452",
+            ""
+          ],
+          [
+            "025",
+            "QCAA0112",
+            "Q4.Motor Accessory",
+            "453",
+            ""
+          ],
+          [
+            "026",
+            "QCAA0113",
+            "Q4.Mini Motor",
+            "454",
+            ""
+          ],
+          [
+            "",
+            "QCAA0114",
+            "Q4.Other Motor",
+            "455",
+            ""
+          ],
+          [
+            "027",
+            "QCAA0115",
+            "Q4.Brake Motor",
+            "456",
+            ""
+          ],
+          [
+            "028",
+            "QCAA0116",
+            "Q4.Torque Motor",
+            "457",
+            ""
+          ],
+          [
+            "029",
+            "QCAA0117",
+            "Q4.AC Motor",
+            "458",
+            ""
+          ],
+          [
+            "032",
+            "QCAB0202",
+            "Q4.Timing Belt",
+            "464",
+            ""
+          ],
+          [
+            "043",
+            "QCAB0601",
+            "Q4.Shaft",
+            "480",
+            ""
+          ],
+          [
+            "076",
+            "QCAB1503",
+            "Q4.LM Guide(Set)",
+            "523",
+            ""
+          ],
+          [
+            "111",
+            "QCAC0501",
+            "Q4.Hose/Tube",
+            "565",
+            ""
+          ],
+          [
+            "175",
+            "QCAC1408",
+            "Q4.Solenoid Valve",
+            "640",
+            ""
+          ],
+          [
+            "189",
+            "QCAD0301",
+            "Q4.ATM Robot",
+            "657",
+            ""
+          ],
+          [
+            "205",
+            "QCAD0902",
+            "Q4.Vacuum Pad(except Robot)",
+            "680",
+            ""
+          ],
+          [
+            "221",
+            "QCAD1102",
+            "Q4.Pneumatic Cylinder",
+            "700",
+            ""
+          ],
+          [
+            "313",
+            "QCAF1305",
+            "Q4.Gas Filter",
+            "822",
+            ""
+          ],
+          [
+            "367",
+            "QCAK0121",
+            "Q4.Sticking Jig",
+            "895",
+            ""
+          ],
+          [
+            "371",
+            "QCAK0203",
+            "Q4.Fire Hose",
+            "900",
+            ""
+          ],
+          [
+            "428",
+            "QDAB0408",
+            "Q4.Pressure Sensor/Pressure Switch",
+            "976",
+            ""
+          ],
+          [
+            "464",
+            "QDAC0304",
+            "Q4.Power Supply",
+            "1021",
+            ""
+          ],
+          [
+            "473",
+            "QDAD0101",
+            "Q4.Board",
+            "1034",
+            ""
+          ],
+          [
+            "512",
+            "QDAD0422",
+            "Q4.Vision Controller",
+            "1076",
+            ""
+          ],
+          [
+            "532",
+            "QDAE0102",
+            "Q4.Back Light",
+            "1101",
+            ""
+          ],
+          [
+            "539",
+            "QDAE0109",
+            "Q4.LED Lamp",
+            "1108",
+            ""
+          ],
+          [
+            "627",
+            "QDAG0209",
+            "Q4.Network Hardware",
+            "1213",
+            ""
+          ]
+        ],
+        "count": 48
+      }
+    }
+  }
+}

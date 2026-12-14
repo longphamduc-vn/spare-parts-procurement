@@ -1,0 +1,123 @@
+/*
+ * DataGrid look on top of Jspreadsheet CE: the app's slate/blue palette, roomier cells, a blue
+ * Excel-like selection, change and error marks, dark mode. Everything is scoped under .dg-root.
+ */
+.dg-root .jss_container { max-width: 100%; }
+.dg-root .jss_content { box-shadow: none; padding: 0; }
+.dg-root .jss_worksheet {
+  font-size: 12px;
+  font-family: inherit;
+  color: #1e293b;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Header */
+.dg-root .jss_worksheet > thead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.dg-root .jss_worksheet > thead > tr > td {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 7px 8px;
+  border-top: 0;
+  border-left: 1px solid #e2e8f0;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+}
+.dg-root .jss_worksheet > thead > tr > td:first-child { text-align: center; }
+.dg-root .jss_worksheet > thead > tr > td.selected { background-color: #dbeafe; color: #1d4ed8; }
+.dg-root .jss_worksheet > thead > tr.jss_filter > td { padding: 3px 4px; background-color: #fff; }
+.dg-root .jss_worksheet > thead > tr.jss_filter > td > input {
+  padding: 3px 6px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #f8fafc;
+}
+
+/* Cells */
+.dg-root .jss_worksheet > tbody > tr > td {
+  padding: 6px 8px;
+  height: 30px;
+  line-height: 1.25;
+  border-top: 1px solid #eef2f6;
+  border-left: 1px solid #eef2f6;
+  background-color: #fff;
+}
+.dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #f8fafc; }
+
+/* Row numbers */
+.dg-root .jss_worksheet > tbody > tr > td:first-child {
+  background-color: #f8fafc;
+  color: #94a3b8;
+  font-size: 11px;
+  text-align: center;
+  border-right: 1px solid #e2e8f0;
+}
+.dg-root .jss_worksheet > tbody > tr.selected > td:first-child { background-color: #dbeafe; color: #1d4ed8; font-weight: 600; }
+
+/* Selection: blue frame, light blue fill, square fill handle */
+.dg-root .jss_worksheet .highlight { background-color: rgba(59, 130, 246, 0.08) !important; }
+.dg-root .jss_worksheet .highlight-selected { background-color: transparent !important; }
+.dg-root .jss_worksheet .highlight-top { border-top: 2px solid #3b82f6; box-shadow: none; }
+.dg-root .jss_worksheet .highlight-left { border-left: 2px solid #3b82f6; box-shadow: none; }
+.dg-root .jss_worksheet .highlight-right { border-right: 2px solid #3b82f6; }
+.dg-root .jss_worksheet .highlight-bottom { border-bottom: 2px solid #3b82f6; }
+.dg-root .jss_worksheet .selection { background-color: rgba(59, 130, 246, 0.06); }
+.dg-root .jss_corner { background-color: #2563eb; width: 5px; height: 5px; border-color: #fff; }
+.dg-root .jss_worksheet > tbody > tr > td.editor { box-shadow: inset 0 0 0 2px #3b82f6; background-color: #fff; }
+
+/* Read-only cells: grey text, no edit cursor */
+.dg-root .jss_worksheet > tbody > tr > td.readonly,
+.dg-root .jss_worksheet td.dg-readonly { color: #64748b; cursor: default; }
+
+/* Change and error marks: a soft fill plus a coloured bar on the row's first cell */
+.dg-root .jss_worksheet > tbody > tr > td.dg-new { background-color: #ecfdf5; }
+.dg-root .jss_worksheet > tbody > tr > td.dg-changed { background-color: #fffbeb; }
+.dg-root .jss_worksheet > tbody > tr > td:nth-child(3).dg-new { box-shadow: inset 3px 0 0 #10b981; }
+.dg-root .jss_worksheet > tbody > tr > td:nth-child(3).dg-changed { box-shadow: inset 3px 0 0 #f59e0b; }
+.dg-root .jss_worksheet > tbody > tr > td.dg-error { background-color: #fff1f2; box-shadow: inset 0 0 0 1px #f43f5e; color: #be123c; }
+
+/* Dropdown cells: show the arrow, list in the app's style */
+.dg-root .jss_worksheet > tbody > tr > td.jss_dropdown { padding-right: 18px; }
+.dg-root .jdropdown-container { border-radius: 8px; border-color: #e2e8f0; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); font-size: 12px; }
+.dg-root .jdropdown-item { padding: 6px 10px; }
+.dg-root .jdropdown-item:hover,
+.dg-root .jdropdown-cursor { background-color: #eff6ff; color: #1d4ed8; }
+.dg-root .jdropdown-selected { background-color: #dbeafe; color: #1d4ed8; font-weight: 600; }
+
+/* Search box */
+.dg-root .jss_search {
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+}
+.dg-root .jss_search:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+
+/* Dark mode */
+.dark .dg-root .jss_worksheet { color: #e2e8f0; }
+.dark .dg-root .jss_worksheet > tbody > tr > td { background-color: #0f172a; border-color: #1e293b; }
+.dark .dg-root .jss_worksheet > tbody > tr:hover > td { background-color: #131c31; }
+.dark .dg-root .jss_worksheet > thead > tr > td,
+.dark .dg-root .jss_worksheet > tbody > tr > td:first-child { background-color: #1e293b; color: #94a3b8; border-color: #334155; }
+.dark .dg-root .jss_worksheet > thead > tr > td.selected,
+.dark .dg-root .jss_worksheet > tbody > tr.selected > td:first-child { background-color: #1e3a8a; color: #bfdbfe; }
+.dark .dg-root .jss_worksheet > thead > tr.jss_filter > td { background-color: #0f172a; }
+.dark .dg-root .jss_worksheet > tbody > tr > td.editor { background-color: #0f172a; }
+.dark .dg-root .jss_worksheet > tbody > tr > td.dg-new { background-color: #052e1c; }
+.dark .dg-root .jss_worksheet > tbody > tr > td.dg-changed { background-color: #3a2a05; }
+.dark .dg-root .jss_worksheet > tbody > tr > td.dg-error { background-color: #3f0d16; color: #fda4af; }
+.dark .dg-root .jss_worksheet .highlight { background-color: rgba(96, 165, 250, 0.14) !important; }
+.dark .dg-root .jss_search,
+.dark .dg-root .jss_filters_input,
+.dark .dg-root .jss_worksheet > thead > tr.jss_filter > td > input { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
+.dark .dg-root .jdropdown-container { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
+.dark .dg-root .jdropdown-item:hover,
+.dark .dg-root .jdropdown-cursor,
+.dark .dg-root .jdropdown-selected { background-color: #1e3a8a; color: #bfdbfe; }

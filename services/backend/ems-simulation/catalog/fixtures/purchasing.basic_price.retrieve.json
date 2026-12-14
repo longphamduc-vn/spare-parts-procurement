@@ -1,0 +1,40 @@
+{
+  "id": "fixture.purchasing.basic_price.retrieve",
+  "api_id": "purchasing.basic_price.retrieve",
+  "match": {},
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_price": {
+        "cols": [
+          "vendorSiteId",
+          "vendorId",
+          "vendorName",
+          "vendorSiteCode",
+          "reviewerId",
+          "reviewerName",
+          "overShortQty",
+          "timelyPurchaseDate",
+          "interlockFlag"
+        ],
+        "count": 1,
+        "rows": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "-1",
+            "",
+            ""
+          ]
+        ]
+      }
+    }
+  }
+}

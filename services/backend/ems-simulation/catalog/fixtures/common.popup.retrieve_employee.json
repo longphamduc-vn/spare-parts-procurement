@@ -1,0 +1,259 @@
+{
+  "id": "fixture.common.popup.retrieve_employee",
+  "api_id": "common.popup.retrieve_employee",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_List": {
+        "cols": [
+          "personId",
+          "userId",
+          "employeeName",
+          "employeeNo",
+          "department",
+          "emailAddress",
+          "phoneNo",
+          "enabledFlag",
+          "userDetail",
+          "titleName",
+          "departmentCode",
+          "chkFlag"
+        ],
+        "rows": [
+          [
+            "9000000",
+            "900000",
+            "Nguyen Van An",
+            "VH900000",
+            "SITE-A Assy Technology PE/PF Part",
+            "nguyenvanan@example.com",
+            "0900000000",
+            "C",
+            "Nguyen Van An/SITE-A Assy Technology PE/PF Part/Engineer//0900000000",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000001",
+            "900001",
+            "Tran Thi Binh",
+            "VH900001",
+            "SITE-A Assy Technology PE/PF Part",
+            "tranthibinh@example.com",
+            "0900000001",
+            "C",
+            "Tran Thi Binh/SITE-A Assy Technology PE/PF Part/Senior Engineer//0900000001",
+            "Senior Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000002",
+            "900002",
+            "Le Van Cuong",
+            "VH900002",
+            "SITE-A Assy Technology PE/PF Part",
+            "levancuong@example.com",
+            "0900000002",
+            "C",
+            "Le Van Cuong/SITE-A Assy Technology PE/PF Part/Engineer/0000-000-0005/0900000002",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000003",
+            "900003",
+            "Pham Thi Dung",
+            "VH900003",
+            "SITE-A Assy Technology PE/PF Part",
+            "phamthidung@example.com",
+            "0900000003",
+            "C",
+            "Pham Thi Dung/SITE-A Assy Technology PE/PF Part/Part Leader/0468/0900000003",
+            "Part Leader",
+            "62729",
+            ""
+          ],
+          [
+            "9000004",
+            "900004",
+            "Vu Van Em",
+            "VH900004",
+            "SITE-A Assy Technology PE/PF Part",
+            "vuvanem@example.com",
+            "0900000004",
+            "C",
+            "Vu Van Em/SITE-A Assy Technology PE/PF Part/Engineer//0900000004",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000005",
+            "900005",
+            "Do Thi Giang",
+            "VH900005",
+            "SITE-A Assy Technology PE/PF Part",
+            "dothigiang@example.com",
+            "0900000005",
+            "C",
+            "Do Thi Giang/SITE-A Assy Technology PE/PF Part/Engineer//0900000005",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000006",
+            "900006",
+            "Dang Van Hai",
+            "VH900006",
+            "SITE-A Assy Technology PE/PF Part",
+            "dangvanhai@example.com",
+            "0900000006",
+            "C",
+            "Dang Van Hai/SITE-A Assy Technology PE/PF Part/Engineer//0900000006",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000007",
+            "900007",
+            "Bui Thi Hoa",
+            "VH900007",
+            "SITE-A Assy Technology PE/PF Part",
+            "buithihoa@example.com",
+            "0900000007",
+            "C",
+            "Bui Thi Hoa/SITE-A Assy Technology PE/PF Part/Engineer//0900000007",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000008",
+            "900008",
+            "Ngo Van Khanh",
+            "VH900008",
+            "SITE-A Assy Technology PE/PF Part",
+            "ngovankhanh@example.com",
+            "0900000008",
+            "C",
+            "Ngo Van Khanh/SITE-A Assy Technology PE/PF Part/Senior Engineer//0900000008",
+            "Senior Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000009",
+            "900009",
+            "Duong Thi Lan",
+            "VH900009",
+            "SITE-A Assy Technology PE/PF Part",
+            "duongthilan@example.com",
+            "0900000009",
+            "C",
+            "Duong Thi Lan/SITE-A Assy Technology PE/PF Part/Engineer//0900000009",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000010",
+            "900010",
+            "Ly Van Minh",
+            "VH900010",
+            "SITE-A Assy Technology PE/PF Part",
+            "lyvanminh@example.com",
+            "0900000010",
+            "C",
+            "Ly Van Minh/SITE-A Assy Technology PE/PF Part/Engineer//0900000010",
+            "Engineer",
+            "62729",
+            ""
+          ],
+          [
+            "9000011",
+            "900011",
+            "Trinh Thi Nga",
+            "VH900011",
+            "Assembly Technology Team 2",
+            "trinhthinga@example.com",
+            "0900000011",
+            "C",
+            "Trinh Thi Nga/Assembly Technology Team 2/Team Leader/0000-000-0001/0900000011",
+            "Team Leader",
+            "62074",
+            ""
+          ],
+          [
+            "9000012",
+            "900012",
+            "Employee 016",
+            "VH900012",
+            "Assembly Technology Team 2",
+            "",
+            "0900000012",
+            "C",
+            "Employee 016/Assembly Technology Team 2/Technician//0900000012",
+            "Technician",
+            "62074",
+            ""
+          ],
+          [
+            "9000013",
+            "900013",
+            "Dinh Thi Quynh",
+            "VH900013",
+            "Assembly Technology Team 2",
+            "dinhthiquynh@example.com",
+            "0900000013",
+            "C",
+            "Dinh Thi Quynh/Assembly Technology Team 2/Engineer/0000-000-0002/0900000013",
+            "Engineer",
+            "62074",
+            ""
+          ],
+          [
+            "9000014",
+            "900014",
+            "Ha Van Son",
+            "VH900014",
+            "SITE-A Assy Technology PE/PF Unit B2",
+            "havanson@example.com",
+            "0900000014",
+            "C",
+            "Ha Van Son/SITE-A Assy Technology PE/PF Unit B2/Technician/0000-000-0003/0900000014",
+            "Technician",
+            "62328",
+            ""
+          ],
+          [
+            "2555568",
+            "600001",
+            "Employee 039",
+            "VH900039",
+            "SITE-A Assy Technology PE/PF Unit B2",
+            "ops_user@example.corp",
+            "0900000039",
+            "Y",
+            "Employee 039/SITE-A Assy Technology PE/PF Unit B2/Technician//",
+            "Technician",
+            "62328",
+            ""
+          ]
+        ]
+      }
+    }
+  }
+}

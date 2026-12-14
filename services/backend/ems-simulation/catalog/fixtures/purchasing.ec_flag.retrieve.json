@@ -1,0 +1,26 @@
+{
+  "id": "fixture.purchasing.ec_flag.retrieve",
+  "api_id": "purchasing.ec_flag.retrieve",
+  "match": {},
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_ec": {
+        "cols": [
+          "ecCode",
+          "ecCodeDesc"
+        ],
+        "count": 1,
+        "rows": [
+          [
+            "EC005",
+            "Not applicable"
+          ]
+        ]
+      }
+    }
+  }
+}

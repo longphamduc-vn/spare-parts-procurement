@@ -1,0 +1,24 @@
+{
+  "id": "fixture.spare_parts.auth.emergency_po",
+  "api_id": "spare_parts.auth.emergency_po",
+  "match": {},
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_rtn": {
+        "cols": [
+          "emPoInterlock"
+        ],
+        "rows": [
+          [
+            "N"
+          ]
+        ],
+        "count": 1
+      }
+    }
+  }
+}

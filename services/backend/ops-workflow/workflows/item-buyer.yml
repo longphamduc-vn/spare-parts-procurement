@@ -1,0 +1,109 @@
+version: "1.0"
+name: item-buyer
+description: >-
+  Purchaser assignment of Q-codes from the EMS item popup (item-popup,
+  purchasing.item.popup_retrieve), one call per code. Publishes per code the buyer (buyerId =
+  the EMS personId of the purchaser, buyerName), poOwnership (empty = the company buys it itself,
+  e.g. SUPPLYONE = an outside purchasing company), the PO type and the PO waiting / not received
+  quantities, as a snapshot to ems_item_buyer. The search is a LIKE search: procurement-api keeps
+  only the row whose item is the code asked.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - purchasing.item.popup_retrieve
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  item_codes:
+    type: list
+    default: []
+    description: Q-codes to check (at most 50 per run)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_codes
+    type: assert
+    with:
+      that: "len(inputs.item_codes) >= 1 and len(inputs.item_codes) <= 50"
+      message: "Give 1 to 50 Q-codes."
+
+  - id: fetch_items
+    type: foreach
+    needs: [check_codes]
+    with:
+      items: "${inputs.item_codes}"
+      concurrency: 1
+      on_item_error: continue
+      collect_rows: ds_List
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: purchasing.item.popup_retrieve
+          params:
+            _ems_userId: "@session.user_id"
+            _ems_organizationId: "@session.organization_id"
+            _ems_language: "${inputs.language}"
+          # As the EMS screen sends it (browser): enabledFlag PO.
+          in_datasets:
+            ds_Search:
+              - item: "${item}"
+                itemDescription: ""
+                makerPart: ""
+                itemType: "Q"
+                exceptionType: ""
+                itemCategoryId: ""
+                maker: ""
+                organizationId: "@session.organization_id"
+                enabledFlag: "PO"
+                issuePartsInvId: ""
+                itemExclType: ""
+                raeFlag: ""
+          out_datasets: [ds_List]
+
+  - id: buyers
+    type: transform
+    needs: [fetch_items]
+    with:
+      input: "${steps.fetch_items.outputs}"
+      expression: |
+        [?item].{
+          item: item,
+          buyer_id: buyerId,
+          buyer_name: buyerName,
+          po_ownership: poOwnership,
+          po_type: poType,
+          po_type_code: poTypeCode,
+          item_status: itemStatus,
+          po_waiting_qty: poWaitingQty,
+          not_receiving_qty: notReceivingQty,
+          discontinued: isDiscontinuedItem
+        }
+
+publish:
+  dataset: ems_item_buyer
+  source: "${steps.buyers.outputs}"
+  mode: snapshot
+  event: ems_item_buyer.fetched

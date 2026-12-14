@@ -1,0 +1,86 @@
+{
+  "id": "fixture.spare_parts.emergency_po.list",
+  "api_id": "spare_parts.emergency_po.list",
+  "match": {
+    "params": {
+      "_ems_userId": "600001",
+      "_ems_organizationId": "20001",
+      "_ems_language": "EN"
+    }
+  },
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_result": {
+        "cols": [
+          "emrgPoType",
+          "wipEntityName",
+          "poRequestNo",
+          "poRequestMasterId",
+          "item",
+          "itemDescription",
+          "requestQty",
+          "poNo",
+          "receivingQty",
+          "issueQty",
+          "issueFlag",
+          "requestedDate",
+          "requestor",
+          "supplierName",
+          "maker",
+          "itemCategory",
+          "makerPart",
+          "vendorId",
+          "catalogGroupId",
+          "inventoryItemId",
+          "wipEntityId",
+          "reqPoChgFlag",
+          "poCancelFlag",
+          "attachment",
+          "sscsAttachment",
+          "prvNo",
+          "filePrvNo",
+          "requestorDepartment",
+          "budgetDept"
+        ],
+        "count": 1,
+        "rows": [
+          [
+            "EMERGENCY PO",
+            "WO-735879184",
+            "WOP-09363843",
+            "21585065",
+            "QDAD03365",
+            "Board ** 9829237, MAKER-09, Application:CENTRAL PROCESSOR(CPX) CONTROLS, Remark:CPX V4 STANDARD",
+            "1",
+            "854730-1-1",
+            "0",
+            "",
+            "N",
+            "20261017112808000",
+            "Employee 039",
+            "ORG_CÔNG TY TNHH SUPPLYONE (VIỆT NAM)_VD777253",
+            "MAKER-09",
+            "Q4.Board",
+            "9829237",
+            "2275205",
+            "1034",
+            "3808802",
+            "337037120",
+            "N",
+            "N",
+            "0",
+            "0",
+            "Q2610-3098992",
+            "Q2610-3098992",
+            "SITE-A Assy Technology PE/PF Unit B2",
+            "Assembly Technology Team 2"
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,109 @@
+version: "1.0"
+name: item-target
+description: >-
+  MOQ, lead time and target-stock notes of Q-codes from the EMS screen target-stock detail
+  (stock_management.target_stock.detail_search), one call for every code given
+  (ds_ItemInfo has one row per code), published as a snapshot to ems_item_target.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - stock_management.target_stock.detail_search
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  item_codes:
+    type: list
+    default: []
+    description: Q-codes to look up (at most 100 per run)
+  org_code:
+    type: string
+    default: ""
+    description: EMS site code of the organization (procurement-api sends ems.own_site of the endpoint map)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_codes
+    type: assert
+    with:
+      that: "len(inputs.item_codes) >= 1 and len(inputs.item_codes) <= 100"
+      message: "Give 1 to 100 Q-codes."
+
+  # Request as the EMS screen sends it. disuseInventoryFlag stays empty:
+  # EMS does not filter; every code given comes back (rows not in request order).
+  - id: fetch_target
+    type: call
+    needs: [check_codes]
+    with:
+      connector: ems
+      operation: stock_management.target_stock.detail_search
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            disuseInventoryFlag: ""
+            itemYn: "Y"
+            privFlag: "N"
+            accelerationFlag: "Y"
+            orgCode: "${inputs.org_code}"
+            excludeFlag: ""
+        ds_ItemInfo:
+          - item: "${inputs.item_codes}"
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_StockInfomation]
+    outputs:
+      rows: "$.ds_StockInfomation"
+
+  # fullLeadTime matches item-detail fullLeadTimeNew (days). lastUpdateDate / lastUpdatedBy are those of
+  # the target record: they do not tell when a Stop PO happened.
+  - id: target
+    type: transform
+    needs: [fetch_target]
+    with:
+      input: "${steps.fetch_target.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          inventory_item_id: inventoryItemId,
+          min_order_qty: minOrderQty,
+          lead_time_days: fullLeadTime,
+          item_status: itemStatus,
+          disuse_flag: disuseFlag,
+          target_change_comment: changeComment,
+          target_updated_at: lastUpdateDate,
+          target_updated_by: lastUpdatedBy,
+          issue_count: issueCount
+        }
+
+publish:
+  dataset: ems_item_target
+  source: "${steps.target.outputs}"
+  mode: snapshot
+  event: ems_item_target.fetched

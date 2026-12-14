@@ -1,0 +1,26 @@
+id: equipment.em_no.lowest_list
+name: equipment.em_no.lowest_list (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/equipment/em_no/lowest_list.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_Search
+    schema: equipment.em_no.lowest_list.ds_Search.schema
+execution:
+  type: fixture
+  fixture_id: fixture.equipment.em_no.lowest_list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_List
+    schema: equipment.em_no.lowest_list.ds_List.schema

@@ -1,0 +1,43 @@
+{
+  "api_id": "common.popup.retrieve_department",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "id": "fixture.common.popup.retrieve_department",
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_List": {
+        "cols": [
+          "hrDepartmentCode",
+          "hrDepartmentName",
+          "departmentType",
+          "budgetType",
+          "chkFlag"
+        ],
+        "rows": [
+          [
+            "62328",
+            "SITE-A Assy Technology PE/PF Unit B2",
+            "OPERATION",
+            "SG",
+            ""
+          ],
+          [
+            "62074",
+            "Assembly Technology Team 2/MFG",
+            "OPERATION",
+            "SG",
+            ""
+          ]
+        ],
+        "count": 2
+      }
+    }
+  }
+}

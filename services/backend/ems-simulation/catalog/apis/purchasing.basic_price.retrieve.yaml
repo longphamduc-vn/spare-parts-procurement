@@ -1,0 +1,26 @@
+id: purchasing.basic_price.retrieve
+name: purchasing.basic_price.retrieve (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/purchasing/basic_price/retrieve.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_param
+    schema: purchasing.basic_price.retrieve.ds_param.schema
+execution:
+  type: fixture
+  fixture_id: fixture.purchasing.basic_price.retrieve
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_price
+    schema: purchasing.basic_price.retrieve.ds_price.schema

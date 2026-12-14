@@ -1,0 +1,6 @@
+id: stock_management.ds_priv_result.schema
+name: ds_result Dataset Schema (stock_management.target_stock.get_priv_flag)
+version: 1.0.0
+columns:
+- name: xResult
+  type: string

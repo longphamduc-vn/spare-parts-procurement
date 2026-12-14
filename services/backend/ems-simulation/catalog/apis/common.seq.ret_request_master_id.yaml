@@ -1,0 +1,24 @@
+id: common.seq.ret_request_master_id
+name: Retrieve Next Request Master ID
+domain: common
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/common/seq/ret_request_master_id.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  datasets: []
+execution:
+  type: handler
+  handler: common.ret_request_master_id
+  fixture_id: fixture.common.seq.ret_request_master_id
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_result
+    schema: common.ds_result.schema

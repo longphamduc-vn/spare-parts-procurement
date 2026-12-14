@@ -1,0 +1,128 @@
+version: "1.0"
+name: employee-directory-search
+description: >-
+  Search the EMS employee directory (the EMS employee popup, common.popup.retrieve_employee) with the
+  engine's EMS session, and keep the people found in the ems_employees dataset (key employee_no).
+  For finding someone who is not in the dataset yet: at least one criterion of 3+ characters,
+  so the whole directory is never pulled (docs/ems-access-plan.md, section 4).
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - common.popup.retrieve_employee
+    limits:
+      max_concurrent: 1
+      min_interval: 200ms
+
+trigger:
+  type: manual
+
+inputs:
+  employee_no:
+    type: string
+    default: ""
+    description: Employee number (EMS employeeNo), or part of it
+  employee_name:
+    type: string
+    default: ""
+    description: Name, or part of it
+  email:
+    type: string
+    default: ""
+    description: E-mail, or part of it (its local part is the login name)
+  department:
+    type: string
+    default: ""
+    description: Department name, or part of it
+  department_code:
+    type: string
+    default: ""
+    description: Department code
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 30s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_criteria
+    type: assert
+    with:
+      that: >-
+        len(inputs.employee_no.strip('% ')) >= 3 or len(inputs.employee_name.strip('% ')) >= 3
+        or len(inputs.email.strip('% ')) >= 3 or len(inputs.department.strip('% ')) >= 3
+        or len(inputs.department_code.strip('% ')) >= 3
+      message: >-
+        Give at least one of employee_no, employee_name, email, department, department_code
+        (3+ characters): the whole EMS directory is never searched.
+
+  # The EMS employee popup: ds_Search is one row with every column.
+  - id: search
+    type: call
+    needs: [check_criteria]
+    with:
+      connector: ems
+      operation: common.popup.retrieve_employee
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_Search:
+          - employeeNo: "${inputs.employee_no}"
+            employeeName: "${inputs.employee_name}"
+            emailAddress: "${inputs.email}"
+            departmentDesc: "${inputs.department}"
+            departmentCode: "${inputs.department_code}"
+            itemType: ""
+            partsUseTypeCode: ""
+            organizationId: "@session.organization_id"
+            employeeType: ""
+            enabledFlag: "Y"
+            resourceId: ""
+            bomDepartmentId: ""
+            assignWipEntityId: ""
+            teamLeaderFlag: ""
+            dataSeqId: ""
+            deptLevelName: ""
+      out_datasets: [ds_List]
+    outputs:
+      rows: "$.ds_List"
+
+  - id: employees
+    type: transform
+    needs: [search]
+    with:
+      input: "${steps.search.outputs.rows}"
+      expression: |
+        [?employeeNo].{
+          employee_no: employeeNo,
+          name: employeeName,
+          email: emailAddress,
+          phone: phoneNo,
+          title: titleName,
+          department: department || departmentDesc,
+          department_code: departmentCode,
+          ems_user_id: userId,
+          ems_person_id: personId,
+          enabled_flag: enabledFlag
+        }
+
+publish:
+  dataset: ems_employees
+  source: "${steps.employees.outputs}"
+  mode: upsert
+  key: [employee_no]
+  event: ems_employees.searched

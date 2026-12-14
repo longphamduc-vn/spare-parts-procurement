@@ -1,0 +1,58 @@
+{
+  "id": "fixture.purchasing.item_po_status.list",
+  "api_id": "purchasing.item_po_status.list",
+  "match": {
+    "params": {
+      "_ems_userId": "600001",
+      "_ems_organizationId": "20001",
+      "_ems_language": "EN"
+    }
+  },
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_Rtn": {
+        "cols": [
+          "item",
+          "disuseInventoryFlag",
+          "inventoryItemStatusCode",
+          "agingInterlockFlag",
+          "unitPriceStatusCode",
+          "buyerId",
+          "unitPriceFlag",
+          "stopPoFlag",
+          "transferQty",
+          "transferFlag",
+          "applyFlag",
+          "waitRepairQty",
+          "waitRepairFlag",
+          "poOptTargetFlag",
+          "qltyMgtTargetFlag"
+        ],
+        "count": 12,
+        "rows": [
+          [
+            "QDAB76216",
+            "Y",
+            "Active",
+            "N",
+            "UP004",
+            "7000002",
+            "N",
+            "N",
+            "1",
+            "Y",
+            "N",
+            "0",
+            "N",
+            "N",
+            "N"
+          ]
+        ]
+      }
+    }
+  }
+}

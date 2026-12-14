@@ -1,0 +1,24 @@
+{
+  "id": "fixture.purchasing.site_manager.info",
+  "api_id": "purchasing.site_manager.info",
+  "match": {},
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_rtn": {
+        "cols": [
+          "siteManagerInfo"
+        ],
+        "count": 1,
+        "rows": [
+          [
+            "Employee 005(Warehouse Operation Unit)"
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+id: purchasing.site_manager.info.ds_rtn.schema
+name: ds_rtn Dataset Schema
+version: 1.0.0
+columns:
+- name: siteManagerInfo
+  type: string

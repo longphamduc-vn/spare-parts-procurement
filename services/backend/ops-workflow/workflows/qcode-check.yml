@@ -1,0 +1,354 @@
+version: "1.0"
+name: qcode-check
+description: >-
+  Check a short list of Q-codes against EMS in one run, for manual use on ops-workflow (not used
+  by procurement-api, which runs the single workflows and keeps the history). Batch calls only,
+  plus item-detail for the codes under Stop PO (their reason): stock-status stock status (catalogue, FDM,
+  reference prices, stock), purchasing.item_po_status.list (Stop PO, UP price status, interlocks),
+  price-by-site (purchase price USD by site), target-stock detail (MOQ, lead time, target notes), item-detail (Stop PO reason).
+  One row per code found, joined on item, as a snapshot to qcode_check.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.stock_status.search
+      - purchasing.item_po_status.list
+      - spare_parts.po_price_by_site.list
+      - stock_management.target_stock.detail_search
+      - spare_parts.item_detail.retrieve
+    limits:
+      max_concurrent: 1
+      # item-detail is one call per code: keep EMS calls 3 s apart.
+      min_interval: 3s
+
+trigger:
+  type: manual
+
+inputs:
+  item_codes:
+    type: list
+    default: []
+    description: Q-codes to check (at most 50 per run)
+  org_code:
+    type: string
+    default: ""
+    description: EMS site code of the organization (procurement-api sends ems.own_site of the endpoint map)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_codes
+    type: assert
+    with:
+      that: "len(inputs.item_codes) >= 1 and len(inputs.item_codes) <= 50"
+      message: "Give 1 to 50 Q-codes."
+
+  # 1. stock-status: catalogue, FDM, reference prices, reference stock, inventory ids.
+  - id: fetch_stock
+    type: call
+    needs: [check_codes]
+    with:
+      connector: ems
+      operation: spare_parts.stock_status.search
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            itemCond: "Y"
+            itemCategory: ""
+            optimizeFlag: "Y"
+            optimizedApplyDate: "20210316"
+        ds_ItemInfo:
+          - item: "${inputs.item_codes}"
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_result]
+    outputs:
+      rows: "$.ds_result"
+
+  - id: catalog
+    type: transform
+    needs: [fetch_stock]
+    with:
+      input: "${steps.fetch_stock.outputs.rows}"
+      expression: |
+        [?itemName].{
+          item: itemName,
+          item_desc: itemDescription,
+          catalog_group: catalogGroupName,
+          maker: maker,
+          model: model,
+          inventory_item_id: inventoryItemId,
+          fdm_url: fdmUrl,
+          uom: uomCode,
+          buy_item_type: itemTypeName,
+          red_flag: redFlag,
+          ref_price: unitPriceNew,
+          ref_price_repair: unitPriceReb,
+          ref_price_reuse: unitPriceUnl,
+          stock_onhand_qty: onhandQuantity,
+          stock_allocated_qty: allocatedQuantity,
+          stock_available_qty: availableQuantity,
+          stock_transfer_qty: availableTransferQtyAll,
+          stock_repair_request_qty: repairRequestQty,
+          stock_wait_repair_qty: waitRepairQty
+        }
+      distinct: true
+
+  - id: check_found
+    type: assert
+    needs: [catalog]
+    with:
+      that: "len(steps.catalog) >= 1"
+      message: "EMS knows none of the Q-codes given."
+
+  - id: inventory_id_list
+    type: transform
+    needs: [check_found]
+    with:
+      input: "${steps.catalog.outputs}"
+      expression: "join(',', [?inventory_item_id].inventory_item_id)"
+
+  # 2. Interlocks (one call). Rows carry item, not inventoryItemId.
+  - id: fetch_interlocks
+    type: call
+    needs: [inventory_id_list]
+    with:
+      connector: ems
+      operation: purchasing.item_po_status.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_Search:
+          - inventoryItemId: ""
+            organizationId: "@session.organization_id"
+            enabledFlag: ""
+            alternatePartNo: ""
+            invItemList: "${steps.inventory_id_list.outputs}"
+      out_datasets: [ds_Rtn]
+    outputs:
+      rows: "$.ds_Rtn"
+
+  - id: interlocks
+    type: transform
+    needs: [fetch_interlocks]
+    with:
+      input: "${steps.fetch_interlocks.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          stop_po_flag: stopPoFlag,
+          item_status_code: inventoryItemStatusCode,
+          unit_price_status_code: unitPriceStatusCode,
+          unit_price_flag: unitPriceFlag,
+          po_opt_target_flag: poOptTargetFlag,
+          quality_mgt_target_flag: qltyMgtTargetFlag,
+          disuse_inventory_flag: disuseInventoryFlag,
+          aging_flag: agingInterlockFlag,
+          transfer_flag: transferFlag,
+          transfer_qty: transferQty,
+          wait_repair_flag: waitRepairFlag,
+          wait_repair_qty: waitRepairQty
+        }
+
+  # 3. price-by-site: purchase price (USD) by site (one call).
+  - id: fetch_prices
+    type: call
+    needs: [check_found]
+    with:
+      connector: ems
+      operation: spare_parts.po_price_by_site.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            responsibilityId: "@session.responsibility_id"
+            itemType: "Q"
+            orgCode: ""
+            poOptTarget: ""
+            gapFrom: ""
+            gapTo: ""
+            itemYn: "Y"
+            itemList: ""
+        ds_item:
+          - item: "${inputs.item_codes}"
+            organizationId: ""
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_list]
+    outputs:
+      rows: "$.ds_list"
+
+  - id: prices
+    type: transform
+    needs: [fetch_prices]
+    with:
+      input: "${steps.fetch_prices.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          unit_price_po_usd: usdConOrgPrice,
+          lowest_unit_price: lowestUnitPrice,
+          lowest_unit_price_org: lowestUnitPriceOrgCode,
+          unit_price_gap_pct: unitPriceGap
+        }
+
+  # 4. target-stock detail: MOQ, lead time, target notes (one call).
+  - id: fetch_target
+    type: call
+    needs: [check_found]
+    with:
+      connector: ems
+      operation: stock_management.target_stock.detail_search
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            disuseInventoryFlag: ""
+            itemYn: "Y"
+            privFlag: "N"
+            accelerationFlag: "Y"
+            orgCode: "${inputs.org_code}"
+            excludeFlag: ""
+        ds_ItemInfo:
+          - item: "${inputs.item_codes}"
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_StockInfomation]
+    outputs:
+      rows: "$.ds_StockInfomation"
+
+  - id: target
+    type: transform
+    needs: [fetch_target]
+    with:
+      input: "${steps.fetch_target.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          min_order_qty: minOrderQty,
+          lead_time_days: fullLeadTime,
+          disuse_flag: disuseFlag,
+          target_change_comment: changeComment
+        }
+
+  # 5. item-detail only for the codes under Stop PO: the reason (one call per code).
+  - id: with_interlocks
+    type: join
+    needs: [catalog, interlocks]
+    with:
+      left: "${steps.catalog.outputs}"
+      right: "${steps.interlocks.outputs}"
+      on: item
+      how: left
+
+  - id: stopped_ids
+    type: transform
+    needs: [with_interlocks]
+    with:
+      input: "${steps.with_interlocks.outputs}"
+      expression: "[?stop_po_flag == 'Y' && inventory_item_id].inventory_item_id"
+
+  - id: fetch_stop_reason
+    type: foreach
+    needs: [stopped_ids]
+    with:
+      items: "${steps.stopped_ids.outputs}"
+      concurrency: 1
+      merge_first_rows: [ds_Item]
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: spare_parts.item_detail.retrieve
+          params:
+            _ems_userId: "@session.user_id"
+            _ems_organizationId: "@session.organization_id"
+            _ems_language: "${inputs.language}"
+          in_datasets:
+            ds_Input:
+              - organizationId: "@session.organization_id"
+                inventoryItemId: "${item}"
+                requestCode: ""
+                requestMasterId: ""
+                rcodeItemId: ""
+          out_datasets: [ds_Item, ds_Inv, ds_Summary]
+
+  # stopPo is the reason text, stopPoDesc its detail (e.g. the replacement model).
+  - id: stop_reason
+    type: transform
+    needs: [fetch_stop_reason]
+    with:
+      input: "${steps.fetch_stop_reason.outputs}"
+      expression: |
+        [?item].{
+          item: item,
+          stop_po_reason: stopPo,
+          stop_po_desc: stopPoDesc,
+          stop_po_requestor: stopPoRequestor,
+          stop_po_implemented_at: implementedDate
+        }
+
+  - id: with_prices
+    type: join
+    needs: [with_interlocks, prices]
+    with:
+      left: "${steps.with_interlocks.outputs}"
+      right: "${steps.prices.outputs}"
+      on: item
+      how: left
+
+  - id: with_target
+    type: join
+    needs: [with_prices, target]
+    with:
+      left: "${steps.with_prices.outputs}"
+      right: "${steps.target.outputs}"
+      on: item
+      how: left
+
+  - id: result
+    type: join
+    needs: [with_target, stop_reason]
+    with:
+      left: "${steps.with_target.outputs}"
+      right: "${steps.stop_reason.outputs}"
+      on: item
+      how: left
+
+publish:
+  dataset: qcode_check
+  source: "${steps.result.outputs}"
+  mode: snapshot
+  event: qcode_check.completed

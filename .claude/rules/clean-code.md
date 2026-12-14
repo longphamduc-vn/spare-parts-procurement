@@ -1,0 +1,45 @@
+---
+paths:
+  - "**/*.py"
+  - "**/*.ts"
+  - "**/*.tsx"
+---
+
+# Clean code: measurable limits
+
+These limits apply to code you write or touch. Old code over a limit is debt: do not make it
+bigger, and split it when it is the task (see CLAUDE.md "Working rules").
+
+## Size
+- A function stays under ~50 lines. Over 100 lines it must be split into named steps.
+- A file over ~600 lines is split.
+- A component does one job. Over 8 `useState`: move the state into a hook or child components.
+- Moving state into a child: state that must outlive the child (a form kept while a drawer closes
+  for an element pick, collapsed groups) stays in the parent or a hook; the child's state resets on unmount.
+- A context holds one area of data. Over ~20 values: split it (settings, data, actions).
+
+## Parameters
+- At most 5 parameters. More: group them in a dataclass or an options object (`RefreshOptions`).
+
+## Duplication
+- The third copy of a block is extracted, e.g. the load-with-token sequence
+  (`getToken()`, `if (!token) return`, `alive` flag) becomes a shared hook.
+
+## Errors
+- No bare `except:` or `except Exception: pass`, no empty `catch {}`.
+- Ignoring an error on purpose: catch the narrowest type and say why in a comment.
+  Otherwise log it or show it to the user.
+
+## Types and lint
+- No `any`, no `@ts-ignore`.
+- Each `eslint-disable` carries its reason on the same line.
+
+## Debt only goes down
+- Counts of violations only go down: a change never adds one to a file it touches.
+
+## How to check the files you changed
+- Backend (in the service's venv):
+  `ruff check --select C901,PLR0913,PLR0915 <files>` (complexity, >5 args, >50 statements).
+- Frontend (in the app folder):
+  `npx eslint --rule '{"max-lines-per-function":["warn",{"max":50,"skipBlankLines":true,"skipComments":true}]}' --rule '{"max-params":["warn",5]}' --rule '{"max-lines":["warn",{"max":600,"skipBlankLines":true,"skipComments":true}]}' <files>`
+- These are not in the lint config: run them by hand on the changed files before commit.

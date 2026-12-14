@@ -1,0 +1,28 @@
+{
+  "api_id": "common.seq.ret_request_master_id",
+  "match": {
+    "params": {
+      "_ems_organizationId": "20001"
+    }
+  },
+  "id": "fixture.common.seq.ret_request_master_id",
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_result": {
+        "cols": [
+          "requestMasterId"
+        ],
+        "rows": [
+          [
+            "21951248"
+          ]
+        ],
+        "count": 1
+      }
+    }
+  }
+}

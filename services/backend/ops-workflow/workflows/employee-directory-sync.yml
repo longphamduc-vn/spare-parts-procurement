@@ -1,0 +1,111 @@
+version: "1.0"
+name: employee-directory-sync
+description: >-
+  Refresh the ems_employees dataset from the EMS employee directory: one search per followed
+  department (department_codes), with the engine's EMS session. People screens read the dataset
+  instead of calling EMS (docs/ems-access-plan.md, section 4).
+  Runs on weekday mornings rather than at night: in SSO mode the engine logs in through the SSO
+  agent of the PC, which needs a user logged in to SSO (a PC that is off or locked at night
+  cannot). Change trigger.cron if the engine runs where SSO is available all night.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - common.popup.retrieve_employee
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: cron
+  cron: "30 7 * * 1-5"
+  timezone: Asia/Ho_Chi_Minh
+
+inputs:
+  department_codes:
+    type: list
+    # Departments to follow (EMS departmentCode), e.g. [D1234, D5678]. Empty (default): the run
+    # sends nothing to SSO / EMS. The EMS simulator's departments: catalog/fixtures/common.popup.retrieve_owing_department.json (e.g. 62729).
+    default: []
+    description: EMS department codes whose people are kept in ems_employees
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 5s
+    on: [timeout, network]
+
+steps:
+  - id: search_departments
+    type: foreach
+    with:
+      items: "${inputs.department_codes}"
+      concurrency: 1
+      # One failed department fails the run: no half-refreshed dataset.
+      on_item_error: fail
+      collect_rows: ds_List
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: common.popup.retrieve_employee
+          params:
+            _ems_userId: "@session.user_id"
+            _ems_organizationId: "@session.organization_id"
+            _ems_language: "${inputs.language}"
+          in_datasets:
+            ds_Search:
+              - employeeNo: ""
+                employeeName: ""
+                emailAddress: ""
+                departmentDesc: ""
+                departmentCode: "${item}"
+                itemType: ""
+                partsUseTypeCode: ""
+                organizationId: "@session.organization_id"
+                employeeType: ""
+                enabledFlag: "Y"
+                resourceId: ""
+                bomDepartmentId: ""
+                assignWipEntityId: ""
+                teamLeaderFlag: ""
+                dataSeqId: ""
+                deptLevelName: ""
+          out_datasets: [ds_List]
+
+  - id: employees
+    type: transform
+    needs: [search_departments]
+    with:
+      input: "${steps.search_departments.outputs}"
+      expression: |
+        [?employeeNo].{
+          employee_no: employeeNo,
+          name: employeeName,
+          email: emailAddress,
+          phone: phoneNo,
+          title: titleName,
+          department: department || departmentDesc,
+          department_code: departmentCode,
+          ems_user_id: userId,
+          ems_person_id: personId,
+          enabled_flag: enabledFlag
+        }
+
+publish:
+  dataset: ems_employees
+  source: "${steps.employees.outputs}"
+  mode: upsert
+  key: [employee_no]
+  event: ems_employees.synced

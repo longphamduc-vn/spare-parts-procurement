@@ -1,0 +1,63 @@
+{
+  "id": "fixture.work_orders.status_history.retrieve",
+  "api_id": "work_orders.status_history.retrieve",
+  "match": {
+    "params": {
+      "_ems_userId": "600001",
+      "_ems_organizationId": "20001",
+      "_ems_language": "EN"
+    }
+  },
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {
+      "ds_list": {
+        "cols": [
+          "wipEntityId",
+          "historyId",
+          "organizationId",
+          "commentText",
+          "createdBy",
+          "creationDate",
+          "lastUpdatedBy",
+          "lastUpdateDate",
+          "lastUpdateLogin",
+          "pendingFlag",
+          "status",
+          "lastUpdatedByName",
+          "fileCnt"
+        ],
+        "count": 2,
+        "rows": [
+          [
+            "337389615",
+            "147648093",
+            "20001",
+            "WO cancelled after PR return(Pr No:144603.1",
+            "Purchaser:Employee 104",
+            "Reason:Wrong Purchaser)",
+            "1102",
+            "20261028084356000",
+            "1102",
+            "20261028084356000",
+            "-1",
+            "N",
+            "Cancelled",
+            "EMS System / Facilities AX Team",
+            "0"
+          ]
+        ]
+      },
+      "ds_input": {
+        "cols": [
+          "historyId"
+        ],
+        "count": 1,
+        "rows": []
+      }
+    }
+  }
+}

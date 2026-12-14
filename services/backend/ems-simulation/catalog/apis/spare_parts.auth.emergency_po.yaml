@@ -1,0 +1,24 @@
+id: spare_parts.auth.emergency_po
+name: Retrieve Emergency PO Auth Flag (stock_status)
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/auth/emergency_po.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets: []
+execution:
+  type: fixture
+  fixture_id: fixture.spare_parts.auth.emergency_po
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_rtn
+    schema: stock_management.ds_rtn.schema

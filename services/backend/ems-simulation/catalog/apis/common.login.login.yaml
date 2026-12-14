@@ -1,0 +1,43 @@
+id: common.login.login
+name: Nexacro User Login and Auth
+domain: common
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/common/login/login.do
+request:
+  # As sent by the EMS app on start: ssoId is the encrypted gv_SsoId of /ems/start,
+  # getDefUser=Y, getBrowser=Chrome, the others empty. The app also sends empty _ems_userId,
+  # _ems_organizationId and _ems_language: not listed here, because listed _ems_* params make the
+  # simulator require a user context, which does not exist before login.
+  params:
+  - ssoId
+  - userId
+  - employeeNumber
+  - organizationId
+  - responsibilityId
+  - defaultLangMsg
+  - defaultLangUi
+  - defaultTheme
+  - defaultFont
+  - getDefUser
+  - getBrowser
+  datasets: []
+execution:
+  type: handler
+  handler: common.login
+  fixture_id: fixture.common.login.login
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_UserInfo
+    schema: common.ds_UserInfo.schema
+  - name: ds_Responsibility
+    schema: common.ds_Responsibility.schema
+  - name: ds_MenuList
+    schema: common.ds_MenuList.schema
+  - name: ds_trItrList
+    schema: common.ds_trItrList.schema

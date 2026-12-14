@@ -1,0 +1,12 @@
+{
+  "id": "fixture.purchasing.item_info.popup_list",
+  "api_id": "purchasing.item_info.popup_list",
+  "match": {},
+  "response": {
+    "params": {
+      "errorCode": "1",
+      "errorMsg": ""
+    },
+    "datasets": {}
+  }
+}

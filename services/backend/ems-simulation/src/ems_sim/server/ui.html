@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMS Simulator - demo control</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2329; --muted:#6b7480;
+          --accent:#2457c5; --ok:#1f8a4c; --warn:#b26a00; --bad:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:10px 20px; background:#1d2329; color:#fff; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .pill { background:#2e3740; padding:3px 10px; border-radius:12px; font-size:12px; }
+  header .pill b { color:#8fd19e; }
+  header .pill.bad b { color:#ff9b8f; }
+  header .spacer { flex:1; }
+  nav { display:flex; gap:2px; padding:0 20px; background:#fff; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { border:0; background:none; padding:11px 14px; cursor:pointer; color:var(--muted); border-bottom:2px solid transparent; font:inherit; white-space:nowrap; }
+  nav button.on { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+  main { padding:18px 20px 60px; max-width:1500px; }
+  section { display:none; } section.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:14px; }
+  .muted { color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .stat .v { font-size:22px; font-weight:600; } .stat .k { color:var(--muted); font-size:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  input, select, textarea { font:inherit; padding:5px 7px; border:1px solid var(--line); border-radius:5px; background:#fff; }
+  textarea { width:100%; font-family:ui-monospace, Consolas, monospace; font-size:12px; }
+  button.b { font:inherit; padding:5px 11px; border-radius:5px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.b:hover { border-color:var(--accent); }
+  button.p { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.d { color:var(--bad); }
+  button.d.p { background:var(--bad); color:#fff; border-color:var(--bad); }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { padding:5px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  th { font-size:12px; color:var(--muted); font-weight:600; background:#fafbfc; position:sticky; top:0; }
+  td input { width:100%; min-width:50px; padding:3px 5px; }
+  td input.n { width:72px; text-align:right; }
+  td input.dirty { border-color:var(--warn); background:#fff8ec; }
+  .wrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:8px; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; background:#eef1f5; }
+  .tag.ok { background:#e5f5ec; color:var(--ok); } .tag.warn { background:#fff1dc; color:var(--warn); } .tag.bad { background:#fde8e6; color:var(--bad); }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#f3f6fb; }
+  pre { background:#1d2329; color:#dfe6ee; padding:10px; border-radius:6px; overflow:auto; max-height:420px; font-size:12px; margin:6px 0 0; }
+  #toast { position:fixed; right:18px; bottom:18px; padding:9px 14px; border-radius:6px; background:#1d2329; color:#fff; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; } #toast.err { background:var(--bad); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:1000px) { .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>EMS Simulator · demo control</h1>
+  <span class="pill" id="hdrUser">SSO: …</span>
+  <span class="pill" id="hdrFaults">Faults: …</span>
+  <span class="spacer"></span>
+  <a href="/docs" style="color:#9fb4d9;font-size:12px">API docs</a>
+  <button class="b d" onclick="resetAll()">Reset to seed</button>
+</header>
+<nav id="tabs"></nav>
+<main>
+
+<section id="t-overview">
+  <div class="grid" id="stats"></div>
+  <div class="card" style="margin-top:14px">
+    <h3>How to use this page in a demo</h3>
+    <ol class="muted" style="margin:0;padding-left:18px">
+      <li><b>APIs in use</b>: which EMS APIs the workflows call, how the simulator answers them and how often they were called.</li>
+      <li><b>SSO user</b>: choose who is logged in on the simulated PC, then sign out of procurement-web and sign in again.</li>
+      <li><b>Items &amp; stock</b>: set stock, target and safety quantities before showing a Q-code check or a purchase request.</li>
+      <li><b>Faults</b>: make an API slow, fail or come back empty to show how the app copes when EMS misbehaves.</li>
+      <li><b>Call log</b>: shows every call the app made to EMS, with request and answer.</li>
+      <li><b>Reset to seed</b> puts data, scenarios, faults and the SSO user back as they were at start.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="t-apis">
+  <div class="row">
+    <label><input type="checkbox" id="apiInUse" checked onchange="renderApis()"> in use only (uncheck to see APIs not used yet)</label>
+    <input id="apiQ" placeholder="Filter by id, name, path or workflow" style="width:300px" oninput="renderApis()">
+    <button class="b" onclick="loadApis()">Refresh</button>
+    <span class="muted" id="apiCount"></span>
+  </div>
+  <p class="muted" style="margin:0 0 10px">"Used by" = ops-workflow workflows (and ems-auth for sign-in) that call the API. Calls count since the simulator started.</p>
+  <div id="apiMissing"></div>
+  <div class="wrap"><table>
+    <thead><tr><th>On</th><th>API</th><th>Path</th><th>Used by</th><th>Answers from</th><th>Calls</th><th>Last call</th><th>Fault</th><th></th></tr></thead>
+    <tbody id="apiRows"></tbody></table></div>
+</section>
+
+<section id="t-sso">
+  <div class="two">
+    <div class="card">
+      <h3>Logged in on the simulated PC</h3>
+      <div class="row"><span id="ssoNow" style="font-size:16px"></span>
+        <button class="b" onclick="ssoLogout()">Log out of SSO</button></div>
+      <p class="muted" style="margin:0">After a change, sign out of procurement-web and sign in again.</p>
+    </div>
+    <div class="card">
+      <h3>Add a user</h3>
+      <div class="row">
+        <input id="nuUser" placeholder="username (EMS id)">
+        <input id="nuName" placeholder="full name">
+        <input id="nuOrg" placeholder="org" value="20001" style="width:80px">
+        <button class="b p" onclick="addUser()">Add</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Username</th><th>Name</th><th></th></tr></thead><tbody id="ssoRows"></tbody></table></div>
+</section>
+
+<section id="t-items">
+  <div class="row">
+    <input id="itemQ" placeholder="Search item, description, maker" style="width:280px" oninput="debounce(loadItems)">
+    <button class="b" onclick="newItemRow()">+ New item</button>
+    <span class="muted" id="itemCount"></span>
+    <span class="muted">Changed cells are yellow; press Save on the row.</span>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Item</th><th>Org</th><th>Description</th><th>Maker</th><th>Model</th><th>UOM</th><th>Status</th>
+      <th>On hand</th><th>Available</th><th>Target</th><th>Safety</th><th></th></tr></thead>
+    <tbody id="itemRows"></tbody></table></div>
+</section>
+
+<section id="t-fdm">
+  <div class="card">
+    <h3>Drawings of a Q-code (simulated FDM)</h3>
+    <div class="row">
+      <input id="fdmQ" placeholder="Q-code, e.g. QCAC06726" style="width:220px" onkeydown="if(event.key==='Enter')loadFdm()">
+      <button class="b p" onclick="loadFdm()">Show</button>
+      <label>number of drawings <select id="fdmCount"></select></label>
+      <button class="b" onclick="setFdmCount()">Set</button>
+      <button class="b" onclick="clearFdmCount()">Back to default</button>
+      <a id="fdmPage" target="_blank" rel="noreferrer"></a>
+    </div>
+    <p class="muted" style="margin:0">procurement-web gets these through ops-workflow (/api/v1/fdm) with
+      FDM_BASE_URL = this simulator and FDM_SEARCH_PATH = <code>/fdm/drawing/search</code>.
+      By default about one Q-code in five has no drawing; a CAD row is skipped by the app. Counts set here last until restart.</p>
+  </div>
+  <div id="fdmOut"></div>
+</section>
+
+<section id="t-wo">
+  <div class="row"><button class="b" onclick="newWoRow()">+ New work order</button><span class="muted" id="woCount"></span></div>
+  <div class="wrap"><table>
+    <thead><tr><th>WIP entity id</th><th>Name</th><th>Org</th><th>Type</th><th>Type desc</th><th>Description</th><th>Status</th><th></th></tr></thead>
+    <tbody id="woRows"></tbody></table></div>
+</section>
+
+<section id="t-pr">
+  <p class="muted">Purchase requests the app saved in EMS (buy-review save). Change the status to show what the app sees next.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>PRV no</th><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th><th>Requestor</th><th>Status</th><th>Confirm</th><th>Created</th><th></th></tr></thead>
+    <tbody id="prRows"></tbody></table></div>
+</section>
+
+<section id="t-scen">
+  <div class="row"><input id="scenQ" placeholder="Filter by API or scenario id" style="width:300px" oninput="renderScenarios()">
+    <span class="muted">A scenario answers before the handler when its match fits the request (lower priority number first).</span></div>
+  <div class="wrap"><table>
+    <thead><tr><th>On</th><th>Scenario</th><th>API</th><th>Priority</th><th>Match</th><th>Answer</th></tr></thead>
+    <tbody id="scenRows"></tbody></table></div>
+</section>
+
+<section id="t-faults">
+  <div class="card">
+    <h3>Set a fault</h3>
+    <div class="row">
+      <select id="fApi" style="max-width:420px"></select>
+      <select id="fMode">
+        <option value="delay">delay - slow, then normal answer</option>
+        <option value="error">error - EMS business error</option>
+        <option value="empty">empty - no rows</option>
+        <option value="down">down - EMS unavailable (HTTP 503)</option>
+      </select>
+      <label>delay ms <input id="fDelay" type="number" value="0" min="0" max="120000" style="width:90px"></label>
+      <input id="fMsg" placeholder="error message" value="EMS error (simulated)" style="width:220px">
+      <button class="b p" onclick="setFault()">Apply</button>
+      <button class="b d" onclick="clearFault('all')">Clear all</button>
+    </div>
+    <p class="muted" style="margin:0">Faults apply to calls from the app (not to "Try an API") and end when the simulator restarts.</p>
+  </div>
+  <div class="wrap"><table><thead><tr><th>API</th><th>Mode</th><th>Delay</th><th>Message</th><th></th></tr></thead><tbody id="faultRows"></tbody></table></div>
+</section>
+
+<section id="t-try">
+  <div class="two">
+    <div class="card">
+      <h3>Request</h3>
+      <div class="row"><select id="tryApi" style="max-width:100%;flex:1" onchange="loadTemplate()"></select></div>
+      <div class="muted" id="tryPath" style="margin-bottom:6px"></div>
+      <label class="muted">Parameters (JSON)</label>
+      <textarea id="tryParams" rows="5"></textarea>
+      <label class="muted">Input datasets (JSON: name → rows)</label>
+      <textarea id="tryDs" rows="12"></textarea>
+      <div class="row" style="margin-top:8px"><button class="b p" onclick="runTry()">Send</button>
+        <span class="muted">Runs scenarios → handler → fixture, as the app's call would (without validation and faults).</span></div>
+    </div>
+    <div class="card">
+      <h3>Answer <span id="trySrc" class="tag"></span></h3>
+      <div id="tryOut" class="muted">Nothing sent yet.</div>
+    </div>
+  </div>
+</section>
+
+<section id="t-log">
+  <div class="row">
+    <label><input type="checkbox" id="logAuto" checked> refresh every 2 s</label>
+    <select id="logFilter" onchange="renderLog()"><option value="">all results</option><option value="err">errors and faults only</option></select>
+    <button class="b" onclick="loadLog()">Refresh</button>
+    <span class="muted">Click a row to see the request and the answer.</span>
+  </div>
+  <div class="wrap" style="max-height:45vh"><table>
+    <thead><tr><th>Time</th><th>API</th><th>Path</th><th>Status</th><th>Result</th><th>ms</th><th>Source</th></tr></thead>
+    <tbody id="logRows"></tbody></table></div>
+  <div id="logDetail"></div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const TABS = [["overview","Overview"],["apis","APIs in use"],["sso","SSO user"],["items","Items & stock"],["fdm","FDM drawings"],["wo","Work orders"],
+  ["pr","Purchase requests"],["scen","Scenarios"],["faults","Faults"],["try","Try an API"],["log","Call log"]];
+const LOADERS = { overview: loadStatus, apis: loadApis, sso: loadSso, items: loadItems, fdm: () => {}, wo: loadWo, pr: loadPr,
+  scen: loadScenarios, faults: loadFaults, try: loadTryApis, log: loadLog };
+let current = "overview", apis = [], scenarios = [], logs = [];
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : ""); clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 2500); }
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    let m = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data);
+    if (r.status === 404 && url.startsWith("/admin/demo/") && !data.detail)
+      m = "The simulator runs older code than this page: restart it (run.sh / run.ps1).";
+    toast(m, true); throw new Error(m);
+  }
+  return data;
+}
+let _deb; function debounce(fn) { clearTimeout(_deb); _deb = setTimeout(fn, 250); }
+
+function show(tab) {
+  current = tab; location.hash = tab;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "t-" + tab));
+  const sec = $("t-" + tab), old = sec.querySelector(".loaderr"); if (old) old.remove();
+  Promise.resolve().then(LOADERS[tab]).catch(e => sec.insertAdjacentHTML("afterbegin",
+    `<div class="card loaderr" style="border-color:var(--bad);color:var(--bad)">Could not load this tab: ${esc(e.message)}</div>`));
+}
+$("tabs").innerHTML = TABS.map(([k, v]) => `<button data-t="${k}" onclick="show('${k}')">${v}</button>`).join("");
+
+// --- header / overview
+async function loadStatus() {
+  const s = await api("GET", "/admin/demo/status");
+  $("hdrUser").innerHTML = `SSO: <b>${esc(s.sso_user || "nobody")}</b>`;
+  $("hdrUser").className = "pill" + (s.sso_user ? "" : " bad");
+  $("hdrFaults").innerHTML = `Faults: <b>${s.faults}</b>`;
+  $("hdrFaults").className = "pill" + (s.faults ? " bad" : "");
+  if (current === "overview") {
+    const tiles = [["SSO user", s.sso_user || "nobody"], ["APIs in use", `${s.apis_in_use} / ${s.apis}`], ["Scenarios on", `${s.scenarios_enabled} / ${s.scenarios}`],
+      ["Active faults", s.faults], ["Items", s.counts.items], ["Work orders", s.counts.work_orders],
+      ["Purchase requests", s.counts.purchase_requests], ["Users", s.counts.users]];
+    $("stats").innerHTML = tiles.map(([k, v]) => `<div class="stat"><div class="v">${esc(v)}</div><div class="k">${k}</div></div>`).join("");
+  }
+}
+async function resetAll() {
+  if (!confirm("Reset the simulator to its seed data? Items, work orders, purchase requests and users you changed are lost; faults are cleared.")) return;
+  await api("POST", "/admin/demo/reset"); toast("Reset to seed"); show(current); loadStatus();
+}
+
+// --- APIs in use
+let apiList = [];
+async function loadApis() {
+  const d = await api("GET", "/admin/demo/apis"); apiList = d.apis;
+  $("apiCount").textContent = `${d.in_use} in use of ${d.count} APIs` + (d.workflows_dir_found ? "" : " · ops-workflow workflows folder not found");
+  $("apiMissing").innerHTML = d.missing.length ? `<div class="card" style="border-color:var(--warn)"><h3>Called by workflows but not in the simulator (${d.missing.length})</h3>
+    ${d.missing.map(m => `<div><code>${esc(m.path)}</code> <span class="muted">${m.used_by.map(esc).join(", ")}</span></div>`).join("")}
+    <p class="muted" style="margin:6px 0 0">These calls answer 404 here. Add them with <code>ems-sim samples import</code> or a catalog file.</p></div>` : "";
+  renderApis();
+}
+function renderApis() {
+  const q = $("apiQ").value.toLowerCase(), inUse = $("apiInUse").checked;
+  const rows = apiList.filter(a => (!inUse || a.used_by.length) && (!q || [a.id, a.name, a.path, ...a.used_by].join(" ").toLowerCase().includes(q)));
+  $("apiRows").innerHTML = rows.length ? rows.map(a => {
+    const src = [a.handler ? `handler ${a.handler}` : a.execution, a.fixtures ? `${a.fixtures} fixture` : "", a.scenarios ? `${a.scenarios_enabled}/${a.scenarios} scenarios` : ""].filter(Boolean).join(" · ");
+    const last = a.last_at ? `${new Date(a.last_at).toLocaleTimeString()} ${resultTag(a.last_result)}` : '<span class="muted">-</span>';
+    return `<tr><td><input type="checkbox" ${a.enabled ? "checked" : ""} title="Off = answers HTTP 503 (disabled)" onchange="setApiEnabled('${esc(a.id)}', this.checked)"></td>
+      <td><b>${esc(a.id)}</b><div class="muted" style="font-size:12px">${esc(a.name)}</div></td>
+      <td class="muted" style="font-size:12px">${esc(a.path)}</td>
+      <td>${a.used_by.length ? a.used_by.map(w => `<span class="tag ok">${esc(w)}</span>`).join(" ") : '<span class="muted">not used yet</span>'}</td>
+      <td class="muted" style="font-size:12px">${esc(src)}</td>
+      <td>${a.calls}${a.failed ? ` <span class="tag bad">${a.failed} failed</span>` : ""}</td><td>${last}</td>
+      <td>${a.fault ? `<span class="tag ${a.fault === "delay" ? "warn" : "bad"}">${a.fault}</span>` : ""}</td>
+      <td style="white-space:nowrap"><button class="b" onclick="goTry('${esc(a.id)}')">Try</button> <button class="b" onclick="goFault('${esc(a.id)}')">Fault</button></td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="muted">No API matches.</td></tr>`;
+}
+async function setApiEnabled(id, on) { await api("PUT", `/admin/demo/apis/${encodeURIComponent(id)}/enabled`, {enabled: on}); apiList.find(a => a.id === id).enabled = on; toast(`${id}: ${on ? "on" : "off (HTTP 503)"}`); }
+async function goTry(id) { show("try"); await loadTryApis(); $("tryApi").value = id; loadTemplate(); }
+async function goFault(id) { show("faults"); await loadFaults(); $("fApi").value = id; }
+
+// --- SSO
+async function loadSso() {
+  const s = await api("GET", "/admin/sso");
+  $("ssoNow").innerHTML = s.user ? `<b>${esc(s.user)}</b>` : `<span class="muted">nobody</span>`;
+  $("ssoRows").innerHTML = s.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td style="text-align:right">
+    ${u.username === s.user ? '<span class="tag ok">logged in</span>' : `<button class="b p" onclick="ssoLogin('${esc(u.username)}')">Log in as</button>`}
+    <button class="b d" onclick="delUser('${esc(u.username)}')">Delete</button></td></tr>`).join("");
+  loadStatus();
+}
+async function ssoLogin(u) { await api("POST", "/admin/sso/login", {username: u}); toast("SSO user: " + u); loadSso(); }
+async function ssoLogout() { await api("POST", "/admin/sso/logout", {username: ""}); toast("Logged out of SSO"); loadSso(); }
+async function addUser() {
+  await api("POST", "/admin/demo/users", {username: $("nuUser").value, name: $("nuName").value, organization_id: $("nuOrg").value});
+  $("nuUser").value = $("nuName").value = ""; toast("User added"); loadSso();
+}
+async function delUser(u) { if (!confirm(`Delete user ${u}?`)) return; await api("DELETE", "/admin/demo/users/" + encodeURIComponent(u)); loadSso(); }
+
+// --- editable rows
+function cell(f, v, num) { return `<td><input data-f="${f}" ${num ? 'class="n" type="number" step="any"' : ""} value="${esc(v)}" data-o="${esc(v)}" oninput="this.classList.toggle('dirty', this.value !== this.dataset.o)"></td>`; }
+function rowValues(tr) { const o = {}; tr.querySelectorAll("input[data-f]").forEach(i => o[i.dataset.f] = i.type === "number" ? Number(i.value || 0) : (i.value === "" ? null : i.value)); return o; }
+
+// --- items
+const NUM = ["onhand_qty", "available_qty", "target_qty", "safety_qty"];
+function itemRow(it, isNew) {
+  return `<tr>${isNew ? cell("id", "") : `<td><b>${esc(it.id)}</b></td>`}${isNew ? cell("organization_id", "20001") : `<td>${esc(it.organization_id)}</td>`}
+    ${cell("description", it.description)}${cell("maker", it.maker)}${cell("model", it.model)}${cell("uom", it.uom)}${cell("status", it.status)}
+    ${NUM.map(f => cell(f, it[f], true)).join("")}
+    <td style="white-space:nowrap"><button class="b p" onclick="saveItem(this, ${isNew ? "null" : `'${esc(it.id)}'`})">Save</button>
+    ${isNew ? "" : `<button class="b d" onclick="delItem('${esc(it.id)}')">✕</button>`}</td></tr>`;
+}
+async function loadItems() {
+  const d = await api("GET", "/admin/demo/items?q=" + encodeURIComponent($("itemQ").value));
+  $("itemCount").textContent = d.count + " items";
+  $("itemRows").innerHTML = d.items.map(it => itemRow(it)).join("");
+}
+function newItemRow() { $("itemRows").insertAdjacentHTML("afterbegin", itemRow({uom: "EA", status: "Active", onhand_qty: 0, available_qty: 0, target_qty: 0, safety_qty: 0}, true)); }
+async function saveItem(btn, id) {
+  const v = rowValues(btn.closest("tr")); id = id || v.id;
+  if (!id) return toast("Item number is required", true);
+  v.uom = v.uom || "EA"; v.status = v.status || "Active"; v.organization_id = v.organization_id || "20001";
+  await api("PUT", "/admin/demo/items/" + encodeURIComponent(id), v); toast("Saved " + id); loadItems();
+}
+async function delItem(id) { if (!confirm(`Delete item ${id} and its stock?`)) return; await api("DELETE", "/admin/demo/items/" + encodeURIComponent(id)); loadItems(); }
+
+// --- FDM drawings
+$("fdmCount").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join("");
+function renderFdm(d) {
+  $("fdmPage").href = d.page; $("fdmPage").textContent = "open the item's fdmUrl page ↗";
+  const real = d.drawings.filter(r => r.type !== "CAD");
+  $("fdmCount").value = String(real.length);
+  $("fdmOut").innerHTML = `<div class="card"><h3>${esc(d.qcode)} · ${esc(d.title)} ${d.overridden ? '<span class="tag warn">count set by hand</span>' : ""}</h3>
+    ${d.drawings.length ? `<table><thead><tr><th>Drawing no</th><th>Name</th><th>Type</th><th>File</th><th>Oid</th></tr></thead><tbody>
+    ${d.drawings.map(r => `<tr><td>${esc(r.no)}</td><td>${esc(r.name)}</td><td>${r.type === "CAD" ? '<span class="tag">CAD (skipped)</span>' : esc(r.type)}</td>
+      <td>${esc(r.file)}</td><td class="muted" style="font-size:11px">${esc(r.id)}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No drawing: the app shows "no drawing" for this Q-code.</p>'}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:12px">
+    ${real.map(r => `<a href="${esc(r.preview)}" target="_blank"><img src="${esc(r.preview)}" style="width:100%;border:1px solid var(--line);border-radius:6px" alt="${esc(r.no)}"></a>`).join("")}</div></div>`;
+}
+async function loadFdm() { const q = $("fdmQ").value.trim(); if (!q) return; renderFdm(await api("GET", "/admin/demo/fdm?qcode=" + encodeURIComponent(q))); }
+async function setFdmCount() { const q = $("fdmQ").value.trim(); if (!q) return; renderFdm(await api("PUT", "/admin/demo/fdm/" + encodeURIComponent(q), {count: Number($("fdmCount").value)})); toast("Drawings set"); }
+async function clearFdmCount() { const q = $("fdmQ").value.trim(); if (!q) return; renderFdm(await api("DELETE", "/admin/demo/fdm/" + encodeURIComponent(q))); }
+
+// --- work orders
+function woRow(w, isNew) {
+  return `<tr>${isNew ? cell("wip_entity_id", "") : `<td><b>${esc(w.wip_entity_id)}</b></td>`}${cell("wip_entity_name", w.wip_entity_name)}
+    ${cell("organization_id", w.organization_id)}${cell("work_order_type", w.work_order_type)}${cell("work_order_type_desc", w.work_order_type_desc)}
+    ${cell("description", w.description)}${cell("status", w.status)}
+    <td style="white-space:nowrap"><button class="b p" onclick="saveWo(this, ${isNew ? "null" : `'${esc(w.wip_entity_id)}'`})">Save</button>
+    ${isNew ? "" : `<button class="b d" onclick="delWo('${esc(w.wip_entity_id)}')">✕</button>`}</td></tr>`;
+}
+async function loadWo() { const d = await api("GET", "/admin/demo/work-orders"); $("woCount").textContent = d.count + " work orders"; $("woRows").innerHTML = d.work_orders.map(w => woRow(w)).join(""); }
+function newWoRow() { $("woRows").insertAdjacentHTML("afterbegin", woRow({organization_id: "20001", work_order_type: "BM", work_order_type_desc: "Breakdown Maintenance", status: "Released"}, true)); }
+async function saveWo(btn, id) {
+  const v = rowValues(btn.closest("tr")); id = id || v.wip_entity_id; delete v.wip_entity_id;
+  if (!id || !v.wip_entity_name) return toast("WIP entity id and name are required", true);
+  v.organization_id = v.organization_id || "20001"; v.work_order_type = v.work_order_type || "BM"; v.status = v.status || "Released";
+  await api("PUT", "/admin/demo/work-orders/" + encodeURIComponent(id), v); toast("Saved " + id); loadWo();
+}
+async function delWo(id) { if (!confirm(`Delete work order ${id}?`)) return; await api("DELETE", "/admin/demo/work-orders/" + encodeURIComponent(id)); loadWo(); }
+
+// --- purchase requests
+async function loadPr() {
+  const d = await api("GET", "/admin/demo/purchase-requests");
+  $("prRows").innerHTML = d.purchase_requests.length ? d.purchase_requests.map(p => `<tr><td><b>${esc(p.prv_no)}</b></td><td>${esc(p.item_id)}</td>
+    ${cell("request_qty", p.request_qty, true)}${cell("unit_price", p.unit_price, true)}<td>${esc(p.req_amount)}</td>
+    <td>${esc(p.requestor_name || p.requestor_id)}</td>${cell("prv_status", p.prv_status)}${cell("confirm_flag", p.confirm_flag)}
+    <td class="muted">${esc((p.created_at || "").replace("T", " ").slice(0, 19))}</td>
+    <td style="white-space:nowrap"><button class="b p" onclick="savePr(this,'${esc(p.prv_no)}')">Save</button>
+    <button class="b d" onclick="delPr('${esc(p.prv_no)}')">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="10" class="muted">No purchase request saved yet.</td></tr>`;
+}
+async function savePr(btn, id) { const v = rowValues(btn.closest("tr")); v.confirm_flag = (v.confirm_flag || "Y").toUpperCase(); await api("PUT", "/admin/demo/purchase-requests/" + encodeURIComponent(id), v); toast("Saved " + id); loadPr(); }
+async function delPr(id) { if (!confirm(`Delete purchase request ${id}?`)) return; await api("DELETE", "/admin/demo/purchase-requests/" + encodeURIComponent(id)); loadPr(); }
+
+// --- scenarios
+async function loadScenarios() { scenarios = (await api("GET", "/admin/scenarios")).scenarios; renderScenarios(); }
+function renderScenarios() {
+  const q = $("scenQ").value.toLowerCase();
+  const rows = scenarios.filter(s => !q || s.id.toLowerCase().includes(q) || s.api_id.toLowerCase().includes(q))
+    .sort((a, b) => a.api_id.localeCompare(b.api_id) || a.priority - b.priority);
+  $("scenRows").innerHTML = rows.map(s => {
+    const ds = s.response.datasets || {}, nrows = Object.values(ds).reduce((n, d) => n + (d.rows || []).length, 0);
+    const err = s.response.params && String(s.response.params.errorCode ?? "1") !== "1" && String(s.response.params.errorCode) !== "0";
+    return `<tr><td><input type="checkbox" ${s.enabled ? "checked" : ""} onchange="toggleScen('${esc(s.id)}', this.checked)"></td>
+      <td>${esc(s.id)}</td><td class="muted">${esc(s.api_id)}</td><td>${s.priority}</td>
+      <td><code style="font-size:11px">${esc(JSON.stringify(s.match))}</code></td>
+      <td>${err ? `<span class="tag bad">error: ${esc(s.response.params.errorMsg || s.response.params.ErrorMsg)}</span>` : `<span class="tag">${nrows} rows</span>`}</td></tr>`;
+  }).join("");
+}
+async function toggleScen(id, on) { await api("POST", "/admin/scenarios/toggle", {scenario_id: id, enabled: on}); scenarios.find(s => s.id === id).enabled = on; toast(`${id}: ${on ? "on" : "off"}`); }
+
+// --- faults
+async function ensureApis() { if (!apis.length) apis = (await api("GET", "/admin/endpoints")).endpoints.sort((a, b) => a.id.localeCompare(b.id)); }
+async function loadFaults() {
+  await ensureApis();
+  if (!$("fApi").options.length) $("fApi").innerHTML = `<option value="*">* every API (whole EMS)</option>` + apis.map(a => `<option value="${esc(a.id)}">${esc(a.id)} - ${esc(a.name)}</option>`).join("");
+  renderFaults((await api("GET", "/admin/demo/faults")).faults);
+}
+function renderFaults(f) {
+  const ks = Object.keys(f);
+  $("faultRows").innerHTML = ks.length ? ks.map(k => `<tr><td><b>${esc(k)}</b></td><td><span class="tag ${f[k].mode === "delay" ? "warn" : "bad"}">${f[k].mode}</span></td>
+    <td>${f[k].delay_ms} ms</td><td>${f[k].mode === "error" ? esc(f[k].message) : ""}</td>
+    <td><button class="b" onclick="clearFault('${esc(k)}')">Clear</button></td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted">No fault: every API answers normally.</td></tr>`;
+  loadStatus();
+}
+async function setFault() {
+  const d = await api("PUT", "/admin/demo/faults/" + encodeURIComponent($("fApi").value), {mode: $("fMode").value, delay_ms: Number($("fDelay").value || 0), message: $("fMsg").value || "EMS error (simulated)"});
+  toast("Fault set"); renderFaults(d.faults);
+}
+async function clearFault(k) { renderFaults((await api("DELETE", "/admin/demo/faults/" + encodeURIComponent(k))).faults); }
+
+// --- try
+async function loadTryApis() {
+  await ensureApis();
+  if (!$("tryApi").options.length) { $("tryApi").innerHTML = apis.map(a => `<option value="${esc(a.id)}">${esc(a.id)} - ${esc(a.name)}</option>`).join(""); loadTemplate(); }
+}
+async function loadTemplate() {
+  const t = await api("GET", "/admin/demo/try/" + encodeURIComponent($("tryApi").value));
+  $("tryPath").textContent = `${t.method} ${t.path}`;
+  $("tryParams").value = JSON.stringify(t.params, null, 2);
+  $("tryDs").value = JSON.stringify(t.datasets, null, 2);
+}
+function dsTable(name, rows) {
+  if (!rows.length) return `<p><b>${esc(name)}</b> <span class="muted">0 rows</span></p>`;
+  const cols = Object.keys(rows[0]);
+  return `<p style="margin:10px 0 4px"><b>${esc(name)}</b> <span class="muted">${rows.length} rows</span></p><div class="wrap" style="max-height:260px"><table>
+    <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+async function runTry() {
+  let params, datasets;
+  try { params = JSON.parse($("tryParams").value || "{}"); datasets = JSON.parse($("tryDs").value || "{}"); }
+  catch (e) { return toast("Invalid JSON: " + e.message, true); }
+  const r = await api("POST", "/admin/demo/try", {api_id: $("tryApi").value, params, datasets});
+  $("trySrc").textContent = r.scenario_id ? "scenario " + r.scenario_id : r.fixture_id ? "fixture " + r.fixture_id : r.source;
+  $("tryOut").innerHTML = `<div class="muted">errorCode <b>${esc(r.params.errorCode)}</b> ${esc(r.params.errorMsg || "")}</div>`
+    + Object.entries(r.datasets).map(([n, rows]) => dsTable(n, rows)).join("")
+    + `<details style="margin-top:10px"><summary class="muted">XML as the app receives it</summary><pre>${esc(r.xml)}</pre></details>`;
+}
+
+// --- log
+async function loadLog() { logs = (await api("GET", "/admin/logs?limit=200")).logs; renderLog(); }
+function resultTag(r) { return `<span class="tag ${r === "SUCCESS" ? "ok" : r.startsWith("FAULT") ? "warn" : "bad"}">${esc(r)}</span>`; }
+function renderLog() {
+  const errOnly = $("logFilter").value === "err";
+  const rows = logs.filter(l => !errOnly || l.execution_result !== "SUCCESS");
+  $("logRows").innerHTML = rows.length ? rows.map(l => `<tr class="click" onclick="logDetail('${l.id}')">
+    <td class="muted">${esc(new Date(l.request_timestamp).toLocaleTimeString())}</td><td>${esc(l.api_id || "-")}</td>
+    <td class="muted" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.path)}</td>
+    <td>${l.status_code}</td><td>${resultTag(l.execution_result)}</td><td>${l.duration_ms}</td>
+    <td class="muted">${esc(l.scenario_id ? "scenario" : l.fixture_id ? "fixture" : "")}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="muted">No call yet. Use procurement-web and the calls appear here.</td></tr>`;
+}
+function pretty(s) { if (!s) return "(not recorded)"; try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s; } }
+function logDetail(id) {
+  const l = logs.find(x => x.id === id); if (!l) return;
+  $("logDetail").innerHTML = `<div class="card" style="margin-top:14px"><h3>${esc(l.api_id || l.path)} ${resultTag(l.execution_result)}</h3>
+    ${l.error_message ? `<p style="color:var(--bad);margin:0 0 8px">${esc(l.error_message)}</p>` : ""}
+    <div class="two"><div><b>Request</b><pre>${esc(pretty(l.request_payload))}</pre></div><div><b>Answer</b><pre>${esc(pretty(l.response_payload))}</pre></div></div></div>`;
+}
+setInterval(() => { if (current === "log" && $("logAuto").checked) loadLog(); }, 2000);
+setInterval(loadStatus, 5000);
+
+show(TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : "overview");
+loadStatus();
+</script>
+</body>
+</html>

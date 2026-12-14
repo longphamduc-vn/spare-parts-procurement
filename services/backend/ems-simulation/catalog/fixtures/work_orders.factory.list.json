@@ -1,0 +1,90 @@
+{
+  "id": "fixture.work_orders.factory.list",
+  "api_id": "work_orders.factory.list",
+  "match": {},
+  "response": {
+    "params": {
+      "errorMsg": "",
+      "errorCode": "1"
+    },
+    "datasets": {
+      "ds_cbo_factory": {
+        "cols": [
+          "comCode",
+          "comCodeDesc",
+          "description",
+          "factoryType",
+          "city",
+          "areaCode",
+          "organizationId",
+          "seqNo",
+          "defaultNlsType",
+          "organizationCode"
+        ],
+        "rows": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "0",
+            "",
+            ""
+          ],
+          [
+            "FA",
+            "FA",
+            "Plant One",
+            "Module Factory",
+            "City B",
+            "F01",
+            "20001",
+            "1",
+            "EN",
+            "S05"
+          ],
+          [
+            "F2",
+            "F2",
+            "Plant Two",
+            "Module Factory",
+            "City B",
+            "F02",
+            "20001",
+            "2",
+            "EN",
+            "S05"
+          ],
+          [
+            "F3",
+            "F3",
+            "Plant Three",
+            "Factory",
+            "City C",
+            "F03",
+            "20002",
+            "3",
+            "EN",
+            "S01"
+          ],
+          [
+            "F9",
+            "F9",
+            "Others",
+            "Others",
+            "City K",
+            "F09",
+            "20003",
+            "9",
+            "EN",
+            "S02"
+          ]
+        ],
+        "count": 5
+      }
+    }
+  }
+}

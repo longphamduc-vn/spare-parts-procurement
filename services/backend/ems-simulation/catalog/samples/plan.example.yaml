@@ -1,0 +1,40 @@
+# Plan of `ems-sim samples collect`: which EMS answers to capture as simulator scenarios.
+# Copy it (e.g. to plan.yaml, kept out of git if it names real items), fill in real request
+# values, then run with ops-workflow connected to the real EMS:
+#
+#   ems-sim samples workflow                      # once, or after catalog/apis changes
+#   ems-sim samples collect catalog/samples/plan.yaml --opsflow-url http://127.0.0.1:8000
+#
+# Each request gives one file catalog/scenarios/<api>.sample.<name>.yaml. Read the files before
+# committing them: names, e-mails, phones, ids, URL hosts and IPs are replaced automatically,
+# anything else EMS answered is kept as is.
+
+# Columns to hide as well (any value becomes "Person NNNN"), and columns to keep untouched.
+anonymize_columns: []
+keep_columns: [vendorName, maker]
+
+requests:
+  # Item detail (item-detail) of one inventoryItemId. The scenario answers when the simulator gets
+  # the same inventoryItemId (match: every non-empty, non-session value of the first row).
+  - name: item-detail-example
+    api: spare_parts.item_detail.retrieve
+    in_datasets:
+      ds_Input:
+        - organizationId: "@session.organization_id"
+          inventoryItemId: "2555552"
+          requestCode: ""
+          requestMasterId: ""
+          rcodeItemId: ""
+
+  # Interlock flags (stop PO, aging, price) of a few items.
+  - name: interlocks-example
+    api: purchasing.item_po_status.list
+    in_datasets:
+      ds_Search:
+        - organizationId: "@session.organization_id"
+          invItemList: "2555552,2555559"
+    match: [invItemList]
+
+  # A request without datasets: matched by the parameter _scenario=sample.<name>.
+  - name: factories
+    api: work_orders.factory.list

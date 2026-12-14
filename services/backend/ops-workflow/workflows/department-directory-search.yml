@@ -1,0 +1,136 @@
+version: "1.0"
+name: department-directory-search
+description: >-
+  Search the EMS department list (the EMS "owning department" popup, common.popup.retrieve_owing_department)
+  with the engine's EMS session, and keep the departments found in the ems_departments dataset
+  (key department_code). Used by Settings > Organisation to load parts (… Part) and units
+  (… Unit …) of a team (Team > Part > Unit). Search by name and/or code (3+ characters, so the
+  whole list is never pulled). The parent of a unit is its budget department: every budget
+  department of the rows found is loaded too, so a unit always comes with its part.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - common.popup.retrieve_owing_department
+    limits:
+      max_concurrent: 1
+      min_interval: 200ms
+
+trigger:
+  type: manual
+
+inputs:
+  department:
+    type: string
+    default: ""
+    description: Department name, or part of it (e.g. the name of the parent organisation)
+  department_code:
+    type: string
+    default: ""
+    description: Department code (EMS owningDepartment)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 30s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_criteria
+    type: assert
+    with:
+      that: "len(inputs.department.strip('% ')) >= 3 or len(inputs.department_code.strip('% ')) >= 3"
+      message: "Give at least 3 characters of department or department_code: the whole EMS list is never searched."
+
+  # The EMS owning-department popup: ds_Search is one row.
+  - id: search
+    type: call
+    needs: [check_criteria]
+    with:
+      connector: ems
+      operation: common.popup.retrieve_owing_department
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_Search:
+          - owningDepartment: "${inputs.department_code}"
+            owningDepartmentDesc: "${inputs.department}"
+            organizationId: "@session.organization_id"
+            enabledFlag: "Y"
+      out_datasets: [ds_List]
+    outputs:
+      rows: "$.ds_List"
+
+  # Budget departments (the parent part of a unit) of the rows found; a part is its own.
+  - id: parent_codes
+    type: transform
+    needs: [search]
+    with:
+      input: "${steps.search.outputs.rows}"
+      expression: "[?budgetDeptCode && budgetDeptCode != departmentCode].{code: budgetDeptCode}"
+      distinct: true
+
+  - id: parents
+    type: foreach
+    needs: [parent_codes]
+    with:
+      items: "${steps.parent_codes.outputs}"
+      concurrency: 1
+      on_item_error: continue
+      collect_rows: ds_List
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: common.popup.retrieve_owing_department
+          params:
+            _ems_userId: "@session.user_id"
+            _ems_organizationId: "@session.organization_id"
+            _ems_language: "${inputs.language}"
+          in_datasets:
+            ds_Search:
+              - owningDepartment: "${item.code}"
+                owningDepartmentDesc: ""
+                organizationId: "@session.organization_id"
+                enabledFlag: "Y"
+          out_datasets: [ds_List]
+
+  # Rows found, then the parents not found (one row per department code).
+  - id: departments
+    type: transform
+    needs: [search, parents]
+    with:
+      input:
+        found: "${steps.search.outputs.rows}"
+        parents: "${steps.parents.outputs}"
+      expression: |
+        [found, parents][] | [?departmentCode].{
+          department_code: departmentCode,
+          department_id: departmentId,
+          name: description,
+          budget_code: budgetDeptCode,
+          budget_name: budgetDeptDesc,
+          enabled_flag: enabledFlag,
+          hr_enabled_flag: hrDeptEnableFlag
+        }
+      distinct: true
+
+publish:
+  dataset: ems_departments
+  source: "${steps.departments.outputs}"
+  mode: upsert
+  key: [department_code]
+  event: ems_departments.searched

@@ -1,0 +1,26 @@
+id: purchasing.ec_flag.retrieve
+name: purchasing.ec_flag.retrieve (imported from a browser capture)
+domain: imported
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/purchasing/ec_flag/retrieve.do
+request:
+  params:
+  - _ems_language
+  - _ems_organizationId
+  - _ems_userId
+  datasets:
+  - name: ds_param
+    schema: purchasing.ec_flag.retrieve.ds_param.schema
+execution:
+  type: fixture
+  fixture_id: fixture.purchasing.ec_flag.retrieve
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_ec
+    schema: purchasing.ec_flag.retrieve.ds_ec.schema

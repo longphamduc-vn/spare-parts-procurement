@@ -1,0 +1,120 @@
+version: "1.0"
+name: item-detail
+description: >-
+  Fetch detailed item-detail item info (price status, PO price, Stop PO reason, alternate item,
+  vendor, order quantities) for one EMS inventoryItemId via
+  spare_parts.item_detail.retrieve and publish as a snapshot to
+  ems_item_detail.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.item_detail.retrieve
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  inventory_item_id:
+    type: string
+    default: ""
+    description: EMS inventoryItemId to inspect (non-empty)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_id
+    type: assert
+    with:
+      that: "len(inputs.inventory_item_id.strip()) >= 1"
+      message: "inventory_item_id is required."
+
+  - id: id_list
+    type: transform
+    needs: [check_id]
+    with:
+      input: "${inputs.inventory_item_id}"
+      expression: "[@]"
+
+  - id: fetch_detail
+    type: foreach
+    needs: [id_list]
+    with:
+      items: "${steps.id_list.outputs}"
+      concurrency: 1
+      merge_first_rows: [ds_Item, ds_Inv, ds_Summary]
+      step:
+        type: call
+        with:
+          connector: ems
+          operation: spare_parts.item_detail.retrieve
+          params:
+            _ems_userId: "@session.user_id"
+            _ems_organizationId: "@session.organization_id"
+            _ems_language: "${inputs.language}"
+          in_datasets:
+            ds_Input:
+              - organizationId: "@session.organization_id"
+                inventoryItemId: "${item}"
+                requestCode: ""
+                requestMasterId: ""
+                rcodeItemId: ""
+          out_datasets: [ds_Item, ds_Inv, ds_Summary]
+
+  # Real EMS: stopPo is the Stop PO REASON text ("Unused code for 2 years",
+  # "Stop Production"), not a Y/N flag; stopPoDesc the detail (e.g. the replacement model);
+  # stopPoRequestor / implementedDate who and when. With stopPo empty the requestor and date are
+  # those of an earlier Stop PO that was lifted. priceRegStatus text comes in mixed languages.
+  - id: detail
+    type: transform
+    needs: [fetch_detail]
+    with:
+      input: "${steps.fetch_detail.outputs}"
+      expression: |
+        [?item].{
+          item: item,
+          stop_po: stopPo,
+          stop_po_desc: stopPoDesc,
+          stop_po_requestor: stopPoRequestor,
+          stop_po_implemented_at: implementedDate,
+          price_reg_status: priceRegStatus,
+          unit_price_po: unitPricePo,
+          unit_price_sp: unitPriceSp,
+          alternate_item: alterItem,
+          min_order_qty: minOrderQty,
+          buy_item_type: buyItemType,
+          vendor_name: vendorName,
+          request_qty: requestQty,
+          po_standby_qty: poWaitingQty,
+          po_remained_qty: notReceivingQty,
+          onhand_qty: onhandQuantity,
+          allocated_qty: allocatedQuantity,
+          available_qty: availableQuantity,
+          uom: uomCode,
+          fdm_url: fdmUrl,
+          hold_reason: holdReasonContent
+        }
+
+publish:
+  dataset: ems_item_detail
+  source: "${steps.detail.outputs}"
+  mode: snapshot
+  event: ems_item_detail.fetched

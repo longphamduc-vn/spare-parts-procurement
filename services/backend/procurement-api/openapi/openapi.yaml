@@ -1,0 +1,5164 @@
+openapi: 3.1.0
+info:
+  title: Procurement API
+  description: 'Backend of procurement-web: requisitions, master data and replenishment.'
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Liveness probe
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+  /ready:
+    get:
+      tags:
+      - Health
+      summary: 'Readiness probe: database reachable and fully migrated'
+      operationId: ready_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                title: Response Ready Ready Get
+  /api/v1/me:
+    get:
+      tags:
+      - System
+      summary: Check the API key and show who it belongs to
+      operationId: me_api_v1_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhoAmI'
+      security:
+      - APIKeyHeader: []
+  /api/v1/auth/config:
+    get:
+      tags:
+      - Auth
+      summary: Login mode (public)
+      operationId: auth_config_api_v1_auth_config_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthConfig'
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Log in through SSO (no body)
+      operationId: login_api_v1_auth_login_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND
+        '502':
+          description: SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)
+        '503':
+          description: SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED
+  /api/v1/auth/session:
+    get:
+      tags:
+      - Auth
+      summary: Check the current session
+      operationId: current_session_api_v1_auth_session_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: End the current session
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '204':
+          description: Successful Response
+      security:
+      - HTTPBearer: []
+  /api/v1/auth/sso/diagnose:
+    post:
+      tags:
+      - Auth
+      summary: Run the SSO steps and report each one (development, or admin key)
+      operationId: sso_diagnose_api_v1_auth_sso_diagnose_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiagnoseReport'
+      security:
+      - APIKeyHeader: []
+  /api/v1/users/role-history:
+    get:
+      tags:
+      - Users
+      summary: Latest role changes (ADMIN)
+      operationId: roles_changed_api_v1_users_role_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sso_id
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Sso Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleHistory'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users:
+    get:
+      tags:
+      - Users
+      summary: Users and their roles
+      operationId: users_api_v1_users_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+      security:
+      - HTTPBearer: []
+  /api/v1/users/{sso_id}/position:
+    put:
+      tags:
+      - Users
+      summary: 'Place a user: team, part, process'
+      operationId: place_api_v1_users__sso_id__position_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sso_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          description: Login name (EMS ssoId)
+          title: Sso Id
+        description: Login name (EMS ssoId)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionOut'
+        '403':
+          description: POSITION_FORBIDDEN
+        '404':
+          description: USER_NOT_FOUND
+        '422':
+          description: POSITION_INVALID
+  /api/v1/users/{sso_id}/role:
+    put:
+      tags:
+      - Users
+      summary: Grant a role (also to someone who has not logged in yet)
+      operationId: grant_api_v1_users__sso_id__role_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sso_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          description: Login name (EMS ssoId)
+          title: Sso Id
+        description: Login name (EMS ssoId)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRoleOut'
+        '403':
+          description: 'SUPER_ADMIN_REQUIRED: granting or removing ADMIN'
+        '409':
+          description: 'ROLE_LOCKED: the user is a super admin'
+        '422':
+          description: ROLE_INVALID, SSOID_INVALID
+    delete:
+      tags:
+      - Users
+      summary: Back to the default role
+      operationId: revoke_api_v1_users__sso_id__role_delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sso_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+          description: Login name (EMS ssoId)
+          title: Sso Id
+        description: Login name (EMS ssoId)
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRoleOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/personnel:
+    get:
+      tags:
+      - Personnel
+      summary: People and the app role of their login
+      operationId: list_people_api_v1_personnel_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonnelList'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Personnel
+      summary: Add a person
+      operationId: create_api_v1_personnel_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonOut'
+        '409':
+          description: EMPLOYEE_EXISTS
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/personnel/bulk:
+    post:
+      tags:
+      - Personnel
+      summary: Add many people (Excel, browser list)
+      operationId: bulk_api_v1_personnel_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpsertOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/personnel/{employee_no}:
+    put:
+      tags:
+      - Personnel
+      summary: Change a person
+      operationId: update_api_v1_personnel__employee_no__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: employee_no
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 50
+          description: EMS employee number
+          title: Employee No
+        description: EMS employee number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonPatch'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Personnel
+      summary: Remove a person
+      operationId: delete_api_v1_personnel__employee_no__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: employee_no
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 50
+          description: EMS employee number
+          title: Employee No
+        description: EMS employee number
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/personnel/ems/search:
+    post:
+      tags:
+      - Personnel
+      summary: Search the EMS employee directory
+      operationId: ems_search_api_v1_personnel_ems_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmsSearchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmsSearchOut'
+        '422':
+          description: SEARCH_CRITERIA_REQUIRED
+        '502':
+          description: 'The workflow failed (SSO_*, EMS_*: the engine''s EMS login)'
+        '503':
+          description: OPSFLOW_UNAVAILABLE
+        '504':
+          description: DIRECTORY_SEARCH_TIMEOUT
+      security:
+      - HTTPBearer: []
+  /api/v1/personnel/ems/import:
+    post:
+      tags:
+      - Personnel
+      summary: Add EMS employees, or refresh the EMS data of those in the list
+      operationId: ems_import_api_v1_personnel_ems_import_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmsImportIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpsertOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/personnel/ems/refresh:
+    post:
+      tags:
+      - Personnel
+      summary: Refresh the people loaded from EMS from the directory dataset (no EMS
+        call)
+      operationId: ems_refresh_api_v1_personnel_ems_refresh_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmsRefreshOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/departments:
+    get:
+      tags:
+      - Master data
+      summary: Every department
+      operationId: list_department_api_v1_master_departments_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/departments/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save department rows (add, change, delete; all or nothing)
+      operationId: save_department_api_v1_master_departments_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_DepartmentIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/processes:
+    get:
+      tags:
+      - Master data
+      summary: Every process
+      operationId: list_process_api_v1_master_processes_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/processes/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save process rows (add, change, delete; all or nothing)
+      operationId: save_process_api_v1_master_processes_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_ProcessIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/parts:
+    get:
+      tags:
+      - Master data
+      summary: Every part
+      operationId: list_part_api_v1_master_parts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/parts/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save part rows (add, change, delete; all or nothing)
+      operationId: save_part_api_v1_master_parts_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_PartIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/units:
+    get:
+      tags:
+      - Master data
+      summary: Every unit
+      operationId: list_unit_api_v1_master_units_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/units/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save unit rows (add, change, delete; all or nothing)
+      operationId: save_unit_api_v1_master_units_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_UnitIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/lines:
+    get:
+      tags:
+      - Master data
+      summary: Every line
+      operationId: list_line_api_v1_master_lines_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/lines/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save line rows (add, change, delete; all or nothing)
+      operationId: save_line_api_v1_master_lines_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_LineIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/teams:
+    get:
+      tags:
+      - Master data
+      summary: Every team
+      operationId: list_team_api_v1_master_teams_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/teams/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save team rows (add, change, delete; all or nothing)
+      operationId: save_team_api_v1_master_teams_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_TeamIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/em-nos:
+    get:
+      tags:
+      - Master data
+      summary: Every EM No
+      operationId: list_em_no_api_v1_master_em_nos_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RowsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/em-nos/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Save EM No rows (add, change, delete; all or nothing)
+      operationId: save_em_no_api_v1_master_em_nos_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchIn_EmNoIn_'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/departments/ems/search:
+    post:
+      tags:
+      - Master data
+      summary: Search the EMS department list (parts and units), through ops-workflow
+      operationId: search_departments_api_v1_master_departments_ems_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentSearchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentSearchOut'
+        '422':
+          description: SEARCH_CRITERIA_REQUIRED
+        '502':
+          description: OPSFLOW_* or an EMS error
+        '504':
+          description: DIRECTORY_SEARCH_TIMEOUT
+      security:
+      - HTTPBearer: []
+  /api/v1/items/{qcode}/drawings:
+    get:
+      tags:
+      - Drawings
+      summary: Drawings of a Q-code (FDM)
+      operationId: qcode_drawings_api_v1_items__qcode__drawings_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Qcode
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcodeDrawings'
+        '502':
+          description: FDM or ops-workflow error
+        '503':
+          description: OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Drawings
+      summary: Add a picture to a Q-code
+      operationId: upload_drawing_api_v1_items__qcode__drawings_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Qcode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrawingImageOut'
+        '413':
+          description: UPLOAD_TOO_LARGE
+        '422':
+          description: UPLOAD_EMPTY, UPLOAD_NOT_IMAGE, UPLOAD_BAD_DATA
+  /api/v1/items/{qcode}/drawings/{image_id}:
+    delete:
+      tags:
+      - Drawings
+      summary: Remove an uploaded picture
+      operationId: remove_drawing_api_v1_items__qcode__drawings__image_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Qcode
+      - name: image_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Image Id
+      responses:
+        '204':
+          description: Successful Response
+        '403':
+          description: PERMISSION_DENIED
+        '404':
+          description: DRAWING_NOT_FOUND
+        '409':
+          description: DRAWING_FROM_FDM
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/{qcode}/drawings/{image_id}/hidden:
+    put:
+      tags:
+      - Drawings
+      summary: Hide or show an image
+      operationId: hide_drawing_api_v1_items__qcode__drawings__image_id__hidden_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Qcode
+      - name: image_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Image Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HiddenIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrawingImageOut'
+        '404':
+          description: DRAWING_NOT_FOUND
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/drawings/thumbs:
+    post:
+      tags:
+      - Drawings
+      summary: Thumbnails of stored drawings
+      description: 'For a list (e.g. a page of the Q-code lookup): only images already
+        kept, FDM is not asked.'
+      operationId: drawing_thumbs_api_v1_drawings_thumbs_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThumbsIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThumbsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/drawings/{sha256}.webp:
+    get:
+      tags:
+      - Drawings
+      summary: Drawing image file
+      operationId: drawing_file_api_v1_drawings__sha256__webp_get
+      parameters:
+      - name: sha256
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256
+      - name: size
+        in: query
+        required: false
+        schema:
+          enum:
+          - thumb
+          - full
+          type: string
+          default: full
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+        '404':
+          description: No such image
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/mail/send:
+    post:
+      tags:
+      - Mail
+      summary: Send a mail (company webmail)
+      operationId: send_mail_api_v1_mail_send_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailOut'
+        '422':
+          description: Bad recipients
+        '502':
+          description: Webmail or ops-workflow error
+        '503':
+          description: OPSFLOW_UNAVAILABLE, MAIL_NOT_CONFIGURED
+      security:
+      - HTTPBearer: []
+  /api/v1/items:
+    get:
+      tags:
+      - Items
+      summary: Search the item catalogue
+      operationId: search_items_api_v1_items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          default: ''
+          title: Q
+      - name: catalog_group
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          default: ''
+          title: Catalog Group
+      - name: category_code
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+          default: ''
+          title: Category Code
+      - name: maker
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 200
+          default: ''
+          title: Maker
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemPage'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/lookup:
+    post:
+      tags:
+      - Items
+      summary: Look up items in EMS
+      operationId: lookup_items_api_v1_items_lookup_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LookupOut'
+        '422':
+          description: INVALID_ITEM_CODE, TOO_MANY_CODES
+        '502':
+          description: EMS or ops-workflow error
+        '503':
+          description: OPSFLOW_UNAVAILABLE
+        '504':
+          description: DIRECTORY_SEARCH_TIMEOUT
+      security:
+      - HTTPBearer: []
+  /api/v1/items/check:
+    post:
+      tags:
+      - Items
+      summary: Check items (Q-Code verification)
+      description: Return catalog rows + stored item_status (never calls interlocks
+        or item-detail).
+      operationId: check_items_api_v1_items_check_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LookupIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckOut'
+        '422':
+          description: INVALID_ITEM_CODE, TOO_MANY_CODES
+      security:
+      - HTTPBearer: []
+  /api/v1/items/categories:
+    get:
+      tags:
+      - Items
+      summary: List item categories
+      operationId: list_item_categories_api_v1_items_categories_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/items/categories/refresh:
+    post:
+      tags:
+      - Items
+      summary: Load the category list from EMS (step 1 of the crawl)
+      operationId: refresh_item_categories_api_v1_items_categories_refresh_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListOut'
+        '409':
+          description: SYNC_ALREADY_RUNNING
+      security:
+      - HTTPBearer: []
+  /api/v1/items/crawl-settings:
+    get:
+      tags:
+      - Items
+      summary: Crawl settings
+      operationId: get_crawl_settings_api_v1_items_crawl_settings_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlConfigOut'
+      security:
+      - HTTPBearer: []
+    put:
+      tags:
+      - Items
+      summary: Save the crawl settings
+      operationId: save_crawl_settings_api_v1_items_crawl_settings_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrawlConfigIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlConfigOut'
+        '409':
+          description: CONFIG_CHANGED
+        '422':
+          description: CONFIG_INVALID
+      security:
+      - HTTPBearer: []
+  /api/v1/items/sync:
+    get:
+      tags:
+      - Items
+      summary: Item catalogue sync status
+      operationId: get_item_sync_api_v1_items_sync_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusOut'
+      security:
+      - HTTPBearer: []
+    post:
+      tags:
+      - Items
+      summary: 'Crawl item categories from EMS (step 2: selected, stale or all)'
+      operationId: start_item_sync_api_v1_items_sync_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/SyncStartIn'
+              - type: 'null'
+              title: Body
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusOut'
+        '409':
+          description: SYNC_ALREADY_RUNNING, NO_CATEGORIES
+        '422':
+          description: NO_CATEGORY_CHOSEN
+      security:
+      - HTTPBearer: []
+  /api/v1/items/sync/stop:
+    post:
+      tags:
+      - Items
+      summary: Stop the item catalogue sync
+      operationId: stop_item_sync_api_v1_items_sync_stop_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatusOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/items/status/refresh:
+    post:
+      tags:
+      - Items
+      summary: Refresh item status from EMS
+      operationId: start_status_refresh_api_v1_items_status_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshJobOut'
+        '422':
+          description: EMPTY_CODES, INVALID_ITEM_CODE, TOO_MANY_CODES
+      security:
+      - HTTPBearer: []
+  /api/v1/items/status/refresh/{job_id}:
+    get:
+      tags:
+      - Items
+      summary: Item status refresh progress
+      operationId: get_status_refresh_api_v1_items_status_refresh__job_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshJobOut'
+        '404':
+          description: JOB_NOT_FOUND
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/status/changes:
+    get:
+      tags:
+      - Items
+      summary: List item status changes
+      operationId: list_status_changes_api_v1_items_status_changes_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: since
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+          default: ''
+          title: Since
+      - name: field
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 60
+          default: ''
+          title: Field
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/status/daily:
+    get:
+      tags:
+      - Items
+      summary: Daily refresh status
+      operationId: get_daily_status_api_v1_items_status_daily_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyRefreshOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/items/buyers:
+    post:
+      tags:
+      - Items
+      summary: Read the purchaser assignment of items from EMS
+      operationId: refresh_item_buyers_api_v1_items_buyers_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuyersIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ItemBuyerOut'
+                type: array
+                title: Response Refresh Item Buyers Api V1 Items Buyers Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/items/watch:
+    post:
+      tags:
+      - Items
+      summary: Watch items
+      operationId: watch_items_api_v1_items_watch_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+    delete:
+      tags:
+      - Items
+      summary: Stop watching items
+      operationId: unwatch_items_api_v1_items_watch_delete
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnwatchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WatchOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/items/{code}/status:
+    get:
+      tags:
+      - Items
+      summary: Item status
+      operationId: get_item_status_api_v1_items__code__status_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleItemStatusOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/{code}/detail:
+    post:
+      tags:
+      - Items
+      summary: Refresh item detail from EMS
+      operationId: refresh_item_detail_api_v1_items__code__detail_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/DetailIn'
+              - type: 'null'
+              title: Body
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleItemStatusOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/{code}/status/history:
+    get:
+      tags:
+      - Items
+      summary: Item status history
+      operationId: get_item_status_history_api_v1_items__code__status_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/requisitions:
+    get:
+      tags:
+      - Requisitions
+      summary: List requisitions
+      operationId: list_requisitions_api_v1_requisitions_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+          title: Status
+      - name: team
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Team
+      - name: requestor
+        in: query
+        required: false
+        schema:
+          type: string
+          description: Employee number
+          default: ''
+          title: Requestor
+        description: Employee number
+      - name: item_code
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Item Code
+      - name: batch_id
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Batch Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 2000
+          minimum: 1
+          default: 500
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: wide
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: 'Lead of a part: the whole team'
+          default: false
+          title: Wide
+        description: 'Lead of a part: the whole team'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Requisitions
+      summary: Register requisitions
+      operationId: create_requisitions_api_v1_requisitions_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/requisitions/{requisition_id}:
+    get:
+      tags:
+      - Requisitions
+      summary: Read a requisition
+      operationId: get_requisition_api_v1_requisitions__requisition_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: requisition_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Requisition Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - Requisitions
+      summary: Save a requisition
+      operationId: save_requisition_api_v1_requisitions__requisition_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: requisition_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Requisition Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/requisitions/{requisition_id}/review:
+    post:
+      tags:
+      - Requisitions
+      summary: Record a review step
+      operationId: review_requisition_api_v1_requisitions__requisition_id__review_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: requisition_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Requisition Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequisitionOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/replenishment/{kind}:
+    get:
+      tags:
+      - Replenishment
+      summary: List replenishment data
+      operationId: list_docs_api_v1_replenishment__kind__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - rules
+          - substitute-groups
+          - prep-lines
+          type: string
+          title: Kind
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/replenishment/{kind}/{doc_id}:
+    put:
+      tags:
+      - Replenishment
+      summary: Save replenishment data
+      operationId: save_doc_api_v1_replenishment__kind___doc_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - rules
+          - substitute-groups
+          - prep-lines
+          type: string
+          title: Kind
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Doc Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Replenishment
+      summary: Delete replenishment data
+      operationId: delete_doc_api_v1_replenishment__kind___doc_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          enum:
+          - rules
+          - substitute-groups
+          - prep-lines
+          type: string
+          title: Kind
+      - name: doc_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Doc Id
+      - name: version
+        in: query
+        required: true
+        schema:
+          type: integer
+          title: Version
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/item-notes:
+    get:
+      tags:
+      - Replenishment
+      summary: List custom names and lead times
+      operationId: list_notes_api_v1_item_notes_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotesOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/item-notes/{code}:
+    put:
+      tags:
+      - Replenishment
+      summary: Save a custom name or lead time
+      operationId: save_note_api_v1_item_notes__code__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/common-items:
+    get:
+      tags:
+      - Common items
+      summary: Common items of the user's department
+      operationId: list_common_api_v1_common_items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: dept_code
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Dept Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonItemList'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/common-items/{item_code}:
+    put:
+      tags:
+      - Common items
+      summary: Mark an item common
+      operationId: mark_api_v1_common_items__item_code__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 50
+          title: Item Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommonItemOut'
+        '403':
+          description: COMMON_FORBIDDEN
+        '422':
+          description: COMMON_INVALID, COMMON_NO_DEPARTMENT
+    delete:
+      tags:
+      - Common items
+      summary: Unmark a common item
+      operationId: unmark_api_v1_common_items__item_code__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 50
+          title: Item Code
+      - name: dept_code
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Dept Code
+      responses:
+        '204':
+          description: Successful Response
+        '403':
+          description: COMMON_FORBIDDEN
+        '422':
+          description: COMMON_INVALID, COMMON_NO_DEPARTMENT
+  /api/v1/config:
+    get:
+      tags:
+      - Settings
+      summary: Read the settings
+      operationId: list_config_api_v1_config_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigList'
+      security:
+      - HTTPBearer: []
+  /api/v1/config/{key}:
+    put:
+      tags:
+      - Settings
+      summary: Save a setting
+      operationId: save_config_api_v1_config__key__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AuthConfig:
+      properties:
+        mode:
+          type: string
+          const: sso
+          title: Mode
+          default: sso
+        profile:
+          type: string
+          enum:
+          - real
+          - sample
+          title: Profile
+          default: real
+        session_hours:
+          type: integer
+          title: Session Hours
+        sso_agent_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sso Agent Url
+        ssoid_source_configured:
+          type: boolean
+          title: Ssoid Source Configured
+          default: false
+        sso_login_required_codes:
+          items:
+            type: string
+          type: array
+          title: Sso Login Required Codes
+      type: object
+      required:
+      - session_hours
+      - sso_login_required_codes
+      title: AuthConfig
+    BatchIn_DepartmentIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/DepartmentIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[DepartmentIn]
+    BatchIn_EmNoIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/EmNoIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[EmNoIn]
+    BatchIn_LineIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/LineIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[LineIn]
+    BatchIn_PartIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/PartIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[PartIn]
+    BatchIn_ProcessIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/ProcessIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[ProcessIn]
+    BatchIn_TeamIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/TeamIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[TeamIn]
+    BatchIn_UnitIn_:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/UnitIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: BatchIn[UnitIn]
+    BatchOut:
+      properties:
+        created:
+          items:
+            type: string
+          type: array
+          title: Created
+        updated:
+          items:
+            type: string
+          type: array
+          title: Updated
+        deleted:
+          items:
+            type: string
+          type: array
+          title: Deleted
+      type: object
+      required:
+      - created
+      - updated
+      - deleted
+      title: BatchOut
+    BulkIn:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PersonIn'
+          type: array
+          maxItems: 5000
+          title: Items
+        overwrite:
+          type: boolean
+          title: Overwrite
+          default: false
+      type: object
+      required:
+      - items
+      title: BulkIn
+    BuyersIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: BuyersIn
+    CategoryListOut:
+      properties:
+        categories:
+          items:
+            $ref: '#/components/schemas/ItemCategoryOut'
+          type: array
+          title: Categories
+      type: object
+      required:
+      - categories
+      title: CategoryListOut
+    CheckOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ItemOut'
+          type: array
+          title: Items
+        not_found:
+          items:
+            type: string
+          type: array
+          title: Not Found
+      type: object
+      required:
+      - items
+      - not_found
+      title: CheckOut
+    CommonItemList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CommonItemOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: CommonItemList
+    CommonItemOut:
+      properties:
+        dept_code:
+          type: string
+          title: Dept Code
+        item_code:
+          type: string
+          title: Item Code
+        marked_by:
+          type: string
+          title: Marked By
+        marked_at:
+          type: string
+          format: date-time
+          title: Marked At
+      type: object
+      required:
+      - dept_code
+      - item_code
+      - marked_by
+      - marked_at
+      title: CommonItemOut
+    ConfigIn:
+      properties:
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        value:
+          title: Value
+      type: object
+      required:
+      - value
+      title: ConfigIn
+    ConfigList:
+      properties:
+        items:
+          additionalProperties:
+            $ref: '#/components/schemas/ConfigOut'
+          type: object
+          title: Items
+      type: object
+      required:
+      - items
+      title: ConfigList
+    ConfigOut:
+      properties:
+        value:
+          title: Value
+        version:
+          type: integer
+          title: Version
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - value
+      - version
+      - updated_at
+      - updated_by
+      title: ConfigOut
+    CrawlConfigIn:
+      properties:
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+      type: object
+      required:
+      - settings
+      title: CrawlConfigIn
+    CrawlConfigOut:
+      properties:
+        settings:
+          $ref: '#/components/schemas/CrawlSettingsOut'
+        defaults:
+          $ref: '#/components/schemas/CrawlSettingsOut'
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - settings
+      - defaults
+      - version
+      - updated_at
+      - updated_by
+      title: CrawlConfigOut
+    CrawlSettingsOut:
+      properties:
+        interval_seconds:
+          type: number
+          title: Interval Seconds
+        row_cap:
+          type: integer
+          title: Row Cap
+        stale_hours:
+          type: integer
+          title: Stale Hours
+        max_consecutive_errors:
+          type: integer
+          title: Max Consecutive Errors
+        excluded:
+          items:
+            type: string
+          type: array
+          title: Excluded
+      type: object
+      required:
+      - interval_seconds
+      - row_cap
+      - stale_hours
+      - max_consecutive_errors
+      - excluded
+      title: CrawlSettingsOut
+    CreateIn:
+      properties:
+        requisitions:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          maxItems: 500
+          minItems: 1
+          title: Requisitions
+      type: object
+      required:
+      - requisitions
+      title: CreateIn
+    DailyRefreshOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+        daily_at:
+          type: string
+          title: Daily At
+        timezone:
+          type: string
+          title: Timezone
+        running:
+          type: boolean
+          title: Running
+        last_run_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Run At
+        last_total:
+          type: integer
+          title: Last Total
+        last_done:
+          type: integer
+          title: Last Done
+        last_failed:
+          type: integer
+          title: Last Failed
+        last_skipped:
+          type: integer
+          title: Last Skipped
+        last_error:
+          type: string
+          title: Last Error
+      type: object
+      required:
+      - enabled
+      - daily_at
+      - timezone
+      - running
+      - last_run_at
+      - last_total
+      - last_done
+      - last_failed
+      - last_skipped
+      - last_error
+      title: DailyRefreshOut
+    DepartmentIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        code:
+          type: string
+          maxLength: 50
+          title: Code
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+        kind:
+          type: string
+          maxLength: 20
+          title: Kind
+          description: TECH or SUPPORT
+          default: TECH
+        active:
+          type: boolean
+          title: Active
+          default: true
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - code
+      title: DepartmentIn
+    DepartmentSearchIn:
+      properties:
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          description: Part of a department name, 3+ characters
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          description: Department code, 3+ characters
+          default: ''
+      type: object
+      title: DepartmentSearchIn
+    DepartmentSearchOut:
+      properties:
+        departments:
+          items:
+            $ref: '#/components/schemas/EmsDepartmentOut'
+          type: array
+          title: Departments
+      type: object
+      required:
+      - departments
+      title: DepartmentSearchOut
+    DetailIn:
+      properties:
+        force:
+          type: boolean
+          title: Force
+          default: false
+      type: object
+      title: DetailIn
+    DiagnoseReport:
+      properties:
+        mode:
+          type: string
+          title: Mode
+        ok:
+          type: boolean
+          title: Ok
+        code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Code
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+        sso_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sso Id
+        start_url:
+          type: string
+          title: Start Url
+        ssoid_source:
+          type: string
+          title: Ssoid Source
+        sso_agent_url:
+          type: string
+          title: Sso Agent Url
+        agent_request:
+          type: string
+          title: Agent Request
+        agent_origin:
+          type: string
+          title: Agent Origin
+        steps:
+          items:
+            $ref: '#/components/schemas/DiagnoseStep'
+          type: array
+          title: Steps
+      type: object
+      required:
+      - mode
+      - ok
+      - start_url
+      - ssoid_source
+      - sso_agent_url
+      - agent_request
+      - agent_origin
+      - steps
+      title: DiagnoseReport
+    DiagnoseStep:
+      properties:
+        step:
+          type: string
+          title: Step
+        ok:
+          type: boolean
+          title: Ok
+        detail:
+          type: string
+          title: Detail
+          default: ''
+        status_code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Status Code
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        cookie_names:
+          items:
+            type: string
+          type: array
+          title: Cookie Names
+      type: object
+      required:
+      - step
+      - ok
+      title: DiagnoseStep
+    DocIn:
+      properties:
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        document:
+          additionalProperties: true
+          type: object
+          title: Document
+      type: object
+      required:
+      - document
+      title: DocIn
+    DocList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/DocOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: DocList
+    DocOut:
+      properties:
+        document:
+          additionalProperties: true
+          type: object
+          title: Document
+        version:
+          type: integer
+          title: Version
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - document
+      - version
+      - updated_at
+      - updated_by
+      title: DocOut
+    DrawingImageOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        drawing_no:
+          type: string
+          title: Drawing No
+        sha256:
+          type: string
+          title: Sha256
+        width:
+          type: integer
+          title: Width
+        height:
+          type: integer
+          title: Height
+        bytes:
+          type: integer
+          title: Bytes
+        url:
+          type: string
+          title: Url
+        thumb_url:
+          type: string
+          title: Thumb Url
+        source:
+          type: string
+          title: Source
+        hidden:
+          type: boolean
+          title: Hidden
+        uploaded_by:
+          type: string
+          title: Uploaded By
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - drawing_no
+      - sha256
+      - width
+      - height
+      - bytes
+      - url
+      - thumb_url
+      - source
+      - hidden
+      - uploaded_by
+      - created_at
+      title: DrawingImageOut
+    EmNoIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        em_no:
+          type: string
+          maxLength: 50
+          title: Em No
+        factory:
+          type: string
+          maxLength: 200
+          title: Factory
+          default: ''
+        factory_id:
+          type: string
+          maxLength: 20
+          title: Factory Id
+          default: ''
+        line:
+          type: string
+          maxLength: 50
+          title: Line
+          default: ''
+        line_hex:
+          type: string
+          maxLength: 10
+          title: Line Hex
+          default: ''
+        model_product:
+          type: string
+          maxLength: 200
+          title: Model Product
+          default: ''
+        process:
+          type: string
+          maxLength: 20
+          title: Process
+          default: ''
+        machine:
+          type: string
+          maxLength: 200
+          title: Machine
+          default: ''
+        unit:
+          type: string
+          maxLength: 200
+          title: Unit
+          default: ''
+        assembly:
+          type: string
+          maxLength: 200
+          title: Assembly
+          default: ''
+        element:
+          type: string
+          maxLength: 300
+          title: Element
+          default: ''
+        maker:
+          type: string
+          maxLength: 200
+          title: Maker
+          default: ''
+        floor:
+          type: string
+          maxLength: 50
+          title: Floor
+          default: ''
+        shop:
+          type: string
+          maxLength: 50
+          title: Shop
+          default: ''
+        status:
+          type: string
+          maxLength: 30
+          title: Status
+          default: ACTIVE
+        criticality:
+          type: string
+          maxLength: 20
+          title: Criticality
+          default: STANDARD
+        notes:
+          type: string
+          maxLength: 1000
+          title: Notes
+          default: ''
+        extra:
+          additionalProperties: true
+          type: object
+          title: Extra
+      type: object
+      required:
+      - em_no
+      title: EmNoIn
+    EmsDepartmentOut:
+      properties:
+        department_code:
+          type: string
+          title: Department Code
+        name:
+          type: string
+          title: Name
+        department_id:
+          type: string
+          title: Department Id
+        budget_code:
+          type: string
+          title: Budget Code
+        budget_name:
+          type: string
+          title: Budget Name
+        enabled_flag:
+          type: string
+          title: Enabled Flag
+        hr_enabled_flag:
+          type: string
+          title: Hr Enabled Flag
+      type: object
+      required:
+      - department_code
+      - name
+      - department_id
+      - budget_code
+      - budget_name
+      - enabled_flag
+      - hr_enabled_flag
+      title: EmsDepartmentOut
+    EmsEmployeeModel:
+      properties:
+        employee_no:
+          type: string
+          maxLength: 50
+          title: Employee No
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+        email:
+          type: string
+          maxLength: 200
+          title: Email
+          default: ''
+        phone:
+          type: string
+          maxLength: 100
+          title: Phone
+          default: ''
+        title:
+          type: string
+          maxLength: 100
+          title: Title
+          default: ''
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+        ems_user_id:
+          type: string
+          maxLength: 50
+          title: Ems User Id
+          default: ''
+        ems_person_id:
+          type: string
+          maxLength: 50
+          title: Ems Person Id
+          default: ''
+        enabled_flag:
+          type: string
+          maxLength: 10
+          title: Enabled Flag
+          default: ''
+        sso_id:
+          type: string
+          maxLength: 100
+          title: Sso Id
+          default: ''
+      type: object
+      required:
+      - employee_no
+      - name
+      title: EmsEmployeeModel
+    EmsEmployeeOut:
+      properties:
+        employee_no:
+          type: string
+          maxLength: 50
+          title: Employee No
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+        email:
+          type: string
+          maxLength: 200
+          title: Email
+          default: ''
+        phone:
+          type: string
+          maxLength: 100
+          title: Phone
+          default: ''
+        title:
+          type: string
+          maxLength: 100
+          title: Title
+          default: ''
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+        ems_user_id:
+          type: string
+          maxLength: 50
+          title: Ems User Id
+          default: ''
+        ems_person_id:
+          type: string
+          maxLength: 50
+          title: Ems Person Id
+          default: ''
+        enabled_flag:
+          type: string
+          maxLength: 10
+          title: Enabled Flag
+          default: ''
+        sso_id:
+          type: string
+          maxLength: 100
+          title: Sso Id
+          default: ''
+        in_list:
+          type: boolean
+          title: In List
+      type: object
+      required:
+      - employee_no
+      - name
+      - in_list
+      title: EmsEmployeeOut
+    EmsImportIn:
+      properties:
+        employees:
+          items:
+            $ref: '#/components/schemas/EmsEmployeeModel'
+          type: array
+          maxItems: 2000
+          minItems: 1
+          title: Employees
+        role:
+          type: string
+          title: Role
+          default: ENGINEER
+        process:
+          type: string
+          maxLength: 50
+          title: Process
+          default: ''
+        team:
+          type: string
+          maxLength: 200
+          title: Team
+          default: ''
+      type: object
+      required:
+      - employees
+      title: EmsImportIn
+    EmsRefreshOut:
+      properties:
+        departments:
+          items:
+            type: string
+          type: array
+          title: Departments
+        updated:
+          items:
+            type: string
+          type: array
+          title: Updated
+        not_found:
+          items:
+            type: string
+          type: array
+          title: Not Found
+        directory_synced_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Directory Synced At
+      type: object
+      required:
+      - departments
+      - updated
+      - not_found
+      title: EmsRefreshOut
+    EmsSearchIn:
+      properties:
+        employee_no:
+          type: string
+          maxLength: 50
+          title: Employee No
+          default: ''
+        employee_name:
+          type: string
+          maxLength: 200
+          title: Employee Name
+          default: ''
+        email:
+          type: string
+          maxLength: 200
+          title: Email
+          default: ''
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+      type: object
+      title: EmsSearchIn
+    EmsSearchOut:
+      properties:
+        employees:
+          items:
+            $ref: '#/components/schemas/EmsEmployeeOut'
+          type: array
+          title: Employees
+      type: object
+      required:
+      - employees
+      title: EmsSearchOut
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HiddenIn:
+      properties:
+        hidden:
+          type: boolean
+          title: Hidden
+      type: object
+      required:
+      - hidden
+      title: HiddenIn
+    HistoryPageOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/HistoryRowOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: HistoryPageOut
+    HistoryRowOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        item:
+          type: string
+          title: Item
+        field:
+          type: string
+          title: Field
+        old_value:
+          type: string
+          title: Old Value
+        new_value:
+          type: string
+          title: New Value
+        changed_at:
+          type: string
+          title: Changed At
+        previous_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Previous Checked At
+        source:
+          type: string
+          title: Source
+      type: object
+      required:
+      - id
+      - item
+      - field
+      - old_value
+      - new_value
+      - changed_at
+      - previous_checked_at
+      - source
+      title: HistoryRowOut
+    ItemBuyerOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        buyer_id:
+          type: string
+          title: Buyer Id
+        buyer_name:
+          type: string
+          title: Buyer Name
+        po_ownership:
+          type: string
+          title: Po Ownership
+        po_type_code:
+          type: string
+          title: Po Type Code
+        buyer_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Buyer Checked At
+      type: object
+      required:
+      - item
+      - buyer_id
+      - buyer_name
+      - po_ownership
+      - po_type_code
+      - buyer_checked_at
+      title: ItemBuyerOut
+    ItemCategoryOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        description:
+          type: string
+          title: Description
+        item_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Item Count
+        last_synced_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Synced At
+        last_error:
+          type: string
+          title: Last Error
+        maybe_truncated:
+          type: boolean
+          title: Maybe Truncated
+      type: object
+      required:
+      - code
+      - description
+      - item_count
+      - last_synced_at
+      - last_error
+      - maybe_truncated
+      title: ItemCategoryOut
+    ItemOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        item_desc:
+          type: string
+          title: Item Desc
+        catalog_group:
+          type: string
+          title: Catalog Group
+        category_code:
+          type: string
+          title: Category Code
+        maker:
+          type: string
+          title: Maker
+        model:
+          type: string
+          title: Model
+        inventory_item_id:
+          type: string
+          title: Inventory Item Id
+        updated_at:
+          type: string
+          title: Updated At
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/ItemStatusOut'
+          - type: 'null'
+      type: object
+      required:
+      - item
+      - item_desc
+      - catalog_group
+      - category_code
+      - maker
+      - model
+      - inventory_item_id
+      - updated_at
+      title: ItemOut
+    ItemPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ItemOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: ItemPage
+    ItemStatusOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        stop_po:
+          type: boolean
+          title: Stop Po
+        disuse:
+          type: boolean
+          title: Disuse
+        aging:
+          type: boolean
+          title: Aging
+        unit_price_status_code:
+          type: string
+          title: Unit Price Status Code
+        unit_price_flag:
+          type: string
+          title: Unit Price Flag
+        transfer:
+          type: boolean
+          title: Transfer
+        transfer_qty:
+          type: number
+          title: Transfer Qty
+        wait_repair:
+          type: boolean
+          title: Wait Repair
+        wait_repair_qty:
+          type: number
+          title: Wait Repair Qty
+        po_opt_target:
+          type: boolean
+          title: Po Opt Target
+        item_status_code:
+          type: string
+          title: Item Status Code
+        checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Checked At
+        ref_price:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Ref Price
+        onhand_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Onhand Qty
+        allocated_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Allocated Qty
+        available_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Available Qty
+        uom:
+          type: string
+          title: Uom
+        fdm_url:
+          type: string
+          title: Fdm Url
+        hold_reason:
+          type: string
+          title: Hold Reason
+        stop_po_detail:
+          type: boolean
+          title: Stop Po Detail
+          default: false
+        buyer_id:
+          type: string
+          title: Buyer Id
+          default: ''
+        buyer_name:
+          type: string
+          title: Buyer Name
+          default: ''
+        po_ownership:
+          type: string
+          title: Po Ownership
+          default: ''
+        po_type_code:
+          type: string
+          title: Po Type Code
+          default: ''
+        buyer_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Buyer Checked At
+        stop_po_reason:
+          type: string
+          title: Stop Po Reason
+        price_reg_status:
+          type: string
+          title: Price Reg Status
+        unit_price_po:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Unit Price Po
+        alternate_item:
+          type: string
+          title: Alternate Item
+        min_order_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min Order Qty
+        buy_item_type:
+          type: string
+          title: Buy Item Type
+        vendor_name:
+          type: string
+          title: Vendor Name
+        request_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Request Qty
+        po_standby_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Po Standby Qty
+        po_remained_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Po Remained Qty
+        detail_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail Checked At
+        status_changed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status Changed At
+        last_error:
+          type: string
+          title: Last Error
+        step_errors:
+          additionalProperties:
+            type: string
+          type: object
+          title: Step Errors
+        red_flag:
+          type: boolean
+          title: Red Flag
+          default: false
+        ref_price_repair:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Ref Price Repair
+        ref_price_reuse:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Ref Price Reuse
+        stock_transfer_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Stock Transfer Qty
+        stock_repair_request_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Stock Repair Request Qty
+        stock_wait_repair_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Stock Wait Repair Qty
+        stock_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stock Checked At
+        quality_mgt_target:
+          type: boolean
+          title: Quality Mgt Target
+          default: false
+        stop_po_desc:
+          type: string
+          title: Stop Po Desc
+          default: ''
+        stop_po_requestor:
+          type: string
+          title: Stop Po Requestor
+          default: ''
+        stop_po_implemented_at:
+          type: string
+          title: Stop Po Implemented At
+          default: ''
+        unit_price_po_exact:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Unit Price Po Exact
+        price_by_site:
+          additionalProperties:
+            type: number
+          type: object
+          title: Price By Site
+        own_site:
+          type: string
+          title: Own Site
+          default: ''
+        lowest_unit_price:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lowest Unit Price
+        lowest_unit_price_org:
+          type: string
+          title: Lowest Unit Price Org
+          default: ''
+        unit_price_gap_pct:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Unit Price Gap Pct
+        price_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Price Checked At
+        lead_time_days:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Lead Time Days
+        target_checked_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Checked At
+        can_purchase:
+          type: boolean
+          title: Can Purchase
+          default: true
+        block_reasons:
+          items:
+            type: string
+          type: array
+          title: Block Reasons
+        team_stock:
+          items:
+            $ref: '#/components/schemas/TeamStockOut'
+          type: array
+          title: Team Stock
+      type: object
+      required:
+      - item
+      - stop_po
+      - disuse
+      - aging
+      - unit_price_status_code
+      - unit_price_flag
+      - transfer
+      - transfer_qty
+      - wait_repair
+      - wait_repair_qty
+      - po_opt_target
+      - item_status_code
+      - checked_at
+      - ref_price
+      - onhand_qty
+      - allocated_qty
+      - available_qty
+      - uom
+      - fdm_url
+      - hold_reason
+      - stop_po_reason
+      - price_reg_status
+      - unit_price_po
+      - alternate_item
+      - min_order_qty
+      - buy_item_type
+      - vendor_name
+      - request_qty
+      - po_standby_qty
+      - po_remained_qty
+      - detail_checked_at
+      - status_changed_at
+      - last_error
+      title: ItemStatusOut
+    LineIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        id:
+          type: string
+          maxLength: 50
+          title: Id
+          description: 'e.g. "Line #201"'
+        factory_id:
+          type: string
+          maxLength: 20
+          title: Factory Id
+          default: ''
+        floor:
+          type: string
+          maxLength: 50
+          title: Floor
+          default: ''
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Processes
+          description: list, or "PA, PB"
+        active:
+          type: boolean
+          title: Active
+          default: true
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - id
+      title: LineIn
+    LoginResponse:
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionUser'
+        auth_method:
+          type: string
+          enum:
+          - sso
+          - dev
+          title: Auth Method
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        role:
+          type: string
+          title: Role
+        is_super_admin:
+          type: boolean
+          title: Is Super Admin
+          default: false
+        permissions:
+          additionalProperties:
+            type: string
+          type: object
+          title: Permissions
+        position:
+          additionalProperties:
+            type: string
+          type: object
+          title: Position
+        token:
+          type: string
+          title: Token
+      type: object
+      required:
+      - user
+      - auth_method
+      - expires_at
+      - role
+      - token
+      title: LoginResponse
+    LookupIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 400
+          minItems: 1
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: LookupIn
+    LookupOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ItemOut'
+          type: array
+          title: Items
+        not_found:
+          items:
+            type: string
+          type: array
+          title: Not Found
+        fetched:
+          items:
+            type: string
+          type: array
+          title: Fetched
+      type: object
+      required:
+      - items
+      - not_found
+      - fetched
+      title: LookupOut
+    MailIn:
+      properties:
+        to:
+          items:
+            $ref: '#/components/schemas/MailRecipient'
+          type: array
+          maxItems: 50
+          minItems: 1
+          title: To
+        cc:
+          items:
+            $ref: '#/components/schemas/MailRecipient'
+          type: array
+          maxItems: 50
+          title: Cc
+        subject:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Subject
+        text:
+          type: string
+          maxLength: 100000
+          minLength: 1
+          title: Text
+      type: object
+      required:
+      - to
+      - subject
+      - text
+      title: MailIn
+    MailOut:
+      properties:
+        sent:
+          type: boolean
+          title: Sent
+        to:
+          items:
+            type: string
+          type: array
+          title: To
+        cc:
+          items:
+            type: string
+          type: array
+          title: Cc
+      type: object
+      required:
+      - sent
+      - to
+      - cc
+      title: MailOut
+    MailRecipient:
+      properties:
+        email:
+          type: string
+          maxLength: 200
+          minLength: 3
+          pattern: ^[^@\s]+@[^@\s]+$
+          title: Email
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+      type: object
+      required:
+      - email
+      title: MailRecipient
+    MarkIn:
+      properties:
+        dept_code:
+          type: string
+          maxLength: 50
+          title: Dept Code
+          default: ''
+      type: object
+      title: MarkIn
+    NoteIn:
+      properties:
+        custom_name:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Custom Name
+        lead_time_days:
+          anyOf:
+          - type: integer
+            maximum: 3650.0
+            minimum: 0.0
+          - type: 'null'
+          title: Lead Time Days
+      type: object
+      title: NoteIn
+    NoteOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        custom_name:
+          type: string
+          title: Custom Name
+        lead_time_days:
+          type: integer
+          title: Lead Time Days
+        kept:
+          type: boolean
+          title: Kept
+      type: object
+      required:
+      - code
+      - custom_name
+      - lead_time_days
+      - kept
+      title: NoteOut
+    NotesOut:
+      properties:
+        custom_names:
+          additionalProperties:
+            type: string
+          type: object
+          title: Custom Names
+        lead_times:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Lead Times
+      type: object
+      required:
+      - custom_names
+      - lead_times
+      title: NotesOut
+    PartIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        code:
+          type: string
+          maxLength: 50
+          title: Code
+          description: EMS department code, or a code typed in
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          description: Short name used in the app
+          default: ''
+        department:
+          type: string
+          maxLength: 300
+          title: Department
+          description: Full EMS department name
+          default: ''
+        department_id:
+          type: string
+          maxLength: 50
+          title: Department Id
+          default: ''
+        team:
+          type: string
+          maxLength: 50
+          title: Team
+          description: Id of the team the part belongs to
+          default: ''
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Processes
+        lead_employee_id:
+          type: string
+          maxLength: 50
+          title: Lead Employee Id
+          description: Leader of the department (employee number)
+          default: ''
+        active:
+          type: boolean
+          title: Active
+          default: true
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - code
+      title: PartIn
+    PersonIn:
+      properties:
+        sso_id:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sso Id
+          description: Login name (EMS ssoId)
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+        email:
+          type: string
+          maxLength: 200
+          title: Email
+          default: ''
+        phone:
+          type: string
+          maxLength: 100
+          title: Phone
+          default: ''
+        title:
+          type: string
+          maxLength: 100
+          title: Title
+          default: ''
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+        role:
+          type: string
+          title: Role
+          description: ENGINEER, LEC or LEADER
+          default: ENGINEER
+        process:
+          type: string
+          maxLength: 50
+          title: Process
+          default: ''
+        team:
+          type: string
+          maxLength: 200
+          title: Team
+          default: ''
+        notes:
+          type: string
+          maxLength: 1000
+          title: Notes
+          default: ''
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+        employee_no:
+          type: string
+          maxLength: 50
+          title: Employee No
+      type: object
+      required:
+      - name
+      - employee_no
+      title: PersonIn
+    PersonOut:
+      properties:
+        employee_no:
+          type: string
+          title: Employee No
+        sso_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Sso Id
+        name:
+          type: string
+          title: Name
+        email:
+          type: string
+          title: Email
+        phone:
+          type: string
+          title: Phone
+        title:
+          type: string
+          title: Title
+        department:
+          type: string
+          title: Department
+        department_code:
+          type: string
+          title: Department Code
+        ems_user_id:
+          type: string
+          title: Ems User Id
+        ems_person_id:
+          type: string
+          title: Ems Person Id
+        role:
+          type: string
+          title: Role
+        process:
+          type: string
+          title: Process
+        team:
+          type: string
+          title: Team
+        notes:
+          type: string
+          title: Notes
+        is_active:
+          type: boolean
+          title: Is Active
+        source:
+          type: string
+          title: Source
+        ems_synced_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ems Synced At
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        app_role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: App Role
+        is_super_admin:
+          type: boolean
+          title: Is Super Admin
+        app_role_granted:
+          type: boolean
+          title: App Role Granted
+        last_login_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Login At
+      type: object
+      required:
+      - employee_no
+      - sso_id
+      - name
+      - email
+      - phone
+      - title
+      - department
+      - department_code
+      - ems_user_id
+      - ems_person_id
+      - role
+      - process
+      - team
+      - notes
+      - is_active
+      - source
+      - ems_synced_at
+      - created_at
+      - updated_at
+      - app_role
+      - is_super_admin
+      - app_role_granted
+      - last_login_at
+      title: PersonOut
+    PersonPatch:
+      properties:
+        sso_id:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sso Id
+        name:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Name
+        email:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Email
+        phone:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Phone
+        title:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Title
+        department:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Department
+        department_code:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Department Code
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        process:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Process
+        team:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Team
+        notes:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Notes
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+      type: object
+      title: PersonPatch
+    PersonnelList:
+      properties:
+        roles:
+          items:
+            type: string
+          type: array
+          title: Roles
+        personnel:
+          items:
+            $ref: '#/components/schemas/PersonOut'
+          type: array
+          title: Personnel
+      type: object
+      required:
+      - roles
+      - personnel
+      title: PersonnelList
+    PositionIn:
+      properties:
+        team:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Team
+          description: Team name
+        part:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Part
+          description: Part code; empty = the whole team
+        process:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Process
+      type: object
+      title: PositionIn
+      description: Fields to change; a field left out keeps its value. Engineers send
+        only ``process``.
+    PositionOut:
+      properties:
+        dept_code:
+          type: string
+          title: Dept Code
+        team:
+          type: string
+          title: Team
+        team_id:
+          type: string
+          title: Team Id
+        part:
+          type: string
+          title: Part
+        process:
+          type: string
+          title: Process
+      type: object
+      required:
+      - dept_code
+      - team
+      - team_id
+      - part
+      - process
+      title: PositionOut
+    ProcessIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        code:
+          type: string
+          maxLength: 20
+          title: Code
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+        sort_order:
+          type: integer
+          title: Sort Order
+          default: 0
+        active:
+          type: boolean
+          title: Active
+          default: true
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - code
+      title: ProcessIn
+    QcodeDrawings:
+      properties:
+        qcode:
+          type: string
+          title: Qcode
+        images:
+          items:
+            $ref: '#/components/schemas/DrawingImageOut'
+          type: array
+          title: Images
+      type: object
+      required:
+      - qcode
+      - images
+      title: QcodeDrawings
+    RefreshIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: RefreshIn
+    RefreshJobOut:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        running:
+          type: boolean
+          title: Running
+        total:
+          type: integer
+          title: Total
+        done:
+          type: integer
+          title: Done
+        failed:
+          type: integer
+          title: Failed
+        skipped:
+          type: integer
+          title: Skipped
+        not_found:
+          items:
+            type: string
+          type: array
+          title: Not Found
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        last_error:
+          type: string
+          title: Last Error
+        phase:
+          type: string
+          title: Phase
+          default: ''
+      type: object
+      required:
+      - job_id
+      - running
+      - total
+      - done
+      - failed
+      - skipped
+      - not_found
+      - started_at
+      - finished_at
+      - last_error
+      title: RefreshJobOut
+    RequisitionList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/RequisitionOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: RequisitionList
+    RequisitionOut:
+      properties:
+        requisition:
+          additionalProperties: true
+          type: object
+          title: Requisition
+        version:
+          type: integer
+          title: Version
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - requisition
+      - version
+      - updated_at
+      - updated_by
+      title: RequisitionOut
+    ReviewEventIn:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Id
+        action:
+          type: string
+          maxLength: 30
+          minLength: 1
+          title: Action
+        role:
+          type: string
+          enum:
+          - REQUESTOR
+          - REVIEWER
+          - ADMIN
+          title: Role
+        stage:
+          anyOf:
+          - type: string
+            maxLength: 20
+          - type: 'null'
+          title: Stage
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      additionalProperties: true
+      type: object
+      required:
+      - action
+      - role
+      title: ReviewEventIn
+      description: 'A ``ReviewEvent`` of the web. ``by``, ``byEmployeeId`` and ``at``
+        are set by the API;
+
+        other fields (fields, quantity, reviewer, revision, outcome, onBehalfOf) are
+        kept as sent.'
+    ReviewIn:
+      properties:
+        version:
+          type: integer
+          title: Version
+        event:
+          $ref: '#/components/schemas/ReviewEventIn'
+        requisition:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Requisition
+      type: object
+      required:
+      - version
+      - event
+      title: ReviewIn
+    RoleChangeOut:
+      properties:
+        sso_id:
+          type: string
+          title: Sso Id
+        old_role:
+          type: string
+          title: Old Role
+        new_role:
+          type: string
+          title: New Role
+        changed_by:
+          type: string
+          title: Changed By
+        changed_at:
+          type: string
+          format: date-time
+          title: Changed At
+      type: object
+      required:
+      - sso_id
+      - old_role
+      - new_role
+      - changed_by
+      - changed_at
+      title: RoleChangeOut
+    RoleHistory:
+      properties:
+        changes:
+          items:
+            $ref: '#/components/schemas/RoleChangeOut'
+          type: array
+          title: Changes
+      type: object
+      required:
+      - changes
+      title: RoleHistory
+    RoleIn:
+      properties:
+        role:
+          type: string
+          title: Role
+      type: object
+      required:
+      - role
+      title: RoleIn
+    RowsOut:
+      properties:
+        items:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: RowsOut
+    SaveIn:
+      properties:
+        version:
+          type: integer
+          title: Version
+        requisition:
+          additionalProperties: true
+          type: object
+          title: Requisition
+        events:
+          items:
+            $ref: '#/components/schemas/ReviewEventIn'
+          type: array
+          maxItems: 20
+          title: Events
+      type: object
+      required:
+      - version
+      - requisition
+      title: SaveIn
+    SessionInfo:
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionUser'
+        auth_method:
+          type: string
+          enum:
+          - sso
+          - dev
+          title: Auth Method
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        role:
+          type: string
+          title: Role
+        is_super_admin:
+          type: boolean
+          title: Is Super Admin
+          default: false
+        permissions:
+          additionalProperties:
+            type: string
+          type: object
+          title: Permissions
+        position:
+          additionalProperties:
+            type: string
+          type: object
+          title: Position
+      type: object
+      required:
+      - user
+      - auth_method
+      - expires_at
+      - role
+      title: SessionInfo
+    SessionUser:
+      properties:
+        sso_id:
+          type: string
+          title: Sso Id
+        user_id:
+          type: string
+          title: User Id
+        employee_number:
+          type: string
+          title: Employee Number
+        employee_name:
+          type: string
+          title: Employee Name
+        department_code:
+          type: string
+          title: Department Code
+        department_name:
+          type: string
+          title: Department Name
+        organization_id:
+          type: string
+          title: Organization Id
+      type: object
+      required:
+      - sso_id
+      - user_id
+      - employee_number
+      - employee_name
+      - department_code
+      - department_name
+      - organization_id
+      title: SessionUser
+    SingleItemStatusOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/ItemStatusOut'
+          - type: 'null'
+      type: object
+      required:
+      - item
+      - status
+      title: SingleItemStatusOut
+    SyncStartIn:
+      properties:
+        mode:
+          anyOf:
+          - type: string
+            enum:
+            - selected
+            - stale
+            - all
+          - type: 'null'
+          title: Mode
+        category_codes:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Category Codes
+        only_stale:
+          type: boolean
+          title: Only Stale
+          default: false
+      type: object
+      title: SyncStartIn
+    SyncStatusOut:
+      properties:
+        running:
+          type: boolean
+          title: Running
+        phase:
+          type: string
+          title: Phase
+        categories_total:
+          type: integer
+          title: Categories Total
+        categories_done:
+          type: integer
+          title: Categories Done
+        categories_failed:
+          type: integer
+          title: Categories Failed
+        current_category:
+          type: string
+          title: Current Category
+        items_upserted:
+          type: integer
+          title: Items Upserted
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        last_error:
+          type: string
+          title: Last Error
+      type: object
+      required:
+      - running
+      - phase
+      - categories_total
+      - categories_done
+      - categories_failed
+      - current_category
+      - items_upserted
+      - started_at
+      - finished_at
+      - last_error
+      title: SyncStatusOut
+    TeamIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        id:
+          type: string
+          maxLength: 50
+          title: Id
+          description: 'Empty for a new team: the code is used'
+          default: ''
+        code:
+          type: string
+          maxLength: 50
+          title: Code
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+        lead_name:
+          type: string
+          maxLength: 200
+          title: Lead Name
+          default: ''
+        lead_employee_id:
+          type: string
+          maxLength: 50
+          title: Lead Employee Id
+          default: ''
+        processes:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Processes
+        lines:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Lines
+        location:
+          type: string
+          maxLength: 200
+          title: Location
+          default: ''
+        active:
+          type: boolean
+          title: Active
+          default: true
+        department:
+          type: string
+          maxLength: 300
+          title: Department
+          description: Full EMS department name
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+        dept_code:
+          type: string
+          maxLength: 50
+          title: Dept Code
+          description: Department (code) the team belongs to
+          default: ''
+      type: object
+      required:
+      - code
+      title: TeamIn
+    TeamStockOut:
+      properties:
+        department_code:
+          type: string
+          title: Department Code
+          default: ''
+        department_name:
+          type: string
+          title: Department Name
+          default: ''
+        onhand_qty:
+          type: integer
+          title: Onhand Qty
+          default: 0
+        issuing_qty:
+          type: integer
+          title: Issuing Qty
+          default: 0
+        note:
+          type: string
+          title: Note
+          default: ''
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      title: TeamStockOut
+    ThumbsIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 500
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: ThumbsIn
+    ThumbsOut:
+      properties:
+        thumbs:
+          additionalProperties:
+            type: string
+          type: object
+          title: Thumbs
+      type: object
+      required:
+      - thumbs
+      title: ThumbsOut
+      description: Thumbnail path of each Q-code with a stored drawing; codes without
+        one are left out.
+    UnitIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        code:
+          type: string
+          maxLength: 50
+          title: Code
+          description: EMS department code, or a code typed in
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          description: Short name used in the app
+          default: ''
+        department:
+          type: string
+          maxLength: 300
+          title: Department
+          description: Full EMS department name
+          default: ''
+        department_id:
+          type: string
+          maxLength: 50
+          title: Department Id
+          default: ''
+        part:
+          type: string
+          maxLength: 50
+          title: Part
+          description: Code of the part the unit belongs to
+          default: ''
+        lead_employee_id:
+          type: string
+          maxLength: 50
+          title: Lead Employee Id
+          description: Leader of the department (employee number)
+          default: ''
+        active:
+          type: boolean
+          title: Active
+          default: true
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+      type: object
+      required:
+      - code
+      title: UnitIn
+    UnwatchIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          minItems: 1
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: UnwatchIn
+    UploadIn:
+      properties:
+        file_name:
+          type: string
+          maxLength: 200
+          title: File Name
+          default: ''
+        content_type:
+          type: string
+          maxLength: 100
+          title: Content Type
+          default: ''
+        data_base64:
+          type: string
+          maxLength: 20971528
+          minLength: 1
+          title: Data Base64
+      type: object
+      required:
+      - data_base64
+      title: UploadIn
+    UpsertOut:
+      properties:
+        created:
+          items:
+            type: string
+          type: array
+          title: Created
+        updated:
+          items:
+            type: string
+          type: array
+          title: Updated
+        skipped:
+          items:
+            type: string
+          type: array
+          title: Skipped
+      type: object
+      required:
+      - created
+      - updated
+      - skipped
+      title: UpsertOut
+    UserList:
+      properties:
+        roles:
+          items:
+            type: string
+          type: array
+          title: Roles
+        default_role:
+          type: string
+          title: Default Role
+        users:
+          items:
+            $ref: '#/components/schemas/UserRoleOut'
+          type: array
+          title: Users
+      type: object
+      required:
+      - roles
+      - default_role
+      - users
+      title: UserList
+    UserRoleOut:
+      properties:
+        sso_id:
+          type: string
+          title: Sso Id
+        role:
+          type: string
+          title: Role
+        is_super_admin:
+          type: boolean
+          title: Is Super Admin
+        granted:
+          type: boolean
+          title: Granted
+        employee_name:
+          type: string
+          title: Employee Name
+        employee_number:
+          type: string
+          title: Employee Number
+        department_name:
+          type: string
+          title: Department Name
+        role_granted_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role Granted By
+        role_granted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Role Granted At
+        last_login_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Login At
+        dept_code:
+          type: string
+          title: Dept Code
+          default: ''
+        team:
+          type: string
+          title: Team
+          default: ''
+        part:
+          type: string
+          title: Part
+          default: ''
+        process:
+          type: string
+          title: Process
+          default: ''
+      type: object
+      required:
+      - sso_id
+      - role
+      - is_super_admin
+      - granted
+      - employee_name
+      - employee_number
+      - department_name
+      - role_granted_by
+      - role_granted_at
+      - last_login_at
+      title: UserRoleOut
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    WatchIn:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          minItems: 1
+          title: Codes
+        source:
+          type: string
+          maxLength: 50
+          title: Source
+          default: requisition
+      type: object
+      required:
+      - codes
+      title: WatchIn
+    WatchOut:
+      properties:
+        codes:
+          items:
+            type: string
+          type: array
+          title: Codes
+      type: object
+      required:
+      - codes
+      title: WatchOut
+    WhoAmI:
+      properties:
+        consumer_id:
+          type: string
+          title: Consumer Id
+        is_admin:
+          type: boolean
+          title: Is Admin
+      type: object
+      required:
+      - consumer_id
+      - is_admin
+      title: WhoAmI
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    HTTPBearer:
+      type: http
+      description: Session token from POST /api/v1/auth/login
+      scheme: bearer

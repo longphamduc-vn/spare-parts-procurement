@@ -1,0 +1,112 @@
+version: "1.0"
+name: item-po-price
+description: >-
+  Purchase (PO) unit price of Q-codes by site, from the EMS price-by-site screen
+  (spare_parts.po_price_by_site.list), one call for every code given
+  (ds_item has one row per code). Publishes per code the USD price of the user's own site
+  (usdConOrgPrice, rounded to 0.1 by EMS), the USD price of the other sites, the lowest price of
+  another site and the gap to it, as a snapshot to ems_item_po_price.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.po_price_by_site.list
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  item_codes:
+    type: list
+    default: []
+    description: Q-codes to price (at most 100 per run)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 60s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_codes
+    type: assert
+    with:
+      that: "len(inputs.item_codes) >= 1 and len(inputs.item_codes) <= 100"
+      message: "Give 1 to 100 Q-codes."
+
+  # Request as the EMS screen sends it: ds_search with the session's
+  # responsibility, itemType Q, itemYn Y (search by the item list); ds_item one row per code.
+  - id: fetch_prices
+    type: call
+    needs: [check_codes]
+    with:
+      connector: ems
+      operation: spare_parts.po_price_by_site.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            responsibilityId: "@session.responsibility_id"
+            itemType: "Q"
+            orgCode: ""
+            poOptTarget: ""
+            gapFrom: ""
+            gapTo: ""
+            itemYn: "Y"
+            itemList: ""
+        ds_item:
+          - item: "${inputs.item_codes}"
+            organizationId: ""
+            itemDesc: ""
+            inventoryItemId: ""
+            remark: ""
+      out_datasets: [ds_list]
+    outputs:
+      rows: "$.ds_list"
+
+  # USD only (owner, 2026-12-08). usdConOrgPrice = the price of the session's own site.
+  # site_columns: the whole EMS row; procurement-api reads usd<site> for the sites of the endpoint
+  # map (ems.sites). unitPriceGap is in %.
+  - id: prices
+    type: transform
+    needs: [fetch_prices]
+    with:
+      input: "${steps.fetch_prices.outputs.rows}"
+      expression: |
+        [?item].{
+          item: item,
+          inventory_item_id: inventoryItemId,
+          unit_price_po_usd: usdConOrgPrice,
+          site_columns: @,
+          lowest_unit_price: lowestUnitPrice,
+          lowest_unit_price_org: lowestUnitPriceOrgCode,
+          unit_price_gap_pct: unitPriceGap,
+          gap_interlock_pct: gapInterlockPer,
+          std_price_gap_pct: stdPriceGap,
+          exception_flag: exceptionFlag,
+          exception_reason: exceptionReasonDesc
+        }
+
+publish:
+  dataset: ems_item_po_price
+  source: "${steps.prices.outputs}"
+  mode: snapshot
+  event: ems_item_po_price.fetched
