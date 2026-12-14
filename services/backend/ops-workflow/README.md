@@ -285,7 +285,7 @@ All settings are read from environment variables by `opsflow.settings` (legacy u
 | `OPSFLOW_WORKER_CONCURRENCY` | `5` | Maximum runs executing at the same time (others queue) |
 | `OPSFLOW_ENABLE_CRON` | `1` | Schedule `trigger.type: cron` workflows |
 | `OPSFLOW_APPROVAL_SWEEP_SECONDS` | `60` | How often approval timeouts are evaluated (`0` disables) |
-| `OPSFLOW_ENABLE_DB_EXPLORER` | dev: `1`, else `0` | Read-only SQLite browser used by ops-portal |
+| `OPSFLOW_ENABLE_DB_EXPLORER` | dev: `1`, else `0` | Read-only SQLite browser (procurement-web's Operations > Database, through procurement-api) |
 | `OPSFLOW_EMS_SIM_DATABASE_PATH` | next to the engine DB | Simulator DB shown in the DB explorer |
 | `OPSFLOW_CORS_ORIGINS` | `*` | Comma separated allowed origins |
 | `OPSFLOW_API_KEY` / `OPSFLOW_ADMIN_KEY` | – | Operator / admin keys |

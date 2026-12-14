@@ -21,8 +21,7 @@ ops-platform/
     │   ├── procurement-api/                   # Port 8100 (Python FastAPI, SQLAlchemy async, Alembic)
     │   └── ems-simulation/                    # Port 9000 (Python FastAPI, SQLite, Nexacro XML Mock)
     └── frontend/
-        ├── ops-portal/                        # Port 5174 (React 18 + Vite + Tailwind, Operator Console)
-        └── procurement-web/                   # Port 5173 (React 18 + Vite + Tailwind, Requisition, replenishment & master data)
+        └── procurement-web/                   # Port 5173 (React 18 + Vite + Tailwind, Requisition, replenishment, master data, Operations)
 ```
 
 | Service | Port | Tech Stack | Entry Point | Key Responsibility |
@@ -30,7 +29,6 @@ ops-platform/
 | `backend/ops-workflow` | `8000` | Python 3.11, FastAPI, SQLAlchemy | `src/opsflow/cli.py`, `src/opsflow/api/main.py` | DAG Workflow Engine, EMS Connector, Read-Models, REST API |
 | `backend/procurement-api` | `8100` | Python 3.11, FastAPI, SQLAlchemy, Alembic | `src/procurement_api/cli.py`, `src/procurement_api/api/main.py` | Procurement backend (requisitions, master data, replenishment). Phase 1: skeleton only. Plan: `docs/procurement-api-design.md` |
 | `backend/ems-simulation` | `9000` | Python 3.11, FastAPI, Uvicorn | `src/ems_sim/cli.py`, `src/ems_sim/server/app.py` | Nexacro XML/SSV simulator, equipment/inventory/WIP catalog |
-| `frontend/ops-portal` | `5174` | React 18, Vite, Tailwind CSS | `src/main.tsx`, `src/App.tsx` | Operational Telemetry, DAG Visualizer, Run Replayer, DB View |
 | `frontend/procurement-web` | `5173` | React 18, Vite, Tailwind CSS | `src/main.tsx`, `src/App.tsx` | Procurement workspace (client-side state in localStorage; no backend yet) |
 
 ---
@@ -39,9 +37,8 @@ ops-platform/
 
 | Source | Target | Protocol | Default URL | Description |
 |---|---|---|---|---|
-| Browser / UI | `ops-portal` | HTTP | `http://localhost:5174` | Operator Dashboard |
 | Browser / UI | `procurement-web` | HTTP | `http://localhost:5173` | Procurement Portal |
-| `ops-portal` | `ops-workflow` | REST / JSON | `/api/v1` (proxy `http://localhost:8000`) | Trigger runs, fetch logs, inspect DAG |
+| `procurement-web` (Operations, super admins) | `procurement-api` | REST / JSON | `/papi/api/v1/ops/*` | Runs, workflows, approvals, connector health, database view; procurement-api calls ops-workflow with `PROCUREMENT_API_OPSFLOW_ADMIN_KEY` (the browser holds no engine key) |
 | `procurement-api` | `ops-workflow` | REST / JSON | `http://localhost:8000/api/v1` | (planned, phase 5) trigger runs, read datasets; never calls EMS directly except `common.login.login` for user login |
 | `ops-workflow` | `ems-simulation` | Nexacro XML | `http://localhost:9000` | Legacy EMS XML Session & RPC (services by logical name, paths from the endpoint map) |
 | External / Alert | `ops-workflow` | Webhook | Outbound HMAC-signed | Event notifications on workflow status changes |
@@ -72,14 +69,13 @@ ops-platform/
 | `PROCUREMENT_API_SUPER_ADMINS` | empty | `procurement-api` | Login names that are always ADMIN and alone grant ADMIN (Settings > System > Users & roles) |
 | `PROCUREMENT_API_DEFAULT_ROLE` | `REQUESTOR` | `procurement-api` | Role of users nobody granted a role to |
 | `PROCUREMENT_API_SSO_SSOID_SOURCE` | empty = EMS `/ems/start` (`gv_SsoId`) | `procurement-api` | Override: `cookie:<NAME>` or `page:<URL>\|<REGEX>`; check with `POST /api/v1/auth/sso/diagnose` |
-| `OPS_PORTAL_PORT` | `5174` | `ops-portal` | Console portal port |
 | `PROCUREMENT_WEB_PORT` | `5173` | `procurement-web` | Procurement web port |
 | `OPSFLOW_ENV` | `development` | `ops-workflow` | Built-in dev keys only in development |
-| `OPSFLOW_API_KEY` / `OPSFLOW_ADMIN_KEY` | dev: `test_api_key` / `admin_key` | `ops-workflow` / portal | X-API-Key authentication |
+| `OPSFLOW_API_KEY` / `OPSFLOW_ADMIN_KEY` | dev: `test_api_key` / `admin_key` | `ops-workflow` | X-API-Key authentication |
 | `OPSFLOW_DATABASE_URL` | `sqlite+aiosqlite:///opsflow.db` | `ops-workflow` | Run store + read models |
 | `EMS_BASE_URL` | `http://localhost:9000` | workflows | EMS endpoint (`http://ems-simulation:9000` in Docker) |
 | `EMS_USERNAME` / `EMS_PASSWORD` | empty | workflows | Nexacro login (password masked in logs) |
-| `VITE_ENABLE_MOCKS` | `false` | `ops-portal` | Demo data when the engine is unreachable |
+| `PROCUREMENT_API_OPSFLOW_ADMIN_KEY` | dev: `admin_key` | `procurement-api` | ops-workflow key of the Operations area (operator scopes), kept on the server |
 
 ---
 

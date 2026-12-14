@@ -1,4 +1,4 @@
-"""Database Inspection API routes for ops-portal database viewer."""
+"""Read-only database routes for the Operations > Database view (procurement-web, via procurement-api)."""
 
 import json
 import sqlite3

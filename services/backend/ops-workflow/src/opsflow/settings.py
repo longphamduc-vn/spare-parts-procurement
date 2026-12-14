@@ -36,7 +36,7 @@ ALL_SCOPES: frozenset[str] = frozenset(
     }
 )
 
-# Scopes granted to the development "operator" key used by ops-portal.
+# Scopes granted to the development "operator" key.
 OPERATOR_SCOPES: frozenset[str] = frozenset(
     {
         "workflows:read",

@@ -86,6 +86,7 @@ services:
       PROCUREMENT_API_DEFAULT_ROLE: ${PROCUREMENT_API_DEFAULT_ROLE:-REQUESTOR}
       PROCUREMENT_API_OPSFLOW_URL: http://ops-workflow:8000
       PROCUREMENT_API_OPSFLOW_KEY: ${PROCUREMENT_API_OPSFLOW_KEY:-}
+      PROCUREMENT_API_OPSFLOW_ADMIN_KEY: ${PROCUREMENT_API_OPSFLOW_ADMIN_KEY:-}
       # Login through SSO only: compose runs with the simulator, so EMS and SSO point at the
       # ems-simulation container (procurement-api tells the simulator from these URLs).
       EMS_BASE_URL: ${EMS_BASE_URL_DOCKER:-http://ems-simulation:9000}
@@ -97,21 +98,6 @@ services:
     volumes:
       - procurement-data:/app/data
     depends_on:
-      ems-simulation:
-        condition: service_healthy
-
-  ops-portal:
-    build:
-      context: ./services/frontend/ops-portal
-      args:
-        VITE_API_KEY: ${VITE_API_KEY:-test_api_key}
-    container_name: opsflow-portal
-    restart: unless-stopped
-    ports:
-      - "${OPS_PORTAL_PORT:-5174}:80"
-    depends_on:
-      ops-workflow:
-        condition: service_healthy
       ems-simulation:
         condition: service_healthy
 

@@ -42,9 +42,9 @@ Lessons with no better topic file. See `self-learning.md` for how this file grow
 - A running Python service does not reload: after changing its code, say that it must be restarted
   (run.sh / run.ps1) and verify against a fresh process, not the old one. Files read per request
   (such as an HTML page) update at once and can hide that the API behind them is stale.
-- Restart the local stack (when the user asks): SIGINT the `run.sh` process (its trap stops the 5
+- Restart the local stack (when the user asks): SIGINT the `run.sh` process (its trap stops the 4
   services), then `setsid nohup ./run.sh > logs/run.log 2>&1 < /dev/null &` and wait for
-  "All 5 Services Are Up" in `logs/run.log`. `.env` changes need this restart.
+  "All 4 Services Are Up" in `logs/run.log`. `.env` changes need this restart.
 - A screen that loads data shows the error when the load fails; a silent empty table reads as "no data".
 
 ## Git with parallel sessions

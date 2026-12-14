@@ -4,7 +4,7 @@ paths:
   - "services/frontend/**/*.css"
 ---
 
-# UI consistency (procurement-web, ops-portal)
+# UI consistency (procurement-web)
 
 Tailwind only. No inline `style={{}}` except computed values (widths, chart positions).
 No hex colours in class names or code (`bg-[#338ced]`): use the palette below.

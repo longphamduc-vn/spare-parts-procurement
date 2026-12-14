@@ -2,7 +2,7 @@
 ==============================================================================
  Ops Platform - Unified Runner & Setup Script (Windows / PowerShell)
  Usage:
-   .\run.ps1 [start]          Start all 5 services locally (auto-setups if needed)
+   .\run.ps1 [start]          Start all 4 services locally (auto-setups if needed)
    .\run.ps1 start -EnvFile .env.real   Read .env.real on top of .env (e.g. real EMS and SSO)
    .\run.ps1 setup           Run environment & dependency setup only
    .\run.ps1 docker [args]    Run with Docker Compose (default: up --build)
@@ -59,7 +59,7 @@ function Show-Help {
     Write-Host "Ops Platform - Unified Runner" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Usage:"
-    Write-Host "  .\run.ps1 [start]        Start all 5 services locally (auto-setups if needed)"
+    Write-Host "  .\run.ps1 [start]        Start all 4 services locally (auto-setups if needed)"
     Write-Host "      -EnvFile <path>      read this env file on top of .env (e.g. .env.real: real EMS and SSO)"
     Write-Host "                           EMS_SIM_ENABLED=false skips ems-simulation; OPS_DB_NAME_SUFFIX names the DB files"
     Write-Host "  .\run.ps1 setup          Run environment & dependency setup only"
@@ -283,18 +283,7 @@ function Invoke-Setup {
     if (-not $SkipNpm) {
         Write-Host "`n[5/5] Installing Frontend dependencies..." -ForegroundColor Yellow
 
-        # 5.1 Ops Portal
-        $portalDir = Join-Path $ScriptDir "services\frontend\ops-portal"
-        Write-Host "  -> Installing: services/frontend/ops-portal" -ForegroundColor Cyan
-        if ($ForceReinstall -or (Test-NpmStale $portalDir)) {
-            Push-Location $portalDir
-            & $npmCmd install --no-audit --no-fund
-            if ($LASTEXITCODE -ne 0) { Pop-Location; throw "npm install failed in ops-portal." }
-            Pop-Location
-        }
-        Write-Host "  [OK] ops-portal is ready!" -ForegroundColor Green
-
-        # 5.2 Procurement Web
+        # Procurement Web
         $procDir = Join-Path $ScriptDir "services\frontend\procurement-web"
         Write-Host "  -> Installing: services/frontend/procurement-web" -ForegroundColor Cyan
         if ($ForceReinstall -or (Test-NpmStale $procDir)) {
@@ -315,7 +304,7 @@ function Invoke-Setup {
     Write-Host "================================================================" -ForegroundColor Green
     Write-Host "               SETUP COMPLETED SUCCESSFULLY!                    " -ForegroundColor Green
     Write-Host "================================================================" -ForegroundColor Green
-    Write-Host "To start all 5 services of the system:" -ForegroundColor White
+    Write-Host "To start all 4 services of the system:" -ForegroundColor White
     Write-Host "  Option 1: Double-click on file: start.bat" -ForegroundColor Cyan
     Write-Host "  Option 2: Open PowerShell and run: .\start.ps1" -ForegroundColor Cyan
     Write-Host "  Option 3 (Linux / macOS / WSL):    ./start.sh" -ForegroundColor Cyan
@@ -379,7 +368,6 @@ function Invoke-Start {
     $emsPort = if ($env:EMS_SIM_PORT) { $env:EMS_SIM_PORT } else { "9000" }
     $enginePort = if ($env:OPSFLOW_PORT) { $env:OPSFLOW_PORT } else { "8000" }
     $procApiPort = if ($env:PROCUREMENT_API_PORT) { $env:PROCUREMENT_API_PORT } else { "8100" }
-    $portalPort = if ($env:OPS_PORTAL_PORT) { $env:OPS_PORTAL_PORT } else { "5174" }
     $procPort = if ($env:PROCUREMENT_WEB_PORT) { $env:PROCUREMENT_WEB_PORT } else { "5173" }
 
     # Service paths
@@ -392,14 +380,13 @@ function Invoke-Start {
     $procApiDir = Join-Path $ScriptDir "services\backend\procurement-api"
     $procApiVenvPy = Join-Path $procApiDir ".venv\Scripts\python.exe"
 
-    $portalDir = Join-Path $ScriptDir "services\frontend\ops-portal"
     $procDir = Join-Path $ScriptDir "services\frontend\procurement-web"
 
     # 3. Check if setup has been run; if not, run run.ps1 setup automatically
     $needSetup = $false
     # Also after a pull that changed dependencies (package-lock.json / pyproject.toml).
     foreach ($d in @($emsDir, $engineDir, $procApiDir)) { if (Test-PythonStale $d) { $needSetup = $true } }
-    foreach ($d in @($portalDir, $procDir)) { if (Test-NpmStale $d) { $needSetup = $true } }
+    foreach ($d in @($procDir)) { if (Test-NpmStale $d) { $needSetup = $true } }
 
     if ($needSetup) {
         Write-Host "`n[WARNING] Incomplete environment setup detected." -ForegroundColor Yellow
@@ -411,11 +398,10 @@ function Invoke-Start {
     # Ensure logs directory exists
     if (-not (Test-Path "logs")) { New-Item -ItemType Directory -Path "logs" -Force | Out-Null }
 
-    # Optional parts (see .env): ops-portal, engine auto-reload, page opened at the end.
-    $startPortal = $env:START_OPS_PORTAL -ne "0"
+    # Optional parts (see .env): engine auto-reload, page opened at the end.
     $engineReload = $env:OPSFLOW_RELOAD -eq "1"
     $browserApp = if ($env:START_BROWSER) { $env:START_BROWSER.ToLower() } else { "procurement-web" }
-    $allPorts = @($emsPort, $enginePort, $procApiPort, $portalPort, $procPort)
+    $allPorts = @($emsPort, $enginePort, $procApiPort, $procPort)
     $pEms = $null
 
     # 4. Free the service ports: one netstat call for all of them (Get-NetTCPConnection costs ~0.5 s a port).
@@ -482,9 +468,9 @@ function Invoke-Start {
     if (-not $env:EXTERNAL_CALL_LOG_DIR) { $env:EXTERNAL_CALL_LOG_DIR = Join-Path $ScriptDir "logs" }
 
     try {
-        # 5. Start [1/5] EMS Simulation (EMS_SIM_ENABLED=false: EMS and SSO are real hosts)
+        # 5. Start [1/4] EMS Simulation (EMS_SIM_ENABLED=false: EMS and SSO are real hosts)
         if ($emsSimEnabled) {
-        Write-Host "`n[1/5] Starting EMS Simulation Server (Port $emsPort)..." -ForegroundColor Cyan
+        Write-Host "`n[1/4] Starting EMS Simulation Server (Port $emsPort)..." -ForegroundColor Cyan
         $env:EMS_SIM_DATABASE_URL = "sqlite+aiosqlite:///$dbRoot/ems_simulation.db"
         $emsLog = Join-Path $ScriptDir "logs\ems-simulation.log"
         $pEms = Start-Process -FilePath $emsVenvPy `
@@ -495,7 +481,7 @@ function Invoke-Start {
             -PassThru -NoNewWindow
         $script:RunningProcesses += $pEms
         } else {
-            Write-Host "`n[1/5] EMS Simulation skipped (EMS_SIM_ENABLED=false)." -ForegroundColor DarkGray
+            Write-Host "`n[1/4] EMS Simulation skipped (EMS_SIM_ENABLED=false)." -ForegroundColor DarkGray
         }
 
         # ems-auth (packages/ems-auth, SSO / EMS login) is not in venvs set up before it existed:
@@ -515,8 +501,8 @@ function Invoke-Start {
             if ($pipExit -ne 0) { throw "Cannot install packages/ems-auth into $service. Run setup.bat (needs the network once)." }
         }
 
-        # 6. Start [2/5] Opsflow Core Engine API
-        Write-Host "[2/5] Starting Opsflow Core Engine API (Port $enginePort)..." -ForegroundColor Cyan
+        # 6. Start [2/4] Opsflow Core Engine API
+        Write-Host "[2/4] Starting Opsflow Core Engine API (Port $enginePort)..." -ForegroundColor Cyan
         $env:OPSFLOW_DATABASE_URL = "sqlite+aiosqlite:///$dbRoot/opsflow$dbSuffix.db"
         $env:OPSFLOW_WORKFLOWS_DIR = Join-Path $engineDir "workflows"
         $env:OPSFLOW_LOG_DIR = Join-Path $ScriptDir "logs"
@@ -534,8 +520,8 @@ function Invoke-Start {
             -PassThru -NoNewWindow
         $script:RunningProcesses += $pEngine
 
-        # 6b. Start [3/5] Procurement API (applies pending DB migrations first)
-        Write-Host "[3/5] Starting Procurement API (Port $procApiPort)..." -ForegroundColor Cyan
+        # 6b. Start [3/4] Procurement API (applies pending DB migrations first)
+        Write-Host "[3/4] Starting Procurement API (Port $procApiPort)..." -ForegroundColor Cyan
         $env:PROCUREMENT_API_DATABASE_URL = "sqlite+aiosqlite:///$dbRoot/procurement$dbSuffix.db"
         $procApiLog = Join-Path $ScriptDir "logs\procurement-api.log"
         $pProcApi = Start-Process -FilePath $procApiVenvPy `
@@ -546,17 +532,8 @@ function Invoke-Start {
             -PassThru -NoNewWindow
         $script:RunningProcesses += $pProcApi
 
-        # 7. Start [4/5] Ops-Portal Console UI (START_OPS_PORTAL=0 skips it)
-        if ($startPortal) {
-            Write-Host "[4/5] Starting Opsflow Console Portal UI (Port $portalPort)..." -ForegroundColor Cyan
-            $pPortal = Start-Vite $portalDir $portalPort "ops-portal"
-            $script:RunningProcesses += $pPortal
-        } else {
-            Write-Host "[4/5] Opsflow Console Portal UI skipped (START_OPS_PORTAL=0)." -ForegroundColor DarkGray
-        }
-
-        # 8. Start [5/5] Procurement Web UI
-        Write-Host "[5/5] Starting Procurement Web UI (Port $procPort)..." -ForegroundColor Cyan
+        # 7. Start [4/4] Procurement Web UI (its Operations area replaced ops-portal)
+        Write-Host "[4/4] Starting Procurement Web UI (Port $procPort)..." -ForegroundColor Cyan
         $pProc = Start-Vite $procDir $procPort "procurement-web"
         $script:RunningProcesses += $pProc
 
@@ -570,9 +547,6 @@ function Invoke-Start {
         }
         if ($emsSimEnabled) {
             $targets["ems"] = @{ "Name" = "EMS Simulation (Port $emsPort)"; "Url" = "http://127.0.0.1:$emsPort/health" }
-        }
-        if ($startPortal) {
-            $targets["portal"] = @{ "Name" = "Ops Portal UI (Port $portalPort)"; "Url" = "http://127.0.0.1:$portalPort" }
         }
 
         Add-Type -AssemblyName System.Net.Http
@@ -613,9 +587,8 @@ function Invoke-Start {
         # 10. Dashboard displaying URLs
         Write-Host ""
         Write-Host "================================================================" -ForegroundColor Green
-        Write-Host "         ALL 5 SERVICES HAVE STARTED SUCCESSFULLY!              " -ForegroundColor Green
+        Write-Host "         ALL 4 SERVICES HAVE STARTED SUCCESSFULLY!              " -ForegroundColor Green
         Write-Host "================================================================" -ForegroundColor Green
-        Write-Host "  * Opsflow Web Portal : http://localhost:$portalPort" -ForegroundColor Cyan
         Write-Host "  * Procurement Web UI : http://localhost:$procPort" -ForegroundColor Cyan
         Write-Host "  * Opsflow Core Engine: http://localhost:$enginePort" -ForegroundColor Cyan
         Write-Host "    -> API Docs (Swagger): http://localhost:$enginePort/api/v1/docs" -ForegroundColor DarkCyan
@@ -630,18 +603,14 @@ function Invoke-Start {
         Write-Host "    - logs/ems-simulation.log" -ForegroundColor DarkGray
         Write-Host "    - logs/opsflow.log" -ForegroundColor DarkGray
         Write-Host "    - logs/procurement-api.log" -ForegroundColor DarkGray
-        Write-Host "    - logs/ops-portal.log" -ForegroundColor DarkGray
         Write-Host "    - logs/procurement-web.log" -ForegroundColor DarkGray
         Write-Host "----------------------------------------------------------------" -ForegroundColor DarkGray
-        Write-Host "  >> Press [Ctrl + C] in this window to stop all 5 services <<" -ForegroundColor Yellow
+        Write-Host "  >> Press [Ctrl + C] in this window to stop all 4 services <<" -ForegroundColor Yellow
         Write-Host "================================================================" -ForegroundColor Green
         Write-Host ""
 
-        # Open the browser (START_BROWSER: procurement-web | ops-portal | none) unless -NoBrowser
-        if (-not $NoBrowser) {
-            if ($browserApp -eq "ops-portal" -and $startPortal) { Start-Process "http://localhost:$portalPort" }
-            elseif ($browserApp -ne "none") { Start-Process "http://localhost:$procPort" }
-        }
+        # Open the browser (START_BROWSER: procurement-web | none) unless -NoBrowser
+        if (-not $NoBrowser -and $browserApp -ne "none") { Start-Process "http://localhost:$procPort" }
 
         # Keep process running until stop signal is received
         while ($true) {

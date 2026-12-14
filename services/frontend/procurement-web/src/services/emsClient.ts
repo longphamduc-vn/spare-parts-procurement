@@ -2,7 +2,7 @@ import { EmsPoProgress, parseEmsPoRequest } from '../utils/progress';
 
 /**
  * EMS base path. In dev Vite proxies /ems to the EMS simulator; in Docker nginx does.
- * Override with VITE_EMS_SIM_URL (same variable the ops-portal uses).
+ * Override with VITE_EMS_SIM_URL.
  */
 const EMS_BASE = import.meta.env.VITE_EMS_SIM_URL || '/ems';
 

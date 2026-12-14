@@ -2,7 +2,7 @@
 # ==============================================================================
 # Ops Platform - Unified Runner & Setup Script (Linux / macOS / WSL)
 # Usage:
-#   ./run.sh [start]          Start all 5 services locally (auto-setups if needed)
+#   ./run.sh [start]          Start all 4 services locally (auto-setups if needed)
 #   ./run.sh start --env-file .env.real   Read .env.real on top of .env (e.g. real EMS and SSO)
 #   ./run.sh setup          Run environment & dependency setup only
 #   ./run.sh docker [args]    Run with Docker Compose (default: up --build)
@@ -26,7 +26,7 @@ show_help() {
   echo -e "${CYAN}${BOLD}Ops Platform - Unified Runner${NC}"
   echo ""
   echo "Usage:"
-  echo "  ./run.sh [start]        Start all 5 services locally (auto-setups if needed)"
+  echo "  ./run.sh [start]        Start all 4 services locally (auto-setups if needed)"
   echo "      --env-file <path>   read this env file on top of .env (e.g. .env.real: real EMS and SSO)"
   echo "                          EMS_SIM_ENABLED=false skips ems-simulation; OPS_DB_NAME_SUFFIX names the DB files"
   echo "  ./run.sh setup          Run environment & dependency setup only"
@@ -142,11 +142,6 @@ do_setup() {
 
   # 5. Frontend services
   echo -e "${BLUE}[5/5] Installing frontend dependencies...${NC}"
-  PORTAL_DIR="$SCRIPT_DIR/services/frontend/ops-portal"
-  echo -e "  -> Setting up services/frontend/ops-portal"
-  (cd "$PORTAL_DIR" && npm ci --no-audit --no-fund)
-  echo -e "  [${GREEN}OK${NC}] ops-portal ready"
-
   PROC_DIR="$SCRIPT_DIR/services/frontend/procurement-web"
   echo -e "  -> Setting up services/frontend/procurement-web"
   (cd "$PROC_DIR" && npm ci --no-audit --no-fund)
@@ -205,17 +200,15 @@ do_start() {
   EMS_PORT="${EMS_SIM_PORT:-9000}"
   ENGINE_PORT="${OPSFLOW_PORT:-8000}"
   PROCAPI_PORT="${PROCUREMENT_API_PORT:-8100}"
-  PORTAL_PORT="${OPS_PORTAL_PORT:-5174}"
   PROCUREMENT_PORT="${PROCUREMENT_WEB_PORT:-5173}"
 
   EMS_VENV="$SCRIPT_DIR/services/backend/ems-simulation/.venv"
   ENGINE_VENV="$SCRIPT_DIR/services/backend/ops-workflow/.venv"
   PROCAPI_VENV="$SCRIPT_DIR/services/backend/procurement-api/.venv"
-  PORTAL_DIR="$SCRIPT_DIR/services/frontend/ops-portal"
   PROCUREMENT_DIR="$SCRIPT_DIR/services/frontend/procurement-web"
 
   # 2. Check Prerequisites - Auto run setup if missing
-  if [[ ! -d "$EMS_VENV" || ! -d "$ENGINE_VENV" || ! -d "$PROCAPI_VENV" || ! -d "$PORTAL_DIR/node_modules" || ! -d "$PROCUREMENT_DIR/node_modules" ]]; then
+  if [[ ! -d "$EMS_VENV" || ! -d "$ENGINE_VENV" || ! -d "$PROCAPI_VENV" || ! -d "$PROCUREMENT_DIR/node_modules" ]]; then
     echo -e "${YELLOW}[WARN] Missing dependencies or virtual environments. Running setup...${NC}"
     do_setup
   fi
@@ -223,21 +216,20 @@ do_start() {
   EMS_PID=""
   ENGINE_PID=""
   PROCAPI_PID=""
-  PORTAL_PID=""
   PROCUREMENT_PID=""
 
   cleanup() {
     echo ""
     echo -e "${YELLOW}${BOLD}Shutting down all services gracefully...${NC}"
 
-    for pid in "$PROCUREMENT_PID" "$PORTAL_PID" "$PROCAPI_PID" "$ENGINE_PID" "$EMS_PID"; do
+    for pid in "$PROCUREMENT_PID" "$PROCAPI_PID" "$ENGINE_PID" "$EMS_PID"; do
       if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
         kill "$pid" 2>/dev/null || true
       fi
     done
 
     if command -v fuser >/dev/null 2>&1; then
-      for p in "$EMS_PORT" "$ENGINE_PORT" "$PROCAPI_PORT" "$PORTAL_PORT" "$PROCUREMENT_PORT"; do
+      for p in "$EMS_PORT" "$ENGINE_PORT" "$PROCAPI_PORT" "$PROCUREMENT_PORT"; do
         fuser -k "${p}/tcp" 2>/dev/null || true
       done
     fi
@@ -249,7 +241,7 @@ do_start() {
   trap cleanup INT TERM EXIT
 
   if command -v fuser >/dev/null 2>&1; then
-    for p in "$EMS_PORT" "$ENGINE_PORT" "$PROCAPI_PORT" "$PORTAL_PORT" "$PROCUREMENT_PORT"; do
+    for p in "$EMS_PORT" "$ENGINE_PORT" "$PROCAPI_PORT" "$PROCUREMENT_PORT"; do
       fuser -k "${p}/tcp" 2>/dev/null || true
     done
   fi
@@ -258,7 +250,7 @@ do_start() {
 
   # 3. Start EMS Simulation (EMS_SIM_ENABLED=false: EMS and SSO are real hosts)
   if [[ "$EMS_SIM_ON" == "1" ]]; then
-    echo -e "${CYAN}[1/5] Starting EMS Simulation Server (Port $EMS_PORT)...${NC}"
+    echo -e "${CYAN}[1/4] Starting EMS Simulation Server (Port $EMS_PORT)...${NC}"
     (
       cd "$SCRIPT_DIR/services/backend/ems-simulation"
       export EMS_SIM_DATABASE_URL="sqlite+aiosqlite:///$SCRIPT_DIR/ems_simulation.db"
@@ -266,7 +258,7 @@ do_start() {
     ) > logs/ems-simulation.log 2>&1 &
     EMS_PID=$!
   else
-    echo -e "${CYAN}[1/5] EMS Simulation skipped (EMS_SIM_ENABLED=false).${NC}"
+    echo -e "${CYAN}[1/4] EMS Simulation skipped (EMS_SIM_ENABLED=false).${NC}"
   fi
 
   for VENV in "$ENGINE_VENV" "$PROCAPI_VENV"; do
@@ -285,7 +277,7 @@ do_start() {
   done
 
   # 4. Start Opsflow Core Engine
-  echo -e "${CYAN}[2/5] Starting Opsflow Core Engine API (Port $ENGINE_PORT)...${NC}"
+  echo -e "${CYAN}[2/4] Starting Opsflow Core Engine API (Port $ENGINE_PORT)...${NC}"
   (
     cd "$SCRIPT_DIR/services/backend/ops-workflow"
     export OPSFLOW_DATABASE_URL="sqlite+aiosqlite:///$SCRIPT_DIR/opsflow${DB_SUFFIX}.db"
@@ -300,7 +292,7 @@ do_start() {
   ENGINE_PID=$!
 
   # 4b. Start Procurement API
-  echo -e "${CYAN}[3/5] Starting Procurement API (Port $PROCAPI_PORT)...${NC}"
+  echo -e "${CYAN}[3/4] Starting Procurement API (Port $PROCAPI_PORT)...${NC}"
   (
     cd "$SCRIPT_DIR/services/backend/procurement-api"
     export PROCUREMENT_API_DATABASE_URL="sqlite+aiosqlite:///$SCRIPT_DIR/procurement${DB_SUFFIX}.db"
@@ -318,17 +310,8 @@ do_start() {
     exec npm run dev -- --host 0.0.0.0 --port "$port"
   }
 
-  # 5. Start Opsflow Web Console
-  if [[ "${START_OPS_PORTAL:-1}" != "0" ]]; then
-    echo -e "${CYAN}[4/5] Starting Opsflow Console UI (Port $PORTAL_PORT)...${NC}"
-    ( run_vite "$PORTAL_DIR" "$PORTAL_PORT" ) > logs/ops-portal.log 2>&1 &
-    PORTAL_PID=$!
-  else
-    echo -e "${CYAN}[4/5] Opsflow Console UI skipped (START_OPS_PORTAL=0).${NC}"
-  fi
-
-  # 6. Start Procurement Web UI
-  echo -e "${CYAN}[5/5] Starting Procurement Web UI (Port $PROCUREMENT_PORT)...${NC}"
+  # 5. Start Procurement Web UI (its Operations area replaced ops-portal)
+  echo -e "${CYAN}[4/4] Starting Procurement Web UI (Port $PROCUREMENT_PORT)...${NC}"
   ( run_vite "$PROCUREMENT_DIR" "$PROCUREMENT_PORT" ) > logs/procurement-web.log 2>&1 &
   PROCUREMENT_PID=$!
 
@@ -357,16 +340,12 @@ do_start() {
   fi
   wait_for_url "http://127.0.0.1:${ENGINE_PORT}/health" "Opsflow Core API" & CHECK_PIDS+=($!)
   wait_for_url "http://127.0.0.1:${PROCAPI_PORT}/ready" "Procurement API" & CHECK_PIDS+=($!)
-  if [[ -n "$PORTAL_PID" ]]; then
-    wait_for_url "http://127.0.0.1:${PORTAL_PORT}" "Opsflow Console Portal" & CHECK_PIDS+=($!)
-  fi
   wait_for_url "http://127.0.0.1:${PROCUREMENT_PORT}" "Procurement Web UI" & CHECK_PIDS+=($!)
   wait "${CHECK_PIDS[@]}"
 
   echo "--------------------------------------------------------"
-  echo -e "${GREEN}${BOLD} All 5 Services Are Up and Running!${NC}"
+  echo -e "${GREEN}${BOLD} All 4 Services Are Up and Running!${NC}"
   echo "--------------------------------------------------------"
-  echo -e "  ${BOLD}Ops Portal (UI):${NC}       ${CYAN}http://localhost:${PORTAL_PORT}${NC}"
   echo -e "  ${BOLD}Procurement Web (UI):${NC}  ${CYAN}http://localhost:${PROCUREMENT_PORT}${NC}"
   echo -e "  ${BOLD}Opsflow Core API:${NC}      ${CYAN}http://localhost:${ENGINE_PORT}${NC}  (Docs: ${CYAN}http://localhost:${ENGINE_PORT}/api/v1/docs${NC})"
   echo -e "  ${BOLD}Procurement API:${NC}       ${CYAN}http://localhost:${PROCAPI_PORT}${NC}  (Docs: ${CYAN}http://localhost:${PROCAPI_PORT}/api/v1/docs${NC})"
@@ -378,7 +357,6 @@ do_start() {
   echo "  - logs/ems-simulation.log"
   echo "  - logs/opsflow.log"
   echo "  - logs/procurement-api.log"
-  echo "  - logs/ops-portal.log"
   echo "  - logs/procurement-web.log"
   echo ""
   echo -e "${BOLD}Press [Ctrl+C] to stop all services simultaneously.${NC}"
