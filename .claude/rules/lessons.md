@@ -16,6 +16,7 @@ Lessons with no better topic file. See `self-learning.md` for how this file grow
 ## Checks
 - Never put `git commit` in the same command as the tests (`vitest | grep`, `;`, `&&` after a grep): the
   pipe returns grep's status, so failing tests were committed twice. Run the tests, read the result, then commit.
+  Likewise `npm run typecheck | tail; echo $?` prints tail's status: read the output, or skip the pipe.
 - A test mock of a hook must return the same function each render (`const getToken = () => 't'`
   outside the mock): a new one per render reruns effects that depend on it, and the load never ends.
 - Run the Python services' pytest without `-q`: their pyproject already sets `-q`, and a second one hides
