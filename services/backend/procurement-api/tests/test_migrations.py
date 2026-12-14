@@ -106,3 +106,45 @@ def test_the_process_of_a_person_becomes_their_list_of_processes(database_url: s
     schema_migrations.downgrade(database_url, "0029_ems_binding")
     assert asyncio.run(run("SELECT employee_no, process FROM personnel ORDER BY employee_no")) == [
         ("VH500001", "PA"), ("VH500002", "")]
+
+
+def test_em_no_fields_from_the_code_and_line_ids_without_prefix(database_url: str) -> None:
+    from sqlalchemy import text
+
+    schema_migrations.upgrade(database_url, "0030_org_from_ems")
+
+    async def run(sql: str) -> list[tuple]:
+        engine = create_engine(database_url)
+        try:
+            async with engine.begin() as conn:
+                res = await conn.execute(text(sql))
+                return [tuple(r) for r in res] if res.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    now = "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP"
+    asyncio.run(run(f"INSERT INTO line (id, factory_id, floor, processes, active, note, updated_by, created_at, "
+                    f"updated_at) VALUES ('Line #201', '', '', '[]', 1, '', '', {now})"))
+    asyncio.run(run("INSERT INTO team (id, code, name, lead_name, lead_employee_id, processes, lines, location, "
+                    "active, department, department_code, updated_by, created_at, updated_at) VALUES "
+                    f"('T1', 'T1', 'Alpha', '', '', '[]', '[\"Line #201\"]', '', 1, '', '', '', {now})"))
+    cols = ("em_no, factory, factory_id, line, line_hex, model_product, process, machine, unit, assembly, element, "
+            "maker, floor, shop, status, criticality, notes, extra, updated_by, created_at, updated_at")
+    for code in ("HWBMTL21EC0101", "OLD-1"):
+        asyncio.run(run(f"INSERT INTO em_no ({cols}) VALUES ('{code}', 'Old', 'F1', 'Line #201', '1', '', 'PA', "
+                        f"'', '', '', '', '', '9', 'S1', 'ACTIVE', 'HIGH', 'n', '{{}}', 'u', {now})"))
+
+    schema_migrations.upgrade(database_url)
+    em_nos = "SELECT em_no, factory, zone, group_line, floor, line, shop, team FROM em_no ORDER BY em_no"
+    assert asyncio.run(run(em_nos)) == [
+        ("HWBMTL21EC0101", "HW", "B", "MTL", "2", "#201", "S1", ""),
+        ("OLD-1", "Old", "", "", "9", "#201", "S1", ""),  # not decoded: values kept, line renamed
+    ]
+    assert asyncio.run(run("SELECT id FROM line")) == [("#201",)]
+    assert asyncio.run(run("SELECT lines FROM team")) == [('["#201"]',)]
+
+    schema_migrations.downgrade(database_url, "0030_org_from_ems")
+    assert asyncio.run(run("SELECT em_no, line, status, criticality FROM em_no ORDER BY em_no")) == [
+        ("HWBMTL21EC0101", "Line #201", "ACTIVE", "STANDARD"), ("OLD-1", "Line #201", "ACTIVE", "STANDARD")]
+    assert asyncio.run(run("SELECT id FROM line")) == [("Line #201",)]
+    assert asyncio.run(run("SELECT lines FROM team")) == [('["Line #201"]',)]

@@ -3856,35 +3856,57 @@ components:
           type: string
           maxLength: 50
           title: Em No
+          description: 14 characters, e.g. HWBMTL21EC0101
         factory:
           type: string
           maxLength: 200
           title: Factory
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored'
           default: ''
-        factory_id:
+        zone:
+          type: string
+          maxLength: 10
+          title: Zone
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored'
+          default: ''
+        group_line:
           type: string
           maxLength: 20
-          title: Factory Id
+          title: Group Line
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored'
+          default: ''
+        floor:
+          type: string
+          maxLength: 50
+          title: Floor
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored'
           default: ''
         line:
           type: string
           maxLength: 50
           title: Line
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored (e.g. "#201")'
           default: ''
-        line_hex:
+        shop:
           type: string
-          maxLength: 10
-          title: Line Hex
-          default: ''
-        model_product:
-          type: string
-          maxLength: 200
-          title: Model Product
+          maxLength: 50
+          title: Shop
           default: ''
         process:
           type: string
           maxLength: 20
           title: Process
+          description: Process code; the line must run it
+          default: ''
+        model_product:
+          type: string
+          maxLength: 200
+          title: Model Product
           default: ''
         machine:
           type: string
@@ -3911,35 +3933,27 @@ components:
           maxLength: 200
           title: Maker
           default: ''
-        floor:
+        team:
           type: string
           maxLength: 50
-          title: Floor
+          title: Team
+          description: Id of the team the machine belongs to (required)
           default: ''
-        shop:
-          type: string
-          maxLength: 50
-          title: Shop
-          default: ''
-        status:
-          type: string
-          maxLength: 30
-          title: Status
-          default: ACTIVE
-        criticality:
-          type: string
-          maxLength: 20
-          title: Criticality
-          default: STANDARD
-        notes:
-          type: string
-          maxLength: 1000
-          title: Notes
-          default: ''
-        extra:
-          additionalProperties: true
-          type: object
-          title: Extra
+        budget_code:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Budget Code
+          description: 'Budget Team code; empty: the team''s; left out: the stored
+            one (the team''s for a new row or another team). Another value needs master.budget.edit'
+        budget_name:
+          anyOf:
+          - type: string
+            maxLength: 300
+          - type: 'null'
+          title: Budget Name
+          description: Budget Team name; as budget_code
       type: object
       required:
       - em_no
@@ -4783,7 +4797,7 @@ components:
           type: string
           maxLength: 50
           title: Id
-          description: 'e.g. "Line #201"'
+          description: '"#" + floor + line number on two digits, e.g. "#201"'
         factory_id:
           type: string
           maxLength: 20

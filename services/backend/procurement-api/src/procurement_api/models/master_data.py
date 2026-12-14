@@ -7,15 +7,11 @@ line or a unit, the processes and lines of a team) are JSON arrays; references a
 
 from __future__ import annotations
 
-from typing import Any
-
 from sqlalchemy import JSON, Boolean, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from procurement_api.db import Base, TimestampMixin
 
-EM_NO_STATUSES = ("ACTIVE", "MAINTENANCE_REQUIRED", "DOWN_ALERT", "STANDBY")
-EM_NO_CRITICALITIES = ("CRITICAL", "HIGH", "MEDIUM", "STANDARD")
 # TECH: has teams, parts, processes and its own LEC. SUPPORT: Purchase, Cost, ... (no login yet).
 DEPARTMENT_KINDS = ("TECH", "SUPPORT")
 
@@ -59,7 +55,7 @@ class Process(TimestampMixin, Base):
 class Line(TimestampMixin, Base):
     __tablename__ = "line"
 
-    # As used everywhere else, e.g. "Line #201".
+    # "#" + floor + line number on two digits, e.g. "#201" (as derived from an EM No).
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     factory_id: Mapped[str] = mapped_column(String(20), default="", nullable=False)
     floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
@@ -141,25 +137,26 @@ class Team(BudgetMixin, TimestampMixin, Base):
 
 
 class EmNo(TimestampMixin, Base):
+    """A machine (EM No). ``factory`` to ``line`` are derived from the code (``em_no_code.py``)."""
+
     __tablename__ = "em_no"
 
     em_no: Mapped[str] = mapped_column(String(50), primary_key=True)
     factory: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    factory_id: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    zone: Mapped[str] = mapped_column(String(10), default="", nullable=False, server_default="")
+    group_line: Mapped[str] = mapped_column(String(20), default="", nullable=False, server_default="")
+    floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
+    # A Line.id, e.g. "#201".
     line: Mapped[str] = mapped_column(String(50), default="", nullable=False, index=True)
-    line_hex: Mapped[str] = mapped_column(String(10), default="", nullable=False)
-    model_product: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    shop: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     process: Mapped[str] = mapped_column(String(20), default="", nullable=False, index=True)
+    model_product: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     machine: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     unit: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     assembly: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     element: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     maker: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    shop: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    status: Mapped[str] = mapped_column(String(30), default="ACTIVE", nullable=False)
-    criticality: Mapped[str] = mapped_column(String(20), default="STANDARD", nullable=False)
-    notes: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
-    # Less used fields (associated Q-codes, installed count, last maintenance...).
-    extra: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
-    updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    # The team (Team.id) the machine belongs to; its Budget Team is the default of the EM No's.
+    team: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="", index=True)
+    budget_code: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
+    budget_name: Mapped[str] = mapped_column(String(300), default="", nullable=False, server_default="")

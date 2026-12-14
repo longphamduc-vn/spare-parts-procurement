@@ -6,8 +6,11 @@ the batch, then written in one transaction: all or nothing. Every problem is rep
 row key and the field, so the grid can mark the cell.
 
 Checks: required values, duplicate keys, references (a line's or a unit's processes, a team's
-lines, an EM No's process and line must exist), unique team code and name, rows changed by
+lines, an EM No's process, line and team must exist), unique team code and name, rows changed by
 someone else since they were read (``updated_at``), and keys still in use when deleted.
+
+An EM No's factory, zone, group line, floor and line are derived from its code (``em_no_code``);
+its Budget Team, line-runs-process and scope rules are in ``em_no_rules``.
 
 The processes of a part and of a team are derived (``recompute_processes``): the union of their
 units' processes, recomputed on every save of the organisation; what a batch sends for them is
@@ -24,10 +27,13 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from procurement_api import em_no_code
+from procurement_api import em_no_rules as em_rules
 from procurement_api.auth.sessions import as_utc
+from procurement_api.em_no_rules import BUDGET_FIELDS
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
 from procurement_api.models import Department, EmNo, Line, Part, Personnel, Process, Team, Unit
-from procurement_api.models.master_data import DEPARTMENT_KINDS, EM_NO_CRITICALITIES, EM_NO_STATUSES
+from procurement_api.models.master_data import DEPARTMENT_KINDS
 
 Row = dict[str, Any]
 
@@ -87,9 +93,6 @@ def _clean_line(r: Row) -> Row:
             "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
 
 
-BUDGET_FIELDS = ("budget_code", "budget_name")
-
-
 def _budget(r: Row) -> Row:
     """Budget Team fields sent with the row; a field left out (None) keeps the stored value."""
     return {f: _text(r[f]) for f in BUDGET_FIELDS if r.get(f) is not None}
@@ -126,18 +129,14 @@ def _clean_team(r: Row) -> Row:
             "dept_code": _text(r.get("dept_code")).upper(), **_budget(r)}
 
 
-_EM_TEXT = ("factory", "line", "line_hex", "model_product", "machine", "unit", "assembly",
-            "element", "maker", "floor", "shop", "notes")
+_EM_TEXT = ("shop", "model_product", "machine", "unit", "assembly", "element", "maker")
 
 
 def _clean_em_no(r: Row) -> Row:
-    out: Row = {k: _text(r.get(k)) for k in _EM_TEXT}
-    out.update(em_no=_text(r.get("em_no")).upper(), factory_id=_text(r.get("factory_id")).upper(),
-               process=_text(r.get("process")).upper(),
-               status=_text(r.get("status")).upper() or "ACTIVE",
-               criticality=_text(r.get("criticality")).upper() or "STANDARD",
-               extra=dict(r.get("extra") or {}))
-    return out
+    """The derived fields come from the code: what the client sends for them is ignored."""
+    em_no = _text(r.get("em_no")).upper()
+    return {"em_no": em_no, **em_no_code.derived(em_no), **{k: _text(r.get(k)) for k in _EM_TEXT},
+            "process": _text(r.get("process")).upper(), "team": _text(r.get("team")).upper(), **_budget(r)}
 
 
 KINDS: dict[str, Kind] = {
@@ -149,7 +148,7 @@ KINDS: dict[str, Kind] = {
         Kind("units", Unit, "code", "unit", _clean_unit, ("code", "name", "part")),
         Kind("lines", Line, "id", "line", _clean_line, ("id",)),
         Kind("teams", Team, "id", "team", _clean_team, ("code", "name")),
-        Kind("em-nos", EmNo, "em_no", "EM No", _clean_em_no, ("em_no",)),
+        Kind("em-nos", EmNo, "em_no", "EM No", _clean_em_no, ("em_no", "team")),
     )
 }
 
@@ -211,12 +210,14 @@ def _parse_time(value: Any) -> datetime | None:
 class BatchChange:
     """Rows to save and keys to delete. ``dept``: the LEC's department: teams and parts of other
     departments are refused, and a team saved without a department goes to theirs (None: any).
-    ``budget_edit``: the user may change Budget Team (``master.budget.edit``)."""
+    ``budget_edit``: the user may change Budget Team (``master.budget.edit``). ``teams``: the teams
+    whose EM Nos the user may change (None: any)."""
 
     upserts: Iterable[Row]
     deletes: Iterable[str] = ()
     dept: str | None = None
     budget_edit: bool = True
+    teams: frozenset[str] | None = None
 
 
 @dataclass
@@ -240,7 +241,9 @@ async def apply_batch(
     _check_values(batch)
     _read_deletes(batch, change.deletes)
     await _load_existing(db, batch)
-    if not change.budget_edit:
+    if kind.name == "em-nos":
+        await _check_em_nos(db, batch, change)
+    elif not change.budget_edit:
         _check_budget(batch)
     _check_stale(batch)
     if change.dept is not None:
@@ -274,7 +277,6 @@ def _read_rows(batch: _Batch, upserts: Iterable[Row]) -> None:
 # Fields limited to a fixed list of values, per kind.
 _CHOICES: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
     "departments": (("kind", DEPARTMENT_KINDS),),
-    "em-nos": (("status", EM_NO_STATUSES), ("criticality", EM_NO_CRITICALITIES)),
 }
 
 
@@ -284,6 +286,11 @@ def _check_values(batch: _Batch) -> None:
         for fld, allowed in choices:
             if row[fld] not in allowed:
                 batch.errors.add(key, fld, "INVALID", f"{fld}: one of {', '.join(allowed)}.")
+        if batch.kind.name == "em-nos":
+            try:
+                em_no_code.decode(key)
+            except em_no_code.EmNoCodeError as e:
+                batch.errors.add(key, "em_no", e.code, e.message)
 
 
 def _read_deletes(batch: _Batch, deletes: Iterable[str]) -> None:
@@ -308,9 +315,12 @@ async def _load_existing(db: AsyncSession, batch: _Batch) -> None:
 
 def _check_budget(batch: _Batch) -> None:
     """Without ``master.budget.edit`` the Budget Team is kept: sending it back unchanged is fine."""
-    changed = [key for key, row in batch.rows.items()
-               for f in BUDGET_FIELDS
-               if f in row and row[f] != getattr(batch.existing.get(key), f, "")]
+    _forbid_budget([key for key, row in batch.rows.items()
+                    for f in BUDGET_FIELDS
+                    if f in row and row[f] != getattr(batch.existing.get(key), f, "")])
+
+
+def _forbid_budget(changed: list[str]) -> None:
     if changed:
         raise ForbiddenError(
             f"Only ADMIN changes the Budget Team ({', '.join(dict.fromkeys(changed))}).",
@@ -325,7 +335,7 @@ def _check_stale(batch: _Batch) -> None:
         obj, seen = batch.existing.get(key), _parse_time(batch.seen_at[key])
         if obj is not None and seen is not None and as_utc(obj.updated_at) != seen:
             batch.errors.add(key, None, "CONFLICT",
-                             f"{label} {key} was changed by {obj.updated_by or 'someone'} since it "
+                             f"{label} {key} was changed by {getattr(obj, 'updated_by', '') or 'someone'} since it "
                              "was read. Reload it.")
     for key in batch.to_delete:
         if key not in batch.existing:
@@ -334,15 +344,16 @@ def _check_stale(batch: _Batch) -> None:
 
 async def _save(db: AsyncSession, batch: _Batch, user: str) -> BatchResult:
     result = BatchResult()
+    # Not every table keeps who saved a row last (EM Nos do not).
+    by: Row = {"updated_by": user} if hasattr(batch.kind.model, "updated_by") else {}
     for key, row in batch.rows.items():
         obj = batch.existing.get(key)
         if obj is None:
-            db.add(batch.kind.model(**row, updated_by=user))
+            db.add(batch.kind.model(**row, **by))
             result.created.append(key)
         else:
-            for name, value in row.items():
+            for name, value in {**row, **by}.items():
                 setattr(obj, name, value)
-            obj.updated_by = user
             result.updated.append(key)
     for key in batch.to_delete:
         await db.delete(batch.existing[key])
@@ -390,6 +401,18 @@ async def set_budget(db: AsyncSession, kind: Kind, key: str, values: Row, user: 
     obj.updated_by = user
     await db.commit()
     return row_of(obj)
+
+
+async def _check_em_nos(db: AsyncSession, batch: _Batch, change: BatchChange) -> None:
+    """Budget Team from the team, the line runs the process, the user's teams (``em_no_rules``)."""
+    teams = {t.id: t for t in await _all(db, Team)}
+    em_rules.fill_budget(batch.rows, batch.existing, teams)
+    if not change.budget_edit:
+        _forbid_budget(em_rules.budget_changes(batch.rows, batch.existing, teams))
+    lines = {line.id: list(line.processes or []) for line in await _all(db, Line)}
+    em_rules.check_process_on_line(batch.rows, lines, batch.errors.add)
+    if change.teams is not None:
+        em_rules.check_scope(batch.rows, batch.existing, batch.to_delete, change.teams, batch.errors.add)
 
 
 async def _check_department(db: AsyncSession, batch: _Batch, dept: str) -> None:
@@ -458,7 +481,11 @@ _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
         ("dept_code", "departments", "department", False),
         ("lines", "lines", "line", True),
     ),
-    "em-nos": (("process", "processes", "process", False), ("line", "lines", "line", False)),
+    "em-nos": (
+        ("process", "processes", "process", False),
+        ("line", "lines", "line", False),
+        ("team", "teams", "team", False),
+    ),
 }
 
 # Fields that must be unique (ignoring case) within a kind, and the kind's name in the message.
@@ -532,6 +559,7 @@ async def _used_by(db: AsyncSession, kind_name: str, key: str,
     elif kind_name == "teams":
         used += [f"part {r['name']}" for r in parts.values() if r["team"] == key]
         stored = await db.get(Team, key)
+        used += await counted(db, (EmNo.team, key, "EM No"))
         if stored:
             used += await counted(db, (Personnel.team, stored.name, "people"))
     return used

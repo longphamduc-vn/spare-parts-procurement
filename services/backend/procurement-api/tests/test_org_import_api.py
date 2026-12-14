@@ -225,3 +225,19 @@ def test_import_is_for_lec_and_super_admins_only(client: TestClient, searched: l
     # LEC and a super admin may.
     for name in ("lec01", "boss01"):
         assert post(client, login(client, name), GOOD)["dry_run"] is True
+
+
+def test_em_nos_of_a_team_missing_from_the_paste_block_the_import(
+    client: TestClient, searched: list[str],  # noqa: F811
+) -> None:
+    boss = login(client, "boss01")
+    save(client, boss, "processes", [{"code": "PA", "name": "Process A"}])
+    save(client, boss, "lines", [{"id": "#201", "processes": ["PA"]}])
+    save(client, boss, "teams", [{"code": "OT", "name": "Old Team"}])
+    save(client, boss, "em-nos", [{"em_no": "HWBMTL21EC0101", "process": "PA", "team": "OT"}])
+
+    body = post(client, boss, GOOD, dry_run=False, status=409)
+    assert body["code"] == "ORG_IMPORT_IN_USE"
+    [used] = body["in_use"]
+    assert (used["kind"], used["key"], used["used_by"]) == ("teams", "OT", ["1 EM No"])
+    assert [t["id"] for t in items(client, boss, "teams")] == ["OT"]  # nothing changed

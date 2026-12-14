@@ -63,7 +63,17 @@ def codes(body: dict) -> set[tuple]:
 def seed(c: TestClient, h: dict[str, str]) -> None:
     save(c, h, "processes", [{"code": "pa", "name": "Process A", "sort_order": 1},
                              {"code": "PB", "name": "Process B bonding", "sort_order": 2}])
-    save(c, h, "lines", [{"id": "Line #201", "factory_id": "fa", "processes": "PA; pb"}])
+    save(c, h, "lines", [{"id": "#201", "factory_id": "fa", "processes": "PA; pb"}])
+
+
+# Factory HW, zone B, group line MTL, floor 2, line 1 (hex): line #201.
+EM_201 = "HWBMTL21EC0101"
+
+
+def seed_em(c: TestClient, h: dict[str, str]) -> None:
+    """``seed`` plus team T1 (Budget Team B1) for EM Nos."""
+    seed(c, h)
+    save(c, h, "teams", [{"code": "T1", "name": "Team 1", "budget_code": "B1", "budget_name": "Budget One"}])
 
 
 def test_batch_add_change_delete(client: TestClient) -> None:
@@ -76,7 +86,7 @@ def test_batch_add_change_delete(client: TestClient) -> None:
     assert (line["factory_id"], line["processes"]) == ("FA", ["PA", "PB"])
 
     body = save(client, boss, "teams", [{"code": "t1", "name": "Team 1", "processes": ["PA"],
-                                         "lines": "Line #201"}])
+                                         "lines": "#201"}])
     assert body == {"created": ["T1"], "updated": [], "deleted": []}
     team = items(client, boss, "teams")[0]
     body = save(client, boss, "teams", [{**team, "location": "Floor 2"}])
@@ -87,16 +97,16 @@ def test_batch_add_change_delete(client: TestClient) -> None:
 
 def test_rejected_batch_saves_nothing_and_names_each_cell(client: TestClient) -> None:
     boss = login(client, "boss01")
-    seed(client, boss)
+    seed_em(client, boss)
     body = save(client, boss, "em-nos", [
-        {"em_no": "FAPA201", "process": "PA", "line": "Line #201"},  # fine
-        {"em_no": "FAPC201", "process": "PC", "line": "Line #999", "status": "BROKEN"},
+        {"em_no": EM_201, "process": "PA", "team": "T1"},  # fine
+        {"em_no": "HWBMTL29EC0101", "process": "PC", "team": "T9"},  # line #209 is unknown too
         {"em_no": ""},
     ], status=422)
     assert body["code"] == "MASTER_DATA_INVALID"
     assert codes(body) == {
-        ("FAPC201", "process", "UNKNOWN_REFERENCE"), ("FAPC201", "line", "UNKNOWN_REFERENCE"),
-        ("FAPC201", "status", "INVALID"), ("", "em_no", "REQUIRED"),
+        ("HWBMTL29EC0101", "process", "UNKNOWN_REFERENCE"), ("HWBMTL29EC0101", "line", "UNKNOWN_REFERENCE"),
+        ("HWBMTL29EC0101", "team", "UNKNOWN_REFERENCE"), ("", "em_no", "REQUIRED"), ("", "team", "REQUIRED"),
     }
     assert items(client, boss, "em-nos") == []  # all or nothing
 
@@ -109,24 +119,24 @@ def test_references_follow_the_batch(client: TestClient) -> None:
     boss = login(client, "boss01")
     # A process and the line using it, in two kinds: the process first.
     save(client, boss, "processes", [{"code": "PC", "name": "Dip"}])
-    save(client, boss, "lines", [{"id": "Line #601", "processes": ["PC"]}])
-    save(client, boss, "teams", [{"code": "T2", "name": "Team 2", "lines": ["Line #601"]}])
+    save(client, boss, "lines", [{"id": "#601", "processes": ["PC"]}])
+    save(client, boss, "teams", [{"code": "T2", "name": "Team 2", "lines": ["#601"]}])
     body = save(client, boss, "teams", [{"code": "T3", "name": "team 2"}], status=422)
     assert codes(body) == {("T3", "name", "DUPLICATE")}
 
 
 def test_in_use_cannot_be_deleted(client: TestClient) -> None:
     boss = login(client, "boss01")
-    seed(client, boss)
-    save(client, boss, "em-nos", [{"em_no": "FAPA201", "process": "PA", "line": "Line #201"}])
+    seed_em(client, boss)
+    save(client, boss, "em-nos", [{"em_no": EM_201, "process": "PA", "team": "T1"}])
     body = save(client, boss, "processes", deletes=["PA"], status=422)
     assert codes(body) == {("PA", None, "IN_USE")}
-    assert "line Line #201" in body["errors"][0]["message"]
+    assert "line #201" in body["errors"][0]["message"]
     assert "1 EM No" in body["errors"][0]["message"]
-    body = save(client, boss, "lines", deletes=["Line #201", "Line #404"], status=422)
-    assert codes(body) == {("Line #201", None, "IN_USE"), ("Line #404", None, "NOT_FOUND")}
+    body = save(client, boss, "lines", deletes=["#201", "#404"], status=422)
+    assert codes(body) == {("#201", None, "IN_USE"), ("#404", None, "NOT_FOUND")}
     # Free it in the same batch: the line no longer runs PB, then PB can go.
-    save(client, boss, "lines", [{"id": "Line #201", "processes": ["PA"]}])
+    save(client, boss, "lines", [{"id": "#201", "processes": ["PA"]}])
     assert save(client, boss, "processes", deletes=["PB"])["deleted"] == ["PB"]
 
 
@@ -297,3 +307,117 @@ def test_departments(client: TestClient) -> None:
     # A department with teams is not deleted.
     body = save(client, boss, "departments", deletes=["TECH-1"], status=422)
     assert codes(body) == {("TECH-1", None, "IN_USE")}
+
+
+def test_em_no_code_decoding() -> None:
+    from procurement_api.em_no_code import EmNoParts, decode
+
+    assert decode(EM_201) == EmNoParts(factory="HW", zone="B", group_line="MTL", floor="2", line="#201")
+    assert decode("HW1MTL2AEC0101").line == "#210"
+    assert decode("HWBMTL3FEC0101").line == "#315"
+
+
+EM_FIELDS = {"em_no", "factory", "zone", "group_line", "floor", "line", "shop", "process", "model_product",
+             "machine", "unit", "assembly", "element", "maker", "team", "budget_code", "budget_name",
+             "created_at", "updated_at"}
+
+
+def test_em_no_fields_come_from_the_code(client: TestClient) -> None:
+    boss = login(client, "boss01")
+    seed_em(client, boss)
+    save(client, boss, "lines", [{"id": "#210", "processes": ["PA"]}])
+    # What the client sends for the derived fields is overwritten.
+    save(client, boss, "em-nos", [{"em_no": "hwbmtl2aec0101", "factory": "XX", "zone": "Q", "group_line": "ZZZ",
+                                   "floor": "9", "line": "#999", "shop": "S1", "process": "pa", "team": "t1",
+                                   "machine": "Press"}])
+    row = items(client, boss, "em-nos")[0]
+    assert set(row) == EM_FIELDS
+    assert {k: row[k] for k in ("em_no", "factory", "zone", "group_line", "floor", "line", "shop", "process",
+                                "team", "machine")} == {
+        "em_no": "HWBMTL2AEC0101", "factory": "HW", "zone": "B", "group_line": "MTL", "floor": "2",
+        "line": "#210", "shop": "S1", "process": "PA", "team": "T1", "machine": "Press"}
+
+
+def test_em_no_code_errors(client: TestClient) -> None:
+    boss = login(client, "boss01")
+    seed_em(client, boss)
+    body = save(client, boss, "em-nos", [
+        {"em_no": em_no, "process": "PA", "team": "T1"}
+        for em_no in ("HWBMTL21EC010", "1WBMTL21EC0101", "HWBMT121EC0101", "HWBMTL2GEC0101", "HWBMTL20EC0101")
+    ], status=422)
+    assert codes(body) == {
+        ("HWBMTL21EC010", "em_no", "EM_NO_FORMAT"), ("1WBMTL21EC0101", "em_no", "EM_NO_FORMAT"),
+        ("HWBMT121EC0101", "em_no", "EM_NO_FORMAT"), ("HWBMTL2GEC0101", "em_no", "EM_NO_LINE_CODE"),
+        ("HWBMTL20EC0101", "em_no", "EM_NO_LINE_CODE"),
+    }
+
+
+def test_em_no_team_and_process_on_line(client: TestClient) -> None:
+    boss = login(client, "boss01")
+    seed_em(client, boss)
+    save(client, boss, "processes", [{"code": "PC", "name": "Process C"}])
+    body = save(client, boss, "em-nos", [{"em_no": EM_201, "process": "PC"}], status=422)
+    # Line #201 runs PA and PB only; the team is required.
+    assert codes(body) == {(EM_201, "team", "REQUIRED"), (EM_201, "process", "PROCESS_NOT_ON_LINE")}
+    save(client, boss, "em-nos", [{"em_no": EM_201, "process": "PB", "team": "T1"}])
+    body = save(client, boss, "teams", deletes=["T1"], status=422)
+    assert codes(body) == {("T1", None, "IN_USE")}
+    assert "1 EM No" in body["errors"][0]["message"]
+
+
+def test_em_no_budget_team(client: TestClient) -> None:
+    boss, alice = login(client, "boss01"), login(client, "alice01")  # alice: Engineer
+    seed_em(client, boss)
+    save(client, alice, "em-nos", [{"em_no": EM_201, "process": "PA", "team": "T1"}])
+    row = items(client, alice, "em-nos")[0]
+    assert (row["budget_code"], row["budget_name"]) == ("B1", "Budget One")  # the team's
+    # Another Budget Team needs master.budget.edit; sending back the stored one is fine.
+    res = client.post(f"{M}/em-nos/bulk", json={"upserts": [{**row, "budget_code": "B9"}]}, headers=alice)
+    assert res.status_code == 403 and res.json()["code"] == "BUDGET_EDIT_FORBIDDEN"
+    save(client, alice, "em-nos", [{**row, "shop": "S2"}])
+    save(client, boss, "em-nos", [{**items(client, boss, "em-nos")[0], "budget_code": "B9", "budget_name": "Nine"}])
+    # Left out: the stored one stays; empty: back to the team's, which anyone may do.
+    save(client, alice, "em-nos", [{"em_no": EM_201, "process": "PA", "team": "T1", "shop": "S3"}])
+    assert items(client, alice, "em-nos")[0]["budget_code"] == "B9"
+    save(client, alice, "em-nos", [{"em_no": EM_201, "process": "PA", "team": "T1", "budget_code": "",
+                                    "budget_name": ""}])
+    assert (items(client, alice, "em-nos")[0]["budget_code"], items(client, alice, "em-nos")[0]["budget_name"]) == (
+        "B1", "Budget One")
+
+
+@pytest.fixture
+def scoped(settings: Settings, migrated: str) -> Iterator[TestClient]:
+    app = create_app(replace(settings, super_admins=("boss01",), enforce_scopes=True),
+                     Authenticator(settings.auth, sso=SimSso(), ems=lambda _s, _a, sso_id: USERS[sso_id.lower()]))
+    with TestClient(app) as c:
+        yield c
+
+
+def test_em_no_scope_of_engineer_and_lec(scoped: TestClient) -> None:
+    c, boss = scoped, login(scoped, "boss01")
+    save(c, boss, "departments", [{"code": "D1", "name": "Tech 1"}, {"code": "D2", "name": "Tech 2"}])
+    seed(c, boss)
+    save(c, boss, "teams", [{"code": "A", "name": "Alpha", "dept_code": "D1"},
+                            {"code": "C", "name": "Gamma", "dept_code": "D1"},
+                            {"code": "B", "name": "Beta", "dept_code": "D2"}])
+    alice, lec = login(c, "alice01"), login(c, "lec01")
+    assert c.put("/api/v1/users/lec01/role", json={"role": "APPROVER"}, headers=boss).status_code == 200
+    for name in ("alice01", "lec01"):
+        assert c.put(f"/api/v1/users/{name}/position", json={"team": "Alpha"}, headers=boss).status_code == 200
+
+    def em(code: str, team: str) -> dict[str, str]:
+        return {"em_no": code, "process": "PA", "team": team}
+
+    # The Engineer: their team only.
+    save(c, alice, "em-nos", [em(EM_201, "A")])
+    body = save(c, alice, "em-nos", [em("HWBMTL21EC0102", "C")], status=422)
+    assert codes(body) == {("HWBMTL21EC0102", "team", "OUT_OF_SCOPE")}
+    # The LEC: the teams of their department.
+    save(c, lec, "em-nos", [em("HWBMTL21EC0102", "C")])
+    body = save(c, lec, "em-nos", [em("HWBMTL21EC0103", "B")], status=422)
+    assert codes(body) == {("HWBMTL21EC0103", "team", "OUT_OF_SCOPE")}
+    # Stored rows of other teams are neither moved nor deleted.
+    save(c, boss, "em-nos", [em("HWBMTL21EC0103", "B")])
+    body = save(c, alice, "em-nos", [em("HWBMTL21EC0102", "A")], deletes=["HWBMTL21EC0103"], status=422)
+    assert codes(body) == {("HWBMTL21EC0102", None, "OUT_OF_SCOPE"), ("HWBMTL21EC0103", None, "OUT_OF_SCOPE")}
+    assert save(c, lec, "em-nos", deletes=["HWBMTL21EC0102"])["deleted"] == ["HWBMTL21EC0102"]

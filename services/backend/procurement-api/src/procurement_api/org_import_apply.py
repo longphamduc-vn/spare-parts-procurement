@@ -5,8 +5,8 @@ transaction. Kept from the stored rows: a team's id, name, lines, leader and loc
 name their team), the short names of parts and units, a Budget Team an ADMIN already set on a
 team or part, ``active`` and notes. New process codes are created with the code as name.
 
-Nothing is removed silently: an entry that disappears while people, requisitions, item stock or
-common items still point to it blocks the import, and so does an Engineer whose processes would
+Nothing is removed silently: an entry that disappears while people, requisitions, EM Nos, item
+stock or common items still point to it blocks the import, and so does an Engineer whose processes would
 no longer all belong to their part. The blocks are listed (``in_use``).
 """
 
@@ -23,6 +23,7 @@ from procurement_api.master_data import counted, recompute_processes
 from procurement_api.models import (
     CommonItem,
     Department,
+    EmNo,
     ItemTeamStock,
     Part,
     Personnel,
@@ -139,7 +140,7 @@ async def _uses(db: AsyncSession, kind: str, obj: Any) -> list[str]:
         return await counted(db, (CommonItem.dept_code, obj.code, "common items"))
     if kind == "teams":
         return await counted(db, (Personnel.team, obj.name, "people"), (Requisition.team, obj.id, "requisitions"),
-                             stock)
+                             (EmNo.team, obj.id, "EM No"), stock)
     if kind == "parts":
         return await counted(db, (Personnel.part, obj.code, "people"), stock)
     return await counted(db, stock)
