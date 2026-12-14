@@ -21,6 +21,10 @@ paths:
 - No magic numbers in logic: name them (`MAX_ALERT_HOURS = 720`) or read them from config.
 - No real person, email, employee ID, department code or plant name in code or tests.
 - No `if user == 'someone'` / ID-based special cases: use roles and permissions.
-- A new env variable is added to `.env.example` (and `.env.real.example` when the real profile
+- A new env variable is added to `.env.example` (and `.env.real.example` when the real setup
   needs it) with a one-line comment, in the same commit.
-- The real profile must fail loudly on missing config; it never falls back to sample/simulation.
+- There is no data profile: behaviour comes only from env variables (`EMS_SIM_ENABLED`, the EMS/SSO
+  URLs, `OPS_DB_NAME_SUFFIX`). Never add a real/sample switch back; "simulated" is derived from the
+  URLs (`ems_auth.config.simulator_hosts`). A database is bound to the EMS it first ran with
+  (`ems_binding`): point a new EMS at a new database, never at the old one.
+- The real setup must fail loudly on missing config; it never falls back to the simulator.
