@@ -2130,8 +2130,280 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/health:
+    get:
+      tags:
+      - Operations
+      summary: Is ops-workflow up
+      operationId: health_api_v1_ops_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsHealth'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+      security:
+      - HTTPBearer: []
+  /api/v1/ops/workflows:
+    get:
+      tags:
+      - Operations
+      summary: Workflow catalogue
+      operationId: list_workflows_api_v1_ops_workflows_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/WorkflowSummary'
+                type: array
+                title: Response List Workflows Api V1 Ops Workflows Get
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+      security:
+      - HTTPBearer: []
+  /api/v1/ops/runs:
+    get:
+      tags:
+      - Operations
+      summary: Runs, newest first
+      operationId: list_runs_api_v1_ops_runs_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 40
+          - type: 'null'
+          title: Status
+      - name: workflow_name
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Workflow Name
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunList'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}:
+    get:
+      tags:
+      - Operations
+      summary: One run
+      operationId: get_run_api_v1_ops_runs__run_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/steps:
+    get:
+      tags:
+      - Operations
+      summary: Steps of a run
+      operationId: get_run_steps_api_v1_ops_runs__run_id__steps_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepRun'
+                title: Response Get Run Steps Api V1 Ops Runs  Run Id  Steps Get
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/logs:
+    get:
+      tags:
+      - Operations
+      summary: Execution log of a run (text)
+      operationId: get_run_logs_api_v1_ops_runs__run_id__logs_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/runs/{run_id}/approvals:
+    get:
+      tags:
+      - Operations
+      summary: Approval gates of a run
+      operationId: get_run_approvals_api_v1_ops_runs__run_id__approvals_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_\-]{1,64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunApprovals'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    ApprovalDecision:
+      properties:
+        decision:
+          type: string
+          title: Decision
+        by:
+          type: string
+          title: By
+          default: ''
+        comment:
+          type: string
+          title: Comment
+          default: ''
+        decided_at:
+          type: string
+          title: Decided At
+          default: ''
+      type: object
+      required:
+      - decision
+      title: ApprovalDecision
     AuthConfig:
       properties:
         mode:
@@ -3247,6 +3519,26 @@ components:
       - previous_checked_at
       - source
       title: HistoryRowOut
+    InputParam:
+      properties:
+        type:
+          type: string
+          title: Type
+        required:
+          type: boolean
+          title: Required
+          default: false
+        default:
+          $ref: '#/components/schemas/JsonValue'
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+      type: object
+      required:
+      - type
+      title: InputParam
     ItemBuyerOut:
       properties:
         item:
@@ -3665,6 +3957,7 @@ components:
       - status_changed_at
       - last_error
       title: ItemStatusOut
+    JsonValue: {}
     LineIn:
       properties:
         updated_at:
@@ -3919,6 +4212,19 @@ components:
       - custom_names
       - lead_times
       title: NotesOut
+    OpsHealth:
+      properties:
+        status:
+          type: string
+          title: Status
+        detail:
+          type: string
+          title: Detail
+          default: ''
+      type: object
+      required:
+      - status
+      title: OpsHealth
     PartIn:
       properties:
         updated_at:
@@ -3980,6 +4286,40 @@ components:
       required:
       - code
       title: PartIn
+    PendingApproval:
+      properties:
+        step_id:
+          type: string
+          title: Step Id
+        waiting_since:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Waiting Since
+        assignees:
+          items:
+            type: string
+          type: array
+          title: Assignees
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+        timeout_sec:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Timeout Sec
+        on_timeout:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: On Timeout
+      type: object
+      required:
+      - step_id
+      title: PendingApproval
     PersonIn:
       properties:
         sso_id:
@@ -4574,6 +4914,124 @@ components:
       required:
       - items
       title: RowsOut
+    Run:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        workflow_name:
+          type: string
+          title: Workflow Name
+        status:
+          type: string
+          title: Status
+        inputs:
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+          type: object
+          title: Inputs
+        outputs:
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+          type: object
+          title: Outputs
+        error:
+          anyOf:
+          - additionalProperties:
+              $ref: '#/components/schemas/JsonValue'
+            type: object
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        completed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed At
+        trigger:
+          type: string
+          title: Trigger
+          default: api
+        consumer_id:
+          type: string
+          title: Consumer Id
+          default: ''
+        actor_id:
+          type: string
+          title: Actor Id
+          default: ''
+        actor_name:
+          type: string
+          title: Actor Name
+          default: ''
+        action:
+          type: string
+          title: Action
+          default: ''
+        screen:
+          type: string
+          title: Screen
+          default: ''
+      type: object
+      required:
+      - run_id
+      - workflow_name
+      - status
+      - created_at
+      title: Run
+    RunApprovals:
+      properties:
+        run_id:
+          type: string
+          title: Run Id
+        status:
+          type: string
+          title: Status
+        pending:
+          items:
+            $ref: '#/components/schemas/PendingApproval'
+          type: array
+          title: Pending
+        decisions:
+          additionalProperties:
+            $ref: '#/components/schemas/ApprovalDecision'
+          type: object
+          title: Decisions
+      type: object
+      required:
+      - run_id
+      - status
+      title: RunApprovals
+    RunList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Run'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: RunList
     SaveIn:
       properties:
         version:
@@ -4679,6 +5137,66 @@ components:
       - item
       - status
       title: SingleItemStatusOut
+    StepProgress:
+      properties:
+        done:
+          type: integer
+          title: Done
+          default: 0
+        total:
+          type: integer
+          title: Total
+          default: 0
+        failed:
+          type: integer
+          title: Failed
+          default: 0
+      type: object
+      title: StepProgress
+    StepRun:
+      properties:
+        step_id:
+          type: string
+          title: Step Id
+        status:
+          type: string
+          title: Status
+        attempt:
+          type: integer
+          title: Attempt
+        latency_ms:
+          type: integer
+          title: Latency Ms
+        outputs:
+          $ref: '#/components/schemas/JsonValue'
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        completed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed At
+        error:
+          anyOf:
+          - additionalProperties:
+              $ref: '#/components/schemas/JsonValue'
+            type: object
+          - type: 'null'
+          title: Error
+        progress:
+          anyOf:
+          - $ref: '#/components/schemas/StepProgress'
+          - type: 'null'
+      type: object
+      required:
+      - step_id
+      - status
+      - attempt
+      - latency_ms
+      title: StepRun
     SyncStartIn:
       properties:
         mode:
@@ -5150,6 +5668,33 @@ components:
       - consumer_id
       - is_admin
       title: WhoAmI
+    WorkflowSummary:
+      properties:
+        name:
+          type: string
+          title: Name
+        version:
+          type: string
+          title: Version
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        trigger_type:
+          type: string
+          title: Trigger Type
+        inputs:
+          additionalProperties:
+            $ref: '#/components/schemas/InputParam'
+          type: object
+          title: Inputs
+      type: object
+      required:
+      - name
+      - version
+      - trigger_type
+      title: WorkflowSummary
   securitySchemes:
     APIKeyHeader:
       type: apiKey

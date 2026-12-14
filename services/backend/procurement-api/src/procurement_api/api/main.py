@@ -29,6 +29,7 @@ from procurement_api.api.routes import (
     items,
     mail,
     master_data,
+    ops,
     personnel,
     replenishment,
     requisitions,
@@ -44,6 +45,7 @@ from procurement_api.item_daily import DailyItemRefreshScheduler, DailySchedule
 from procurement_api.item_status import DailyRefreshInfo, ItemStatusRefreshManager
 from procurement_api.item_sync import ItemSyncManager
 from procurement_api.mailer import OpsflowMail
+from procurement_api.ops_console import OpsConsole
 from procurement_api.settings import Settings, get_settings
 
 logger = logging.getLogger("procurement_api")
@@ -116,7 +118,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await daily_scheduler.shutdown()
         await app.state.item_sync.shutdown()
         await app.state.item_status_refresh.shutdown()
-        for svc in (app.state.directory, app.state.fdm, app.state.mailer):
+        for svc in (app.state.directory, app.state.fdm, app.state.mailer, app.state.ops_console):
             close_fn = getattr(svc, "aclose", None)
             if callable(close_fn):
                 await close_fn()
@@ -150,6 +152,9 @@ def create_app(
     # FDM drawing images, through ops-workflow; stored as WebP files.
     app.state.fdm = OpsflowFdm(settings.opsflow.url, settings.opsflow.api_key)
     app.state.mailer = OpsflowMail(settings.opsflow.url, settings.opsflow.api_key)
+    # Operations area of super admins: ops-workflow with its own key (api/routes/ops.py).
+    app.state.ops_console = OpsConsole(settings.opsflow.url, settings.opsflow.admin_api_key,
+                                       timeout_seconds=settings.opsflow.timeout_seconds)
     app.state.drawing_store = DrawingStore(settings.drawings_dir)
     app.state.item_sync = ItemSyncManager()
     app.state.item_status_refresh = ItemStatusRefreshManager()
@@ -229,6 +234,7 @@ def create_app(
     app.include_router(replenishment.router)
     app.include_router(common_items.router)
     app.include_router(app_config.router)
+    app.include_router(ops.router)
     return app
 
 

@@ -23,6 +23,16 @@ describe('permissions', () => {
     expect(superAdmin.registerPurchases && superAdmin.reviewRequisitions).toBe(true);
     expect(superAdmin.grantRoles).toBe(false);
   });
+
+  it('opens Operations to super admins only', () => {
+    for (const role of ['ADMIN', 'APPROVER', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) {
+      const p = permissionsFor(role);
+      expect(p.readOps || p.runOps || p.readOpsDatabase).toBe(false);
+    }
+    const superAdmin = permissionsFor('ADMIN', { 'ops.read': 'ALL', 'ops.run': 'ALL', 'ops.database': 'ALL' });
+    expect(superAdmin.readOps && superAdmin.runOps && superAdmin.readOpsDatabase).toBe(true);
+    expect(readOnly(superAdmin).runOps).toBe(false);
+  });
 });
 
 describe('readOnly', () => {

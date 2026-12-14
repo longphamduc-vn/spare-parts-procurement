@@ -65,6 +65,11 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
     "drawings.upload": {ADMIN: ALL, LEC: ALL, ENGINEER: ALL, LEAD: ALL},
     "drawings.manage": {ADMIN: ALL, LEC: ALL},
     "audit.read": {ADMIN: ALL},
+    # Operations (ops-workflow console): no role, so only super admins. Giving ADMIN read access
+    # later is one entry here ("ops.read": {ADMIN: ALL}).
+    "ops.read": {},
+    "ops.run": {},
+    "ops.database": {},
 }
 
 PERMISSIONS: Final = tuple(MATRIX)

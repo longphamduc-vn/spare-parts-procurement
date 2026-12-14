@@ -52,6 +52,10 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, 
   'drawings.upload': { [A]: 'ALL', [L]: 'ALL', [E]: 'ALL', [D]: 'ALL' },
   'drawings.manage': { [A]: 'ALL', [L]: 'ALL' },
   'audit.read': { [A]: 'ALL' },
+  // Operations (ops-workflow console): no role, so only super admins (their session lists them).
+  'ops.read': {},
+  'ops.run': {},
+  'ops.database': {},
 };
 
 /** Every permission of ``role`` with its scope, from the table above. */
@@ -117,6 +121,12 @@ export interface Permissions {
   uploadDrawings: boolean;
   /** Hide FDM drawings and remove anyone's pictures: ADMIN and LEC. */
   manageDrawings: boolean;
+  /** Operations area (runs, workflows, connectors): super admins. */
+  readOps: boolean;
+  /** Start, replay, cancel and delete runs, decide approvals, reload workflows: super admins. */
+  runOps: boolean;
+  /** ops-workflow's database view: super admins. */
+  readOpsDatabase: boolean;
 }
 
 /** Flags for ``role``; ``granted`` (the session's permissions) wins when given. */
@@ -147,6 +157,9 @@ export function permissionsFor(role: UserRole, granted?: Record<string, string>)
     loadItems: has('items.load'),
     uploadDrawings: has('drawings.upload'),
     manageDrawings: has('drawings.manage'),
+    readOps: has('ops.read'),
+    runOps: has('ops.run'),
+    readOpsDatabase: has('ops.database'),
   };
 }
 

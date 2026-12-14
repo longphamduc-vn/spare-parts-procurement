@@ -21,6 +21,8 @@ DEV_DEFAULT_API_KEY = "procurement_dev_key"
 DEV_DEFAULT_ADMIN_KEY = "procurement_admin_key"
 # ops-workflow's development operator key, used when PROCUREMENT_API_OPSFLOW_KEY is not set.
 DEV_DEFAULT_OPSFLOW_KEY = "test_api_key"
+# ops-workflow's development admin key, used when PROCUREMENT_API_OPSFLOW_ADMIN_KEY is not set.
+DEV_DEFAULT_OPSFLOW_ADMIN_KEY = "admin_key"
 
 
 def _env(name: str, default: str | None = None) -> str | None:
@@ -63,6 +65,10 @@ class OpsflowSettings:
     url: str = "http://127.0.0.1:8000"
     # Needs the scopes runs:trigger, runs:read, datasets:read, fdm:read, mail:send.
     api_key: str = ""
+    # Operations console of super admins (api/routes/ops.py), kept apart so api_key keeps its small
+    # scope set. Needs workflows:read, workflows:reload, runs:read, runs:trigger, runs:delete,
+    # approvals:decide, database:read. Empty: the ops routes answer 503.
+    admin_api_key: str = ""
     timeout_seconds: float = 15.0
 
 
@@ -212,6 +218,8 @@ def load_settings() -> Settings:
                  or OpsflowSettings.url).rstrip("/"),
             api_key=_env("PROCUREMENT_API_OPSFLOW_KEY", "")
             or (DEV_DEFAULT_OPSFLOW_KEY if env == "development" else ""),
+            admin_api_key=_env("PROCUREMENT_API_OPSFLOW_ADMIN_KEY", "")
+            or (DEV_DEFAULT_OPSFLOW_ADMIN_KEY if env == "development" else ""),
         ),
     )
 
