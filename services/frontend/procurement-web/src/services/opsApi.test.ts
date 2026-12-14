@@ -23,4 +23,11 @@ describe('opsApi', () => {
     await opsApi.logs('tok', 'a b');
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/v1\/ops\/runs\/a%20b\/logs$/);
   });
+
+  it('asks for one page of a table with the search and sort', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ db: 'opsflow', table: 'runs', columns: [], rows: [], total: 0, limit: 25, offset: 0 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await opsApi.databaseRows('tok', { db: 'opsflow', table: 'runs', limit: 25, offset: 50, search: 'a&b', order_dir: 'asc' });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/v1\/ops\/database\/query\?db=opsflow&table=runs&limit=25&offset=50&search=a%26b&order_dir=asc$/);
+  });
 });

@@ -161,3 +161,35 @@ class ReloadOut(BaseModel):
     count: int = 0
     workflows: list[JsonValue] = Field(default_factory=list)
     errors: list[JsonValue] = Field(default_factory=list)
+
+
+class ConnectorHealth(BaseModel):
+    #: Logical name: ``ops-workflow``, ``ems``, ``sso``, ``edms``.
+    name: str
+    #: The setting points at ems-simulation.
+    simulated: bool
+    #: ``online`` (answered), ``error`` (answered with a server error), ``offline`` (no answer).
+    status: Literal["online", "error", "offline"]
+    latency_ms: int | None = None
+    http_status: int | None = None
+    #: Why there was no answer (the error type), never a URL.
+    detail: str = ""
+
+
+class DatabaseTable(BaseModel):
+    #: ``opsflow`` (the engine) or ``ems_sim`` (ems-simulation).
+    db: str
+    table: str
+    description: str = ""
+    row_count: int = 0
+    columns: list[str] = Field(default_factory=list)
+
+
+class DatabaseRows(BaseModel):
+    db: str
+    table: str
+    columns: list[str]
+    rows: list[dict[str, JsonValue]]
+    total: int
+    limit: int
+    offset: int

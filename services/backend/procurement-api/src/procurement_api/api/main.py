@@ -31,6 +31,7 @@ from procurement_api.api.routes import (
     master_data,
     ops,
     ops_actions,
+    ops_data,
     personnel,
     replenishment,
     requisitions,
@@ -46,6 +47,7 @@ from procurement_api.item_daily import DailyItemRefreshScheduler, DailySchedule
 from procurement_api.item_status import DailyRefreshInfo, ItemStatusRefreshManager
 from procurement_api.item_sync import ItemSyncManager
 from procurement_api.mailer import OpsflowMail
+from procurement_api.ops_connectors import ConnectorChecker
 from procurement_api.ops_console import OpsConsole
 from procurement_api.settings import Settings, get_settings
 
@@ -156,6 +158,7 @@ def create_app(
     # Operations area of super admins: ops-workflow with its own key (api/routes/ops.py).
     app.state.ops_console = OpsConsole(settings.opsflow.url, settings.opsflow.admin_api_key,
                                        timeout_seconds=settings.opsflow.timeout_seconds)
+    app.state.ops_connectors = ConnectorChecker(settings)
     app.state.drawing_store = DrawingStore(settings.drawings_dir)
     app.state.item_sync = ItemSyncManager()
     app.state.item_status_refresh = ItemStatusRefreshManager()
@@ -237,6 +240,7 @@ def create_app(
     app.include_router(app_config.router)
     app.include_router(ops.router)
     app.include_router(ops_actions.router)
+    app.include_router(ops_data.router)
     return app
 
 

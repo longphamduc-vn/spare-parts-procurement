@@ -2672,6 +2672,144 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/connectors/health:
+    get:
+      tags:
+      - Operations
+      summary: Can procurement-api reach its systems
+      operationId: connectors_health_api_v1_ops_connectors_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ConnectorHealth'
+                type: array
+                title: Response Connectors Health Api V1 Ops Connectors Health Get
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+      security:
+      - HTTPBearer: []
+  /api/v1/ops/database/tables:
+    get:
+      tags:
+      - Operations
+      summary: Tables of the engine and simulator databases
+      operationId: database_tables_api_v1_ops_database_tables_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/DatabaseTable'
+                type: array
+                title: Response Database Tables Api V1 Ops Database Tables Get
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+      security:
+      - HTTPBearer: []
+  /api/v1/ops/database/query:
+    get:
+      tags:
+      - Operations
+      summary: One page of a table
+      operationId: database_query_api_v1_ops_database_query_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: table
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,64}$
+          title: Table
+      - name: db
+        in: query
+        required: false
+        schema:
+          enum:
+          - opsflow
+          - ems_sim
+          type: string
+          default: opsflow
+          title: Db
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: search
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Search
+      - name: order_by
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          - type: 'null'
+          title: Order By
+      - name: order_dir
+        in: query
+        required: false
+        schema:
+          enum:
+          - asc
+          - desc
+          type: string
+          default: desc
+          title: Order Dir
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseRows'
+        '403':
+          description: PERMISSION_DENIED (not a super admin)
+        '502':
+          description: OPSFLOW_FORBIDDEN, OPSFLOW_ERROR
+        '503':
+          description: OPS_CONSOLE_NOT_CONFIGURED, OPSFLOW_UNAVAILABLE
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
     ApprovalDecision:
@@ -2998,6 +3136,41 @@ components:
       - updated_at
       - updated_by
       title: ConfigOut
+    ConnectorHealth:
+      properties:
+        name:
+          type: string
+          title: Name
+        simulated:
+          type: boolean
+          title: Simulated
+        status:
+          type: string
+          enum:
+          - online
+          - error
+          - offline
+          title: Status
+        latency_ms:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Latency Ms
+        http_status:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Http Status
+        detail:
+          type: string
+          title: Detail
+          default: ''
+      type: object
+      required:
+      - name
+      - simulated
+      - status
+      title: ConnectorHealth
     CrawlConfigIn:
       properties:
         version:
@@ -3128,6 +3301,71 @@ components:
       - last_skipped
       - last_error
       title: DailyRefreshOut
+    DatabaseRows:
+      properties:
+        db:
+          type: string
+          title: Db
+        table:
+          type: string
+          title: Table
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+        rows:
+          items:
+            additionalProperties:
+              $ref: '#/components/schemas/JsonValue'
+            type: object
+          type: array
+          title: Rows
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - db
+      - table
+      - columns
+      - rows
+      - total
+      - limit
+      - offset
+      title: DatabaseRows
+    DatabaseTable:
+      properties:
+        db:
+          type: string
+          title: Db
+        table:
+          type: string
+          title: Table
+        description:
+          type: string
+          title: Description
+          default: ''
+        row_count:
+          type: integer
+          title: Row Count
+          default: 0
+        columns:
+          items:
+            type: string
+          type: array
+          title: Columns
+      type: object
+      required:
+      - db
+      - table
+      title: DatabaseTable
     DecisionIn:
       properties:
         decision:

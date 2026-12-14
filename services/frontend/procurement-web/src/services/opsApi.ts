@@ -1,7 +1,11 @@
 import { request } from './procurementApi';
 import type {
+  ConnectorHealth,
+  DatabaseRows,
+  DatabaseTable,
   DecisionResult,
   JsonObject,
+  OpsDatabase,
   OpsHealth,
   ReloadResult,
   RunChange,
@@ -27,9 +31,19 @@ export interface RunQuery {
   offset?: number;
 }
 
-function queryOf(q: RunQuery): string {
+export interface TableQuery {
+  db: OpsDatabase;
+  table: string;
+  limit?: number;
+  offset?: number;
+  search?: string;
+  order_by?: string;
+  order_dir?: 'asc' | 'desc';
+}
+
+function queryOf(q: RunQuery | TableQuery): string {
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(q)) {
+  for (const [k, v] of Object.entries(q) as [string, string | number | undefined][]) {
     if (v !== undefined && v !== '') params.set(k, String(v));
   }
   const text = params.toString();
@@ -63,4 +77,9 @@ export const opsApi = {
   deleteLogs: (token: string, runId: string) => request<RunChange>(`${run(runId)}/logs`, { method: 'DELETE', token }),
   deleteRun: (token: string, runId: string) => request<RunChange>(run(runId), { method: 'DELETE', token }),
   deleteAll: (token: string) => request<RunChange>(`${BASE}/runs`, { method: 'DELETE', token }),
+
+  // Connectors (ops.read, checked by procurement-api) and database view (ops.database)
+  connectors: (token: string) => request<ConnectorHealth[]>(`${BASE}/connectors/health`, { token }),
+  databaseTables: (token: string) => request<DatabaseTable[]>(`${BASE}/database/tables`, { token }),
+  databaseRows: (token: string, q: TableQuery) => request<DatabaseRows>(`${BASE}/database/query${queryOf(q)}`, { token }),
 };

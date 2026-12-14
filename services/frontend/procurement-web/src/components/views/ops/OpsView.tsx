@@ -10,7 +10,9 @@ import { IDLE_POLL_MS } from '../../../utils/runStatus';
 import { Badge } from '../../common/Badge';
 import { Tabs } from '../../common/Tabs';
 import { usePolling } from '../../ops/usePolling';
+import { ConnectorsTab } from './ConnectorsTab';
 import { DashboardTab } from './DashboardTab';
+import { DatabaseTab } from './DatabaseTab';
 import { OpsLoadError } from './OpsStates';
 import { RunInspectorTab } from './RunInspectorTab';
 import { RunsTab } from './RunsTab';
@@ -32,6 +34,7 @@ const EngineHealth: React.FC<{ health: LoadState<OpsHealth> }> = ({ health }) =>
 
 const OpsArea: React.FC = () => {
   const { t } = useLanguage();
+  const can = usePermissions();
   const navigate = useNavigate();
   const { tab: slug, runId } = useParams<{ tab?: string; runId?: string }>();
   const tab: OpsTab = runId ? 'run' : opsTabFromSlug(slug);
@@ -43,6 +46,8 @@ const OpsArea: React.FC = () => {
     { id: 'runs', label: t('ops.tab.runs', 'Runs') },
     { id: 'run', label: t('ops.tab.run', 'Run') },
     { id: 'workflows', label: t('ops.tab.workflows', 'Workflows') },
+    { id: 'connectors', label: t('ops.tab.connectors', 'Connectors') },
+    ...(can.readOpsDatabase ? [{ id: 'database' as const, label: t('ops.tab.database', 'Database') }] : []),
   ];
   return (
     <div className="space-y-4">
@@ -53,11 +58,13 @@ const OpsArea: React.FC = () => {
       {tab === 'runs' && <RunsTab />}
       {tab === 'run' && <RunInspectorTab runId={runId} />}
       {tab === 'workflows' && <WorkflowsTab />}
+      {tab === 'connectors' && <ConnectorsTab />}
+      {tab === 'database' && <DatabaseTab />}
     </div>
   );
 };
 
-/** Operations: ops-workflow's runs and workflows. Only for those with `ops.read` (super admins). */
+/** Operations: ops-workflow's runs and workflows, connector health and (ops.database) its databases. Only for those with `ops.read` (super admins). */
 export const OpsView: React.FC = () => {
   const can = usePermissions();
   if (!can.readOps) return <Navigate to={ROUTES.ROOT} replace />;

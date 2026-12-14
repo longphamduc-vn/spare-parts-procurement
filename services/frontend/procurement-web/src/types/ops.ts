@@ -138,3 +138,34 @@ export interface ReloadResult {
   workflows: JsonValue[];
   errors: JsonValue[];
 }
+
+/** Can procurement-api reach a system it depends on (checked by the server). */
+export interface ConnectorHealth {
+  /** Logical name: ops-workflow, ems, sso, edms. */
+  name: string;
+  simulated: boolean;
+  status: 'online' | 'error' | 'offline';
+  latency_ms?: number | null;
+  http_status?: number | null;
+  detail?: string;
+}
+
+export type OpsDatabase = 'opsflow' | 'ems_sim';
+
+export interface DatabaseTable {
+  db: OpsDatabase;
+  table: string;
+  description: string;
+  row_count: number;
+  columns: string[];
+}
+
+export interface DatabaseRows {
+  db: string;
+  table: string;
+  columns: string[];
+  rows: Record<string, JsonValue>[];
+  total: number;
+  limit: number;
+  offset: number;
+}

@@ -72,7 +72,7 @@ export function settingsPathForTab(tab: SettingsTab): string {
 }
 
 /** Tabs of the Operations area (super admins); `run` is the run inspector. */
-export const OPS_TABS = ['dashboard', 'runs', 'run', 'workflows'] as const;
+export const OPS_TABS = ['dashboard', 'runs', 'run', 'workflows', 'connectors', 'database'] as const;
 export type OpsTab = (typeof OPS_TABS)[number];
 
 export function opsTabFromSlug(slug?: string): OpsTab {
