@@ -1,13 +1,18 @@
 import { ProcessType, FactoryLineType } from './equipment';
+import type { BudgetTeam } from './masterData';
 
-export type PersonnelRole = 'ENGINEER' | 'LEC' | 'LEADER';
+/** Workflow role. TECHNICIAN sees the whole part and only reads (app role VIEWER). */
+export type PersonnelRole = 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN';
 
 export interface PersonnelMember {
   id: string;
   employeeId: string; // employees_id e.g. VH900001
   name: string;
-  role: PersonnelRole; // ENGINEER, LEC, LEADER
+  role: PersonnelRole;
+  /** The process worked on now: "" or one of `processes`. */
   process: ProcessType; // PA, PB, PC, PD, PE, PF
+  /** Processes of the person (an Engineer's: within their part's); empty: none. Left out on a write: kept. */
+  processes?: ProcessType[];
   team: string; // e.g. Assembly Technology Team 2
   email?: string;
   phone?: string;
@@ -28,12 +33,13 @@ export interface PersonnelMember {
   lastLoginAt?: string | null;
 }
 
-export interface TeamConfig {
+export interface TeamConfig extends BudgetTeam {
   id: string;
   name: string;
   code: string;
   leadName: string;
   leadEmployeeId: string;
+  /** Derived on the server from the processes of its units: read only. */
   assignedProcesses: ProcessType[];
   assignedLines: FactoryLineType[];
   location: string;

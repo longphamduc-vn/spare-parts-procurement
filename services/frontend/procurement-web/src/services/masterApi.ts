@@ -2,10 +2,22 @@
  * Master data on procurement-api (processes, lines, teams, EM Nos): docs/data-grid-plan.md, section 5.
  * Reading: any session. Saving: ADMIN, in batches (rows to add or change, keys to delete; all or
  * nothing). The web types stay camelCase; this file maps them to the API's rows.
+ * The organisation can also be replaced from a pasted table (`importOrg`, docs/plans/org-structure-plan.md).
  */
-import { request } from './procurementApi';
+import { ApiError, request } from './procurementApi';
 import type { EmNoRecord } from '../types/equipment';
-import type { DepartmentConfig, LineConfig, PartConfig, ProcessConfig, UnitConfig } from '../types/masterData';
+import type {
+  BudgetTeam,
+  DepartmentConfig,
+  LineConfig,
+  OrgImportResult,
+  OrgImportRow,
+  OrgInUse,
+  OrgRowReport,
+  PartConfig,
+  ProcessConfig,
+  UnitConfig,
+} from '../types/masterData';
 import type { TeamConfig } from '../types/personnel';
 
 export type MasterKind = 'departments' | 'processes' | 'parts' | 'units' | 'lines' | 'teams' | 'em-nos';
@@ -27,15 +39,75 @@ export interface MasterError {
   message: string;
 }
 
+/** Kinds that have a Budget Team. */
+export type BudgetKind = 'teams' | 'parts' | 'units';
+
+export interface BudgetChange {
+  budget_code: string;
+  budget_name: string;
+}
+
+/**
+ * A refused organisation import (dry_run=false): 422 ORG_IMPORT_INVALID lists the rows with errors
+ * (`rows`), 409 ORG_IMPORT_IN_USE the entries that would disappear while still used (`inUse`).
+ * Still an ApiError, so code that shows ApiErrors shows it too.
+ */
+export class OrgImportError extends ApiError {
+  readonly rows: OrgRowReport[];
+  readonly inUse: OrgInUse[];
+
+  constructor(err: ApiError) {
+    super(err.status, err.code, err.detail, err.network, err.body);
+    this.name = 'OrgImportError';
+    this.rows = Array.isArray(err.body.rows) ? (err.body.rows as OrgRowReport[]) : [];
+    this.inUse = Array.isArray(err.body.in_use) ? (err.body.in_use as OrgInUse[]) : [];
+  }
+}
+
+const ORG_IMPORT_REFUSALS = new Set(['ORG_IMPORT_INVALID', 'ORG_IMPORT_IN_USE']);
+
+async function importOrg(token: string, rows: OrgImportRow[], { dryRun }: { dryRun: boolean }): Promise<OrgImportResult> {
+  try {
+    return await request<OrgImportResult>(`/api/v1/master/org/import?dry_run=${dryRun}`, {
+      method: 'POST',
+      token,
+      body: { rows },
+    });
+  } catch (err) {
+    if (err instanceof ApiError && ORG_IMPORT_REFUSALS.has(err.code)) throw new OrgImportError(err);
+    throw err;
+  }
+}
+
 export const masterApi = {
   list: (token: string, kind: MasterKind, signal?: AbortSignal) =>
     request<{ items: ApiRow[] }>(`/api/v1/master/${kind}`, { token, signal }),
   save: (token: string, kind: MasterKind, upserts: ApiRow[], deletes: string[] = []) =>
     request<BatchResult>(`/api/v1/master/${kind}/bulk`, { method: 'POST', token, body: { upserts, deletes } }),
+  /**
+   * Preview (`dryRun: true`) or replace (`false`) the organisation with the pasted rows. Needs
+   * master.org.edit and master.department.edit. A refused replace throws OrgImportError.
+   */
+  importOrg,
+  /** Change the Budget Team of one team, part or unit (master.budget.edit, ADMIN); returns the stored row. */
+  setBudget: (token: string, kind: BudgetKind, key: string, change: BudgetChange) =>
+    request<ApiRow>(`/api/v1/master/${kind}/${encodeURIComponent(key)}/budget`, { method: 'PUT', token, body: change }),
 };
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : []);
+
+/** Budget Team as read; `emsBudgetCode` is read only. */
+const budgetFromApi = (r: ApiRow): BudgetTeam => ({
+  budgetCode: str(r.budget_code) || undefined,
+  budgetName: str(r.budget_name) || undefined,
+  emsBudgetCode: str(r.ems_budget_code) || undefined,
+});
+/** null keeps the stored Budget Team: only ADMIN may change it, and others send the rows back. */
+const budgetToApi = (b: BudgetTeam): ApiRow => ({
+  budget_code: b.budgetCode ?? null,
+  budget_name: b.budgetName ?? null,
+});
 
 export const departmentFromApi = (r: ApiRow): DepartmentConfig => ({
   code: str(r.code),
@@ -77,6 +149,7 @@ export const partFromApi = (r: ApiRow): PartConfig => ({
   leadEmployeeId: str(r.lead_employee_id) || undefined,
   active: r.active !== false,
   note: str(r.note) || undefined,
+  ...budgetFromApi(r),
 });
 export const partToApi = (p: PartConfig): ApiRow => ({
   code: p.code,
@@ -88,27 +161,32 @@ export const partToApi = (p: PartConfig): ApiRow => ({
   lead_employee_id: p.leadEmployeeId ?? '',
   active: p.active,
   note: p.note ?? '',
+  ...budgetToApi(p),
 });
 
 export const unitFromApi = (r: ApiRow): UnitConfig => ({
   code: str(r.code),
   name: str(r.name),
   part: str(r.part),
+  processes: list(r.processes),
   department: str(r.department) || undefined,
   departmentId: str(r.department_id) || undefined,
   leadEmployeeId: str(r.lead_employee_id) || undefined,
   active: r.active !== false,
   note: str(r.note) || undefined,
+  ...budgetFromApi(r),
 });
 export const unitToApi = (u: UnitConfig): ApiRow => ({
   code: u.code,
   name: u.name,
   part: u.part,
+  processes: u.processes ?? [],
   department: u.department ?? '',
   department_id: u.departmentId ?? '',
   lead_employee_id: u.leadEmployeeId ?? '',
   active: u.active,
   note: u.note ?? '',
+  ...budgetToApi(u),
 });
 
 export const lineFromApi = (r: ApiRow): LineConfig => ({
@@ -141,6 +219,7 @@ export const teamFromApi = (r: ApiRow): TeamConfig => ({
   department: str(r.department) || undefined,
   departmentCode: str(r.department_code) || undefined,
   deptCode: str(r.dept_code) || undefined,
+  ...budgetFromApi(r),
 });
 export const teamToApi = (t: TeamConfig): ApiRow => ({
   id: t.id,
@@ -155,6 +234,7 @@ export const teamToApi = (t: TeamConfig): ApiRow => ({
   department: t.department ?? '',
   department_code: t.departmentCode ?? '',
   dept_code: t.deptCode ?? '',
+  ...budgetToApi(t),
 });
 
 /** EM No: the record id is the EM No itself on the server. */

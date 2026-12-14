@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grantedTo, permissionsFor, readOnly } from './permissions';
+import { grantedTo, permissionsFor, personnelRoleLabel, PERSONNEL_ROLE_ORDER, readOnly } from './permissions';
 
 describe('permissions', () => {
   it('follows the permission table of procurement-api', () => {
@@ -32,6 +32,29 @@ describe('permissions', () => {
     const superAdmin = permissionsFor('ADMIN', { 'ops.read': 'ALL', 'ops.run': 'ALL', 'ops.database': 'ALL' });
     expect(superAdmin.readOps && superAdmin.runOps && superAdmin.readOpsDatabase).toBe(true);
     expect(readOnly(superAdmin).runOps).toBe(false);
+  });
+
+  it('lets only ADMIN change the Budget Team', () => {
+    expect(permissionsFor('ADMIN').editBudget).toBe(true);
+    for (const role of ['APPROVER', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).editBudget).toBe(false);
+    expect(readOnly(permissionsFor('ADMIN')).editBudget).toBe(false);
+  });
+
+  it('imports the organisation only with both the org and the department permission', () => {
+    // ADMIN edits departments, LEC the organisation: neither alone may replace both.
+    expect(permissionsFor('ADMIN').importOrg || permissionsFor('APPROVER').importOrg).toBe(false);
+    expect(permissionsFor('ADMIN', { 'master.org.edit': 'ALL' }).importOrg).toBe(false);
+    const both = permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.department.edit': 'ALL' });
+    expect(both.importOrg).toBe(true);
+    expect(readOnly(both).importOrg).toBe(false);
+  });
+});
+
+describe('personnelRoleLabel', () => {
+  it('names every workflow role, Technician included', () => {
+    expect(PERSONNEL_ROLE_ORDER).toEqual(['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN']);
+    expect(PERSONNEL_ROLE_ORDER.map(personnelRoleLabel)).toEqual(['Engineer', 'LEC', 'Leader', 'Technician']);
+    expect(personnelRoleLabel('OTHER')).toBe('OTHER');
   });
 });
 

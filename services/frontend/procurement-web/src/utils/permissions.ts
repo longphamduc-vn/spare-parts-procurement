@@ -1,4 +1,5 @@
 import type { UserRole } from '../types/navigation';
+import type { PersonnelRole } from '../types/personnel';
 
 /** Shown names of the roles (docs/plans/permissions-plan.md); the codes stay as stored. */
 export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
@@ -13,6 +14,22 @@ export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
 export const ROLE_ORDER: readonly UserRole[] = ['REQUESTOR', 'APPROVER', 'AUDITOR', 'VIEWER', 'ADMIN'];
 
 export const roleLabel = (role: string): string => ROLE_LABELS[role as UserRole] ?? role;
+
+/**
+ * Shown names of the workflow roles of People (not the app roles above). A Technician sees the
+ * whole part and only reads: their app role stays Viewer.
+ */
+export const PERSONNEL_ROLE_LABELS: Readonly<Record<PersonnelRole, string>> = {
+  ENGINEER: 'Engineer',
+  LEC: 'LEC',
+  LEADER: 'Leader',
+  TECHNICIAN: 'Technician',
+};
+
+/** Workflow roles in the order they are offered. */
+export const PERSONNEL_ROLE_ORDER: readonly PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN'];
+
+export const personnelRoleLabel = (role: string): string => PERSONNEL_ROLE_LABELS[role as PersonnelRole] ?? role;
 
 /** Scope of a permission: which rows it covers (procurement-api auth/permissions.py). */
 export type Scope = 'ALL' | 'DEPT' | 'TEAM' | 'PART' | 'PROCESS' | 'OWN';
@@ -44,6 +61,7 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, 
   'master.process_line.edit': { [A]: 'ALL' },
   'master.department.edit': { [A]: 'ALL' },
   'master.org.edit': { [L]: 'DEPT' },
+  'master.budget.edit': { [A]: 'ALL' },
   'master.emno.edit': { [L]: 'DEPT', [E]: 'TEAM' },
   'personnel.edit': { [A]: 'ALL', [L]: 'DEPT' },
   'users.role.grant': { [A]: 'ALL' },
@@ -99,6 +117,13 @@ export interface Permissions {
   editLines: boolean;
   /** Departments of the company (Tech Team 1, Purchase Team, ...): ADMIN. */
   editDepartments: boolean;
+  /** Budget Team of teams, parts and units: ADMIN. */
+  editBudget: boolean;
+  /**
+   * Replace the organisation from a pasted table: needs both master.org.edit and
+   * master.department.edit, which no single role has by default (a session that lists both).
+   */
+  importOrg: boolean;
   /** Items common to every process of the department: LEC. */
   markCommon: boolean;
   /** Demand reasons: ADMIN and LEC. */
@@ -146,6 +171,8 @@ export function permissionsFor(role: UserRole, granted?: Record<string, string>)
     editMasterData: has('master.org.edit'),
     editLines: has('master.process_line.edit'),
     editDepartments: has('master.department.edit'),
+    editBudget: has('master.budget.edit'),
+    importOrg: has('master.org.edit') && has('master.department.edit'),
     markCommon: has('item.common.mark'),
     editReasons: has('config.reasons.edit'),
     editAlerts: has('config.alerts.edit'),
