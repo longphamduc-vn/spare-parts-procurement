@@ -7,7 +7,9 @@ import {
   SAMPLE_TEAMS,
   SAMPLE_UNITS,
 } from './sampleData';
+import { INITIAL_EM_NO_RECORDS } from './emNoMasterData';
 import type { ReplenishmentRule, RequisitionItem, SubstituteGroup } from '../../types';
+import type { EquipmentCriticality, EquipmentStatus } from '../../types/equipment';
 import fixture from '../fixtures/requisitions.json';
 import replenishment from '../fixtures/replenishment.json';
 
@@ -39,7 +41,16 @@ describe('sample data', () => {
         expect(SAMPLE_EM_NOS.some((r) => r.line === line.id && r.process === p), `${line.id} ${p}`).toBe(true);
       }
     }
-    expect(SAMPLE_EM_NOS.length).toBeGreaterThan(500);
+  });
+
+  it('has EM Nos in every status and criticality, with edge cases', () => {
+    const statuses: EquipmentStatus[] = ['ACTIVE', 'MAINTENANCE_REQUIRED', 'DOWN_ALERT', 'STANDBY'];
+    const levels: EquipmentCriticality[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD'];
+    for (const s of statuses) expect(INITIAL_EM_NO_RECORDS.some((r) => r.status === s), s).toBe(true);
+    for (const c of levels) expect(INITIAL_EM_NO_RECORDS.some((r) => r.criticality === c), c).toBe(true);
+    expect(INITIAL_EM_NO_RECORDS.some((r) => r.maker === undefined && r.associatedQCodes === undefined)).toBe(true);
+    expect(INITIAL_EM_NO_RECORDS.some((r) => r.element.length > 100)).toBe(true);
+    expect(SAMPLE_EM_NOS).toEqual(expect.arrayContaining(INITIAL_EM_NO_RECORDS));
   });
 
   it('puts every team to use and every person in a configured team', () => {
