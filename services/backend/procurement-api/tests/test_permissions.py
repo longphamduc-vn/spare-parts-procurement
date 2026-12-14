@@ -35,6 +35,12 @@ def test_budget_team_is_admin_only() -> None:
     assert p.MATRIX["master.budget.edit"] == {p.ADMIN: p.ALL}
 
 
+def test_org_import_is_lec_only() -> None:
+    assert p.MATRIX["master.org.import"] == {p.LEC: p.ALL}
+    assert p.scope_of(p.ADMIN, "master.org.import") is None
+    assert p.scope_of(p.ADMIN, "master.org.import", super_admin=True) == p.ALL
+
+
 def test_technician_is_a_personnel_role_that_only_reads() -> None:
     from procurement_api.models.personnel import PERSONNEL_ROLES
 

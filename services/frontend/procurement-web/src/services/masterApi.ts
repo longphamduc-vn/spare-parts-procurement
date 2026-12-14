@@ -86,7 +86,7 @@ export const masterApi = {
     request<BatchResult>(`/api/v1/master/${kind}/bulk`, { method: 'POST', token, body: { upserts, deletes } }),
   /**
    * Preview (`dryRun: true`) or replace (`false`) the organisation with the pasted rows. Needs
-   * master.org.edit and master.department.edit. A refused replace throws OrgImportError.
+   * master.org.import (LEC, super admins). A refused replace throws OrgImportError.
    */
   importOrg,
   /** Change the Budget Team of one team, part or unit (master.budget.edit, ADMIN); returns the stored row. */

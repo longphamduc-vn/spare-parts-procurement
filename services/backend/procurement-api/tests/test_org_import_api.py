@@ -213,11 +213,15 @@ def test_replace_is_blocked_while_used_then_replaces_everything(
     assert post(client, boss, GOOD)["counts"] == {"added": 0, "changed": 0, "removed": 0}
 
 
-def test_import_needs_org_and_department_edit(client: TestClient, searched: list[str]) -> None:  # noqa: F811
+def test_import_is_for_lec_and_super_admins_only(client: TestClient, searched: list[str]) -> None:  # noqa: F811
     boss = login(client, "boss01")
     for name, role in (("lec01", "APPROVER"), ("adm01", "ADMIN")):
         assert client.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
-    for name in ("lec01", "adm01", "alice01"):
+    # ADMIN and VIEWER (alice01 has no role) may not, not even the dry run.
+    for name in ("adm01", "alice01"):
         res = client.post(URL, json={"rows": GOOD}, headers=login(client, name))
         assert res.status_code == 403 and res.json()["code"] == "PERMISSION_DENIED"
     assert searched == []
+    # LEC and a super admin may.
+    for name in ("lec01", "boss01"):
+        assert post(client, login(client, name), GOOD)["dry_run"] is True

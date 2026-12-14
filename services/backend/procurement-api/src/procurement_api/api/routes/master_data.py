@@ -4,7 +4,7 @@ Reading: any signed-in user. Saving: by the permission of each kind, in batches 
 rows to add or change and keys to delete, all or nothing. A rejected batch answers 422
 ``MASTER_DATA_INVALID`` with ``errors: [{key, field, code, message}]``. Budget Team of teams, parts
 and units: ``master.budget.edit`` (``PUT .../{key}/budget``). The organisation pasted from EMS
-replaces the stored one through ``POST /org/import`` (``org_import``).
+replaces the stored one through ``POST /org/import`` (``org_import``, ``master.org.import``).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api import master_data as svc
 from procurement_api import org_import as org
 from procurement_api import org_import_apply as org_apply
-from procurement_api.api.auth import CurrentUser, allowed, require, require_all
+from procurement_api.api.auth import CurrentUser, allowed, require
 from procurement_api.api.routes.requisitions import current_actor
 from procurement_api.db import get_session
 from procurement_api.directory import EmsDepartment, OpsflowDirectory
@@ -266,7 +266,7 @@ async def search_departments(
     return DepartmentSearchOut(departments=[EmsDepartmentOut(**d.__dict__) for d in found])
 
 
-OrgImporter = Annotated[UserSession, require_all("master.org.edit", "master.department.edit")]
+OrgImporter = Annotated[UserSession, require("master.org.import")]
 MAX_ORG_ROWS = 5000
 
 

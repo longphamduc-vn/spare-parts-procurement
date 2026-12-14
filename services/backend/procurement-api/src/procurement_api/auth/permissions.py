@@ -56,6 +56,8 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
     "master.org.edit": {LEC: DEPT},
     # Budget Team of teams, parts and units (docs/plans/org-structure-plan.md).
     "master.budget.edit": {ADMIN: ALL},
+    # Replacing the whole organisation with the one pasted from EMS: LEC only (super admins too).
+    "master.org.import": {LEC: ALL},
     "master.emno.edit": {LEC: DEPT, ENGINEER: TEAM},
     # People and users
     "personnel.edit": {ADMIN: ALL, LEC: DEPT},

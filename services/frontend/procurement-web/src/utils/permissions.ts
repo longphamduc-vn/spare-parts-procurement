@@ -62,6 +62,7 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, 
   'master.department.edit': { [A]: 'ALL' },
   'master.org.edit': { [L]: 'DEPT' },
   'master.budget.edit': { [A]: 'ALL' },
+  'master.org.import': { [L]: 'ALL' },
   'master.emno.edit': { [L]: 'DEPT', [E]: 'TEAM' },
   'personnel.edit': { [A]: 'ALL', [L]: 'DEPT' },
   'users.role.grant': { [A]: 'ALL' },
@@ -119,10 +120,7 @@ export interface Permissions {
   editDepartments: boolean;
   /** Budget Team of teams, parts and units: ADMIN. */
   editBudget: boolean;
-  /**
-   * Replace the organisation from a pasted table: needs both master.org.edit and
-   * master.department.edit, which no single role has by default (a session that lists both).
-   */
+  /** Replace the organisation from a pasted table: LEC (and super admins, through their session). */
   importOrg: boolean;
   /** Items common to every process of the department: LEC. */
   markCommon: boolean;
@@ -172,7 +170,7 @@ export function permissionsFor(role: UserRole, granted?: Record<string, string>)
     editLines: has('master.process_line.edit'),
     editDepartments: has('master.department.edit'),
     editBudget: has('master.budget.edit'),
-    importOrg: has('master.org.edit') && has('master.department.edit'),
+    importOrg: has('master.org.import'),
     markCommon: has('item.common.mark'),
     editReasons: has('config.reasons.edit'),
     editAlerts: has('config.alerts.edit'),

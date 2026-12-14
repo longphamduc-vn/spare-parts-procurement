@@ -66,7 +66,8 @@ there is no real data to convert, but the migration must still be correct.
 - Replace safety: an entry that disappears but is still used (people, EM Nos, requisitions,
   item stock) blocks the import with the list of uses (reuse `_used_by` / `_counted`). Nothing is
   deleted silently.
-- Permission: `master.org.edit` and `master.department.edit` (both, since it replaces both).
+- Permission: `master.org.import` (LEC; super admins have every permission), dry run and apply
+  alike; not ADMIN or the other roles (decided by the user).
   Budget Team edit: a new permission `master.budget.edit` = `{ADMIN: ALL}`.
 
 **People** (`personnel.py`, `positions.py`, `scopes.py`, `auth/permissions.py`):

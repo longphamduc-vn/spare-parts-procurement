@@ -40,13 +40,13 @@ describe('permissions', () => {
     expect(readOnly(permissionsFor('ADMIN')).editBudget).toBe(false);
   });
 
-  it('imports the organisation only with both the org and the department permission', () => {
-    // ADMIN edits departments, LEC the organisation: neither alone may replace both.
-    expect(permissionsFor('ADMIN').importOrg || permissionsFor('APPROVER').importOrg).toBe(false);
-    expect(permissionsFor('ADMIN', { 'master.org.edit': 'ALL' }).importOrg).toBe(false);
-    const both = permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.department.edit': 'ALL' });
-    expect(both.importOrg).toBe(true);
-    expect(readOnly(both).importOrg).toBe(false);
+  it('lets only LEC (and super admins) import the organisation', () => {
+    expect(permissionsFor('APPROVER').importOrg).toBe(true);
+    for (const role of ['ADMIN', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).importOrg).toBe(false);
+    // Neither org nor department edit is enough; a super admin's session lists master.org.import.
+    expect(permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.department.edit': 'ALL' }).importOrg).toBe(false);
+    expect(permissionsFor('VIEWER', { 'master.org.import': 'ALL' }).importOrg).toBe(true);
+    expect(readOnly(permissionsFor('APPROVER')).importOrg).toBe(false);
   });
 });
 
