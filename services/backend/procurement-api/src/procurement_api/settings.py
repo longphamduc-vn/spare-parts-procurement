@@ -43,8 +43,6 @@ class ApiConsumer:
     is_admin: bool = False
 
 
-# Data profile: "real" (real EMS, data loaded from EMS) or "sample" (ems-simulation, seed data).
-PROFILES = ("real", "sample")
 # Roles of procurement-web users (same names as the web's UserRole). ADMIN may grant roles.
 # Shown as: ADMIN Admin, REQUESTOR Engineer, APPROVER LEC, AUDITOR Lead (read only), VIEWER Viewer
 # (read only, the default). docs/plans/permissions-plan.md.
@@ -52,7 +50,7 @@ ROLES = ("ADMIN", "REQUESTOR", "APPROVER", "AUDITOR", "VIEWER")
 @dataclass(frozen=True)
 class AuthSettings(EmsAuthConfig):
     """User login, always through SSO: SSO agent -> ssoId -> EMS login. Machines without the
-    real SSO use the simulated SSO of ems-simulation (profile sample). Where EMS and SSO are:
+    real SSO point the EMS and SSO settings at ems-simulation (simulated SSO). Where EMS and SSO are:
     ``EmsAuthConfig`` (ems-auth)."""
 
     session_hours: int = 12
@@ -71,7 +69,6 @@ class OpsflowSettings:
 @dataclass(frozen=True)
 class Settings:
     env: str = "development"
-    profile: str = "real"
     database_url: str = "sqlite+aiosqlite:///procurement.db"
     log_level: str = "INFO"
     cors_origins: tuple[str, ...] = ()
@@ -116,7 +113,7 @@ def _load_auth(env: str) -> AuthSettings:
     d = AuthSettings()
     if (_env("PROCUREMENT_API_AUTH_MODE", "sso") or "sso").lower() != "sso":
         raise ValueError("PROCUREMENT_API_AUTH_MODE: only SSO login remains (the 'dev' login was "
-                         "removed). Without the real SSO, run the profile sample (simulated SSO).")
+                         "removed). Without the real SSO, point the EMS and SSO settings at ems-simulation.")
     try:
         hours = int(_env("PROCUREMENT_API_SESSION_HOURS", str(d.session_hours)) or d.session_hours)
     except ValueError:
@@ -187,14 +184,7 @@ def load_settings() -> Settings:
     price_daily_at = _env("PROCUREMENT_API_PRICE_DAILY_AT", Settings.price_daily_at) or Settings.price_daily_at
     platform_timezone = _env("PLATFORM_TIMEZONE", Settings.platform_timezone) or Settings.platform_timezone
 
-    profile = (_env("PROCUREMENT_API_PROFILE", "real") or "real").lower()
-    if profile not in PROFILES:
-        raise ValueError(f"PROCUREMENT_API_PROFILE must be one of {PROFILES}, got '{profile}'")
-    if profile == "sample" and env == "production":
-        raise ValueError("PROCUREMENT_API_PROFILE=sample is not allowed when PROCUREMENT_API_ENV=production")
-
     return Settings(
-        profile=profile,
         super_admins=tuple(name.lower() for name in _env_list("PROCUREMENT_API_SUPER_ADMINS")),
         default_role=default_role,
         enforce_scopes=(_env("PROCUREMENT_API_ENFORCE_SCOPES", "1") or "1").strip().lower() not in ("0", "false", "no", "off"),

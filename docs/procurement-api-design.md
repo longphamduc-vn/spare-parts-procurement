@@ -283,7 +283,7 @@ POST                   /api/v1/admin/import                  (nhập dữ liệu
 | DB | SQLite khi phát triển (giống `ops-workflow`); PostgreSQL nếu chạy nhiều người dùng thật. Viết bằng SQLAlchemy và Alembic để đổi được. |
 | Xác thực người dùng | Hiện web chưa có đăng nhập (chọn người trong danh sách personnel). Bước đầu: API key cho web + header người thao tác; sau đó nối SSO / EDMS (engine đã có `/auth/edms`). |
 | Quy tắc nghiệp vụ nằm ở đâu | Trạng thái, SLA, quyền duyệt phải kiểm tra ở server. Web chỉ hiển thị và gửi action. |
-| Dữ liệu mẫu (`sampleData.ts`) | Chỉ dùng cho test. DB không có seed: mọi profile bắt đầu trống, master data nhập ở Settings. |
+| Dữ liệu mẫu (`sampleData.ts`) | Chỉ dùng cho test. DB không có seed: mọi database bắt đầu trống, master data nhập ở Settings. |
 | Cách nhận kết quả workflow | Webhook là chính; `?wait=N` cho thao tác ngắn người dùng đang chờ. |
 
 ## 9. Đăng nhập người dùng (đã làm, 2026-12-05)
@@ -328,7 +328,7 @@ EMS nằm sau một cổng SSO (WebSEAL). Mở EMS khi chưa có phiên sẽ nh�
 
 **Lối khác chưa dùng:** đăng nhập bằng form của cổng SSO với tên và mật khẩu. Cách này phải giữ mật khẩu của người dùng nên không dùng.
 
-**Máy không có SSO** (máy test, Docker): dùng hồ sơ `sample`, đăng nhập qua **SSO mô phỏng** của ems-simulation, đi đủ các bước như SSO thật (docs/sso-simulation-and-api-data-plan.md). Người đang đăng nhập SSO chọn tại `http://127.0.0.1:9000/admin/sso/ui`. Chế độ `dev` (gõ ssoId) đã bỏ. Khi `PROCUREMENT_API_ENV=production`, các địa chỉ EMS/SSO trỏ vào simulator bị từ chối.
+**Máy không có SSO** (máy test, Docker): trỏ các địa chỉ EMS/SSO vào ems-simulation (`.env` mặc định, `EMS_SIM_ENABLED=true`), đăng nhập qua **SSO mô phỏng** của ems-simulation, đi đủ các bước như SSO thật (docs/sso-simulation-and-api-data-plan.md). Người đang đăng nhập SSO chọn tại `http://127.0.0.1:9000/admin/sso/ui`. Chế độ `dev` (gõ ssoId) đã bỏ. Khi `PROCUREMENT_API_ENV=production`, các địa chỉ EMS/SSO trỏ vào simulator bị từ chối.
 
 **Giới hạn:** SSO agent nghe trên `127.0.0.1` của máy người dùng, nên ở chế độ `sso` thì `procurement-api` phải chạy trên chính máy đó (như `start.ps1` hiện nay). Nếu sau này chạy trên máy chủ chung, bước lấy token phải chuyển sang trình duyệt.
 

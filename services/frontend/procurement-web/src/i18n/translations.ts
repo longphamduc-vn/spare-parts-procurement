@@ -218,7 +218,7 @@ export const translations = {
       move: 'Move',
     },
     auth: {
-      simulatedSsoHint: 'Sample profile: SSO is simulated. Choose who is logged in at',
+      simulatedSsoHint: 'SSO is simulated by ems-simulation. Choose who is logged in at',
       checking: 'Checking your session…',
       signingIn: 'Signing in…',
       signingInSso: 'Signing in with SSO…',
@@ -1147,7 +1147,8 @@ export const translations = {
       appSubtitle: 'Enterprise Engine',
     },
     header: {
-      sampleProfileHint: 'Sample data on the EMS simulator, not real EMS data',
+      simulatedEmsBadge: 'SIMULATED EMS',
+      simulatedEmsHint: 'EMS and SSO settings point at ems-simulation: this is not real EMS data',
       qcodeTitle: 'Part Lookup',
       purchasePrepTitle: 'Registration',
       purchasePrepSubtitle: 'Fill qty, reason, usage & EM No in bulk, then submit',
@@ -1951,7 +1952,7 @@ export const translations = {
       move: 'Chuyển',
     },
     auth: {
-      simulatedSsoHint: 'Cấu hình mẫu: SSO được mô phỏng. Chọn người đăng nhập tại',
+      simulatedSsoHint: 'SSO do ems-simulation mô phỏng. Chọn người đăng nhập tại',
       checking: 'Đang kiểm tra phiên đăng nhập…',
       signingIn: 'Đang đăng nhập…',
       signingInSso: 'Đang đăng nhập bằng SSO…',
@@ -2880,7 +2881,8 @@ export const translations = {
       appSubtitle: 'Enterprise Engine',
     },
     header: {
-      sampleProfileHint: 'Dữ liệu mẫu trên EMS simulator, không phải dữ liệu EMS thật',
+      simulatedEmsBadge: 'EMS MÔ PHỎNG',
+      simulatedEmsHint: 'Cấu hình EMS và SSO trỏ tới ems-simulation: đây không phải dữ liệu EMS thật',
       qcodeTitle: 'Tra cứu vật tư',
       purchasePrepTitle: 'Đăng ký mua',
       purchasePrepSubtitle: 'Điền SL, lý do, kế hoạch sử dụng & EM No hàng loạt rồi gửi',

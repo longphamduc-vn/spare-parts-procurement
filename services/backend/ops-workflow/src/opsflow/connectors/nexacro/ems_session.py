@@ -8,7 +8,7 @@ same object also caps the number of requests sent to that EMS at once, across ru
 Environment (read on first use):
 
 * Login is always through SSO: the SSO agent on this PC, or the simulated SSO of ems-simulation
-  (profile sample). When ``OPSFLOW_ENV=production``, EMS and SSO settings that point at the
+  (EMS and SSO settings pointing at it). When ``OPSFLOW_ENV=production``, EMS and SSO settings that point at the
   simulator are refused.
 * ``OPSFLOW_EMS_MAX_CONCURRENT``: requests to one EMS at once (default 3).
 * SSO: ``EDMS_HOST``, ``EDMS_SSO_HOST``, ``EDMS_WS_AGENT_URL``, and the ssoId source
@@ -91,7 +91,7 @@ def _build(base_url: str) -> SharedEmsSession:
 
     if (_env("OPSFLOW_EMS_AUTH_MODE", "PROCUREMENT_API_AUTH_MODE") or "sso").lower() != "sso":
         raise RuntimeError("OPSFLOW_EMS_AUTH_MODE: only SSO login remains (the 'dev' login was "
-                           "removed). Without the real SSO, run the profile sample (simulated SSO).")
+                           "removed). Without the real SSO, point the EMS and SSO settings at ems-simulation.")
     if _env("OPSFLOW_ENV", "ENGINE_ENV").lower() == "production" and (sim := simulator_hosts(config)):
         raise RuntimeError(f"{', '.join(sim)} point at ems-simulation: not allowed when "
                            "OPSFLOW_ENV=production (real EMS and SSO only).")

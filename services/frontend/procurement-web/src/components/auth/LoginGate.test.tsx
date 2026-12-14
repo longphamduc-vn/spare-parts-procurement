@@ -91,8 +91,8 @@ function renderGate() {
   );
 }
 
-const config = (mode: 'sso', profile: 'real' | 'sample' = 'real'): Handler => () =>
-  json(200, { mode, profile, session_hours: 12, sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES });
+const config = (mode: 'sso', emsSimulated = false): Handler => () =>
+  json(200, { mode, ems_simulated: emsSimulated, session_hours: 12, sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES });
 
 describe('LoginGate', () => {
   beforeEach(() => {
@@ -195,8 +195,8 @@ describe('LoginGate', () => {
     expect(screen.getByText('JSESSIONID')).toBeTruthy();
   });
 
-  it('has no typed-ssoId login, and points to the simulated SSO in the sample profile', async () => {
-    routes['GET /papi/api/v1/auth/config'] = config('sso', 'sample');
+  it('has no typed-ssoId login, and points to the simulated SSO when EMS is simulated', async () => {
+    routes['GET /papi/api/v1/auth/config'] = config('sso', true);
     routes['POST /papi/api/v1/auth/login'] = () => problem(401, 'SSO_NOT_LOGGED_IN', 'nobody logged in');
 
     renderGate();

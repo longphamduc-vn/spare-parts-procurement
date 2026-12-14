@@ -12,8 +12,8 @@ export type AuthMode = 'sso' | 'dev';
 
 export interface AuthConfig {
   mode: 'sso';
-  /** sample: EMS simulator and seed data (the header shows SAMPLE); real: real EMS. */
-  profile?: 'real' | 'sample';
+  /** EMS or SSO settings point at ems-simulation (the header shows SIMULATED EMS). */
+  ems_simulated?: boolean;
   session_hours: number;
   sso_agent_url: string | null;
   ssoid_source_configured: boolean;

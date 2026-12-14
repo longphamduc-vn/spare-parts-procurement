@@ -141,13 +141,13 @@ export const Header: React.FC = () => {
               <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 tracking-tight truncate">
                 {viewInfo.title}
               </h2>
-              {authConfig?.profile === 'sample' && (
+              {authConfig?.ems_simulated && (
                 <span
-                  data-testid="sample-profile-badge"
-                  title={t('header.sampleProfileHint', 'Sample data on the EMS simulator, not real EMS data')}
+                  data-testid="simulated-ems-badge"
+                  title={t('header.simulatedEmsHint', 'EMS and SSO settings point at ems-simulation: this is not real EMS data')}
                   className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-fuchsia-100 dark:bg-fuchsia-950/70 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-300 dark:border-fuchsia-800 shrink-0"
                 >
-                  SAMPLE
+                  {t('header.simulatedEmsBadge', 'SIMULATED EMS')}
                 </span>
               )}
             </div>

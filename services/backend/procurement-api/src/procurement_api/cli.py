@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Annotated
 
 import typer
 
 from procurement_api import schema_migrations
+from procurement_api.ems_binding import EmsBindingError, check_ems_binding
 from procurement_api.settings import get_settings
 
 app = typer.Typer(help="procurement-api: backend of procurement-web.", no_args_is_help=True)
@@ -29,13 +31,19 @@ def serve(
         bool, typer.Option("--migrate/--no-migrate", help="Apply database migrations first")
     ] = True,
 ) -> None:
-    """Start the REST API (applies pending migrations first unless --no-migrate)."""
+    """Start the REST API (applies pending migrations first unless --no-migrate).
+    Refuses to start when the database belongs to another EMS (``ems_binding``)."""
     import uvicorn
 
     _configure_logging()
     settings = get_settings()
     if migrate:
         schema_migrations.upgrade(settings.database_url)
+    try:
+        asyncio.run(check_ems_binding(settings.database_url, settings.auth.ems_base_url))
+    except EmsBindingError as exc:
+        typer.echo(f"procurement-api: {exc}", err=True)
+        raise typer.Exit(1) from exc
     uvicorn.run(
         "procurement_api.api.main:app_factory",
         factory=True,

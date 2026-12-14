@@ -4,6 +4,7 @@ from procurement_api.db import Base
 from procurement_api.models.app_config import AppConfig
 from procurement_api.models.app_user import AppUser, RoleChange
 from procurement_api.models.drawing import DrawingImage
+from procurement_api.models.ems_binding import EmsBinding
 from procurement_api.models.item import (
     Item,
     ItemCategory,
@@ -25,6 +26,7 @@ __all__ = [
     "CommonItem",
     "Department",
     "DrawingImage",
+    "EmsBinding",
     "EmNo",
     "Item",
     "ItemCategory",

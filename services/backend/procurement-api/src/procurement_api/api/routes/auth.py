@@ -2,7 +2,7 @@
 
 The web calls ``GET /auth/config`` and ``GET /auth/session`` on start; without a valid session
 it calls ``POST /auth/login``, which needs no input: the ssoId comes from the SSO agent on the
-user's machine (or the simulated SSO of ems-simulation, profile sample).
+user's machine (or the simulated SSO of ems-simulation, when the settings point at it).
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import asyncio
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
+from ems_auth.config import simulator_hosts
 from ems_auth.errors import SSO_LOGIN_REQUIRED_CODES
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -32,8 +33,8 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
 
 class AuthConfig(BaseModel):
     mode: Literal["sso"] = "sso"
-    #: Data profile: "sample" means simulated EMS and seed data (the web shows a SAMPLE label).
-    profile: Literal["real", "sample"] = "real"
+    #: EMS or SSO settings point at ems-simulation (the web shows a SIMULATED EMS label).
+    ems_simulated: bool = False
     session_hours: int
     sso_agent_url: str | None = None
     ssoid_source_configured: bool = False
@@ -122,7 +123,7 @@ async def auth_config(request: Request) -> AuthConfig:
     settings: Settings = request.app.state.settings
     a = settings.auth
     return AuthConfig(
-        profile="sample" if settings.profile == "sample" else "real",
+        ems_simulated=bool(simulator_hosts(a)),
         session_hours=a.session_hours,
         sso_agent_url=a.sso_agent_url,
         ssoid_source_configured=bool(a.ssoid_source),

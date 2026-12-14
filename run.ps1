@@ -3,8 +3,8 @@
  Ops Platform - Unified Runner & Setup Script (Windows / PowerShell)
  Usage:
    .\run.ps1 [start]          Start all 5 services locally (auto-setups if needed)
-   .\run.ps1 start -Profile real   Real EMS and SSO (default: sample = ems-simulation, empty DB)
-   .\run.ps1 setup            Run environment & dependency setup only
+   .\run.ps1 start -EnvFile .env.real   Read .env.real on top of .env (e.g. real EMS and SSO)
+   .\run.ps1 setup           Run environment & dependency setup only
    .\run.ps1 docker [args]    Run with Docker Compose (default: up --build)
    .\run.ps1 help             Show this help message
 ==============================================================================
@@ -14,11 +14,8 @@
 param(
     [Parameter(Position = 0)]
     [string]$Command = "start",
-    # Data profile: sample (ems-simulation, own empty DB files) or real (real EMS / SSO). Default: OPS_PROFILE
-    # in .env, else sample. ($Profile itself is a PowerShell automatic variable, hence the alias.)
-    [Alias("Profile")]
-    [ValidateSet("", "sample", "real")]
-    [string]$DataProfile = "",
+    # Env file read on top of .env (relative to the repo or absolute), e.g. .env.real. Default: none.
+    [string]$EnvFile = "",
     [switch]$Docker,
     [switch]$NoBrowser,
     [switch]$SkipNpm,
@@ -63,8 +60,8 @@ function Show-Help {
     Write-Host ""
     Write-Host "Usage:"
     Write-Host "  .\run.ps1 [start]        Start all 5 services locally (auto-setups if needed)"
-    Write-Host "      -Profile sample      ems-simulation (EMS + simulated SSO); own DB files, empty at first (default)"
-    Write-Host "      -Profile real        real EMS and SSO; settings of .env.real on top of .env"
+    Write-Host "      -EnvFile <path>      read this env file on top of .env (e.g. .env.real: real EMS and SSO)"
+    Write-Host "                           EMS_SIM_ENABLED=false skips ems-simulation; OPS_DB_NAME_SUFFIX names the DB files"
     Write-Host "  .\run.ps1 setup          Run environment & dependency setup only"
     Write-Host "  .\run.ps1 docker [args]  Run via Docker Compose (default: up --build)"
     Write-Host "  .\run.ps1 help           Show this help message"
@@ -352,9 +349,9 @@ function Invoke-Start {
         }
     }
 
-    # 2. Load configuration: .env, then .env.<profile> (sample / real) on top of it.
+    # 2. Load configuration: .env, then the -EnvFile file (if any) on top of it.
     function Import-EnvFile([string]$Name) {
-        $path = Join-Path $ScriptDir $Name
+        $path = if ([System.IO.Path]::IsPathRooted($Name)) { $Name } else { Join-Path $ScriptDir $Name }
         if (-not (Test-Path $path)) { return $false }
         Write-Host "[INFO] Loading configuration from $Name..." -ForegroundColor DarkGray
         Get-Content $path | ForEach-Object {
@@ -368,18 +365,16 @@ function Invoke-Start {
         return $true
     }
     Import-EnvFile ".env" | Out-Null
-    $dataProfile = if ($DataProfile) { $DataProfile } elseif ($env:OPS_PROFILE) { $env:OPS_PROFILE.ToLower() } else { "sample" }
-    if ($dataProfile -notin @("sample", "real")) { throw "OPS_PROFILE must be sample or real, got '$dataProfile'." }
-    $overlay = Import-EnvFile ".env.$dataProfile"
-    if ($dataProfile -eq "real" -and -not $overlay) {
-        Write-Host "[WARNING] .env.real not found: the real profile uses the hosts in .env (copy .env.real.example)." -ForegroundColor Yellow
+    if ($EnvFile -and -not (Import-EnvFile $EnvFile)) {
+        throw "Env file '$EnvFile' not found (e.g. copy .env.real.example to .env.real)."
     }
-    $isSample = $dataProfile -eq "sample"
-    # Every profile has its own database files: sample data never mixes with real data.
-    $dbSuffix = if ($isSample) { "-sample" } else { "" }
+    # EMS_SIM_ENABLED (default true): start and health-check ems-simulation.
+    $emsSimEnabled = $env:EMS_SIM_ENABLED -notin @("false", "0", "no")
+    # DB files opsflow<suffix>.db / procurement<suffix>.db in the repo root. The simulator never
+    # shares the plain files: without OPS_DB_NAME_SUFFIX it gets "-sim".
+    $dbSuffix = if ($env:OPS_DB_NAME_SUFFIX) { $env:OPS_DB_NAME_SUFFIX } elseif ($emsSimEnabled) { "-sim" } else { "" }
     $dbRoot = $ScriptDir.Replace('\', '/')
-    $env:PROCUREMENT_API_PROFILE = $dataProfile
-    Write-Host "[INFO] Data profile: $($dataProfile.ToUpper())" -ForegroundColor $(if ($isSample) { "Magenta" } else { "Green" })
+    Write-Host "[INFO] EMS simulator: $(if ($emsSimEnabled) { 'on' } else { 'off' }); DB files: opsflow$dbSuffix.db, procurement$dbSuffix.db" -ForegroundColor $(if ($emsSimEnabled) { "Magenta" } else { "Green" })
 
     $emsPort = if ($env:EMS_SIM_PORT) { $env:EMS_SIM_PORT } else { "9000" }
     $enginePort = if ($env:OPSFLOW_PORT) { $env:OPSFLOW_PORT } else { "8000" }
@@ -487,8 +482,8 @@ function Invoke-Start {
     if (-not $env:EXTERNAL_CALL_LOG_DIR) { $env:EXTERNAL_CALL_LOG_DIR = Join-Path $ScriptDir "logs" }
 
     try {
-        # 5. Start [1/5] EMS Simulation (sample profile only: the real profile talks to the real EMS)
-        if ($isSample) {
+        # 5. Start [1/5] EMS Simulation (EMS_SIM_ENABLED=false: EMS and SSO are real hosts)
+        if ($emsSimEnabled) {
         Write-Host "`n[1/5] Starting EMS Simulation Server (Port $emsPort)..." -ForegroundColor Cyan
         $env:EMS_SIM_DATABASE_URL = "sqlite+aiosqlite:///$dbRoot/ems_simulation.db"
         $emsLog = Join-Path $ScriptDir "logs\ems-simulation.log"
@@ -500,7 +495,7 @@ function Invoke-Start {
             -PassThru -NoNewWindow
         $script:RunningProcesses += $pEms
         } else {
-            Write-Host "`n[1/5] EMS Simulation skipped (profile real)." -ForegroundColor DarkGray
+            Write-Host "`n[1/5] EMS Simulation skipped (EMS_SIM_ENABLED=false)." -ForegroundColor DarkGray
         }
 
         # ems-auth (packages/ems-auth, SSO / EMS login) is not in venvs set up before it existed:
@@ -573,7 +568,7 @@ function Invoke-Start {
             "procapi" = @{ "Name" = "Procurement API (Port $procApiPort)"; "Url" = "http://127.0.0.1:$procApiPort/ready" }
             "proc" = @{ "Name" = "Procurement Web UI (Port $procPort)"; "Url" = "http://127.0.0.1:$procPort" }
         }
-        if ($isSample) {
+        if ($emsSimEnabled) {
             $targets["ems"] = @{ "Name" = "EMS Simulation (Port $emsPort)"; "Url" = "http://127.0.0.1:$emsPort/health" }
         }
         if ($startPortal) {
@@ -626,8 +621,10 @@ function Invoke-Start {
         Write-Host "    -> API Docs (Swagger): http://localhost:$enginePort/api/v1/docs" -ForegroundColor DarkCyan
         Write-Host "  * Procurement API    : http://localhost:$procApiPort" -ForegroundColor Cyan
         Write-Host "    -> API Docs (Swagger): http://localhost:$procApiPort/api/v1/docs" -ForegroundColor DarkCyan
-        Write-Host "  * EMS Simulation     : http://localhost:$emsPort" -ForegroundColor Cyan
-        Write-Host "    -> Health Check    : http://localhost:$emsPort/health" -ForegroundColor DarkCyan
+        if ($emsSimEnabled) {
+            Write-Host "  * EMS Simulation     : http://localhost:$emsPort" -ForegroundColor Cyan
+            Write-Host "    -> Health Check    : http://localhost:$emsPort/health" -ForegroundColor DarkCyan
+        }
         Write-Host "----------------------------------------------------------------" -ForegroundColor DarkGray
         Write-Host "  Logs are being written directly to:" -ForegroundColor Yellow
         Write-Host "    - logs/ems-simulation.log" -ForegroundColor DarkGray

@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -55,6 +56,17 @@ def test_config_is_public(client: TestClient) -> None:
     body = client.get("/api/v1/auth/config").json()
     assert body["mode"] == "sso"
     assert "SSO_AGENT_UNAVAILABLE" in body["sso_login_required_codes"]
+    # The default settings point at ems-simulation on this PC.
+    assert body["ems_simulated"] is True
+
+
+def test_config_with_the_real_ems_is_not_simulated(settings: Settings, migrated: str) -> None:
+    real = AuthSettings(
+        ems_base_url="http://ems.example.corp", sso_host="http://im.example.corp:8088",
+        sso_agent_url="ws://127.0.0.1:28083/",
+    )
+    with make_client(replace(settings, auth=real)) as c:
+        assert c.get("/api/v1/auth/config").json()["ems_simulated"] is False
 
 
 def test_login_session_and_logout(client: TestClient) -> None:

@@ -2139,13 +2139,10 @@ components:
           const: sso
           title: Mode
           default: sso
-        profile:
-          type: string
-          enum:
-          - real
-          - sample
-          title: Profile
-          default: real
+        ems_simulated:
+          type: boolean
+          title: Ems Simulated
+          default: false
         session_hours:
           type: integer
           title: Session Hours

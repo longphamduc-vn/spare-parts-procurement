@@ -9,8 +9,8 @@ import { ApiError, AuthConfig, LoginResponse, SessionInfo, authApi, tokenStore }
  *    SSO and retry automatically;
  *  - while logged in: re-check the session periodically and when the window regains focus;
  *    an expired session logs in again (silently with SSO).
- * Login is always through SSO: machines without the real SSO use the simulated SSO of
- * ems-simulation (profile sample).
+ * Login is always through SSO: machines without the real SSO point the EMS and SSO settings at
+ * ems-simulation (simulated SSO).
  */
 export type AuthStatus =
   | 'disabled' // auth switched off (tests)

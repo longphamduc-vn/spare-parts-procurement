@@ -80,14 +80,14 @@ services:
       PROCUREMENT_API_CORS_ORIGINS: ${PROCUREMENT_API_CORS_ORIGINS:-}
       PROCUREMENT_API_KEY: ${PROCUREMENT_API_KEY:-}
       PROCUREMENT_API_ADMIN_KEY: ${PROCUREMENT_API_ADMIN_KEY:-}
-      # Login through SSO only; compose runs the sample profile with the simulated SSO.
-      PROCUREMENT_API_PROFILE: ${PROCUREMENT_API_PROFILE_DOCKER:-sample}
       PROCUREMENT_API_SESSION_HOURS: ${PROCUREMENT_API_SESSION_HOURS:-12}
       PROCUREMENT_API_SSO_SSOID_SOURCE: ${PROCUREMENT_API_SSO_SSOID_SOURCE:-}
       PROCUREMENT_API_SUPER_ADMINS: ${PROCUREMENT_API_SUPER_ADMINS:-}
       PROCUREMENT_API_DEFAULT_ROLE: ${PROCUREMENT_API_DEFAULT_ROLE:-REQUESTOR}
       PROCUREMENT_API_OPSFLOW_URL: http://ops-workflow:8000
       PROCUREMENT_API_OPSFLOW_KEY: ${PROCUREMENT_API_OPSFLOW_KEY:-}
+      # Login through SSO only: compose runs with the simulator, so EMS and SSO point at the
+      # ems-simulation container (procurement-api tells the simulator from these URLs).
       EMS_BASE_URL: ${EMS_BASE_URL_DOCKER:-http://ems-simulation:9000}
       EDMS_HOST: ${EDMS_HOST_DOCKER:-http://ems-simulation:9000}
       EDMS_SSO_HOST: ${EDMS_SSO_HOST_DOCKER:-http://ems-simulation:9000}

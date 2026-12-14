@@ -5,7 +5,7 @@ import { setSsoDataMode } from '../../data/dataMode';
 import { useLanguage } from '../../context/LanguageContext';
 import { SsoDiagnosticPanel } from './SsoDiagnosticPanel';
 
-/** Page of ems-simulation where the user logged in to the simulated SSO is chosen (profile sample). */
+/** Page of ems-simulation where the user logged in to the simulated SSO is chosen. */
 const SIMULATED_SSO_UI = `${(import.meta.env.VITE_EMS_SIM_URL || '/ems').replace(/\/$/, '')}/admin/sso/ui`;
 
 /** Renders the app only with a valid session; otherwise the login screen. */
@@ -96,9 +96,9 @@ export const LoginScreen: React.FC = () => {
             'No SSO session was found on this computer. Open the SSO program and log in; this page checks again automatically.',
           )}
         />
-        {config?.profile === 'sample' && (
+        {config?.ems_simulated && (
           <p className="text-xs text-slate-600 dark:text-slate-300" data-testid="simulated-sso-hint">
-            {t('auth.simulatedSsoHint', 'Sample profile: SSO is simulated. Choose who is logged in at')}{' '}
+            {t('auth.simulatedSsoHint', 'SSO is simulated by ems-simulation. Choose who is logged in at')}{' '}
             <a className="font-semibold text-blue-600 underline" href={SIMULATED_SSO_UI} target="_blank" rel="noreferrer">
               {SIMULATED_SSO_UI}
             </a>
