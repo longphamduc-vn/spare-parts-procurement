@@ -49,6 +49,9 @@ paths:
   that UOM, status and quantities look like UOM, status and quantities before using a row.
 - Values the database lacks (prices, buyer, lead time) are derived from the item code, so one item
   always shows the same value; people come from the simulator's employee directory.
+- The monthly PO lists (buy_review, prv_detail, emergency_po, issue_history) answer generated lines
+  (`po_sample`, `WO-S…`, last 12 months from today) beside the captured rows of those dates: a test
+  that counts captured rows filters `WO-S` out, and fixes today (`po_lists._today`).
 - Verify a simulated system with the real client code end to end (e.g. `opsflow.fdm.FdmClient`
   through the simulated SSO), not only with requests shaped by hand: the client's steps are the contract.
 
