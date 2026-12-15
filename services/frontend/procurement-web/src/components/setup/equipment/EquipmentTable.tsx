@@ -20,7 +20,7 @@ interface EquipmentTableProps {
 const CELL = 'py-2 px-3 truncate';
 const MUTED = `${CELL} text-slate-600 dark:text-slate-300`;
 const COLUMNS = [
-  ['line', 'w-20'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', ''],
+  ['line', 'w-20'], ['process', 'w-20'], ['model', 'w-28'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', ''],
   ['team', 'w-40'], ['budget', 'w-40'], ['links', 'w-24'],
 ] as const;
 
@@ -39,6 +39,7 @@ const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; s
       <td className={`${CELL} font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100`}>{r.emNo}</td>
       <td className={`${MUTED} font-mono tabular-nums`}>{r.line || '—'}</td>
       <td className={MUTED} title={r.process ? nameOf(r.process) : undefined}>{r.process ? nameOf(r.process) : '—'}</td>
+      <td className={MUTED} title={r.modelProduct}>{r.modelProduct || '—'}</td>
       <td className={MUTED} title={r.machine}>{r.machine || '—'}</td>
       <td className={MUTED} title={r.unit}>{r.unit || '—'}</td>
       <td className={MUTED} title={r.assembly}>{r.assembly || '—'}</td>

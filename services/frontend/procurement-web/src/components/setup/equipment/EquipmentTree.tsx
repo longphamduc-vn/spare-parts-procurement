@@ -72,7 +72,7 @@ const NameCell: React.FC<{ kind: EquipmentKind; name: string; note: string; open
 
 const EmNoRow: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void }> = ({ row, onOpen }) => {
   const r = row.record;
-  const equipment = [r.machine, r.unit, r.assembly].filter(Boolean).join(' · ');
+  const equipment = [r.modelProduct, r.machine, r.unit, r.assembly].filter(Boolean).join(' · ');
   return (
     <tr onClick={() => onOpen(r)} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40">
       <NameCell kind="emNo" name={r.emNo} note="" />
@@ -115,7 +115,10 @@ const LineRows: React.FC<{ node: LineNode; folding: Folding; onOpenLine?: (id: s
       >
         <NameCell kind="line" name={node.id} note={note} open={open} onToggle={node.processes.length ? () => folding.toggle(node.id) : undefined} />
         <td className="py-1.5 px-3">{node.line && <ProcessTags codes={node.line.processes} max={6} />}</td>
-        <td className={MUTED} colSpan={COLUMNS - 2}>{t('setup.equipment.emNos', { n: node.count })}</td>
+        <td className={MUTED} colSpan={COLUMNS - 2}>
+          {t('setup.equipment.emNos', { n: node.count })}
+          {node.models.length > 0 && ` · ${t('setup.equipment.models', { list: node.models.join(', ') })}`}
+        </td>
       </tr>
       {open && node.processes.map((p) => <ProcessRows key={p.code} line={node.id} process={p} folding={folding} onOpenEmNo={onOpenEmNo} />)}
     </>

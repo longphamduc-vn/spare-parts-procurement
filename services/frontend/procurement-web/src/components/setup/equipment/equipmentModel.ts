@@ -35,7 +35,7 @@ export function matchesFind(row: EquipmentRow, find: string): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
   const { record: r, budget } = row;
-  return [r.emNo, r.line, r.process, r.machine, r.unit, r.assembly, r.element, r.team, row.teamName, budget.code, budget.name]
+  return [r.emNo, r.line, r.process, r.modelProduct, r.machine, r.unit, r.assembly, r.element, r.team, row.teamName, budget.code, budget.name]
     .some((v) => v?.toLowerCase().includes(q));
 }
 
@@ -66,6 +66,8 @@ export interface LineNode {
   line?: LineConfig;
   processes: ProcessNode[];
   count: number;
+  /** Models made on the line (one line may make several), sorted. */
+  models: string[];
 }
 
 interface TreeInput {
@@ -92,7 +94,8 @@ export function equipmentTree({ lines, processes, rows, showEmpty }: TreeInput):
     const children = codes
       .map((code) => ({ code, name: processName.get(code) ?? '', onLine: !!line?.processes.includes(code), rows: procs.get(code) ?? [] }))
       .filter((p) => showEmpty || p.rows.length > 0);
-    return { id, line, processes: children, count: children.reduce((n, p) => n + p.rows.length, 0) };
+    const models = [...new Set(children.flatMap((p) => p.rows.map((r) => r.record.modelProduct)).filter(Boolean))].sort();
+    return { id, line, processes: children, count: children.reduce((n, p) => n + p.rows.length, 0), models };
   };
   const known = [...lines].sort((a, b) => a.id.localeCompare(b.id)).map((l) => node(l.id, l));
   const unknown = [...byLine.keys()].filter((id) => !lines.some((l) => l.id === id)).sort().map((id) => node(id));

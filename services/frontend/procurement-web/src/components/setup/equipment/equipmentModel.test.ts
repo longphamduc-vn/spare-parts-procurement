@@ -16,7 +16,7 @@ const lines: LineConfig[] = [
 ];
 const processes = [{ code: 'PA', name: 'Assembly', sortOrder: 1, active: true }, { code: 'PB', name: 'Bonding', sortOrder: 2, active: true }];
 const rows = equipmentRows(
-  [em('1'), em('2', { budgetCode: 'X9' }), em('3', { team: 'GONE', process: 'PC' }), em('4', { line: '#299' })],
+  [em('1', { modelProduct: 'M2' }), em('2', { budgetCode: 'X9', modelProduct: 'M1' }), em('3', { team: 'GONE', process: 'PC' }), em('4', { line: '#299' })],
   [team],
   [{ area: 'EM_NO', ref: 'HWBMTL21EC0103', message: 'broken' }],
 );
@@ -31,6 +31,7 @@ describe('equipmentModel', () => {
     expect(matchesFind(rows[0], 'clean')).toBe(true);
     expect(matchesFind(rows[0], 'assembly team')).toBe(true);
     expect(matchesFind(rows[1], 'x9')).toBe(true);
+    expect(matchesFind(rows[0], 'm2')).toBe(true);
     expect(matchesFind(rows[0], 'nothing')).toBe(false);
   });
 
@@ -39,6 +40,7 @@ describe('equipmentModel', () => {
     expect(tree.map((n) => [n.id, n.count])).toEqual([['#201', 3], ['#202', 0], ['#299', 1]]);
     expect(tree[0].processes.map((p) => [p.code, p.onLine, p.rows.length])).toEqual([['PA', true, 2], ['PB', true, 0], ['PC', false, 1]]);
     expect(tree[2].line).toBeUndefined();
+    expect(tree[0].models).toEqual(['M1', 'M2']);
   });
 
   it('drops empty lines and processes when filtered', () => {
