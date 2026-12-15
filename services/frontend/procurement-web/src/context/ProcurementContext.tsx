@@ -20,6 +20,7 @@ import {
 import { offlineRequisitions } from '../data/offlineRequisitions';
 import { ReviewPayload, applyReview, isOpenForReview, pickReviewer } from '../utils/review';
 import type { ReviewAction } from '../types/requisition';
+import { closeAsQuoted, isQuoteOnly, linkedTo, quoteCloseBlock, type PurposeStep } from '../utils/requisitionPurpose';
 import { applyLeaderSession, type LeaderSession, type SessionResult } from '../utils/leaderReview';
 import { lookupQCode } from '../data/nexacroItems';
 import { useAuth } from './AuthContext';
@@ -204,10 +205,25 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }
       ]
     };
-    requisitionsRef.current = [newItem, ...requisitionsRef.current];
-    setRequisitions((prev) => [newItem, ...prev]);
-    return newItem.code;
+    const quote = item.fromQuoteRequisitionId ? requisitionsRef.current.find((r) => r.code === item.fromQuoteRequisitionId) : undefined;
+    const added = quote ? linkedTo(newItem, quote.code, purposeStep(newItem)) : newItem;
+    requisitionsRef.current = [added, ...requisitionsRef.current];
+    setRequisitions((prev) => [added, ...prev]);
+    if (quote) {
+      const linked = linkedTo(quote, added.code, purposeStep(quote));
+      requisitionsRef.current = requisitionsRef.current.map((r) => (r.id === quote.id ? linked : r));
+      setRequisitions((prev) => prev.map((r) => (r.id === quote.id ? linked : r)));
+    }
+    return added.code;
   };
+
+  /** The signed-in user as the author of a quote-only step on `req`. */
+  const purposeStep = (req: RequisitionItem): PurposeStep => ({
+    by: currentUser.name,
+    byEmployeeId: currentUser.employeeId,
+    role: req.requestorEmployeeId === currentUser.employeeId ? 'REQUESTOR' : currentRole === 'ADMIN' ? 'ADMIN' : 'REVIEWER',
+    at: new Date().toISOString(),
+  });
 
   // Reviewer load for auto-assignment; a ref so several requisitions created in one batch spread out.
   const assignedLoadRef = useRef<Map<string, number> | null>(null);
@@ -281,8 +297,20 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     // Purchasing states after approval (ORDERED, FULFILLED) are not review decisions.
     const current = requisitionsRef.current.find((r) => r.id === id);
     if (!current) return 'Requisition not found';
+    if (status === 'QUOTED') return closeQuoted(current);
+    if (isQuoteOnly(current)) return `${current.code} is a quote-only requisition: it is never ordered`;
     if (current.status !== 'APPROVED' && current.status !== 'ORDERED') return `${current.code} must be approved first`;
     setRequisitions((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    return null;
+  };
+
+  const closeQuoted = (current: RequisitionItem): string | null => {
+    const block = quoteCloseBlock(current);
+    if (block) return block === 'noPrice' ? `${current.code}: the price is not known yet` : `${current.code} cannot be closed as quoted`;
+    if (currentRole !== 'APPROVER' && currentRole !== 'ADMIN') return 'Only LEC closes a requisition as quoted';
+    const closed = closeAsQuoted(current, purposeStep(current));
+    requisitionsRef.current = requisitionsRef.current.map((r) => (r.id === current.id ? closed : r));
+    setRequisitions((prev) => prev.map((r) => (r.id === current.id ? closed : r)));
     return null;
   };
 
