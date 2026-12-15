@@ -37,7 +37,8 @@ paths:
 - Small: enough rows to show each case (tens, not thousands). Dates relative to a stated
   reference month, so the demo does not age.
 - Consistent: references between fixture files must resolve (a requisition's department, Q-Code
-  and people exist in the same fixtures).
+  and people exist in the same fixtures). Renaming a master id (line ids `Line #201` -> `#201`) means
+  rewriting `src/test/fixtures/*.json` too, not only `src/test/sample`: the fixture checks then fail.
 
 ## The EMS simulation
 - Answer with every column the real EMS returns: compare with a captured answer

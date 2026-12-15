@@ -67,14 +67,15 @@ red, off-palette colours and coloured shadows; a count may only go down.
 
 ## Building blocks
 - Use `components/common/*` first: `Drawer`, `Confirm`, `Tabs`, `DataTable`, `Badge`, `Toast`,
-  `SortHeader` (sortable column title), `FilterChips` (quick filter row with counts).
+  `SortHeader` (sortable column title), `FilterChips` (quick filter row with counts), and the page
+  kit `PageToolbar` (tabs, count, Reset, actions), `Panel` (card), `EmptyState`, `SelectionBar`.
 - Reuse components, never rebuild a lookalike: when a screen should look or work like another, use
   that screen's own components; if they are still inline in its view, extract them into shared
   components first (both screens then use them), and add only what the new screen needs. Hand-made
   copies drift in titles, widths and cells (e.g. Suggestions vs Part lookup's `QCodeLookupView` table). Table rows: two lines at most (value + muted note), `table-fixed` widths, long
   text truncated with a `title`, actions on one line; short column titles (`L/T`, `Stock`). Check a
   screenshot at 1440 px (sidebar open) and 1920 px: stacked chips and 4-line rows were judged cluttered.
-- Actions on selected rows live only in the floating `SelectionBar` (`qcode/table/QCodeTable.tsx`),
+- Actions on selected rows live only in the floating `SelectionBar` (`common/SelectionBar.tsx`),
   never in a strip above the table: order primary, secondary, danger, then Clear; show only actions
   that apply to the selection (no Resume when nothing selected is paused). Whole-list actions
   ("Add due") stay on the tab line.

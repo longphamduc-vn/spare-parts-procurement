@@ -3,6 +3,8 @@
 Lessons with no better topic file. See `self-learning.md` for how this file grows.
 
 ## Asking and scope
+- Before gating an action on several permissions, check which role holds them all: two held by
+  different roles locked out every default role. Ask who should do it and give it one permission.
 - When a request could mean two things and one of them deletes code or data, ask with the concrete
   list of what would go: a guess here is expensive to undo.
 - Ask before removing an API, screen or handler just because nothing calls it today: the user may
@@ -17,6 +19,8 @@ Lessons with no better topic file. See `self-learning.md` for how this file grow
 - Never put `git commit` in the same command as the tests (`vitest | grep`, `;`, `&&` after a grep): the
   pipe returns grep's status, so failing tests were committed twice. Run the tests, read the result, then commit.
   Likewise `npm run typecheck | tail; echo $?` prints tail's status: read the output, or skip the pipe.
+- A component test that renders `LanguageProvider` crashes on `localStorage`: mock `useLanguage` with
+  `translator('en')`, as `Sidebar.test.tsx` does.
 - A test mock of a hook must return the same function each render (`const getToken = () => 't'`
   outside the mock): a new one per render reruns effects that depend on it, and the load never ends.
 - Run the Python services' pytest without `-q`: their pyproject already sets `-q`, and a second one hides
