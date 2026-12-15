@@ -51,7 +51,7 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationPeopleLines & EM No');
+    expect(tabs.textContent).toBe('OrganisationPeopleLines & EM NoProcesses');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
