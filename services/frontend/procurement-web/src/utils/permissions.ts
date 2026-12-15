@@ -20,7 +20,7 @@ export const roleLabel = (role: string): string => ROLE_LABELS[role as UserRole]
  * whole part and only reads: their app role stays Viewer.
  */
 export const PERSONNEL_ROLE_LABELS: Readonly<Record<PersonnelRole, string>> = {
-  ENGINEER: 'Engineer',
+  ENGINEER: 'Requestor',
   LEC: 'LEC',
   LEADER: 'Leader',
   TECHNICIAN: 'Technician',

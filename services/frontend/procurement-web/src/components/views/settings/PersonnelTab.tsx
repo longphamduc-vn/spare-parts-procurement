@@ -74,7 +74,7 @@ const WorkflowRoleBadge: React.FC<{ person: PersonnelMember }> = ({ person }) =>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200">ENGINEER</span>
+    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200">REQUESTOR</span>
   );
 };
 

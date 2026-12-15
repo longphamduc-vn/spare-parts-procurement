@@ -2,7 +2,7 @@ export const personnel = {
   en: {
     role: {
       label: 'Workflow role',
-      ENGINEER: 'Engineer',
+      ENGINEER: 'Requestor',
       LEC: 'LEC',
       LEADER: 'Leader',
       TECHNICIAN: 'Technician',
@@ -24,7 +24,7 @@ export const personnel = {
   vi: {
     role: {
       label: 'Vai trò quy trình',
-      ENGINEER: 'Kỹ sư',
+      ENGINEER: 'Requestor',
       LEC: 'LEC',
       LEADER: 'Trưởng nhóm',
       TECHNICIAN: 'Kỹ thuật viên',

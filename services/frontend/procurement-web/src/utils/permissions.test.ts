@@ -53,7 +53,7 @@ describe('permissions', () => {
 describe('personnelRoleLabel', () => {
   it('names every workflow role, Technician included', () => {
     expect(PERSONNEL_ROLE_ORDER).toEqual(['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN']);
-    expect(PERSONNEL_ROLE_ORDER.map(personnelRoleLabel)).toEqual(['Engineer', 'LEC', 'Leader', 'Technician']);
+    expect(PERSONNEL_ROLE_ORDER.map(personnelRoleLabel)).toEqual(['Requestor', 'LEC', 'Leader', 'Technician']);
     expect(personnelRoleLabel('OTHER')).toBe('OTHER');
   });
 });
