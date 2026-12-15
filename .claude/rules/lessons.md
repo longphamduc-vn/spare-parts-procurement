@@ -26,6 +26,11 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - Never `prettier --write` (no repo config: it rewrote a whole file). Edit by hand in the file's style.
 - Anonymising: inventory every integration and scan by shape (paths, form fields, Korean text), not a word list.
 
+## GitHub
+- Remote `origin` = private `github.com/longphamduc-vn/spare-parts-procurement`. No `gh` on this machine:
+  Git Credential Manager holds the login (`GCM_INTERACTIVE=never git credential fill` gives the token for
+  the REST API); never print the token.
+
 ## Running services
 - A running Python service does not reload: say it needs a restart and verify on a fresh process.
 - Restart the stack only when the user asks: SIGINT `run.sh`, then
