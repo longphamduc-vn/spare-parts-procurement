@@ -17,7 +17,7 @@ export function useBatchActions(setRequisitions: SetRequisitions, currentUser: U
   const notes = useMemo(() => ({
     batchAssignReviewer: (reqIds: string[], reviewerName: string, reviewerId: string) =>
       batchNote(reqIds, 'assign', 'REQUEST_INFO', () => ({
-        patch: { assignedReviewer: reviewerName, assignedReviewerEmployeeId: reviewerId, quotationStatus: 'IN_PROGRESS' },
+        patch: { assignedReviewer: reviewerName, assignedReviewerEmployeeId: reviewerId },
         message: `[Batch Assignment] Assigned to technical reviewer ${reviewerName} (${reviewerId}) for quotation audit.`,
       })),
     batchSystemRequest: (reqIds: string[]) =>

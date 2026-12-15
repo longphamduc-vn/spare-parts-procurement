@@ -19,9 +19,10 @@ import type {
 import { SuggestionContext, buildSuggestions, mergeCustomName, periodicSchedule } from '../utils/replenishment';
 import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
+import { isQuoteOnly } from '../utils/requisitionPurpose';
 
 /** Requisitions in these states no longer count as "open". */
-const CLOSED_STATUSES: readonly RequisitionStatus[] = ['REJECTED', 'FULFILLED', 'WITHDRAWN'];
+const CLOSED_STATUSES: readonly RequisitionStatus[] = ['REJECTED', 'FULFILLED', 'WITHDRAWN', 'QUOTED'];
 
 export interface CartEntry {
   itemCode: string;
@@ -157,7 +158,8 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
     const scopes: OpenRequisitionScope[] = [];
     for (const r of requisitions) {
       const code = r.itemCode;
-      if (!code || CLOSED_STATUSES.includes(r.status)) continue;
+      // A quote-only requisition buys nothing: it does not make a code "already requested".
+      if (!code || CLOSED_STATUSES.includes(r.status) || isQuoteOnly(r)) continue;
       byCode.set(code, [...(byCode.get(code) ?? []), r]);
       qty.set(code, (qty.get(code) ?? 0) + (r.approvedQuantity ?? r.quantity));
       // Older requisitions have no team id; match their department label to a team.

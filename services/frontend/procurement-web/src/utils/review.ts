@@ -79,7 +79,7 @@ export const STAGES: { id: Exclude<ReviewStage, 'DONE'>; label: string; who: str
 ];
 
 const OPEN: readonly RequisitionStatus[] = ['SUBMITTED', 'PENDING', 'UNDER_REVIEW', 'FEEDBACK_PENDING'];
-const USAGE_LOCKED: readonly RequisitionStatus[] = ['DRAFT', 'FULFILLED', 'REJECTED', 'WITHDRAWN'];
+const USAGE_LOCKED: readonly RequisitionStatus[] = ['DRAFT', 'FULFILLED', 'REJECTED', 'WITHDRAWN', 'QUOTED'];
 
 export const isOpenForReview = (s: RequisitionStatus) => OPEN.includes(s);
 
@@ -89,7 +89,7 @@ export const canChangeCode = (r: Pick<RequisitionItem, 'status' | 'systemRequest
 
 /** Current review step; older requisitions without one are derived from the status. */
 export function stageOf(req: Pick<RequisitionItem, 'status' | 'reviewStage'>): ReviewStage {
-  if (req.status === 'APPROVED' || req.status === 'ORDERED' || req.status === 'FULFILLED') return 'DONE';
+  if (req.status === 'APPROVED' || req.status === 'ORDERED' || req.status === 'FULFILLED' || req.status === 'QUOTED') return 'DONE';
   return req.reviewStage ?? 'LEC';
 }
 

@@ -1,4 +1,5 @@
 import type { RequisitionItem } from '../types';
+import { isPurchase } from './requisitionPurpose';
 
 /**
  * Overdue alerts (docs/plans/permissions-plan.md, section 4): a step that waits longer than
@@ -66,7 +67,7 @@ export function overdueAlerts(
     } else if (r.status === 'FEEDBACK_PENDING') {
       kind = 'FEEDBACK';
       limitHours = policy.feedbackHours;
-    } else if (r.status === 'APPROVED') {
+    } else if (r.status === 'APPROVED' && isPurchase(r)) {
       kind = 'PO';
       limitHours = policy.poDays * 24;
     } else if (r.status === 'ORDERED' && r.eta) {

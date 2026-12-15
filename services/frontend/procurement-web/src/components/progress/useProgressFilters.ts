@@ -8,7 +8,7 @@ import { deliveryRisk } from '../../utils/progress';
 export type StateFilter = 'OPEN' | 'ACTION_NEEDED' | 'ORDERED' | 'DONE' | 'REJECTED' | 'ALL';
 export type RiskFilter = 'ALL' | 'LATE' | 'TIGHT' | 'NO_ETA';
 
-export const OPEN_EXCLUDED = ['FULFILLED', 'REJECTED', 'WITHDRAWN'];
+export const OPEN_EXCLUDED = ['FULFILLED', 'REJECTED', 'WITHDRAWN', 'QUOTED'];
 
 /** The Progress screen's filters; ``onlyMine`` is the scope and is not reset with the others. */
 export interface ProgressFilter {
@@ -36,7 +36,7 @@ function matchesState(r: RequisitionItem, state: StateFilter, needsAction: (r: R
   if (state === 'OPEN') return !OPEN_EXCLUDED.includes(r.status);
   if (state === 'ACTION_NEEDED') return needsAction(r);
   if (state === 'ORDERED') return r.status === 'ORDERED';
-  if (state === 'DONE') return r.status === 'FULFILLED';
+  if (state === 'DONE') return r.status === 'FULFILLED' || r.status === 'QUOTED';
   if (state === 'REJECTED') return r.status === 'REJECTED' || r.status === 'WITHDRAWN';
   return true;
 }

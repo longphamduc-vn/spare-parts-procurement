@@ -29,7 +29,7 @@ export function matchesPriceSub(r: RequisitionItem, sub: PriceSubFilter): boolea
   return step === 'PRICE';
 }
 
-export const DONE_STATUSES: readonly RequisitionStatus[] = ['APPROVED', 'ORDERED', 'FULFILLED'];
+export const DONE_STATUSES: readonly RequisitionStatus[] = ['APPROVED', 'ORDERED', 'FULFILLED', 'QUOTED'];
 
 export const STATUS_FILTERS: { id: string }[] = [
   { id: 'ALL' },
@@ -38,6 +38,7 @@ export const STATUS_FILTERS: { id: string }[] = [
   { id: 'APPROVED' },
   { id: 'ORDERED' },
   { id: 'FULFILLED' },
+  { id: 'QUOTED' },
   { id: 'REJECTED' },
   { id: 'WITHDRAWN' },
 ];

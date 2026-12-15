@@ -2,6 +2,7 @@ import type { RequisitionItem, RequisitionStatus } from '../types';
 import type { UserRole } from '../types/navigation';
 import type { NexacroItemInfo } from '../data/nexacroItems';
 import { isOpenForReview, stageOf } from './review';
+import { isPurchase } from './requisitionPurpose';
 import { leaderQueue, reasonGroupOf } from './leaderReview';
 import { monthOf, processKey, type SgStore } from './sgTarget';
 
@@ -43,7 +44,7 @@ const STEP_DEFS: { id: string; label: string; link: RequisitionsLink; test: (r: 
   { id: 'LEADER', label: 'Leader review', link: { perspective: 'LEADER_SESSION' }, test: (r) => isOpenForReview(r.status) && stageOf(r) === 'LEADER' },
   { id: 'REQUESTOR_CONFIRM', label: 'Requestor confirms', link: { perspective: 'ALL', status: 'REVIEW_PENDING' }, test: (r) => isOpenForReview(r.status) && stageOf(r) === 'REQUESTOR_CONFIRM' },
   { id: 'COST', label: 'Cost team', link: { perspective: 'ALL', status: 'REVIEW_PENDING' }, test: (r) => isOpenForReview(r.status) && (stageOf(r) === 'COST' || stageOf(r) === 'LEC_CONFIRM') },
-  { id: 'APPROVED', label: 'Approved, to order', link: { perspective: 'ALL', status: 'APPROVED' }, test: (r) => r.status === 'APPROVED' },
+  { id: 'APPROVED', label: 'Approved, to order', link: { perspective: 'ALL', status: 'APPROVED' }, test: (r) => r.status === 'APPROVED' && isPurchase(r) },
   { id: 'ORDERED', label: 'Ordered', link: { perspective: 'ALL', status: 'ORDERED' }, test: (r) => r.status === 'ORDERED' },
   { id: 'FULFILLED', label: 'Received', link: { perspective: 'ALL', status: 'FULFILLED' }, test: (r) => r.status === 'FULFILLED' },
 ];
@@ -101,7 +102,8 @@ export interface GroupSpendRow {
 }
 
 const SPENT: readonly RequisitionStatus[] = ['APPROVED', 'ORDERED', 'FULFILLED'];
-const isSpent = (r: RequisitionItem) => SPENT.includes(r.status) || (isOpenForReview(r.status) && stageOf(r) !== 'LEC');
+// A quote-only requisition is never spend, however far its review went.
+const isSpent = (r: RequisitionItem) => isPurchase(r) && (SPENT.includes(r.status) || (isOpenForReview(r.status) && stageOf(r) !== 'LEC'));
 
 /** Spend of the month(s) (approved or past the LEC check) by LEC's reason group, largest first. */
 export function spendByGroup(reqs: readonly RequisitionItem[], months: string | readonly string[]): GroupSpendRow[] {
@@ -145,10 +147,10 @@ export function lastMonths(last: string, n = 12): string[] {
   });
 }
 
-/** Requisitions registered in each month and how far they went (by registration month). */
+/** Purchase requisitions registered in each month and how far they went (by registration month). */
 export function monthlyOverview(reqs: readonly RequisitionItem[], months: readonly string[], sg: SgStore, team: string): MonthRow[] {
   return months.map((month) => {
-    const rs = reqs.filter((r) => monthOf(r.createdAt) === month);
+    const rs = reqs.filter((r) => isPurchase(r) && monthOf(r.createdAt) === month);
     const sum = (f: (r: RequisitionItem) => boolean) => rs.filter(f).reduce((n, r) => n + amountOf(r), 0);
     const targets = Object.entries(sg[month] ?? {})
       .filter(([t]) => team === 'ALL' || t === team)
@@ -217,7 +219,7 @@ export function stockOfOpenCodes(reqs: readonly RequisitionItem[], lookup: (code
   const by = new Map<string, StockRow>();
   for (const r of reqs) {
     const code = r.itemCode || r.code;
-    if (!OPEN_DEMAND.includes(r.status) || !code) continue;
+    if (!OPEN_DEMAND.includes(r.status) || !isPurchase(r) || !code) continue;
     let row = by.get(code);
     if (!row) {
       const it = lookup(code);

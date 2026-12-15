@@ -1,6 +1,6 @@
 # Plan: requisitions for a quote only (no purchase yet)
 
-Status: planned, not started. Decisions come from the user (2026-12-14); open points are marked **OPEN**.
+Status: in progress. Decisions come from the user (2026-12-14). Rule for the open points: "as for a purchase".
 
 Read first: `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, `.claude/rules/frontend-ui.md`, `i18n.md`,
 `clean-code.md`, `sample-data.md`, `lessons.md`, `parallel-sessions.md`.
@@ -66,8 +66,7 @@ DRAFT ─submit→ SUBMITTED → (review as today: Leader, LEC, cost) → APPROV
   price is known: `quote.status = RECEIVED`, or the code already had a registered price (then the
   registered price is recorded). Disabled with the reason otherwise (`frontend-ui.md` States).
   Stores `quotedAt`, `quotedUnitPrice`, adds a review event.
-- Mail/notification to the requestor when it is quoted: reuse the existing requisition mail if there
-  is one for status changes; **OPEN** whether a new mail is wanted.
+- Mail/notification to the requestor: as for a purchase (the existing requisition mails); no new mail.
 - A quote-only requisition for a code that **already has a registered price**: the form warns
   ("this code already has a price in EMS: …") but does not block (the user may want a new quote).
 
@@ -95,15 +94,14 @@ instead of a check in each file:
 | `utils/overdue.ts` | no ETD/ETA overdue for quote-only |
 | `context/ProcurementContext.tsx` | `ORDERED` refused for quote-only (same rule as the API); new action `closeAsQuoted` |
 | `utils/review.ts`, `hooks/useReviewBatch.ts`, `RequisitionsView.tsx` | `QUOTED` as an end state like `FULFILLED` |
-| `utils/requisitionStatus.ts` | `QUOTED`: badge variant and label `status.QUOTED` (grey/neutral end state, or **OPEN** emerald like "done") |
+| `utils/requisitionStatus.ts` | `QUOTED`: badge `success` (green, the end state like received) and label `status.QUOTED` |
 
 ## 7. Screens
 
 - **New requisition form**: a choice *Purchase / Quote only* at the top (segmented, blue selected,
   default Purchase). Quote only: quantity label "Expected quantity", the price warning of §4, help
   text "Not ordered; you get a price and may turn it into a purchase later".
-  All other fields as for a purchase (EM No, usage plan, ...). **OPEN**: should any field be optional
-  for a quote only (e.g. usage plan, target delivery date)? Default: no, same as purchase.
+  All other fields as for a purchase (EM No, usage plan, ...): the same ones are required.
 - **Requisitions list**: a grey chip "Quote only" in the row (only the status badge has colour,
   `frontend-ui.md`); filter Purpose (All / Purchase / Quote only) as a select.
 - **LEC check / review**: the chip "Quote only" next to the code; "Close as quoted" in the row

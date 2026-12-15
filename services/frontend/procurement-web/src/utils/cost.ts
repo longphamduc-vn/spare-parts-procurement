@@ -1,9 +1,10 @@
 import { hasPrice } from './qcodeVerdict';
+import { isPurchase } from './requisitionPurpose';
 import type { NexacroItemInfo } from '../data/nexacroItems';
 import type { LecReviewerConfig } from '../types/personnel';
 import type { RequisitionItem, RequisitionStatus } from '../types/requisition';
 
-/** Requisitions that still count as money to be spent (not closed, not received). */
+/** Requisitions that still count as money to be spent (not closed, not received); purchases only. */
 const OPEN_SPEND: readonly RequisitionStatus[] = ['SUBMITTED', 'PENDING', 'UNDER_REVIEW', 'FEEDBACK_PENDING', 'APPROVED', 'ORDERED'];
 
 export interface CostStep {
@@ -77,7 +78,7 @@ export function costOverview(
       ? { reviewer: assigned.name, amount: assigned.approvalLimitUSD, exceeded: current.amount > assigned.approvalLimitUSD }
       : undefined;
 
-  const others = (ctx.requisitions ?? []).filter((r) => r.id !== req.id && OPEN_SPEND.includes(r.status));
+  const others = (ctx.requisitions ?? []).filter((r) => r.id !== req.id && isPurchase(r) && OPEN_SPEND.includes(r.status));
   const same = others.filter((r) => r.itemCode && req.itemCode && r.itemCode.toUpperCase() === req.itemCode.toUpperCase());
   const team = others.filter((r) => (req.team ? r.team === req.team : r.department === req.department));
 

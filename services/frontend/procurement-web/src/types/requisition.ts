@@ -9,7 +9,12 @@ export type RequisitionStatus =
   | 'ORDERED'
   | 'FULFILLED'
   /** Cancelled by the requestor before a decision. */
-  | 'WITHDRAWN';
+  | 'WITHDRAWN'
+  /** End of a quote-only requisition: the price is known; it is never ordered. */
+  | 'QUOTED';
+
+/** Purchase (default) or only a price for now (docs/plans/quote-only-requisition-plan.md). */
+export type RequisitionPurpose = 'PURCHASE' | 'QUOTE_ONLY';
 
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
@@ -271,7 +276,16 @@ export interface RequisitionItem {
   systemRequestedAt?: string;
   emailNotified?: boolean;              // Email notification alert dispatched
   emailNotifiedAt?: string;
-  quotationStatus?: 'NOT_REQUIRED' | 'PENDING' | 'IN_PROGRESS' | 'QUOTED';
+
+  /** Missing on older requisitions: a purchase. */
+  purpose?: RequisitionPurpose;
+  /** Quote only, closed as quoted: when, and the unit price it ended with. */
+  quotedAt?: string;
+  quotedUnitPrice?: number;
+  /** Quote only: the purchase requisition made from it. */
+  purchaseRequisitionId?: string;
+  /** Purchase: the quote-only requisition it was made from. */
+  fromQuoteRequisitionId?: string;
 
   /** Shared by requisitions submitted together from the purchase prep cart. */
   batchId?: string;
