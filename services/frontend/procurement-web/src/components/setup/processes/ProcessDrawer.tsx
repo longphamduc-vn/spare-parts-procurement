@@ -50,7 +50,8 @@ const ProcessFields: React.FC<{ draft: ProcessDraft; onChange: (d: ProcessDraft)
   );
 };
 
-const DrawerFooter: React.FC<{
+/** Delete on the left (off with a reason when blocked), cancel and save on the right. */
+export const DrawerFooter: React.FC<{
   onDelete?: () => void;
   /** Why delete is off, if it is. */
   deleteBlocked?: string;

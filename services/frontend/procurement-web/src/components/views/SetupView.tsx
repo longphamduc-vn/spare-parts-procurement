@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Cpu, Network, Users, Workflow } from 'lucide-react';
+import { Contact, Cpu, Network, Users, Workflow } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } from '../../routes/config';
 import type { SectionTabs } from '../setup/sectionTabs';
@@ -8,12 +8,14 @@ import { OrganisationPage } from '../setup/organisation/OrganisationPage';
 import { PeoplePage } from '../setup/people/PeoplePage';
 import { EquipmentPage } from '../setup/equipment/EquipmentPage';
 import { ProcessesPage } from '../setup/processes/ProcessesPage';
+import { ContactsPage } from '../setup/contacts/ContactsPage';
 
 const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   organisation: <Network className="w-4 h-4" />,
   people: <Users className="w-4 h-4" />,
   equipment: <Cpu className="w-4 h-4" />,
   processes: <Workflow className="w-4 h-4" />,
+  contacts: <Contact className="w-4 h-4" />,
 };
 
 const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
@@ -21,6 +23,7 @@ const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
   people: 'setup.people.tab',
   equipment: 'setup.equipment.tab',
   processes: 'setup.processes.tab',
+  contacts: 'sourcing.setup.tab',
 };
 
 /**
@@ -48,6 +51,7 @@ export const SetupView: React.FC = () => {
       {section === 'people' && <PeoplePage sections={sections} />}
       {section === 'equipment' && <EquipmentPage sections={sections} />}
       {section === 'processes' && <ProcessesPage sections={sections} />}
+      {section === 'contacts' && <ContactsPage sections={sections} />}
     </div>
   );
 };
