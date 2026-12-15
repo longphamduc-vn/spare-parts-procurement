@@ -125,8 +125,8 @@ export const setup = {
           role: 'One of {{roles}}; empty: ENGINEER.',
         },
       },
-      role: { ENGINEER: 'Requestor', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician' },
-      chip: { all: 'All', ENGINEER: 'Requestor', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician', noProcess: 'No process' },
+      role: { ENGINEER: 'Engineer', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician' },
+      chip: { all: 'All', ENGINEER: 'Engineer', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician', noProcess: 'No process' },
       col: {
         employeeNo: 'Emp. no.', name: 'Name', contact: 'Contact', role: 'Role', team: 'Team', processes: 'Processes', source: 'Source',
         department: 'EMS department', part: 'Part',
@@ -270,8 +270,8 @@ export const setup = {
           role: 'Một trong {{roles}}; để trống: ENGINEER.',
         },
       },
-      role: { ENGINEER: 'Requestor', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician' },
-      chip: { all: 'Tất cả', ENGINEER: 'Requestor', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician', noProcess: 'Chưa có công đoạn' },
+      role: { ENGINEER: 'Engineer', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician' },
+      chip: { all: 'Tất cả', ENGINEER: 'Engineer', LEC: 'LEC', LEADER: 'Leader', TECHNICIAN: 'Technician', noProcess: 'Chưa có công đoạn' },
       col: {
         employeeNo: 'Mã NV', name: 'Tên', contact: 'Liên hệ', role: 'Vai trò', team: 'Team', processes: 'Công đoạn', source: 'Nguồn',
         department: 'Bộ phận EMS', part: 'Part',
