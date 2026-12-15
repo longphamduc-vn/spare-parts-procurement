@@ -7,7 +7,7 @@ import { itemsVersion as currentItemsVersion, lookupQCode, subscribeItems } from
 import { ItemLoader, codesInUse } from '../services/itemRegistry';
 import { itemsApi } from '../services/itemsApi';
 import type { ProcessType } from '../types/equipment';
-import type { Priority, RequisitionItem, RequisitionStatus } from '../types/requisition';
+import type { Priority, RequisitionItem, RequisitionPurpose, RequisitionStatus } from '../types/requisition';
 import type {
   PrepLineFields,
   PrepSource,
@@ -89,7 +89,8 @@ interface ReplenishmentActions {
   updateCartLine: (id: string, patch: Partial<PurchasePrepItem>) => void;
   setCart: (lines: PurchasePrepItem[]) => void;
   removeFromCart: (ids: string[]) => void;
-  submitCart: (ids: string[]) => SubmitResult;
+  /** QUOTE_ONLY: the lines ask for a price only (docs/plans/quote-only-requisition-plan.md). */
+  submitCart: (ids: string[], purpose?: RequisitionPurpose) => SubmitResult;
 }
 
 type ReplenishmentContextType = ReplenishmentData & ReplenishmentActions;
@@ -384,7 +385,8 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const submitCart = useCallback(
-    (ids: string[]): SubmitResult => {
+    (ids: string[], purpose: RequisitionPurpose = 'PURCHASE'): SubmitResult => {
+      const quoteOnly = purpose === 'QUOTE_ONLY';
       const chosen = new Set(ids);
       const batchId = `BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       const nowIso = new Date().toISOString();
@@ -422,10 +424,13 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             estimatedPrice: item.unit_price_sp,
             currency: 'USD',
             status: 'SUBMITTED',
+            purpose,
+            fromQuoteRequisitionId: quoteOnly ? undefined : line.fromQuoteRequisitionId,
             priority,
             urgencyLevel: priority,
             urgent: line.urgent || undefined,
-            activeCode: item.interlock_stop_po ? { status: 'NEEDED' } : undefined,
+            // Stop PO matters only for a PO, which a quote-only requisition never gets.
+            activeCode: item.interlock_stop_po && !quoteOnly ? { status: 'NEEDED' } : undefined,
             quote: needsQuote(item) ? { status: 'NEEDED' } : undefined,
             urgentReason: line.urgent ? line.urgentReason?.trim() : undefined,
             demandType: line.demandType,
@@ -462,7 +467,7 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             batchId,
           }),
         );
-        if (rule?.periodic) orderedRuleIds.add(rule.id);
+        if (rule?.periodic && !quoteOnly) orderedRuleIds.add(rule.id);
       }
 
       if (orderedRuleIds.size) {

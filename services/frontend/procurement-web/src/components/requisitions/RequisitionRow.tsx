@@ -12,6 +12,7 @@ import { lookupQCode } from '../../data/nexacroItems';
 import { STATUS_BADGE_VARIANT, statusKey } from '../../utils/requisitionStatus';
 import { isOpenForReview, reviewPosition } from '../../utils/review';
 import { requestorText } from '../../utils/reasonGroups';
+import { isQuoteOnly } from '../../utils/requisitionPurpose';
 import type { OverdueAlert } from '../../utils/overdue';
 import type { RequisitionItem } from '../../types';
 import { OverdueBadge } from './RequisitionBadges';
@@ -115,10 +116,11 @@ export const RequisitionRow: React.FC<{
               {t('reviewList.urgent')}
             </span>
           )}
+          {isQuoteOnly(req) && <span className={GREY_CHIP}>{t('reviewList.quoteOnly')}</span>}
           {!isPrep && <OverdueBadge alert={overdue} />}
           {!isCheck && !isPrep && req.activeCode && req.activeCode.status !== 'ACTIVE' && <SourcingStatus status={req.activeCode.status} label={t('reviewList.activeCode')} />}
           {!isCheck && !isPrep && req.quote && req.quote.status !== 'RECEIVED' && <SourcingStatus status={req.quote.status} label={t('reviewList.price')} />}
-          {isCheck && !req.urgent && !isOpenForReview(req.status) && !req.usageStart && <span className="text-slate-500 dark:text-slate-400">—</span>}
+          {isCheck && !req.urgent && !isQuoteOnly(req) && !isOpenForReview(req.status) && !req.usageStart && <span className="text-slate-500 dark:text-slate-400">—</span>}
         </div>
         {isPrep && requestorText(req) && (
           <div className={muted} title={requestorText(req)}>

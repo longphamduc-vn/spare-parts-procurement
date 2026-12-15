@@ -115,6 +115,8 @@ export interface PrepLineFields {
   // How much
   quantityFormula?: string;
   spq?: number;
+  /** The quote-only requisition (its code) this purchase is made from. */
+  fromQuoteRequisitionId?: string;
   // Substitute and naming
   substituteType?: SubstituteType;
   substituteCode?: string;
