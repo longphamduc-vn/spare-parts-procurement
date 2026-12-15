@@ -32,5 +32,6 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - A running Python service does not reload: say it needs a restart and verify on a fresh process.
 - Restart the stack only when the user asks. Windows: stop the running `.\run.ps1` (Ctrl+C in its
   window; a new start also frees the ports), then `.\run.ps1 start -NoBrowser` and wait for
-  "ALL 4 SERVICES HAVE STARTED SUCCESSFULLY", then check that 5173 listens: started from my shell, its
-  Vite exits after "ready"; start it alone with `Start-Process node vite.js ... -WindowStyle Hidden`. `.env` changes need it.
+  "ALL 4 SERVICES HAVE STARTED SUCCESSFULLY". From my shell, run it in its own window
+  (`Start-Process powershell -ArgumentList '-NoExit','-File','run.ps1','start','-NoBrowser'`): in a
+  background task it cannot wait for Ctrl+C and stops every service. `.env` changes need it.
