@@ -15,12 +15,11 @@ describe('Tabs', () => {
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).not.toMatch(/-mb-px/);
   });
 
-  it('draws a divider before a tab that starts a group, hidden from screen readers', () => {
-    const tabs = [{ id: 'a' as const, label: 'A' }, { id: 'b' as const, label: 'B', groupStart: true }, { id: 'c' as const, label: 'C' }];
+  it('shows what comes before a tab outside the tab itself', () => {
+    const tabs = [{ id: 'a' as const, label: 'A', before: <span data-testid="lead">↳</span> }, { id: 'b' as const, label: 'B' }];
     render(<Tabs tabs={tabs} active="a" onChange={() => undefined} />);
-    const divider = screen.getByTestId('tab-group-divider');
-    expect(divider.getAttribute('aria-hidden')).toBe('true');
-    expect(divider.nextElementSibling?.textContent).toBe('B');
-    expect(screen.getAllByTestId('tab-group-divider')).toHaveLength(1);
+    const lead = screen.getByTestId('lead');
+    expect(lead.closest('[role="tab"]')).toBeNull();
+    expect(lead.nextElementSibling?.textContent).toBe('A');
   });
 });

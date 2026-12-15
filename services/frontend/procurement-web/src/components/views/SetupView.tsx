@@ -1,10 +1,11 @@
 import React, { Suspense } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { CloudDownload, Contact, Cpu, Network, ScrollText, Target, UserCog, Users, Workflow } from 'lucide-react';
+import { CloudDownload, Contact, CornerDownRight, Cpu, Network, ScrollText, Target, UserCog, Users, Workflow } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } from '../../routes/config';
 import type { SectionTabs } from '../setup/sectionTabs';
+import { FilterChips } from '../common/FilterChips';
 import { OrganisationPage } from '../setup/organisation/OrganisationPage';
 import { PeoplePage } from '../setup/people/PeoplePage';
 import { EquipmentPage } from '../setup/equipment/EquipmentPage';
@@ -41,11 +42,14 @@ const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
   'ems-sync': 'emsSync.tab',
 };
 
-/** Groups of the tab line, split by a divider: master data, purchasing, system. */
-const SECTION_GROUP: Record<SetupSection, number> = {
-  organisation: 0, processes: 0, equipment: 0, people: 0,
-  contacts: 1, 'sg-targets': 1, policy: 1,
-  users: 2, 'ems-sync': 2,
+const SETUP_GROUPS = ['master', 'purchasing', 'system'] as const;
+type SetupGroup = (typeof SETUP_GROUPS)[number];
+
+/** The group chip a section sits under; the tab line shows the sections of one group. */
+const SECTION_GROUP: Record<SetupSection, SetupGroup> = {
+  organisation: 'master', processes: 'master', equipment: 'master', people: 'master',
+  contacts: 'purchasing', 'sg-targets': 'purchasing', policy: 'purchasing',
+  users: 'system', 'ems-sync': 'system',
 };
 
 /** The sections this user may open: the system ones are hidden from the others (the server refuses them too). */
@@ -58,9 +62,23 @@ function useVisibleSections(): SetupSection[] {
   return SETUP_SECTIONS.filter((id) => !hidden[id]);
 }
 
+const LEAD_ARROW = <CornerDownRight aria-hidden="true" className="w-3.5 h-3.5 ml-1 self-center shrink-0 text-slate-400" />;
+
+/** The group chips over the page: a chip opens the first section of its group. */
+const GroupChips: React.FC<{ visible: SetupSection[]; active: SetupGroup; onOpen: (section: SetupSection) => void }> = ({ visible, active, onOpen }) => {
+  const { t } = useLanguage();
+  const inGroup = (group: SetupGroup) => visible.filter((id) => SECTION_GROUP[id] === group);
+  const chips = SETUP_GROUPS.filter((group) => inGroup(group).length > 0).map((group) => ({ id: group, label: t(`setup.groups.${group}`), count: inGroup(group).length }));
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <FilterChips<SetupGroup> chips={chips} active={active} onChange={(group) => onOpen(inGroup(group)[0])} ariaLabel={t('setup.groups.label')} />
+    </div>
+  );
+};
+
 /**
  * The new Settings at /setup/:section. The old Settings stays at /settings until it is removed.
- * Each page shows the section tabs on its own toolbar: one tab line.
+ * Group chips on top; each page shows its group's sections, led by an arrow, on its own toolbar.
  */
 export const SetupView: React.FC = () => {
   const { t } = useLanguage();
@@ -69,13 +87,11 @@ export const SetupView: React.FC = () => {
   const section = setupSectionFromSlug(useParams<{ section?: string }>().section);
   if (!section || !visible.includes(section)) return <Navigate to={setupPath('organisation')} replace />;
 
+  const group = SECTION_GROUP[section];
   const sections: SectionTabs = {
-    tabs: visible.map((id, i) => ({
-      id,
-      label: t(SECTION_LABEL_KEYS[id]),
-      icon: SECTION_ICONS[id],
-      groupStart: i > 0 && SECTION_GROUP[id] !== SECTION_GROUP[visible[i - 1]],
-    })),
+    tabs: visible
+      .filter((id) => SECTION_GROUP[id] === group)
+      .map((id, i) => ({ id, label: t(SECTION_LABEL_KEYS[id]), icon: SECTION_ICONS[id], before: i === 0 ? LEAD_ARROW : undefined })),
     active: section,
     onChange: (id) => {
       const next = setupSectionFromSlug(id);
@@ -84,7 +100,8 @@ export const SetupView: React.FC = () => {
     ariaLabel: t('setup.sections'),
   };
   return (
-    <div className="animate-fadeIn">
+    <div className="animate-fadeIn space-y-2">
+      <GroupChips visible={visible} active={group} onOpen={(next) => navigate(setupPath(next))} />
       {section === 'organisation' && <OrganisationPage sections={sections} />}
       {section === 'people' && <PeoplePage sections={sections} />}
       {section === 'equipment' && <EquipmentPage sections={sections} />}

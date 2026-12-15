@@ -7,8 +7,8 @@ export interface TabDef<T extends string> {
   count?: number;
   /** Shown after the label, e.g. a lock for a read-only tab. */
   trailing?: React.ReactNode;
-  /** Starts a new group: a thin divider before the tab. */
-  groupStart?: boolean;
+  /** Shown before the tab, outside it, e.g. the arrow that leads into a group's tabs. */
+  before?: React.ReactNode;
 }
 
 /**
@@ -65,7 +65,7 @@ export function Tabs<T extends string>({
             }`;
         return (
           <React.Fragment key={t.id}>
-            {t.groupStart && <span aria-hidden="true" data-testid="tab-group-divider" className="self-center mx-1 h-4 w-px shrink-0 bg-slate-300 dark:bg-slate-700" />}
+            {t.before}
             <button type="button" role="tab" aria-selected={selected} onClick={() => onChange(t.id)} className={className}>
               {t.icon}
               {t.label}

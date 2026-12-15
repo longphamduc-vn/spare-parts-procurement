@@ -10,6 +10,7 @@ export const setup = {
     retry: 'Retry',
     sections: 'Settings sections',
     policy: { tab: 'Policy', parts: 'Policy parts' },
+    groups: { label: 'Settings groups', master: 'Master data', purchasing: 'Purchasing', system: 'System' },
     processes: {
       tab: 'Processes',
       count: '{{count}} processes',
@@ -174,6 +175,7 @@ export const setup = {
     retry: 'Thử lại',
     sections: 'Các mục cài đặt',
     policy: { tab: 'Chính sách', parts: 'Các phần chính sách' },
+    groups: { label: 'Nhóm cài đặt', master: 'Dữ liệu gốc', purchasing: 'Mua hàng', system: 'Hệ thống' },
     processes: {
       tab: 'Công đoạn',
       count: '{{count}} công đoạn',

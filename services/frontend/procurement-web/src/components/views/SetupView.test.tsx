@@ -20,7 +20,7 @@ const SectionLine = ({ name, sections }: { name: string; sections?: SectionTabs 
     <h3>{name}</h3>
     <nav aria-label={sections?.ariaLabel}>
       {sections?.tabs.map((tab) => (
-        <button key={tab.id} data-group-start={tab.groupStart ? 'yes' : undefined} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
+        <button key={tab.id} data-lead={tab.before ? 'yes' : undefined} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
           {tab.label}
         </button>
       ))}
@@ -35,6 +35,12 @@ vi.mock('../setup/people/PeoplePage', () => ({
 }));
 vi.mock('../setup/equipment/EquipmentPage', () => ({
   EquipmentPage: (p: { sections?: SectionTabs }) => <SectionLine name="equipment page" sections={p.sections} />,
+}));
+vi.mock('../setup/processes/ProcessesPage', () => ({
+  ProcessesPage: (p: { sections?: SectionTabs }) => <SectionLine name="processes page" sections={p.sections} />,
+}));
+vi.mock('../setup/contacts/ContactsPage', () => ({
+  ContactsPage: (p: { sections?: SectionTabs }) => <SectionLine name="contacts page" sections={p.sections} />,
 }));
 vi.mock('../setup/emsSync/EmsSyncPage', () => ({
   EmsSyncPage: (p: { sections?: SectionTabs }) => <SectionLine name="ems sync page" sections={p.sections} />,
@@ -72,11 +78,11 @@ describe('SetupView', () => {
     who.role = 'APPROVER';
   });
 
-  it('renders each section with the section tabs on one line', () => {
+  it('renders each section with the tabs of its group on the toolbar', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationProcessesEM NoPeopleContactsSG targetsPolicyUsers & roles');
+    expect(tabs.textContent).toBe('OrganisationProcessesEM NoPeople');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
@@ -101,9 +107,7 @@ describe('SetupView', () => {
     who.role = 'ADMIN';
     renderAt('/setup/ems-sync');
     expect(screen.getByText('ems sync page')).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe(
-      'OrganisationProcessesEM NoPeopleContactsSG targetsPolicyUsers & rolesEMS sync',
-    );
+    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe('Users & rolesEMS sync');
   });
 
   it('sends an unknown section to Organisation', () => {
@@ -119,11 +123,22 @@ describe('SetupView sections by group and role', () => {
     who.role = 'APPROVER';
   });
 
-  it('splits the tab line into master data, purchasing and system', () => {
-    who.role = 'ADMIN';
+  it('groups the sections under chips; a chip opens the first section of its group', () => {
     renderAt('/setup/organisation');
-    const starts = Array.from(document.querySelectorAll('[data-group-start]')).map((b) => b.textContent);
-    expect(starts).toEqual(['Contacts', 'Users & roles']);
+    const chips = screen.getByRole('group', { name: 'Settings groups' });
+    expect(Array.from(chips.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Master data 4', 'Purchasing 3', 'System 1']);
+    expect(Array.from(document.querySelectorAll('[data-lead]')).map((b) => b.textContent)).toEqual(['Organisation']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Purchasing 3' }));
+    expect(screen.getByTestId('path').textContent).toBe('/setup/contacts');
+    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe('ContactsSG targetsPolicy');
+    expect(screen.getByRole('button', { name: 'Purchasing 3' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('hides a group none of whose sections the user may open', () => {
+    who.role = 'REQUESTOR';
+    renderAt('/setup/organisation');
+    expect(screen.queryByRole('button', { name: /^System/ })).toBeNull();
   });
 
   it('shows Users & roles to those who grant roles or place people only', async () => {
