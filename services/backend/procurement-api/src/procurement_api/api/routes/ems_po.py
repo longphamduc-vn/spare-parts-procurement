@@ -1,6 +1,7 @@
 """EMS PO tracking, see ``procurement_api.ems_po_sync`` and docs/plans/ems-po-tracking-plan.md.
 
 ``GET /api/v1/ems-po/lines``: the stored PO lines (no EMS call), corrections applied.
+``POST /api/v1/ems-po/progress``: the PO line of each requisition, for whoever may read the requisition.
 ``/api/v1/ems-po/sync``: the month grid, the runs, the settings, starting and stopping a run (ADMIN).
 Corrections (ADMIN) and setting a line aside (ADMIN, LEC) are stored here; EMS is never written.
 """
@@ -15,9 +16,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api import ems_po_edit as edit_svc
+from procurement_api import ems_po_progress as progress_svc
 from procurement_api import ems_po_read as read_svc
 from procurement_api import ems_po_sync as sync_svc
-from procurement_api.api.auth import require
+from procurement_api import scopes
+from procurement_api.api.auth import CurrentUser, require
+from procurement_api.api.routes.requisitions import current_actor
 from procurement_api.db import get_session
 from procurement_api.ems_po_store import SOURCES
 from procurement_api.errors import AppError, NotFoundError
@@ -185,6 +189,38 @@ async def list_lines(request: Request, db: Db, _: Reader, f: Annotated[LineFilte
                                q=f.q, ignored=f.ignored, limit=f.limit, offset=f.offset)
     total, lines = await read_svc.list_lines(db, query, _manager(request).today())
     return LinePageOut(total=total, lines=[LineOut(**line) for line in lines])
+
+
+class ProgressIn(BaseModel):
+    requisition_ids: list[str] = Field(..., max_length=progress_svc.MAX_REQUISITIONS)
+
+
+class ProgressOut(BaseModel):
+    requisition_id: str
+    #: The linked line (by WO number, else PRV number); None when not linked.
+    line: LineOut | None
+    #: The line's received quantity that falls to this requisition.
+    allocated_qty: float | None
+    shared_with: int
+    #: Unlinked purchases: lines of the item requested since, linked to no requisition.
+    suggestions: list[LineOut]
+
+
+class ProgressListOut(BaseModel):
+    items: list[ProgressOut]
+
+
+@router.post("/progress", summary="PO progress of requisitions (requisition read right)",
+             response_model=ProgressListOut)
+async def requisition_progress(request: Request, db: Db, user: CurrentUser, body: ProgressIn) -> ProgressListOut:
+    reach = await scopes.reach(db, await current_actor(request, db, user), "requisition.read", wide=True)
+    found = await progress_svc.progress(db, body.requisition_ids, reach, _manager(request).today())
+    return ProgressListOut(items=[
+        ProgressOut(requisition_id=p.requisition_id, line=LineOut(**p.line) if p.line else None,
+                    allocated_qty=p.allocated_qty, shared_with=p.shared_with,
+                    suggestions=[LineOut(**s) for s in p.suggestions])
+        for p in found
+    ])
 
 
 async def _config(db: AsyncSession) -> SyncConfigOut:

@@ -1877,6 +1877,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ems-po/progress:
+    post:
+      tags:
+      - EMS PO tracking
+      summary: PO progress of requisitions (requisition read right)
+      operationId: requisition_progress_api_v1_ems_po_progress_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressListOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/ems-po/sync:
     get:
       tags:
@@ -6610,6 +6637,59 @@ components:
       required:
       - code
       title: ProcessIn
+    ProgressIn:
+      properties:
+        requisition_ids:
+          items:
+            type: string
+          type: array
+          maxItems: 500
+          title: Requisition Ids
+      type: object
+      required:
+      - requisition_ids
+      title: ProgressIn
+    ProgressListOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProgressOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: ProgressListOut
+    ProgressOut:
+      properties:
+        requisition_id:
+          type: string
+          title: Requisition Id
+        line:
+          anyOf:
+          - $ref: '#/components/schemas/LineOut'
+          - type: 'null'
+        allocated_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Allocated Qty
+        shared_with:
+          type: integer
+          title: Shared With
+        suggestions:
+          items:
+            $ref: '#/components/schemas/LineOut'
+          type: array
+          title: Suggestions
+      type: object
+      required:
+      - requisition_id
+      - line
+      - allocated_qty
+      - shared_with
+      - suggestions
+      title: ProgressOut
     QcodeDrawings:
       properties:
         qcode:

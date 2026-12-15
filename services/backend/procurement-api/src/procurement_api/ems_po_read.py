@@ -111,9 +111,14 @@ async def list_lines(db: AsyncSession, query: LineQuery, today: date) -> tuple[i
     lines: list[EmsPoLine] = list(await db.scalars(
         stmt.order_by(EmsPoLine.request_date.desc(), EmsPoLine.wo_no.desc()).limit(limit).offset(max(0, query.offset))
     ))
+    return total, await lines_out(db, lines, today)
+
+
+async def lines_out(db: AsyncSession, lines: list[EmsPoLine], today: date) -> list[dict[str, Any]]:
+    """``lines`` as the list shows them, in the same order."""
     prices = await _issue_prices(db, sorted({ln.po_no for ln in lines if ln.po_no}))
     fixes = await _corrections(db, [ln.wo_no for ln in lines])
-    return total, [line_out(ln, fixes.get(ln.wo_no, []), prices.get(ln.po_no, []), today) for ln in lines]
+    return [line_out(ln, fixes.get(ln.wo_no, []), prices.get(ln.po_no, []), today) for ln in lines]
 
 
 async def blocks(db: AsyncSession) -> list[EmsSyncBlock]:
@@ -136,8 +141,4 @@ async def recent_runs(db: AsyncSession, limit: int = 20) -> list[EmsSyncRun]:
 async def get_line(db: AsyncSession, wo_no: str, today: date) -> dict[str, Any] | None:
     """One line as the list shows it, or None."""
     line = await db.get(EmsPoLine, wo_no)
-    if line is None:
-        return None
-    prices = await _issue_prices(db, [line.po_no] if line.po_no else [])
-    fixes = await _corrections(db, [wo_no])
-    return line_out(line, fixes.get(wo_no, []), prices.get(line.po_no, []), today)
+    return None if line is None else (await lines_out(db, [line], today))[0]
