@@ -235,18 +235,17 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
         <section className="p-3 rounded-xl border border-violet-200 dark:border-violet-900 bg-violet-50/60 dark:bg-violet-950/30 space-y-2">
           <div className="flex items-center justify-between">
             <div className="font-bold text-violet-900 dark:text-violet-200 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> {proposals.length} group{proposals.length > 1 ? 's' : ''} suggested from EMS mappings (CI / EOL /
-              duplicate)
+              <Sparkles className="w-3.5 h-3.5" /> {t('groups.emsSuggested', { n: proposals.length })}
             </div>
             <button
               type="button"
               onClick={() => {
                 saveGroups(proposals.map(fromProposal));
-                notify(`Created ${proposals.length} groups from EMS`);
+                notify(t('groups.emsCreated', { n: proposals.length }));
               }}
               className={buttonClass.secondary}
             >
-              Create all
+              {t('groups.emsCreateAll')}
             </button>
           </div>
           {proposals.map((p, i) => (
@@ -265,7 +264,7 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
                 }}
                 className="font-semibold text-violet-700 dark:text-violet-300 hover:underline"
               >
-                Review
+                {t('groups.emsReview')}
               </button>
             </div>
           ))}

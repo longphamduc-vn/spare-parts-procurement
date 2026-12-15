@@ -33,6 +33,7 @@ describe('DataGrid on Jspreadsheet', () => {
     );
     await waitFor(() => expect(container.textContent).toContain('Process A'));
     expect(screen.getByRole('status').textContent).toContain('No changes');
+    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Add row/ }));
     // Type into the new row through the library (as a paste or an edit would).

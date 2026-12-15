@@ -1,7 +1,6 @@
 export const suggestions = {
   en: {
-    exportTip: 'Download the rows shown (filters, find and sort) as a CSV file',
-    exportEmpty: 'No rows to export',
+    exportTip: 'Download the rows shown (filters, find and sort) as an Excel file',
     export: {
       qcode: 'Q-Code', ruleCode: 'Rule Q-Code', name: 'Name', description: 'Description', team: 'Team', process: 'Process',
       urgency: 'Urgency', due: 'Due date', available: 'Available', onOrder: 'On open requisitions', qty: 'Suggested qty',
@@ -24,7 +23,7 @@ export const suggestions = {
     alreadyInPrep: 'Already in purchase prep',
     noRules: 'No replenishment rules yet. Register rules for recurring purchases or minimum stock to get suggestions here.',
     registerFromLookup: 'Register from Part lookup',
-    importRules: 'Import rules from Excel',
+    importRules: 'Import rules',
     statusLoadError: 'Could not load the EMS status of these codes: {{error}}',
     allTeams: 'All teams',
     onlyMine: 'Mine',
@@ -72,8 +71,7 @@ export const suggestions = {
     noMatch: 'No suggestion matches this search.',
   },
   vi: {
-    exportTip: 'Tải các dòng đang hiện (bộ lọc, tìm kiếm, sắp xếp) thành file CSV',
-    exportEmpty: 'Không có dòng để xuất',
+    exportTip: 'Tải các dòng đang hiện (bộ lọc, tìm kiếm, sắp xếp) thành file Excel',
     export: {
       qcode: 'Q-Code', ruleCode: 'Q-Code của quy tắc', name: 'Tên', description: 'Mô tả', team: 'Đội / Nhóm', process: 'Công đoạn',
       urgency: 'Mức khẩn', due: 'Ngày đến hạn', available: 'Khả dụng', onOrder: 'Đang có yêu cầu mua', qty: 'SL gợi ý',
@@ -96,7 +94,7 @@ export const suggestions = {
     alreadyInPrep: 'Đã có trong chuẩn bị mua',
     noRules: 'Chưa có rule bổ sung hàng. Tạo rule cho hàng mua định kỳ hoặc tồn tối thiểu để có gợi ý ở đây.',
     registerFromLookup: 'Tạo từ Tra cứu vật tư',
-    importRules: 'Nhập rule từ Excel',
+    importRules: 'Nhập rule',
     statusLoadError: 'Không tải được trạng thái EMS của các mã này: {{error}}',
     allTeams: 'Tất cả nhóm',
     onlyMine: 'Của tôi',

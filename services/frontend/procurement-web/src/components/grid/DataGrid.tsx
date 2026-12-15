@@ -5,6 +5,7 @@ import { toCell, type CellValue } from './cells';
 import { generalErrors, gridState, storedUid } from './changes';
 import type { CellMark, EngineColumn, EngineHandle } from './engine/types';
 import type { Draft, GridChanges, GridColumn, GridSaveError } from './types';
+import { buttonClass } from '../common/Drawer';
 
 export interface DataGridProps<T> {
   columns: GridColumn<T>[];
@@ -221,8 +222,8 @@ export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, 
           <button type="button" className={btn} onClick={() => engine.current?.redo()} disabled={status !== 'ready'} aria-label={t('grid.redo', 'Redo')}>
             <Redo2 className="w-3.5 h-3.5" />
           </button>
-          <button type="button" className={btn} onClick={() => engine.current?.download()} disabled={status !== 'ready'}>
-            <Download className="w-3.5 h-3.5" /> CSV
+          <button type="button" className={`${buttonClass.secondary} whitespace-nowrap`} onClick={() => engine.current?.download()} disabled={status !== 'ready'}>
+            <Download className="w-3.5 h-3.5" /> {t('common.export')}
           </button>
           <span className="flex-1" />
           <span className="text-slate-500 dark:text-slate-400" role="status">

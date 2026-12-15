@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ClipboardPaste, CloudDownload, FileSpreadsheet, Network } from 'lucide-react';
+import { AlertTriangle, CloudDownload, Download, FileDown, FileUp, Network } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { downloadCsv } from '../../../utils/csv';
@@ -11,6 +11,8 @@ import { FilterChips } from '../../common/FilterChips';
 import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
+import { buttonClass } from '../../common/Drawer';
+import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { DepartmentImportModal } from '../../views/settings/DepartmentImportModal';
 import { ORG_CHIPS, orgCsvRows, type OrgRow } from './orgModel';
 import { OrgViewSwitch } from './orgUi';
@@ -18,7 +20,7 @@ import { OrgTable } from './OrgTable';
 import { OrgTree } from './OrgTree';
 import { OrgDrawer } from './OrgDrawer';
 import { OrgImportModal } from './OrgImportModal';
-import { pageButton } from './pageButtons';
+import { ORG_TEMPLATE, ORG_TEMPLATE_FILE } from './orgImportFormat';
 import { useOrganisation } from './useOrganisation';
 import type { SectionTabs } from '../sectionTabs';
 
@@ -28,6 +30,7 @@ const csvHeaders = (t: Translate) => CSV_COLUMNS.map((c) => t(`setup.org.csv.${c
 
 const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => void; onEms?: () => void; onExport: () => void }> = ({ org, sections, onImport, onEms, onExport }) => {
   const { t } = useLanguage();
+  const download = useDownloadTable();
   return (
     <PageToolbar
       tabs={sections?.tabs ?? [{ id: 'organisation', label: t('setup.org.tab'), icon: <Network className="w-4 h-4" /> }]}
@@ -39,19 +42,30 @@ const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => 
       onReset={org.reset}
       actions={
         <>
+          <button
+            type="button"
+            onClick={onExport}
+            disabled={!org.rows.length}
+            title={org.rows.length ? undefined : t('setup.exportEmpty')}
+            className={`${buttonClass.secondary} whitespace-nowrap`}
+          >
+            <Download className="w-3.5 h-3.5" /> {t('common.export')}
+          </button>
           {onImport && (
-            <button type="button" onClick={onImport} className={pageButton.primary}>
-              <ClipboardPaste className="w-3.5 h-3.5" /> {t('common.importExcel')}
-            </button>
+            <>
+              <button type="button" onClick={() => download(ORG_TEMPLATE_FILE, ORG_TEMPLATE, t('org.import.title'))} className={`${buttonClass.secondary} whitespace-nowrap`}>
+                <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
+              </button>
+              <button type="button" onClick={onImport} className={`${buttonClass.secondary} whitespace-nowrap`}>
+                <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
+              </button>
+            </>
           )}
           {onEms && (
-            <button type="button" onClick={onEms} className={pageButton.secondary}>
-              <CloudDownload className="w-3.5 h-3.5" /> {t('settings.loadFromEms')}
+            <button type="button" onClick={onEms} className={`${buttonClass.secondary} whitespace-nowrap`}>
+              <CloudDownload className="w-3.5 h-3.5" /> {t('common.addFromEms')}
             </button>
           )}
-          <button type="button" onClick={onExport} disabled={!org.rows.length} title={org.rows.length ? undefined : t('setup.exportEmpty')} className={pageButton.secondary}>
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('common.exportCsv')}
-          </button>
         </>
       }
     />
@@ -123,8 +137,8 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
 
       {!readOnly && selected.size > 0 && (
         <SelectionBar count={selected.size} onClear={org.selection.clear}>
-          <button type="button" onClick={() => exportRows(org.rows.filter((r) => selected.has(r.id)))} className={selectionButton.primary}>
-            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('common.exportCsv')}
+          <button type="button" onClick={() => exportRows(org.rows.filter((r) => selected.has(r.id)))} className={selectionButton.secondary}>
+            <Download className="w-3.5 h-3.5" /> {t('common.export')}
           </button>
         </SelectionBar>
       )}

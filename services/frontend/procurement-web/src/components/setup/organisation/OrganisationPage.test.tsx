@@ -75,21 +75,25 @@ describe('OrganisationPage', () => {
 
   it('offers the import, EMS load, export and checkboxes to an editor', () => {
     render(<OrganisationPage />);
-    fireEvent.click(screen.getByText('Import from Excel'));
+    const names = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+    const actions = ['Export', 'Template', 'Import', 'Add from EMS'];
+    expect(names.filter((n) => actions.includes(n ?? ''))).toEqual(actions);
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
     expect(screen.getByText('Org import modal')).toBeTruthy();
-    expect(screen.getByText('Load from EMS')).toBeTruthy();
+    expect(screen.getByText('Add from EMS')).toBeTruthy();
     fireEvent.click(within(rowOf('Bonding')).getByRole('checkbox'));
-    expect(screen.getByRole('toolbar', { name: '1 selected' })).toBeTruthy();
+    expect(within(screen.getByRole('toolbar', { name: '1 selected' })).getByRole('button', { name: 'Export' })).toBeTruthy();
   });
 
   it('shows the same page read-only: a notice, no actions, no checkboxes', () => {
     perms = permissionsFor('VIEWER', {});
     render(<OrganisationPage />);
     expect(screen.getByText(/maintained by LEC/)).toBeTruthy();
-    expect(screen.queryByText('Import from Excel')).toBeNull();
-    expect(screen.queryByText('Load from EMS')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Template' })).toBeNull();
+    expect(screen.queryByText('Add from EMS')).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    expect(screen.getByText('Export CSV')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
   });
 
   it('lets only an ADMIN change the Budget Team, with a warning when it differs from EMS', async () => {

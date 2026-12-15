@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Repeat, ShoppingCart } from 'lucide-react';
+import { Download, Repeat, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -125,6 +125,7 @@ export const QCodeLookupView: React.FC = () => {
           loading={emsData.apiLoading}
           onReset={results.isFilterActive ? results.resetFilters : undefined}
           ems={ssoMode ? emsData : undefined}
+          selectedCount={selected.size}
           refreshDisabled={selected.size === 0 && pageItems.length === 0}
           onRefresh={() => void emsData.refreshDetails(selected.size > 0 ? [...selected] : pageItems.map((i) => i.item_code))}
           onExport={() => exportCsv(displayedItems)}
@@ -174,7 +175,7 @@ export const QCodeLookupView: React.FC = () => {
               </button>
             )}
             <button type="button" onClick={() => exportCsv(displayedItems.filter((i) => selected.has(i.item_code)))} className={selectionButton.secondary}>
-              Export CSV
+              <Download className="w-3.5 h-3.5" /> {t('common.export')}
             </button>
           </SelectionBar>
         )}

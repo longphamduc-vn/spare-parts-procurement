@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePermissions } from '../../hooks/usePermissions';
-import { AlarmClock, CheckCircle2, Download, Repeat, ShoppingCart } from 'lucide-react';
+import { AlarmClock, CheckCircle2, Download, FileUp, Repeat, ShoppingCart } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -150,7 +150,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
             {t('suggestions.registerFromLookup')}
           </button>
           <button type="button" onClick={onOpenRules} className={buttonClass.primary}>
-            {t('suggestions.importRules')}
+            <FileUp className="w-3.5 h-3.5" /> {t('suggestions.importRules')}
           </button>
         </div>
       </div>
@@ -177,7 +177,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
         type="button"
         onClick={exportShown}
         disabled={shown.length === 0}
-        title={shown.length ? t('suggestions.exportTip') : t('suggestions.exportEmpty')}
+        title={shown.length ? t('suggestions.exportTip') : t('common.exportEmpty')}
         className={`${buttonClass.secondary} whitespace-nowrap`}
       >
         <Download className="w-3.5 h-3.5" /> {t('common.export')}

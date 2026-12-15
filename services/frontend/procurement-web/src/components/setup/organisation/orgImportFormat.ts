@@ -12,6 +12,9 @@ import type { OrgImportRow, OrgRowIssue, OrgRowReport } from '../../../types/mas
 export const ORG_COLUMNS = ['Department', 'Team', 'Part', 'Unit', 'Process', 'Budget Team'] as const;
 const FIELDS: readonly (keyof OrgImportRow)[] = ['department', 'team', 'part', 'unit', 'process', 'budget_team'];
 
+/** File name of the template, the same from the toolbar and from the import dialog. */
+export const ORG_TEMPLATE_FILE = 'organisation_template.xlsx';
+
 export const ORG_TEMPLATE: readonly (readonly string[])[] = [
   ORG_COLUMNS,
   ['Department of Assembly', 'Assembly Technology Team 1', 'Bonding Part', 'Bonding Unit A', 'BD', 'Assembly Technology Team 1'],

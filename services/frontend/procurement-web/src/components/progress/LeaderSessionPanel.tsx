@@ -214,7 +214,7 @@ export const LeaderSessionPanel: React.FC = () => {
           className={buttonClass.secondary}
           disabled={!agenda.length}
         >
-          <Download className="w-3.5 h-3.5" /> Download agenda
+          <Download className="w-3.5 h-3.5" /> {t('lecOverview.downloadAgenda')}
         </button>
         {canRecord && (
           <button type="button" onClick={record} className={buttonClass.primary} disabled={!inSession.length}>
