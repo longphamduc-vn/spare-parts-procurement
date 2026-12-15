@@ -1,6 +1,6 @@
 # EMS PO tracking: monthly sync, status, actual price, corrections
 
-Status: agreed with the user, step 1 in progress.
+Status: agreed with the user; steps 1-3 done (2469578, 0435587, a4c0b27, d96cac6), step 4 next.
 
 ## Goal
 Follow every EMS purchase (normal and emergency PO) of the organisation until it is closed, with the
@@ -43,9 +43,13 @@ price, labelled "provisional".
 - Monthly blocks for the whole organisation (no scope filter). First load from the latest month
   back to 2016-01: about 130 months, a few minutes each, run in SSO hours over 2-3 days, with
   progress, pause and resume; a block that times out is split (half month, then weeks).
-- Scheduled run (settings: on/off, weekdays, times): reload the current month, re-read open PRVs by
-  PRV number, re-read months holding open emergency lines. Closed months are not reloaded unless
-  asked ("Reload month").
+- Scheduled run (settings: on/off, weekdays, times; off by default): reload the current month and
+  the months of the last `reload_months` that still hold open lines (normal and emergency). Closed
+  months are not reloaded unless picked in the month grid. Re-reading open PRVs one by one by PRV
+  number is a later optimisation, once it is checked on real EMS.
+- To check on real EMS before the first load: the normal-PO workflow sends `search_type`
+  `REV_CONFIRM_Q` (the value of the capture); confirm it returns every PRV of a month, or find the
+  value that does.
 - Every run keeps a change log per line (status, quantities, dates) and a run history.
 - procurement-api owns the schedule and the data; ops-workflow makes the EMS calls.
 
