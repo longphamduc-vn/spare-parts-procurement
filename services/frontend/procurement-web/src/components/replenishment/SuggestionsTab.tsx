@@ -9,6 +9,7 @@ import { useToast } from '../common/Toast';
 import { buttonClass, inputClass } from '../common/Drawer';
 import { FilterChips } from '../common/FilterChips';
 import { FindInput } from '../common/FindInput';
+import { ChipStrip, FilterBar } from '../common/FilterBar';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { SelectionBar, selectionButton } from '../common/SelectionBar';
@@ -199,7 +200,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
       )}
 
       {actionsSlot ? createPortal(actions, actionsSlot) : <div className="flex flex-wrap items-center justify-end gap-2 text-xs">{actions}</div>}
-      <section className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex items-center gap-x-4 gap-y-2 flex-wrap text-xs">
+      <FilterBar>
         <FindInput
           className="w-full sm:w-72"
           value={find}
@@ -222,12 +223,12 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
         <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.hideHandledTip')}>
           <input type="checkbox" checked={hideHandled} onChange={(e) => setHideHandled(e.target.checked)} /> {t('suggestions.hideHandled')}
         </label>
-      </section>
+      </FilterBar>
 
       <div className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
-        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-xs">
+        <ChipStrip>
           <FilterChips chips={chips} active={urgencyFilter} onChange={setUrgencyFilter} ariaLabel={t('suggestions.colReason')} />
-        </div>
+        </ChipStrip>
         {shown.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
             <CheckCircle2 className="w-7 h-7 mx-auto text-emerald-400 mb-2" />

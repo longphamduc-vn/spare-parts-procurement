@@ -109,8 +109,9 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
 - Keep admin panels calm: a summary row of figures, one toolbar, one state badge per row (the most
   important), filters as a select, and an empty screen with a single call to action. Stacked cards,
   chip rows and several badges per row were judged hard to read.
-- A filter select or input built on `inputClass` gets a fixed width (`w-40`): `w-auto` loses to its
-  `w-full` and the filter stretches across the page.
+- Filters go in `FilterBar` (`common/FilterBar.tsx`), chips in the `ChipStrip` atop the table card,
+  as on Suggestions. A control on `inputClass` takes an important width (`!w-48`): every plain `w-*`
+  loses to its `w-full` in the CSS order, and the filter stretches across the page.
 - Unifying buttons or screens never removes a visible action (a Template button) without asking.
 - Small UI consistency work: agree one reference screen with the user first, then one agent and
   targeted checks (three parallel agents and a standard changed twice cost far too many tokens).

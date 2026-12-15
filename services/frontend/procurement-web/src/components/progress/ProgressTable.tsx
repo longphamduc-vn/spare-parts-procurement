@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChipStrip } from '../common/FilterBar';
 import { AlertTriangle, ChevronDown, ChevronRight, Clock } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { OverdueBadge } from '../requisitions/RequisitionBadges';
@@ -224,6 +225,25 @@ const ProgressRow: React.FC<{ r: RequisitionItem; e: EmsState | undefined; open:
   );
 };
 
+const ProgressHead: React.FC = () => {
+  const { t } = useLanguage();
+  const th = 'py-2.5 px-3';
+  return (
+    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wider text-slate-500 text-left border-b border-slate-200 dark:border-slate-800 dark:text-slate-400">
+      <tr>
+        <th className={`${th} w-32`}>{t('progress.colRequisition', 'Requisition')}</th>
+        <th className={th}>{t('progress.colPart', 'Q-Code')}</th>
+        <th className={`${th} w-20 text-right`}>{t('progress.colQty', 'Qty')}</th>
+        <th className={`${th} w-24`}>{t('progress.colReason', 'Reason')}</th>
+        <th className={`${th} w-48`}>{t('progress.colProgress', 'Progress')}</th>
+        <th className={`${th} w-44`}>{t('progress.colUsagePlan', 'Usage')}</th>
+        <th className={`${th} w-36`}>{t('progress.colEtdEta', 'ETD / ETA')}</th>
+        <th className={`${th} w-28`}>{t('progress.colEms', 'EMS')}</th>
+      </tr>
+    </thead>
+  );
+};
+
 /** Requisitions with their stages, usage plan, ETD/ETA and EMS status; batches can be folded. */
 export const ProgressTable: React.FC<{
   groups: ProgressGroup[];
@@ -233,7 +253,9 @@ export const ProgressTable: React.FC<{
   overdue: ReadonlyMap<string, OverdueAlert>;
   openId: string | null;
   onOpen: (r: RequisitionItem) => void;
-}> = ({ groups, grouped, empty, ems, overdue, openId, onOpen }) => {
+  /** The quick filter chips, in a strip at the top of the card. */
+  chips?: React.ReactNode;
+}> = ({ groups, grouped, empty, ems, overdue, openId, onOpen, chips }) => {
   const { t } = useLanguage();
   const [collapsedBatches, setCollapsedBatches] = useState<Set<string>>(new Set());
   const toggleBatch = (key: string) =>
@@ -243,42 +265,33 @@ export const ProgressTable: React.FC<{
       else next.add(key);
       return next;
     });
-  const th = 'py-2.5 px-3';
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 overflow-x-auto">
-      <table className="w-full min-w-[1050px] text-xs">
-        <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wider text-slate-500 text-left border-b border-slate-200 dark:border-slate-800 dark:text-slate-400">
-          <tr>
-            <th className={`${th} w-32`}>{t('progress.colRequisition', 'Requisition')}</th>
-            <th className={th}>{t('progress.colPart', 'Q-Code')}</th>
-            <th className={`${th} w-20 text-right`}>{t('progress.colQty', 'Qty')}</th>
-            <th className={`${th} w-24`}>{t('progress.colReason', 'Reason')}</th>
-            <th className={`${th} w-48`}>{t('progress.colProgress', 'Progress')}</th>
-            <th className={`${th} w-44`}>{t('progress.colUsagePlan', 'Usage')}</th>
-            <th className={`${th} w-36`}>{t('progress.colEtdEta', 'ETD / ETA')}</th>
-            <th className={`${th} w-28`}>{t('progress.colEms', 'EMS')}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-          {empty && (
-            <tr>
-              <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
-                {t('progress.emptyState', 'No requisitions match the filters.')}
-              </td>
-            </tr>
-          )}
-          {groups.map((g) => {
-            const collapsed = grouped && collapsedBatches.has(g.key);
-            return (
-              <React.Fragment key={g.key}>
-                {grouped && <BatchRow g={g} collapsed={collapsed} onToggle={() => toggleBatch(g.key)} />}
-                {!collapsed &&
-                  g.items.map((r) => <ProgressRow key={r.id} r={r} e={ems[r.id]} open={openId === r.id} overdue={overdue.get(r.id)} onOpen={() => onOpen(r)} />)}
-              </React.Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-hidden">
+      {chips && <ChipStrip>{chips}</ChipStrip>}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[1050px] text-xs">
+          <ProgressHead />
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {empty && (
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
+                  {t('progress.emptyState', 'No requisitions match the filters.')}
+                </td>
+              </tr>
+            )}
+            {groups.map((g) => {
+              const collapsed = grouped && collapsedBatches.has(g.key);
+              return (
+                <React.Fragment key={g.key}>
+                  {grouped && <BatchRow g={g} collapsed={collapsed} onToggle={() => toggleBatch(g.key)} />}
+                  {!collapsed &&
+                    g.items.map((r) => <ProgressRow key={r.id} r={r} e={ems[r.id]} open={openId === r.id} overdue={overdue.get(r.id)} onOpen={() => onOpen(r)} />)}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

@@ -105,10 +105,10 @@ const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ 
         onReset={filters.hasCustomFilters ? () => filters.setFilter(RESET_FILTERS) : undefined}
         actions={<RefreshFromEmsButton fetchable={fetchableRows.length} refreshing={isRefreshingEms} onRefresh={() => void refreshAll(fetchableRows)} />}
       />
-      <ProgressChips filters={filters} />
       <ProgressToolbar filters={filters} />
       <ProgressBanners filters={filters} emsErrors={emsErrorCount} />
-      <ProgressTable groups={groups} grouped={mode === 'batch'} empty={rows.length === 0} ems={ems} overdue={filters.overdue} openId={openId} onOpen={openRow} />
+      <ProgressTable groups={groups} grouped={mode === 'batch'} empty={rows.length === 0} ems={ems} overdue={filters.overdue} openId={openId} onOpen={openRow}
+        chips={<ProgressChips filters={filters} />} />
       <p className="px-1 text-[11px] text-slate-600 dark:text-slate-400">{t('progress.stageLegend', 'Stages: Submitted → Reviewed → PO issued → Shipped → Received')}</p>
       {openReq && (
         <ProgressDrawer
