@@ -118,6 +118,8 @@
 .dark .dg-root .jss_filters_input,
 .dark .dg-root .jss_worksheet > thead > tr.jss_filter > td > input { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
 .dark .dg-root .jdropdown-container { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
+/* The pick list's own box in a cell being edited is white in jsuites. */
+.dark .dg-root .jdropdown-header { background-color: #0f172a; color: #e2e8f0; border-color: #334155; }
 .dark .dg-root .jdropdown-item:hover,
 .dark .dg-root .jdropdown-cursor,
 .dark .dg-root .jdropdown-selected { background-color: #1e3a8a; color: #bfdbfe; }
