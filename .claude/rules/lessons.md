@@ -36,3 +36,5 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - Restart the stack only when the user asks: SIGINT `run.sh`, then
   `setsid nohup ./run.sh > logs/run.log 2>&1 < /dev/null &`, wait for "All 4 Services Are Up". `.env` changes need it.
 - A screen that loads data shows the load error; a silent empty table reads as "no data".
+- Signed in, the server is the only source of a list, empty included: a browser copy kept as a
+  fallback showed people already deleted from the database. Browser lists are for signed-out/tests.

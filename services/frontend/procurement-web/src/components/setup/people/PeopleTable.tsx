@@ -9,7 +9,7 @@ import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
 import { personnelRoleLabel, roleLabel } from '../../../utils/permissions';
 import type { RowSelection } from '../organisation/useRowSelection';
-import { currentProcessNote, dayOf, partName, processesOf } from './peopleModel';
+import { currentProcessNote, dayOf, partName, processesOf, sourceLabel } from './peopleModel';
 
 interface PeopleTableProps {
   rows: readonly PersonnelMember[];
@@ -101,7 +101,7 @@ const PersonRow: React.FC<PersonRowProps> = ({ person: p, parts, onOpen, selecti
         <CodeTags codes={processesOf(p)} max={3} empty={t('setup.people.chip.noProcess')} />
         {now && <div className={`${MUTED} mt-0.5`}>{t('setup.people.now', { process: now })}</div>}
       </td>
-      <TwoLines main={p.source ? t(`setup.people.source.${p.source}`) : '—'} note={activityNote(p, t)} />
+      <TwoLines main={sourceLabel(p.source, t)} note={activityNote(p, t)} />
     </tr>
   );
 };

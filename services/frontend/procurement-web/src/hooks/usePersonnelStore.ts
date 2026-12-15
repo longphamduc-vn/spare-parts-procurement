@@ -6,35 +6,32 @@ import { fromApi, toApi } from '../services/personnelSync';
 import type { PersonnelMember } from '../types';
 
 /**
- * People (engineers, LEC reviewers, leaders): procurement-api's list once it has anyone, else the
- * list kept in the browser. Changes go to whichever is the source.
+ * People (engineers, LEC reviewers, leaders). Signed in, procurement-api's list is the only one,
+ * empty included: an earlier copy kept in the browser once showed people already deleted from the
+ * database. Signed out (and in tests) the list kept in the browser is used. Changes go to the source.
  */
 export function usePersonnelStore(getToken: () => string | null, signedInAs: string | null) {
-  const [personnelList, setPersonnelList] = usePersistentState<PersonnelMember[]>('ops_procurement_personnel_list_v3', () => offlineData().personnel);
-  const [personnelSource, setPersonnelSource] = useState<'server' | 'local'>('local');
+  const [browserList, setBrowserList] = usePersistentState<PersonnelMember[]>('ops_procurement_personnel_list_v3', () => offlineData().personnel);
+  const [serverList, setServerList] = useState<PersonnelMember[]>([]);
   const [personnelError, setPersonnelError] = useState<string | null>(null);
+  const personnelSource: 'server' | 'local' = signedInAs ? 'server' : 'local';
+  const personnelList = signedInAs ? serverList : browserList;
   const personnelSourceRef = useRef(personnelSource);
   personnelSourceRef.current = personnelSource;
-  const personnelListRef = useRef(personnelList);
-  personnelListRef.current = personnelList;
+  const browserListRef = useRef(browserList);
+  browserListRef.current = browserList;
 
-  /** The server's list once someone is there; until then the browser's list stays. */
   const reloadPersonnel = useCallback(async () => {
     const token = getToken();
     if (!token) return;
     try {
       const res = await personnelApi.list(token);
-      if (res.personnel.length > 0) {
-        setPersonnelList(res.personnel.map(fromApi));
-        setPersonnelSource('server');
-      } else {
-        setPersonnelSource('local');
-      }
+      setServerList(res.personnel.map(fromApi));
       setPersonnelError(null);
     } catch (err) {
       setPersonnelError(err instanceof ApiError ? err.detail : String(err));
     }
-  }, [getToken, setPersonnelList]);
+  }, [getToken]);
 
   useEffect(() => {
     if (signedInAs) void reloadPersonnel();
@@ -57,8 +54,8 @@ export function usePersonnelStore(getToken: () => string | null, signedInAs: str
       return;
     }
     const newMember: PersonnelMember = { ...member, id: `per-${Date.now()}` };
-    setPersonnelList(prev => [newMember, ...prev]);
-  }, [onServer, setPersonnelList]);
+    setBrowserList(prev => [newMember, ...prev]);
+  }, [onServer, setBrowserList]);
 
   const updatePersonnel = useCallback(async (id: string, member: Partial<PersonnelMember>) => {
     if (personnelSourceRef.current === 'server') {
@@ -67,23 +64,23 @@ export function usePersonnelStore(getToken: () => string | null, signedInAs: str
       await onServer((token) => personnelApi.update(token, id, toApi(patch)));
       return;
     }
-    setPersonnelList(prev => prev.map(p => p.id === id ? { ...p, ...member } : p));
-  }, [onServer, setPersonnelList]);
+    setBrowserList(prev => prev.map(p => p.id === id ? { ...p, ...member } : p));
+  }, [onServer, setBrowserList]);
 
   const deletePersonnel = useCallback(async (id: string) => {
     if (personnelSourceRef.current === 'server') {
       await onServer((token) => personnelApi.remove(token, id));
       return;
     }
-    setPersonnelList(prev => prev.filter(p => p.id !== id));
-  }, [onServer, setPersonnelList]);
+    setBrowserList(prev => prev.filter(p => p.id !== id));
+  }, [onServer, setBrowserList]);
 
   const importPersonnelFromExcel = useCallback(async (members: Omit<PersonnelMember, 'id'>[]) => {
     if (personnelSourceRef.current === 'server') {
       await onServer((token) => personnelApi.bulk(token, members.map((m) => toApi(m))));
       return;
     }
-    setPersonnelList(prev => {
+    setBrowserList(prev => {
       const existingEmpIds = new Set(prev.map(p => p.employeeId.toUpperCase()));
       const newItems: PersonnelMember[] = [];
       members.forEach((m, idx) => {
@@ -94,12 +91,14 @@ export function usePersonnelStore(getToken: () => string | null, signedInAs: str
       });
       return [...newItems, ...prev];
     });
-  }, [onServer, setPersonnelList]);
+  }, [onServer, setBrowserList]);
 
+  /** Saves the list kept in this browser (from before sign-in) to the server. */
   const uploadLocalPersonnel = useCallback(async () => {
     let result = { created: 0, skipped: 0 };
+    if (!browserListRef.current.length) return result;
     await onServer(async (token) => {
-      const res = await personnelApi.bulk(token, personnelListRef.current.map((p) => toApi(p)));
+      const res = await personnelApi.bulk(token, browserListRef.current.map((p) => toApi(p)));
       result = { created: res.created.length, skipped: res.skipped.length };
     });
     return result;

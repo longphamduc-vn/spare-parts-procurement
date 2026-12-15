@@ -19,7 +19,7 @@ import { ReadOnlyNotice } from '../../common/Tabs';
 import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
 import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
-import { PEOPLE_CHIPS, partName, peopleCsvRows, type PeopleCsvLabels } from './peopleModel';
+import { PEOPLE_CHIPS, partName, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from './peopleModel';
 import { PEOPLE_TEMPLATE_FILE } from './peopleImportFormat';
 import { PeopleImportModal } from './PeopleImportModal';
 import { PeopleTable } from './PeopleTable';
@@ -32,7 +32,7 @@ type People = ReturnType<typeof usePeople>;
 const csvLabels = (t: Translate, parts: readonly PartConfig[]): PeopleCsvLabels => ({
   title: (c) => t(`setup.people.csv.${c}`),
   role: (r) => t(`setup.people.role.${r}`, personnelRoleLabel(r)),
-  source: (s) => t(`setup.people.source.${s}`),
+  source: (s) => sourceLabel(s, t),
   part: (p) => partName(p, parts),
 });
 

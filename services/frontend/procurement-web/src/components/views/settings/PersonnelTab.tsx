@@ -117,6 +117,8 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
   const canGrant = perms.grantRoles;
   const isSuper = !!session?.is_super_admin;
   const onServer = signedIn && personnelSource === 'server';
+  // Signed in, the list is the server's: empty means nobody is saved there yet.
+  const serverEmpty = onServer && personnelList.length === 0;
   const me = session?.user.sso_id.toLowerCase() ?? '';
 
   const run = async (key: string, action: () => Promise<string | null>) => {
@@ -211,7 +213,7 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
                   {t('people.refreshEms', 'Refresh from EMS directory')}
                 </button>
               )}
-              {signedIn && !onServer && personnelList.length > 0 && (
+              {serverEmpty && (
                 <button type="button" onClick={() => void uploadLocal()} disabled={busy !== null} className={`${btn} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100`}>
                   {busy === 'upload' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CloudUpload className="w-3.5 h-3.5" />}
                   {t('people.uploadLocal', 'Save this list to the server')}
@@ -238,7 +240,7 @@ export const PersonnelTab: React.FC<PersonnelTabProps> = ({
           )}
         </div>
 
-        {signedIn && !onServer && (
+        {serverEmpty && (
           <p className="text-[11px] px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
             {t('people.localNotice', 'Nobody is saved on the server yet: this is the list kept in this browser (sample data). Load people from EMS or save this list to the server; app roles can be granted once people are on the server.')}
           </p>

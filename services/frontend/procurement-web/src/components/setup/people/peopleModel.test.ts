@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonnelMember, TeamConfig } from '../../../types/personnel';
 import type { PartConfig } from '../../../types/masterData';
 import {
-  allowedProcesses, chipCounts, currentProcessNote, matchesFind, partName, partOfPerson, PEOPLE_CSV_COLUMNS, peopleCsvRows, processesOf, teamOfPerson,
+  allowedProcesses, chipCounts, currentProcessNote, matchesFind, partName, partOfPerson, PEOPLE_CSV_COLUMNS, peopleCsvRows, processesOf, sourceLabel, teamOfPerson,
 } from './peopleModel';
 
 const person = (over: Partial<PersonnelMember>): PersonnelMember => ({
@@ -80,5 +80,14 @@ describe('peopleModel', () => {
       currentProcess: 'BD', source: 'src:EMS', emsSyncedAt: '2026-03-04 05:06', lastLogin: '2026-03-05 07:08',
     });
     expect(csv[2]).toEqual(['EMP-S001', 'Nguyen Van An', '', 'Y', '', '', 'engineer', '', '', 'N', 'Assembly Team 1', '', 'Bonding Unit A', '', '', '', '', '']);
+  });
+});
+
+describe('sourceLabel', () => {
+  const t = (key: string) => `<${key}>`;
+  it('labels the known sources and shows a dash for older values', () => {
+    expect(sourceLabel('EMS', t)).toBe('<setup.people.source.EMS>');
+    expect(sourceLabel('SEED', t)).toBe('—');
+    expect(sourceLabel(undefined, t)).toBe('—');
   });
 });

@@ -9,6 +9,11 @@ export type PeopleChip = 'all' | PersonnelRole | 'noProcess';
 export const PEOPLE_CHIPS: readonly PeopleChip[] = ['all', ...PERSONNEL_ROLE_ORDER, 'noProcess'];
 
 /** The person's processes; a person stored before the list existed has only `process`. */
+const SOURCES = new Set<string>(['EMS', 'IMPORT', 'MANUAL']);
+/** Where a person came from, as a label; a value from older data has no label and shows "—". */
+export const sourceLabel = (source: string | undefined, t: (key: string) => string): string =>
+  source && SOURCES.has(source) ? t(`setup.people.source.${source}`) : '—';
+
 export const processesOf = (p: PersonnelMember): string[] => (p.processes ? [...p.processes] : p.process ? [p.process] : []);
 
 export function matchesChip(p: PersonnelMember, chip: PeopleChip): boolean {
