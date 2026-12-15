@@ -67,7 +67,10 @@ if [ -n "$check" ]; then
     ln -s "$real_nm" "$link"
   fi
   echo "Running check in the snapshot: $check"
-  (cd "$app" && bash -c "$check") || { echo "Check failed: nothing committed."; exit 1; }
+  # The snapshot folder is no git repository: point git at the real one, with the snapshot as its
+  # work tree and the private index, so checks that compare with HEAD (clean-code limits) see the
+  # base version instead of taking every file for a new one.
+  (cd "$app" && GIT_DIR="$root/.git" GIT_WORK_TREE="$work/tree" bash -c "$check") || { echo "Check failed: nothing committed."; exit 1; }
 fi
 
 # A snapshot built on an older HEAD would take back whatever was committed meanwhile.
