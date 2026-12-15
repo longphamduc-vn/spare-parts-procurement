@@ -16,6 +16,7 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 
 ## Working fast
 - Small feature (under ~5 files): no plan document, the plan goes in chat. One feature per session.
+  A larger request (new sync, screen, import/export): plan in chat before the first edit, easy part included.
   A small edit (a column, a label): one question at most, one short test, no revert-proof run:
   a column removal took far too long with two questions, a test rewritten twice and a stash check.
 - Check only the changed files while working (`testing.md`); the full suite runs once, before commit.
