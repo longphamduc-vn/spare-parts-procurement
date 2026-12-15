@@ -103,6 +103,8 @@ interface MasterDataContextValue {
   linkProblems: (scope: LinkScope) => { field: LinkField; message: string }[];
 }
 
+const MASTER_KINDS = ['departments', 'processes', 'teams', 'parts', 'units', 'lines', 'em-nos'] as const;
+
 const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
 
 export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -154,12 +156,14 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const reload = useCallback(async () => {
     if (!serverToken) return;
     try {
-      const kinds = ['departments', 'processes', 'teams', 'parts', 'units', 'lines', 'em-nos'] as const;
-      const results = await Promise.all(kinds.map((k) => masterApi.list(serverToken, k)));
+      const results = await Promise.all(MASTER_KINDS.map((k) => masterApi.list(serverToken, k)));
       // Apply all 7 datasets synchronously so React 18 batches them into one render cycle.
-      kinds.forEach((k, idx) => apply(k, results[idx].items));
+      MASTER_KINDS.forEach((k, idx) => apply(k, results[idx].items));
       setSync((s) => ({ ...s, mode: 'server', error: null, problems: [] }));
     } catch (err) {
+      // Signed in, the server is the only source: the browser's earlier copy would show rows that may
+      // be gone from the database, so the lists are emptied and the error is shown instead.
+      MASTER_KINDS.forEach((k) => apply(k, []));
       setSync((s) => ({ ...s, mode: 'error', error: describe(err), problems: [] }));
     }
   }, [serverToken, apply]);

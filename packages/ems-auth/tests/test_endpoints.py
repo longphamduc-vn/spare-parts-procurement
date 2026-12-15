@@ -60,3 +60,12 @@ def test_the_example_file_holds_the_neutral_names(monkeypatch: pytest.MonkeyPatc
         assert loaded[part] == endpoints.DEFAULTS[part], part
     for name, path in loaded["ems"]["services"].items():
         assert path == endpoints.default_service_path(name), name
+
+
+def test_a_relative_path_is_read_from_the_repository_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # The same env file works on every machine: the path does not depend on where the repo lives.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv(endpoints.ENV, "ems-endpoints.example.yaml")
+    endpoints.reload()
+    assert endpoints.resolve_file("ems-endpoints.example.yaml") == endpoints.REPO_ROOT / "ems-endpoints.example.yaml"
+    assert endpoints.section("ems")["login_service"]

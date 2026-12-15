@@ -19,6 +19,8 @@ from typing import Any
 import yaml
 
 ENV = "EMS_ENDPOINTS_FILE"
+# The repository root when ems-auth is installed from the checkout (`pip install -e`, as run.ps1 does).
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 # The neutral names, as ems-simulation serves them.
 DEFAULTS: dict[str, Any] = {
@@ -95,13 +97,22 @@ def _merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def resolve_file(path: str) -> Path:
+    """A relative path is read from the repository root, so the same env file works on every machine."""
+    file = Path(path)
+    if file.is_absolute():
+        return file
+    from_root = REPO_ROOT / file
+    return from_root if from_root.is_file() else file
+
+
 @lru_cache(maxsize=1)
 def endpoint_map() -> dict[str, Any]:
     """The neutral names, overridden by the file of ``EMS_ENDPOINTS_FILE`` when it is set."""
     path = (os.getenv(ENV) or "").strip()
     if not path:
         return copy.deepcopy(DEFAULTS)
-    file = Path(path)
+    file = resolve_file(path)
     if not file.is_file():
         raise EndpointMapError(f"{ENV} points at {path}, which is not a file.")
     data = yaml.safe_load(file.read_text(encoding="utf-8")) or {}

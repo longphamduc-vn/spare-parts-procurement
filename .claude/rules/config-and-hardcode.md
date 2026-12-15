@@ -30,3 +30,5 @@ paths:
 - The real setup must fail loudly on missing config; it never falls back to the simulator.
 - Env files take no comment at the end of a line: `run.ps1` reads `KEY=   # note` as the value
   `# note`. Put notes on their own line above the key.
+- The app runs on more than one machine (clones in other folders): a path in an env file is
+  relative to the repository root, never an absolute path of one PC.
