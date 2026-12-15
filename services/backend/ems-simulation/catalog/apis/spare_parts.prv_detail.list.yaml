@@ -19,7 +19,8 @@ request:
   - name: ds_PoRvNo
     schema: spare_parts.prv_detail.ds_PoRvNo.schema
 execution:
-  type: fixture
+  type: handler
+  handler: inventory.prv_detail_list
   fixture_id: fixture.spare_parts.prv_detail.list
 response:
   params:

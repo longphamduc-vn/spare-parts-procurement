@@ -17,7 +17,8 @@ request:
   - name: ds_ItemInfo
     schema: spare_parts.issue_history.ds_ItemInfo.schema
 execution:
-  type: fixture
+  type: handler
+  handler: inventory.issue_history_list
   fixture_id: fixture.spare_parts.issue_history.list
 response:
   params:

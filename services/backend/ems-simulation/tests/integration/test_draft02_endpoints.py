@@ -382,9 +382,10 @@ async def test_retrieve_item_buy_main_list_endpoint(client: AsyncClient):
     assert parsed.get_param("errorCode") == "1"
     assert "ds_list" in parsed.datasets
 
-    ds_list = parsed.datasets["ds_list"]
-    assert ds_list.count == 4
-    items = [r["item"] for r in ds_list.to_dict_list()]
+    # The captured rows of those dates; the month's sample lines (WO-S…) sit beside them.
+    captured = [r for r in parsed.datasets["ds_list"].to_dict_list() if not r["workOrder"].startswith("WO-S")]
+    assert len(captured) == 4
+    items = [r["item"] for r in captured]
     assert "QCAC62820" in items
     assert "QDAA73839" in items
 

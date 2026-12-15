@@ -1,5 +1,6 @@
 """Simulation database repository handling data persistence and queries."""
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import desc, func, select
@@ -157,6 +158,17 @@ class SimulationRepository:
         if inventory_item_id:
             query = query.where(PurchaseRequest.inventory_item_id == inventory_item_id)
         query = query.order_by(desc(PurchaseRequest.created_at)).limit(limit)
+        result = await self.session.execute(query)
+        return list(result.scalars().all())
+
+    async def purchase_requests_between(self, organization_id: str, start: datetime, end: datetime) -> list[PurchaseRequest]:
+        """PRVs saved from ``start`` to ``end`` (their request date), oldest first."""
+        query = (
+            select(PurchaseRequest)
+            .where(PurchaseRequest.organization_id == organization_id)
+            .where(PurchaseRequest.created_at >= start, PurchaseRequest.created_at <= end)
+            .order_by(PurchaseRequest.created_at)
+        )
         result = await self.session.execute(query)
         return list(result.scalars().all())
 

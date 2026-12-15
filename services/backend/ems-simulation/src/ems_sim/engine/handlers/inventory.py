@@ -339,13 +339,6 @@ async def retrieve_po_request(
     )
 
 
-async def emergency_po_list(
-    request: NexacroRequest, repo: SimulationRepository, api_def: ApiDefinition
-) -> NexacroResponse | None:
-    """Simulate Emergency PO search (spare_parts.emergency_po.list)."""
-    return None
-
-
 async def parts_transfer_req_list(
     request: NexacroRequest, repo: SimulationRepository, api_def: ApiDefinition
 ) -> NexacroResponse | None:
@@ -357,13 +350,6 @@ async def other_site_po_rev_req_list(
     request: NexacroRequest, repo: SimulationRepository, api_def: ApiDefinition
 ) -> NexacroResponse | None:
     """Simulate Other Site PO Review Request search (spare_parts.other_site_po_review.list)."""
-    return None
-
-
-async def retrieve_item_buy_main_list(
-    request: NexacroRequest, repo: SimulationRepository, api_def: ApiDefinition
-) -> NexacroResponse | None:
-    """Simulate Item Buy Main List search (spare_parts.buy_review.list)."""
     return None
 
 

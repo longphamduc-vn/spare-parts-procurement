@@ -48,6 +48,8 @@ async def test_prv_detail_list_returns_po_and_vendor(client: AsyncClient) -> Non
         {"ds_ItemInfo": ITEM_INFO, "ds_PoRvNo": ("reviewRequestNo",)},
     )
     rows = (await _post(client, "/ems/spare_parts/prv_detail/list.do", body))["ds_prvNoInfo"]
+    # The captured rows of those dates; sample lines may sit beside them (test_po_month_lists).
+    rows = [r for r in rows if not r["workOrder"].startswith("WO-S")]
     assert len(rows) == 3
     first = rows[0]
     assert first["prvNo"].startswith("Q")
@@ -61,7 +63,7 @@ async def test_issue_history_list_returns_issues_with_budget_and_reason(client: 
         {"organizationId": "20001", "itemCond": "N", "fromValue": "20260101", "toValue": "20260102"},
         {"ds_ItemInfo": ITEM_INFO},
     )
-    rows = (await _post(client, "/ems/spare_parts/issue_history/list.do", body))["ds_List"]
+    rows = [r for r in (await _post(client, "/ems/spare_parts/issue_history/list.do", body))["ds_List"] if not r["wo"].startswith("WO-S")]
     assert len(rows) >= 5
     for row in rows:
         assert row["partNo"] and row["issueQty"] and row["transactionId"]
