@@ -19,6 +19,7 @@ import { EQUIPMENT_CHIPS, equipmentCsvRows, type EquipmentRow } from './equipmen
 import { EquipmentTable } from './EquipmentTable';
 import { EquipmentTree } from './EquipmentTree';
 import { LineDrawer } from './LineDrawer';
+import { ProcessesPanel } from './ProcessesPanel';
 import { EmNoImportModal } from './EmNoImportModal';
 import { EM_NO_TEMPLATE, EM_NO_TEMPLATE_FILE } from './emNoImportFormat';
 import { useEquipment } from './useEquipment';
@@ -136,6 +137,7 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
         <FindInput value={eq.find} onChange={eq.setFind} placeholder={t('setup.equipment.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
       </Panel>
       <EquipmentResults eq={eq} canEditEmNo={canEditEmNo} />
+      <ProcessesPanel canEdit={can.editLines} />
 
       {canEditEmNo && selected.size > 0 && (
         <SelectionBar count={selected.size} onClear={eq.selection.clear}>

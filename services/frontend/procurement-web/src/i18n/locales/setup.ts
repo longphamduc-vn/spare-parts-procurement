@@ -11,6 +11,7 @@ export const setup = {
     sections: 'Settings sections',
     equipment: {
       tab: 'Lines & EM No',
+      processes: 'Processes ({{count}})',
       count: '{{shown}} of {{total}} EM Nos',
       findPlaceholder: 'EM No, line, process, machine, unit, team, Budget Team…',
       empty: 'No EM Nos yet: add one or import them.',
@@ -156,6 +157,7 @@ export const setup = {
     sections: 'Các mục cài đặt',
     equipment: {
       tab: 'Line & EM No',
+      processes: 'Công đoạn ({{count}})',
       count: '{{shown}} / {{total}} EM No',
       findPlaceholder: 'EM No, line, process, máy, unit, team, Budget Team…',
       empty: 'Chưa có EM No: thêm mới hoặc nhập từ file.',

@@ -45,7 +45,7 @@ const reload = vi.fn(async () => undefined);
 vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
     master: { teams: [team], emNos, lines: [line], processes },
-    lines: [line], processes, integrity, emIndex, saveBatch, reload,
+    lines: [line], processes, integrity, emIndex, saveBatch, reload, usage: { process: new Map() },
     sync: { mode: 'server', error: null, problems: [], saving: false },
   }),
 }));
@@ -147,5 +147,17 @@ describe('EquipmentPage: delete, import, read-only', () => {
     expect(screen.queryByRole('button', { name: /New EM No/ })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByRole('button', { name: /Export/ })).toBeTruthy();
+  });
+});
+
+describe('EquipmentPage: processes', () => {
+  afterEach(cleanup);
+
+  it('opens the process list under the EM Nos', () => {
+    perms = permissionsFor('ADMIN', { 'master.process_line.edit': 'ALL' });
+    render(<EquipmentPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Processes (2)' }));
+    expect(screen.getByRole('button', { name: 'Processes (2)' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/A process in use cannot be deleted/)).toBeTruthy();
   });
 });
