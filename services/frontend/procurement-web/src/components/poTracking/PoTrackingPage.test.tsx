@@ -4,9 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { EmsPoLine } from '../../services/emsPoApi';
 
 const getToken = () => 'token';
-const api = vi.hoisted(() => ({ lines: vi.fn(), correct: vi.fn(), ignore: vi.fn() }));
+const api = vi.hoisted(() => ({ lines: vi.fn(), correct: vi.fn(), ignore: vi.fn(), importCorrections: vi.fn() }));
 const perms = vi.hoisted(() => ({ readEmsPo: true, correctEmsPo: true, ignoreEmsPo: true }));
 const notify = vi.fn();
+const download = vi.fn();
 
 vi.mock('../../context/LanguageContext', async () => {
   const { translator } = await import('../../i18n/translate');
@@ -16,6 +17,7 @@ vi.mock('../../context/LanguageContext', async () => {
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
 vi.mock('../common/Toast', () => ({ useToast: () => notify }));
+vi.mock('../../hooks/useDownloadTable', () => ({ useDownloadTable: () => download }));
 vi.mock('../../services/emsPoApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/emsPoApi')>()),
   emsPoApi: api,
@@ -42,13 +44,14 @@ const renderPage = () => render(
   </MemoryRouter>,
 );
 
-describe('PoTrackingPage', () => {
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-    perms.readEmsPo = true;
-  });
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  perms.readEmsPo = true;
+  perms.correctEmsPo = true;
+});
 
+describe('PoTrackingPage lines', () => {
   it('reads the open lines and shows their status', async () => {
     api.lines.mockResolvedValue({ total: 1, lines: [line()] });
     renderPage();
@@ -67,6 +70,68 @@ describe('PoTrackingPage', () => {
     await waitFor(() => expect(api.correct).toHaveBeenCalledWith('token', 'WO-0001', { budget_dept: 'Team B' }));
     expect(notify).toHaveBeenCalledWith('Corrections of WO-0001 saved.');
     expect(await screen.findByText('EMS: Team A')).toBeTruthy();
+  });
+
+});
+
+describe('PoTrackingPage Excel', () => {
+  it('imports corrections pasted from Excel, all or none, and reads the lines again', async () => {
+    api.lines.mockResolvedValue({ total: 1, lines: [line()] });
+    api.importCorrections.mockResolvedValue({ set: 1, cleared: 1, unchanged: 0 });
+    renderPage();
+    await screen.findByText('WO-0001');
+    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: 'WO No\tBudget team\nWO-0001\tTeam B\nWO-0002\t' } });
+    fireEvent.click(screen.getByText('Check rows'));
+    fireEvent.click(screen.getByRole('button', { name: 'Import 2 correction(s)' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('1 correction(s) saved, 1 given back to EMS, 0 unchanged.'));
+    expect(api.importCorrections).toHaveBeenCalledWith('token', [
+      { wo_no: 'WO-0001', field: 'budget_dept', value: 'Team B' },
+      { wo_no: 'WO-0002', field: 'budget_dept', value: '' },
+    ]);
+    await waitFor(() => expect(api.lines).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the rows the server refused on their sheet row', async () => {
+    const { ApiError } = await import('../../services/procurementApi');
+    api.lines.mockResolvedValue({ total: 1, lines: [line()] });
+    api.importCorrections.mockRejectedValue(new ApiError(422, 'CORRECTIONS_INVALID', '1 row(s) cannot be applied: nothing was saved.', false,
+      { errors: [{ row: 2, wo_no: 'WO-9999', field: 'budget_dept', message: 'No line WO-9999' }] }));
+    renderPage();
+    await screen.findByText('WO-0001');
+    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: 'WO No\tBudget team\nWO-0001\tTeam B\nWO-9999\tTeam C' } });
+    fireEvent.click(screen.getByText('Check rows'));
+    fireEvent.click(screen.getByRole('button', { name: 'Import 2 correction(s)' }));
+    expect(await screen.findByText('No stored line with this WO No: load its month first.')).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
+  });
+
+  it('exports every page of the filtered lines', async () => {
+    const many = Array.from({ length: 500 }, (_, i) => line({ wo_no: `WO-${i}` }));
+    api.lines.mockResolvedValueOnce({ total: 501, lines: [line()] })
+      .mockResolvedValueOnce({ total: 501, lines: many })
+      .mockResolvedValueOnce({ total: 501, lines: [line({ wo_no: 'WO-LAST' })] });
+    renderPage();
+    await screen.findByText('WO-0001');
+    fireEvent.click(screen.getByRole('button', { name: /Export/ }));
+    await waitFor(() => expect(download).toHaveBeenCalled());
+    expect(api.lines).toHaveBeenLastCalledWith('token', expect.objectContaining({ limit: 500, offset: 500 }));
+    const rows = download.mock.calls[0][1] as unknown[][];
+    expect(rows).toHaveLength(502);
+    expect(rows[501][0]).toBe('WO-LAST');
+  });
+
+});
+
+describe('PoTrackingPage rights', () => {
+  it('gives no Import button to a role that cannot correct', async () => {
+    perms.correctEmsPo = false;
+    api.lines.mockResolvedValue({ total: 1, lines: [line()] });
+    renderPage();
+    await screen.findByText('WO-0001');
+    expect(screen.getByRole('button', { name: /Export/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
   });
 
   it('sends a role without the right back to the start page', () => {

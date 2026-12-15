@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, PackageSearch } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileUp, PackageSearch } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { ROUTES } from '../../routes/config';
@@ -10,14 +10,17 @@ import { buttonClass, inputClass } from '../common/Drawer';
 import type { EmsPoLine } from '../../services/emsPoApi';
 import { CARD, Message } from '../views/settings/items/ui';
 import type { PoSource, PoView } from './poLines';
+import { PoImportModal } from './PoImportModal';
 import { PoLineDrawer } from './PoLineDrawer';
 import { PoLinesTable } from './PoLinesTable';
 import { poErrorText } from './poErrors';
+import { usePoExport } from './usePoExport';
 import { usePoLines, type PoLines } from './usePoLines';
 
 const VIEW_LABEL: Record<PoView, string> = { open: 'Open', action: 'Needs action (rejected)', all: 'All lines', aside: 'Set aside' };
 const SOURCE_LABEL: Record<PoSource, string> = { all: 'Normal and emergency', po: 'Normal PO', emergency: 'Emergency PO' };
 const SELECT = `${inputClass} w-auto`;
+const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
 
 /**
  * PO tracking: the WO lines loaded from EMS (Settings › EMS sync), their status and price, with the
@@ -34,6 +37,7 @@ const PoTracking: React.FC<{ canCorrect: boolean; canIgnore: boolean }> = ({ can
   const { t } = useLanguage();
   const po = usePoLines();
   const [open, setOpen] = useState<EmsPoLine | null>(null);
+  const [importing, setImporting] = useState(false);
   const changed = (line: EmsPoLine) => {
     po.replaceLine(line);
     setOpen(line);
@@ -47,6 +51,7 @@ const PoTracking: React.FC<{ canCorrect: boolean; canIgnore: boolean }> = ({ can
         count={po.page ? t('poTracking.count', '{{n}} line(s)', { n: po.page.total.toLocaleString('en-US') }) : undefined}
         loading={po.loading}
         onReset={po.reset}
+        actions={<ExcelButtons po={po} onImport={canCorrect ? () => setImporting(true) : undefined} />}
       />
       <Filters po={po} />
       {po.error != null && <Message tone="error">{poErrorText(t, po.error)}</Message>}
@@ -56,10 +61,33 @@ const PoTracking: React.FC<{ canCorrect: boolean; canIgnore: boolean }> = ({ can
         )}
         {po.page && po.page.total > po.pageSize && <Pager po={po} />}
       </section>
+      {importing && (
+        <PoImportModal onDone={() => { setImporting(false); po.reload(); }} onClose={() => setImporting(false)} />
+      )}
       {open && (
         <PoLineDrawer line={open} canCorrect={canCorrect} canIgnore={canIgnore} onChanged={changed} onClose={() => setOpen(null)} />
       )}
     </div>
+  );
+};
+
+/** Export of the filtered lines; Import of corrections for the Admin (the exported file is the template). */
+const ExcelButtons: React.FC<{ po: PoLines; onImport?: () => void }> = ({ po, onImport }) => {
+  const { t } = useLanguage();
+  const excel = usePoExport(po.filters);
+  const empty = !po.page?.total;
+  return (
+    <>
+      <button type="button" onClick={() => void excel.run()} disabled={empty || excel.exporting} className={SECONDARY}
+        title={empty ? t('poTracking.export.empty', 'No line to export.') : t('poTracking.export.hint', 'Every line of the filters, all pages.')}>
+        <Download className="h-3.5 w-3.5" /> {excel.exporting ? t('poTracking.export.running', 'Exporting…') : t('common.export')}
+      </button>
+      {onImport && (
+        <button type="button" onClick={onImport} className={SECONDARY}>
+          <FileUp className="h-3.5 w-3.5" /> {t('common.import')}
+        </button>
+      )}
+    </>
   );
 };
 
