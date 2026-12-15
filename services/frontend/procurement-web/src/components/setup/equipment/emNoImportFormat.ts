@@ -13,7 +13,7 @@ export const EM_NO_TEMPLATE: readonly (readonly string[])[] = [
   EM_NO_INPUT_COLUMNS,
   emNoInputRow(
     emNoRecord({
-      emNo: 'HWBMTL21EC0101', process: 'Assembly', modelProduct: 'Model A1', machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1',
+      emNo: 'HWBMTL21EC0101', process: 'Assembly', machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1',
       element: '', maker: 'MAKER-01', team: 'Assembly Team 1',
     }),
   ),
@@ -24,7 +24,7 @@ const REQUIRED: readonly Column[] = ['em_no', 'process', 'machine', 'team'];
 
 /** Help text key (`setup.equipment.import.col.<key>`) of each column. */
 const HELP_KEY: Record<Column, string> = {
-  em_no: 'emNo', process: 'process', model_product: 'model', machine: 'machine', unit: 'unit', assembly: 'assembly', element: 'element',
+  em_no: 'emNo', process: 'process', machine: 'machine', unit: 'unit', assembly: 'assembly', element: 'element',
   maker: 'maker', team: 'team', budget_code: 'budget', budget_name: 'budget',
 };
 

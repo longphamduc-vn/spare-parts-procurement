@@ -49,7 +49,7 @@ export function useEquipment() {
   const [view, setView] = useViewState<OrgView>('setup:equipment:view', 'table');
   const [target, setTarget] = useState<Target | null>(null);
 
-  const allRows = useMemo(() => equipmentRows(master.emNos, master.teams, integrity), [master.emNos, master.teams, integrity]);
+  const allRows = useMemo(() => equipmentRows(master.emNos, master.teams, integrity, master.lines), [master.emNos, master.teams, integrity, master.lines]);
   const found = useMemo(() => allRows.filter((r) => matchesFind(r, find)), [allRows, find]);
   const counts = useMemo(() => chipCounts(found), [found]);
   const rows = useMemo(() => found.filter((r) => matchesChip(r, chip)), [found, chip]);

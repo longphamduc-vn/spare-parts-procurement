@@ -35,7 +35,7 @@ const team: TeamConfig = {
 };
 const line: LineConfig = { id: '#201', factoryId: 'HW', floor: '2', processes: ['PA', 'PB'], active: true };
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
-  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
+  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
   process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
 });
 const emNos = [em('1'), em('2', { process: 'PB', budgetCode: 'X9', budgetName: 'Other budget' }), em('3', { team: '' })];
@@ -93,9 +93,10 @@ describe('EquipmentPage: list, tree, drawers', () => {
 
     fireEvent.click(within(tree).getByText('#201'));
     fireEvent.click(screen.getByLabelText(/Active \(inactive lines/));
+    fireEvent.change(screen.getByLabelText('Models made on this line'), { target: { value: 'A1, A2; A1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Saved #201'));
-    expect(saveBatch).toHaveBeenCalledWith('lines', [expect.objectContaining({ active: false })], []);
+    expect(saveBatch).toHaveBeenCalledWith('lines', [expect.objectContaining({ active: false, models: ['A1', 'A2'] })], []);
   });
 
   it('opens the drawer for a row and for a new EM No', () => {

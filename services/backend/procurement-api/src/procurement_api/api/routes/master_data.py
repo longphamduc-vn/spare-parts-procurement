@@ -86,6 +86,7 @@ class LineIn(_Row):
     factory_id: str = Field("", max_length=20)
     floor: str = Field("", max_length=50)
     processes: Codes = Field(default_factory=list, description='list, or "PA, PB"')
+    models: list[str] | str = Field(default_factory=list, description='Models made on the line: list, or "A1, A2"')
     active: bool = True
     note: str = Field("", max_length=1000)
 
@@ -124,7 +125,6 @@ class EmNoIn(_Row):
     line: str = Field("", max_length=50, description=FROM_CODE + ' (e.g. "#201")')
     shop: str = Field("", max_length=50, description=FROM_CODE + " (character 3)")
     process: str = Field("", max_length=20, description="Process code; the line must run it")
-    model_product: str = Field("", max_length=200)
     machine: str = Field("", max_length=200)
     unit: str = Field("", max_length=200)
     assembly: str = Field("", max_length=200)

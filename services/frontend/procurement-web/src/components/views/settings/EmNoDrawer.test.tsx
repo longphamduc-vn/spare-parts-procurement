@@ -13,7 +13,7 @@ const team = (id: string, budgetCode: string): TeamConfig => ({
   budgetCode, budgetName: `Budget ${budgetCode}`,
 });
 const stored: EmNoRecord = {
-  id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
+  id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
   process: 'PA', machine: 'CLEAN', unit: '', assembly: '', element: '', team: 'T1', budgetCode: '62999', budgetName: 'Other budget',
 };
 const saveBatch = vi.fn<(kind: string, upserts: Record<string, unknown>[], deletes: string[]) => Promise<MasterError[]>>();

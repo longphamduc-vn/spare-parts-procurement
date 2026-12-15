@@ -3911,11 +3911,6 @@ components:
           title: Process
           description: Process code; the line must run it
           default: ''
-        model_product:
-          type: string
-          maxLength: 200
-          title: Model Product
-          default: ''
         machine:
           type: string
           maxLength: 200
@@ -4824,6 +4819,14 @@ components:
           - type: string
           title: Processes
           description: list, or "PA, PB"
+        models:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: string
+          title: Models
+          description: 'Models made on the line: list, or "A1, A2"'
         active:
           type: boolean
           title: Active

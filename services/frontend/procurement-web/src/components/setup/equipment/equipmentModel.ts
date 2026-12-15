@@ -16,18 +16,24 @@ export interface EquipmentRow {
   budget: EmNoBudget;
   /** Broken links (master integrity), as text. */
   issues: string[];
+  /** Models made on its line. */
+  models: readonly string[];
 }
 
-export function equipmentRows(emNos: readonly EmNoRecord[], teams: readonly TeamConfig[], integrity: readonly IntegrityIssue[]): EquipmentRow[] {
+export function equipmentRows(
+  emNos: readonly EmNoRecord[], teams: readonly TeamConfig[], integrity: readonly IntegrityIssue[], lines: readonly LineConfig[] = [],
+): EquipmentRow[] {
   const issues = new Map<string, string[]>();
   for (const i of integrity) if (i.area === 'EM_NO') issues.set(i.ref, [...(issues.get(i.ref) ?? []), i.message]);
   const teamName = new Map(teams.map((x) => [x.id, x.name]));
+  const models = new Map(lines.map((l) => [l.id, l.models ?? []]));
   return emNos.map((record) => ({
     id: record.id,
     record,
     teamName: teamName.get(record.team) ?? '',
     budget: emNoBudget(record, teams),
     issues: issues.get(normalizeEmNo(record.emNo)) ?? [],
+    models: models.get(record.line) ?? [],
   }));
 }
 
@@ -35,7 +41,7 @@ export function matchesFind(row: EquipmentRow, find: string): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
   const { record: r, budget } = row;
-  return [r.emNo, r.line, r.process, r.modelProduct, r.machine, r.unit, r.assembly, r.element, r.team, row.teamName, budget.code, budget.name]
+  return [r.emNo, r.line, r.process, ...row.models, r.machine, r.unit, r.assembly, r.element, r.team, row.teamName, budget.code, budget.name]
     .some((v) => v?.toLowerCase().includes(q));
 }
 
@@ -66,8 +72,6 @@ export interface LineNode {
   line?: LineConfig;
   processes: ProcessNode[];
   count: number;
-  /** Models made on the line (one line may make several), sorted. */
-  models: string[];
 }
 
 interface TreeInput {
@@ -94,8 +98,7 @@ export function equipmentTree({ lines, processes, rows, showEmpty }: TreeInput):
     const children = codes
       .map((code) => ({ code, name: processName.get(code) ?? '', onLine: !!line?.processes.includes(code), rows: procs.get(code) ?? [] }))
       .filter((p) => showEmpty || p.rows.length > 0);
-    const models = [...new Set(children.flatMap((p) => p.rows.map((r) => r.record.modelProduct)).filter(Boolean))].sort();
-    return { id, line, processes: children, count: children.reduce((n, p) => n + p.rows.length, 0), models };
+    return { id, line, processes: children, count: children.reduce((n, p) => n + p.rows.length, 0) };
   };
   const known = [...lines].sort((a, b) => a.id.localeCompare(b.id)).map((l) => node(l.id, l));
   const unknown = [...byLine.keys()].filter((id) => !lines.some((l) => l.id === id)).sort().map((id) => node(id));

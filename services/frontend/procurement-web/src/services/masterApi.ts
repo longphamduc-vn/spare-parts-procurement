@@ -195,6 +195,7 @@ export const lineFromApi = (r: ApiRow): LineConfig => ({
   factoryId: str(r.factory_id),
   floor: str(r.floor) || undefined,
   processes: list(r.processes),
+  models: list(r.models),
   active: r.active !== false,
   note: str(r.note) || undefined,
 });
@@ -203,6 +204,7 @@ export const lineToApi = (l: LineConfig): ApiRow => ({
   factory_id: l.factoryId,
   floor: l.floor ?? '',
   processes: l.processes,
+  models: l.models ?? [],
   active: l.active,
   note: l.note ?? '',
 });
@@ -253,7 +255,6 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
     floor: str(r.floor) || parts?.floor || '',
     line: str(r.line) || parts?.line || '',
     shop: str(r.shop) || parts?.shop || '',
-    modelProduct: str(r.model_product),
     process: str(r.process),
     machine: str(r.machine),
     unit: str(r.unit),
@@ -275,7 +276,6 @@ export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow =
   em_no: e.emNo,
   shop: e.shop,
   process: e.process,
-  model_product: e.modelProduct,
   machine: e.machine,
   unit: e.unit,
   assembly: e.assembly,

@@ -41,7 +41,6 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
   groupLine: 'MTL',
   floor: line.charAt(1),
   line,
-  modelProduct: '',
   process,
   machine,
   unit: 'LOADING',

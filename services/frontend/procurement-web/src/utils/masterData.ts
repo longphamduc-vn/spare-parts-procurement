@@ -301,24 +301,24 @@ export function validateEmNo(
 
 /** Columns of the EM No export, as the API names them; factory to line are read from the code. */
 export const EM_NO_COLUMNS = [
-  'em_no', 'factory', 'shop', 'group_line', 'floor', 'line', 'process', 'model_product',
+  'em_no', 'factory', 'shop', 'group_line', 'floor', 'line', 'process',
   'machine', 'unit', 'assembly', 'element', 'maker', 'team', 'budget_code', 'budget_name',
 ] as const;
 
 /** Columns typed in an EM No file (the template): the ones read from the code are left out. */
 export const EM_NO_INPUT_COLUMNS = [
-  'em_no', 'process', 'model_product', 'machine', 'unit', 'assembly', 'element', 'maker', 'team', 'budget_code', 'budget_name',
+  'em_no', 'process', 'machine', 'unit', 'assembly', 'element', 'maker', 'team', 'budget_code', 'budget_name',
 ] as const;
 
 /** A record as a row of EM_NO_COLUMNS. */
 export const emNoCsvRow = (r: Omit<EmNoRecord, 'id'>): string[] => [
-  r.emNo, r.factory, r.shop, r.groupLine, r.floor, r.line, r.process, r.modelProduct,
+  r.emNo, r.factory, r.shop, r.groupLine, r.floor, r.line, r.process,
   r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team, r.budgetCode ?? '', r.budgetName ?? '',
 ];
 
 /** A record as a row of EM_NO_INPUT_COLUMNS. */
 export const emNoInputRow = (r: Omit<EmNoRecord, 'id'>): string[] => [
-  r.emNo, r.process, r.modelProduct, r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team, r.budgetCode ?? '', r.budgetName ?? '',
+  r.emNo, r.process, r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team, r.budgetCode ?? '', r.budgetName ?? '',
 ];
 
 /** A new EM No record: the parts read from the code are filled in. */
@@ -383,7 +383,6 @@ export function previewEmNoImport(
     const record = emNoRecord({
       emNo,
       process: resolveProcess(master.processes, get('process')),
-      modelProduct: get('model_product') || prev?.modelProduct || '',
       machine: get('machine'),
       unit: get('unit') || prev?.unit || '',
       assembly: get('assembly') || prev?.assembly || '',

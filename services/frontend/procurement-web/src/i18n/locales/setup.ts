@@ -47,6 +47,8 @@ export const setup = {
         teams: 'Teams on this line',
         emNos: 'EM Nos on this line',
         processes: 'Processes run on this line',
+        models: 'Models made on this line',
+        modelsHint: 'Separate with commas, e.g. A1, A2',
         active: 'Active (inactive lines are hidden from new purchases)',
         noProcess: 'Pick at least one process',
         stranded: '{{n}} EM Nos on this line use {{processes}}: keep those processes or move the EM Nos first',
@@ -61,7 +63,6 @@ export const setup = {
         col: {
           emNo: '14 characters (letters, digits).',
           process: 'Name of the process the line runs.',
-          model: 'Model / product (optional).',
           machine: 'Machine name.',
           unit: 'Unit (optional).',
           assembly: 'Assembly (optional).',
@@ -208,6 +209,8 @@ export const setup = {
         teams: 'Team trên line này',
         emNos: 'EM No trên line này',
         processes: 'Process chạy trên line này',
+        models: 'Model chạy trên line này',
+        modelsHint: 'Cách nhau bằng dấu phẩy, ví dụ A1, A2',
         active: 'Đang dùng (line ngừng dùng bị ẩn khỏi yêu cầu mua mới)',
         noProcess: 'Chọn ít nhất một process',
         stranded: '{{n}} EM No trên line này dùng {{processes}}: giữ các process đó hoặc chuyển EM No trước',
@@ -222,7 +225,6 @@ export const setup = {
         col: {
           emNo: '14 ký tự (chữ, số).',
           process: 'Tên process mà line chạy.',
-          model: 'Model / sản phẩm (không bắt buộc).',
           machine: 'Tên máy.',
           unit: 'Unit (không bắt buộc).',
           assembly: 'Assembly (không bắt buộc).',

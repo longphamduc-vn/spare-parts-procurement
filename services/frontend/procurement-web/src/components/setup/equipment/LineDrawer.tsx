@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { Translate } from '../../../i18n/translate';
 import { useToast } from '../../common/Toast';
-import { Drawer, buttonClass, labelClass } from '../../common/Drawer';
+import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { ChipMultiSelect, CodeTags, FieldError } from '../../views/settings/masterUi';
 import type { EmNoRecord } from '../../../types/equipment';
 import type { LineConfig, ProcessConfig } from '../../../types/masterData';
@@ -30,6 +30,16 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v) => b.includes(v));
 
+/** "A1, A2; A1" as ["A1", "A2"]: trimmed, no repeats. */
+export const modelList = (text: string): string[] => [...new Set(text.split(/[,;]/).map((s) => s.trim()).filter(Boolean))];
+
+interface LineDraft {
+  processes: string[];
+  /** Models as typed, e.g. "A1, A2". */
+  models: string;
+  active: boolean;
+}
+
 /** Why the picked processes cannot be saved: none, or EM Nos on the line use one taken off. */
 function lineChecks(t: Translate, processes: readonly string[], emNos: readonly EmNoRecord[]): string[] {
   const stranded = emNos.filter((r) => !processes.includes(r.process));
@@ -45,8 +55,8 @@ interface LineFieldsProps {
   emNos: number;
   teams: readonly string[];
   options: readonly { value: string; label: string }[];
-  draft: { processes: string[]; active: boolean };
-  onChange: (draft: { processes: string[]; active: boolean }) => void;
+  draft: LineDraft;
+  onChange: (draft: LineDraft) => void;
   canEdit: boolean;
 }
 
@@ -72,6 +82,17 @@ const LineFields: React.FC<LineFieldsProps> = ({ line, emNos, teams, options, dr
           disabled={!canEdit}
         />
       </div>
+      <label className="block">
+        <span className={labelClass}>{t('setup.equipment.line.models')}</span>
+        <input
+          type="text"
+          value={draft.models}
+          disabled={!canEdit}
+          onChange={(e) => onChange({ ...draft, models: e.target.value })}
+          placeholder={t('setup.equipment.line.modelsHint')}
+          className={inputClass}
+        />
+      </label>
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={draft.active} disabled={!canEdit} onChange={(e) => onChange({ ...draft, active: e.target.checked })} />
         {t('setup.equipment.line.active')}
@@ -80,24 +101,25 @@ const LineFields: React.FC<LineFieldsProps> = ({ line, emNos, teams, options, dr
   );
 };
 
-/** One line: the processes it runs (they limit its EM Nos and purchases) and whether it is active. */
+/** One line: the processes it runs (they limit its EM Nos and purchases), the models it makes and whether it is active. */
 export const LineDrawer: React.FC<LineDrawerProps> = ({ line, emNos, teams, processOptions, canEdit, onSave, onClose }) => {
   const { t } = useLanguage();
   const notify = useToast();
-  const [draft, setDraft] = useState({ processes: [...line.processes], active: line.active });
+  const [draft, setDraft] = useState<LineDraft>({ processes: [...line.processes], models: (line.models ?? []).join(', '), active: line.active });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { processes, active } = draft;
+  const models = modelList(draft.models);
 
   const checks = lineChecks(t, processes, emNos);
-  const changed = !sameList(processes, line.processes) || active !== line.active;
+  const changed = !sameList(processes, line.processes) || models.join() !== (line.models ?? []).join() || active !== line.active;
   // Active processes, plus inactive ones the line still has, so they can be taken off.
   const options = processOptions.filter((p) => p.active || processes.includes(p.code)).map((p) => ({ value: p.code, label: p.name }));
 
   const save = async () => {
     setSaving(true);
     setError(null);
-    const failed = await onSave({ ...line, processes, active });
+    const failed = await onSave({ ...line, processes, models, active });
     setSaving(false);
     if (failed) return setError(failed);
     notify(t('setup.equipment.line.saved', { line: line.id }));

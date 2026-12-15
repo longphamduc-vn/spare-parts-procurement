@@ -57,6 +57,7 @@ export const SAMPLE_LINES: LineConfig[] = Object.entries(LINE_PROCESSES).map(([i
   factoryId: 'FA',
   floor: id >= '#206' ? 'Floor 3' : 'Floor 2',
   processes,
+  models: id < '#206' ? ['Model A1', 'Model A2'] : ['Model B1'],
   active: true,
 }));
 
@@ -315,7 +316,6 @@ function generateEmNos(): EmNoRecord[] {
               floor: lineNo[0],
               line,
               shop: 'B',
-              modelProduct: pick(['Model A1', 'Model A2', 'Model B1'], seed + 'm'),
               process,
               machine: m.machine,
               unit,

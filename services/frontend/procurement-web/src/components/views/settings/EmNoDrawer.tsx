@@ -13,7 +13,7 @@ import { EmNoBudgetFields, EmNoCodeField, emNoCheckText, emNoErrorText } from '.
 export type EmNoDraft = Omit<EmNoRecord, 'id'> & { id?: string };
 
 export const newEmNoDraft = (team = ''): EmNoDraft =>
-  emNoRecord({ emNo: '', process: '', modelProduct: '', machine: '', unit: '', assembly: '', element: '', team });
+  emNoRecord({ emNo: '', process: '', machine: '', unit: '', assembly: '', element: '', team });
 
 /** Values already used, offered while typing so the same unit / maker is not spelled two ways. */
 const usedValues = (records: readonly EmNoRecord[], pick: (r: EmNoRecord) => string | undefined) =>
@@ -72,7 +72,6 @@ const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Pa
       {text('unit', 'em-unit', t('emNo.field.unit'), { list: 'em-units', upper: true })}
       {text('assembly', 'em-assembly', t('emNo.field.assembly'), { upper: true })}
       {text('maker', 'em-maker', t('emNo.field.maker'), { list: 'em-makers' })}
-      {text('modelProduct', 'em-model', t('emNo.field.model'))}
       {text('element', 'em-element', t('emNo.field.element'), { wide: true })}
       <datalist id="em-machines">{machines.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id="em-units">{units.map((u) => <option key={u} value={u} />)}</datalist>

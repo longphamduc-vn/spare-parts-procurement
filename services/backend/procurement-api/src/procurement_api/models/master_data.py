@@ -60,6 +60,8 @@ class Line(TimestampMixin, Base):
     factory_id: Mapped[str] = mapped_column(String(20), default="", nullable=False)
     floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    # Models (products) made on the line: a line makes several, an EM No has none of its own.
+    models: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False, server_default="[]")
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     note: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
@@ -150,7 +152,6 @@ class EmNo(TimestampMixin, Base):
     # Character 3 of the code, derived like factory to line.
     shop: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     process: Mapped[str] = mapped_column(String(20), default="", nullable=False, index=True)
-    model_product: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     machine: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     unit: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     assembly: Mapped[str] = mapped_column(String(200), default="", nullable=False)

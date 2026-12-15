@@ -65,7 +65,8 @@ def _codes(value: Any) -> list[str]:
     return out
 
 
-def _line_ids(value: Any) -> list[str]:
+def _names(value: Any) -> list[str]:
+    """A list of names (line ids, models), from a list or from "A, B" / "A;B"; case kept, no repeats."""
     items = value if isinstance(value, list) else str(value or "").replace(";", ",").split(",")
     out: list[str] = []
     for item in items:
@@ -90,6 +91,7 @@ def _clean_department(r: Row) -> Row:
 def _clean_line(r: Row) -> Row:
     return {"id": _text(r.get("id")), "factory_id": _text(r.get("factory_id")).upper(),
             "floor": _text(r.get("floor")), "processes": _codes(r.get("processes")),
+            "models": _names(r.get("models")),
             "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
 
 
@@ -123,14 +125,14 @@ def _clean_team(r: Row) -> Row:
     return {"id": _text(r.get("id")) or code, "code": code, "name": _text(r.get("name")),
             "lead_name": _text(r.get("lead_name")),
             "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "lines": _line_ids(r.get("lines")),
+            "lines": _names(r.get("lines")),
             "location": _text(r.get("location")), "active": bool(r.get("active", True)),
             "department": _text(r.get("department")),
             "department_code": _text(r.get("department_code")),
             "dept_code": _text(r.get("dept_code")).upper(), **_budget(r)}
 
 
-_EM_TEXT = ("model_product", "machine", "unit", "assembly", "element", "maker")
+_EM_TEXT = ("machine", "unit", "assembly", "element", "maker")
 
 
 def _clean_em_no(r: Row) -> Row:

@@ -27,7 +27,6 @@ interface LineEquipmentRow {
   assembly: string;
   element: string;
   maker: string;
-  modelProduct: string;
   /** Team id of an EM_NO row. */
   team: string;
   /** ACTIVE / INACTIVE of a LINE row; empty for EM_NO. */
@@ -52,7 +51,6 @@ const emNoRow = (e: EmNoRecord): LineEquipmentRow => ({
   assembly: e.assembly,
   element: e.element,
   maker: e.maker ?? '',
-  modelProduct: e.modelProduct,
   team: e.team,
   status: '',
   note: '',
@@ -68,7 +66,7 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
   canEditEmNo,
 }) => {
   const { t } = useLanguage();
-  const { master, lines, processes, emIndex, usage, saveBatch } = useMasterData();
+  const { master, lines, processes, usage, saveBatch } = useMasterData();
   const notify = useToast();
   const canEdit = canEditLines || canEditEmNo;
 
@@ -90,7 +88,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
         assembly: '',
         element: '',
         maker: '',
-        modelProduct: '',
         team: '',
         status: l.active ? 'ACTIVE' : 'INACTIVE',
         note: l.note ?? '',
@@ -168,7 +165,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
       { key: 'assembly', title: 'Assembly', type: 'text', width: 140, get: (r) => r.assembly },
       { key: 'element', title: 'Element', type: 'text', width: 165, get: (r) => r.element },
       { key: 'maker', title: 'Maker', type: 'text', width: 100, get: (r) => r.maker },
-      { key: 'modelProduct', title: 'Model', type: 'text', width: 130, get: (r) => r.modelProduct },
       {
         key: 'team',
         title: t('emNo.col.team'),
@@ -280,7 +276,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
           errors.push({ key: emNo, field: 'processes', message: emNoCheckText(t, { code: 'PROCESS_NOT_ON_LINE', params: { line: lineId, process: proc } }) });
           continue;
         }
-        const old = emIndex.get(emNo);
         emNoUpserts.push(
           emNoToApi(emNoRecord({
             emNo,
@@ -291,7 +286,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
             assembly: text(draft.assembly),
             element: text(draft.element),
             maker: text(draft.maker) || undefined,
-            modelProduct: text(draft.modelProduct),
             // The Budget Team is left out: the server keeps it (or takes the new team's).
           })),
         );
@@ -322,7 +316,7 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
       notify(`Saved: ${upserts.length} added or changed, ${deletes.length} deleted`);
       return [];
     },
-    [t, rows, lines, emIndex, usage, canEditLines, canEditEmNo, saveBatch, notify],
+    [t, rows, lines, usage, canEditLines, canEditEmNo, saveBatch, notify],
   );
 
   return (

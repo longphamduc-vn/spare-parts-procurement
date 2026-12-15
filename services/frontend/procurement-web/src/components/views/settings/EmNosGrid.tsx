@@ -73,7 +73,6 @@ export const EmNosGrid: React.FC<{ canEdit: boolean; canEditBudget: boolean }> =
       { key: 'assembly', title: t('emNo.col.assembly'), type: 'text', width: 150, get: (r) => r.assembly },
       { key: 'element', title: t('emNo.col.element'), type: 'text', width: 180, get: (r) => r.element },
       { key: 'maker', title: t('emNo.col.maker'), type: 'text', width: 100, get: (r) => r.maker ?? '' },
-      { key: 'modelProduct', title: t('emNo.col.model'), type: 'text', width: 140, apiField: 'model_product', get: (r) => r.modelProduct },
       { key: 'budgetCode', title: t('emNo.col.budgetCode'), type: 'text', width: 110, readOnly: !canEditBudget, apiField: 'budget_code', get: (r) => r.budgetCode ?? '' },
       { key: 'budgetName', title: t('emNo.col.budgetName'), type: 'text', width: 160, readOnly: !canEditBudget, apiField: 'budget_name', get: (r) => r.budgetName ?? '' },
     ];
@@ -99,7 +98,6 @@ export const EmNosGrid: React.FC<{ canEdit: boolean; canEditBudget: boolean }> =
             assembly: text(draft.assembly),
             element: text(draft.element),
             maker: text(draft.maker) || undefined,
-            modelProduct: text(draft.modelProduct),
             ...budget,
           }),
         );

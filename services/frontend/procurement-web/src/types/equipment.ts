@@ -17,7 +17,6 @@ export interface EmNoRecord {
   groupLine: string;       // characters 4-6, e.g. MTL
   floor: string;           // character 7, e.g. 2
   line: string;            // "#" + floor + character 8 (hex) as two digits, e.g. #201
-  modelProduct: string;    // e.g. Model A1
   process: ProcessType;    // PA, PB, ...
   machine: string;         // e.g. CLEAN, TSA BONDER
   unit: string;            // e.g. LOADING, BONDING

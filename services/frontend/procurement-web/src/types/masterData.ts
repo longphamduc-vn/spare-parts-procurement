@@ -76,6 +76,8 @@ export interface LineConfig {
   floor?: string;
   /** Process codes run on this line. */
   processes: string[];
+  /** Models (products) made on the line; a line makes several. */
+  models?: string[];
   active: boolean;
   note?: string;
 }

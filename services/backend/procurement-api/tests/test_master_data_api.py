@@ -63,7 +63,7 @@ def codes(body: dict) -> set[tuple]:
 def seed(c: TestClient, h: dict[str, str]) -> None:
     save(c, h, "processes", [{"code": "pa", "name": "Process A", "sort_order": 1},
                              {"code": "PB", "name": "Process B bonding", "sort_order": 2}])
-    save(c, h, "lines", [{"id": "#201", "factory_id": "fa", "processes": "PA; pb"}])
+    save(c, h, "lines", [{"id": "#201", "factory_id": "fa", "processes": "PA; pb", "models": "A1, a2; A1"}])
 
 
 # Factory HW, shop B, group line MTL, floor 2, line 1 (hex): line #201.
@@ -83,7 +83,7 @@ def test_batch_add_change_delete(client: TestClient) -> None:
     assert [p["code"] for p in procs] == ["PA", "PB"]
     assert procs[0]["updated_by"] == "boss01"
     line = items(client, boss, "lines")[0]
-    assert (line["factory_id"], line["processes"]) == ("FA", ["PA", "PB"])
+    assert (line["factory_id"], line["processes"], line["models"]) == ("FA", ["PA", "PB"], ["A1", "a2"])
 
     body = save(client, boss, "teams", [{"code": "t1", "name": "Team 1", "processes": ["PA"],
                                          "lines": "#201"}])
@@ -321,7 +321,7 @@ def test_em_no_code_decoding() -> None:
     assert decode("HWBMTL3FEC0101").line == "#315"
 
 
-EM_FIELDS = {"em_no", "factory", "group_line", "floor", "line", "shop", "process", "model_product",
+EM_FIELDS = {"em_no", "factory", "group_line", "floor", "line", "shop", "process",
              "machine", "unit", "assembly", "element", "maker", "team", "budget_code", "budget_name",
              "created_at", "updated_at"}
 
