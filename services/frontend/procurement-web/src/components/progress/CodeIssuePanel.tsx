@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Copy, KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
+import { KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isSsoDataMode } from '../../data/dataMode';
 import { mailApi, mailtoParts } from '../../services/mailApi';
@@ -93,7 +93,6 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
   const [contacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const [sent, setSent] = useState<Set<string>>(new Set());
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   // Real data: send through the company webmail; per recipient, sending / the error it answered.
   const { getToken } = useAuth();
   const canSend = isSsoDataMode();
@@ -109,15 +108,6 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
     else if (mode === 'ASSIGN') apply(list, 'QUOTE', { quoteStep: 'ASK_ASSIGN', contact: m.to.name }, (k) => `Asked ${m.to.name} to assign a purchaser: ${codes}, ${k} requisition(s)`);
     else apply(list, 'QUOTE', { quoteStatus: 'REQUESTED', contact: m.to.name }, (k) => `Price asked from ${m.to.name}: ${codes}, ${k} requisition(s)`);
     setSent((prev) => new Set(prev).add(m.to.employeeId));
-  };
-
-  const open = (m: Mail) => {
-    try {
-      window.open(listMail(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName), '_self');
-    } catch {
-      /* no mail program: the request is still recorded */
-    }
-    recordAsked(m);
   };
 
   const sendMail = async (m: Mail) => {
@@ -141,27 +131,6 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
     }
   };
 
-  const copyMail = async (m: Mail) => {
-    const href = listMail(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName);
-    const [addr, query = ''] = href.replace(/^mailto:/, '').split('?');
-    const params = new URLSearchParams(query);
-    const text = [
-      `To: ${decodeURIComponent(addr)}`,
-      params.get('cc') ? `Cc: ${params.get('cc')}` : '',
-      `Subject: ${params.get('subject') ?? ''}`,
-      '',
-      params.get('body') ?? '',
-    ].filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== '')).join('\n');
-    try {
-      await navigator.clipboard?.writeText(text);
-    } catch {
-      /* clipboard blocked in headless mode */
-    }
-    recordAsked(m);
-    setCopiedId(m.to.employeeId);
-    setTimeout(() => setCopiedId((prev) => (prev === m.to.employeeId ? null : prev)), 2000);
-  };
-
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="bg-surface dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3 text-xs max-h-[85vh] overflow-y-auto">
@@ -182,36 +151,18 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
                 {m.groups.length} code(s) · {m.groups.reduce((n, g) => n + g.reqs.length, 0)} req.
               </span>
               <div className="ml-auto flex items-center gap-1.5">
+                {/* Signed out (sample data) no mail is sent: the button only records the request. */}
                 <button
                   type="button"
-                  onClick={() => copyMail(m)}
-                  aria-label={`Copy mail ${who} ${m.to.name}`}
-                  className="h-7 px-2.5 rounded-md text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 inline-flex items-center gap-1"
+                  onClick={() => (canSend ? sendMail(m) : recordAsked(m))}
+                  disabled={sending !== null || sent.has(m.to.employeeId)}
+                  aria-label={`${canSend ? 'Send' : 'Record'} mail ${who} ${m.to.name}`}
+                  title={canSend ? 'Send now through the company webmail' : 'Sample data: recorded as asked, no mail is sent'}
+                  className="h-7 px-3 rounded-md text-[11px] font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 inline-flex items-center gap-1"
                 >
-                  {copiedId === m.to.employeeId ? <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                  {copiedId === m.to.employeeId ? 'Copied' : 'Copy'}
+                  {sending === m.to.employeeId ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                  {sent.has(m.to.employeeId) ? (canSend ? 'Sent' : 'Recorded') : canSend ? 'Send' : 'Record'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => open(m)}
-                  aria-label={`Mail ${who} ${m.to.name}`}
-                  className="h-7 px-3 rounded-md text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 inline-flex items-center gap-1"
-                >
-                  <Mail className="w-3 h-3" /> {sent.has(m.to.employeeId) ? 'Sent · open again' : 'Open mail'}
-                </button>
-                {canSend && (
-                  <button
-                    type="button"
-                    onClick={() => sendMail(m)}
-                    disabled={sending !== null || sent.has(m.to.employeeId)}
-                    aria-label={`Send mail ${who} ${m.to.name}`}
-                    title="Send now through the company webmail"
-                    className="h-7 px-3 rounded-md text-[11px] font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 inline-flex items-center gap-1"
-                  >
-                    {sending === m.to.employeeId ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                    {sent.has(m.to.employeeId) ? 'Sent' : 'Send'}
-                  </button>
-                )}
               </div>
             </div>
             {sendError[m.to.employeeId] && <div className="text-[11px] text-rose-600" role="alert">Not sent: {sendError[m.to.employeeId]}</div>}
@@ -232,6 +183,7 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
             </button>
           </div>
         )}
+        {!canSend && <p className="text-[11px] text-amber-700 dark:text-amber-300">Mail goes only through the company webmail, to people inside the company: sign in with SSO to send. Here the request is only recorded.</p>}
         {mode === 'ASSIGN' && <p className="text-[11px] text-slate-500 dark:text-slate-400">The purchase team = purchasers for every catalog group in Settings.</p>}
       </div>
     </div>

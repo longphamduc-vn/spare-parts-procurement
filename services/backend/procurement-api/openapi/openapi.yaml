@@ -1182,6 +1182,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/mail/domains:
+    get:
+      tags:
+      - Mail
+      summary: Domains mail may go to
+      operationId: mail_domains_api_v1_mail_domains_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailDomainsOut'
+      security:
+      - HTTPBearer: []
   /api/v1/mail/send:
     post:
       tags:
@@ -1202,11 +1217,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/MailOut'
         '422':
-          description: Bad recipients
+          description: Bad recipients, MAIL_OUTSIDE_COMPANY
         '502':
           description: Webmail or ops-workflow error
         '503':
-          description: OPSFLOW_UNAVAILABLE, MAIL_NOT_CONFIGURED
+          description: OPSFLOW_UNAVAILABLE, MAIL_NOT_CONFIGURED, MAIL_DOMAINS_NOT_SET
       security:
       - HTTPBearer: []
   /api/v1/items:
@@ -4918,6 +4933,17 @@ components:
       - not_found
       - fetched
       title: LookupOut
+    MailDomainsOut:
+      properties:
+        domains:
+          items:
+            type: string
+          type: array
+          title: Domains
+      type: object
+      required:
+      - domains
+      title: MailDomainsOut
     MailIn:
       properties:
         to:

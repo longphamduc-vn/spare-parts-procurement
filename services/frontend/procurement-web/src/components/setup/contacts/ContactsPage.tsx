@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Contact, Download, Mail, Plus } from 'lucide-react';
+import { Contact, Mail, Plus } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { downloadCsv, stampedFileName } from '../../../utils/csv';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
@@ -11,7 +10,7 @@ import { ReadOnlyNotice } from '../../common/Tabs';
 import { Drawer, buttonClass } from '../../common/Drawer';
 import { MailTestBlock } from '../../views/settings/MailTestBlock';
 import type { SectionTabs } from '../sectionTabs';
-import { CONTACT_CHIPS, contactCsvRows, type ContactRow } from './contactModel';
+import { CONTACT_CHIPS, type ContactRow } from './contactModel';
 import { ContactDrawer } from './ContactDrawer';
 import { MailTemplates } from './MailTemplates';
 import { ROLE_LABEL, useContacts } from './useContacts';
@@ -84,9 +83,6 @@ const ContactsToolbar: React.FC<{ c: Contacts; sections?: SectionTabs; canEdit: 
         count={t('sourcing.setup.count', { shown: c.rows.length, total: c.all.length })}
         actions={
           <>
-            <button type="button" onClick={() => downloadCsv(stampedFileName('contacts_export', 'csv'), contactCsvRows(c.rows))} disabled={!c.rows.length} className={SECONDARY}>
-              <Download className="w-3.5 h-3.5" /> {t('common.export')}
-            </button>
             <button type="button" onClick={onMail} className={SECONDARY}>
               <Mail className="w-3.5 h-3.5" /> {t('sourcing.setup.mail')}
             </button>

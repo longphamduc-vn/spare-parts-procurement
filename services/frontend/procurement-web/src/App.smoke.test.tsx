@@ -658,7 +658,7 @@ describe('purchase registration flow', () => {
     // 1. Ask the purchase team to assign a purchaser: one mail.
     fireEvent.click(within(bar()).getByRole('button', { name: /^Ask to assign purchaser/ }));
     let dialog = screen.getByRole('dialog', { name: 'Assign a purchaser' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mail Purchase team Pat' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record mail Purchase team Pat' }));
     expect(await screen.findByText(/Asked Pat to assign a purchaser: [0-9]+ code\(s\)/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     // 2. The purchaser is assigned, 3. the RFQ requested in EMS, 4. the purchaser mailed by list.
@@ -669,7 +669,7 @@ describe('purchase registration flow', () => {
     expect(await screen.findByText(/RFQ requested in EMS for [1-9][0-9]* requisition/)).toBeTruthy();
     fireEvent.click(within(bar()).getByRole('button', { name: /^Mail purchaser \(/ }));
     dialog = screen.getByRole('dialog', { name: 'Price request' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Mail Purchaser Pat' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Record mail Purchaser Pat' }));
     expect(await screen.findByText(/Price asked from Pat: [0-9]+ code\(s\), [0-9]+ requisition\(s\)/)).toBeTruthy();
     expect(document.querySelector('[data-price-step="PRICE"]')).toBeTruthy();
   }, 20000);

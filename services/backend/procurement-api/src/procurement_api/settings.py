@@ -109,6 +109,9 @@ class Settings:
     platform_timezone: str = "Asia/Ho_Chi_Minh"
     # Days before an item_watch registration expires.
     watch_days: int = 30
+    # E-mail domains a mail may go to (MAIL_ALLOWED_DOMAINS): mail never leaves the company.
+    # Empty: no mail is sent.
+    mail_domains: tuple[str, ...] = ()
 
     @property
     def is_development(self) -> bool:
@@ -211,6 +214,7 @@ def load_settings() -> Settings:
         or Settings.database_url,
         log_level=(_env("PROCUREMENT_API_LOG_LEVEL", "INFO") or "INFO").upper(),
         cors_origins=_env_list("PROCUREMENT_API_CORS_ORIGINS"),
+        mail_domains=tuple(d.lower().lstrip("@") for d in _env_list("MAIL_ALLOWED_DOMAINS")),
         api_keys=keys,
         auth=_load_auth(env),
         opsflow=OpsflowSettings(

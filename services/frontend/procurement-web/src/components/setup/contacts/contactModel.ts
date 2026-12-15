@@ -47,10 +47,3 @@ export function withoutContact(all: SourcingContacts, row: Pick<ContactRow, 'rol
   const next = { ...EMPTY_CONTACTS, ...all };
   return { ...next, [row.role]: next[row.role].filter((c) => c.employeeId !== row.contact.employeeId) };
 }
-
-export const CONTACT_COLUMNS = ['role', 'employee_id', 'name', 'email', 'cc', 'catalog_groups', 'active', 'ems_person_id'] as const;
-
-export const contactCsvRows = (rows: readonly ContactRow[]): string[][] => [
-  [...CONTACT_COLUMNS],
-  ...rows.map(({ role, contact: c }) => [role, c.employeeId, c.name, c.email, c.cc ?? '', c.scope.join('; '), c.active ? 'yes' : 'no', c.emsPersonId ?? '']),
-];

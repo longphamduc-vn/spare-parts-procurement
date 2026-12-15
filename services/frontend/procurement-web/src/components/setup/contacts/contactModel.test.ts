@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SourcingContact, SourcingContacts } from '../../../utils/sourcing';
-import { chipCounts, contactCsvRows, contactRows, matchesFind, withContact, withoutContact } from './contactModel';
+import { chipCounts, contactRows, matchesFind, withContact, withoutContact } from './contactModel';
 
 const person = (employeeId: string, over: Partial<SourcingContact> = {}): SourcingContact => ({
   employeeId, name: `Person ${employeeId}`, email: `${employeeId.toLowerCase()}@example.com`, scope: [], active: true, ...over,
@@ -13,7 +13,6 @@ describe('contactModel', () => {
     expect(rows.map((r) => r.id)).toEqual(['MASTER_CODE:E1', 'PURCHASER:E1', 'PURCHASER:E2']);
     expect(chipCounts(rows)).toEqual({ all: 3, MASTER_CODE: 1, PURCHASER: 2, noEms: 2 });
     expect(matchesFind(rows[2], 'q4')).toBe(true);
-    expect(contactCsvRows(rows)[3]).toEqual(['PURCHASER', 'E2', 'Person E2', 'e2@example.com', '', 'Q4', 'yes', '']);
   });
 
   it('moves a contact to another role and removes one', () => {
