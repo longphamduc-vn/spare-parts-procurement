@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { analyzeEmNos, decodeEmNo, emNoRuleError, lineFromEmNo } from './emNoRule';
 
 describe('EM No rule', () => {
-  it('reads factory, zone, group line, floor and line from the code', () => {
+  it('reads factory, shop, group line, floor and line from the code', () => {
     expect(decodeEmNo('HWBMTL21EC0101')).toEqual({
-      factory: 'HW', zone: 'B', groupLine: 'MTL', floor: '2', lineCode: '21', line: '#201', machineCode: 'EC', unitCode: '01', assemblyCode: '01',
+      factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', lineCode: '21', line: '#201', machineCode: 'EC', unitCode: '01', assemblyCode: '01',
     });
     // Character 8 is the line number in hex, written with two decimal digits.
     expect(lineFromEmNo('FABBND27HL0201')).toBe('#207');

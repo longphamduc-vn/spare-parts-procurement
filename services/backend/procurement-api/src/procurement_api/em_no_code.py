@@ -2,7 +2,7 @@
 
 An EM No is 14 characters, e.g. ``HWBMTL21EC0101``:
 
-* 1-2 factory (``HW``), 3 zone (``B``), 4-6 group line (``MTL``), 7 floor (``2``);
+* 1-2 factory (``HW``), 3 shop (``B``), 4-6 group line (``MTL``), 7 floor (``2``);
 * 8 the line on that floor, in hex: the line id is ``#`` + floor + the value on two digits
   (``21`` -> ``#201``, ``2A`` -> ``#210``), as in Settings > Lines;
 * 9-14 are not decoded.
@@ -20,13 +20,13 @@ EM_NO_LENGTH = 14
 _PATTERN = re.compile(r"[A-Z]{2}[A-Z0-9][A-Z]{3}[0-9][A-Z0-9][A-Z0-9]{6}")
 FORMAT = "EM_NO_FORMAT"
 LINE_CODE = "EM_NO_LINE_CODE"
-DERIVED_FIELDS = ("factory", "zone", "group_line", "floor", "line")
+DERIVED_FIELDS = ("factory", "shop", "group_line", "floor", "line")
 
 
 @dataclass(frozen=True)
 class EmNoParts:
     factory: str
-    zone: str
+    shop: str
     group_line: str
     floor: str
     line: str
@@ -50,14 +50,14 @@ def decode(em_no: str) -> EmNoParts:
         raise EmNoCodeError(
             FORMAT,
             f"EM No {em_no} must be {EM_NO_LENGTH} characters: 2 letters (factory), 1 letter or digit "
-            "(zone), 3 letters (group line), 1 digit (floor), 1 hex digit (line), 6 letters or digits.",
+            "(shop), 3 letters (group line), 1 digit (floor), 1 hex digit (line), 6 letters or digits.",
         )
     line_hex = em_no[7]
     if line_hex not in "123456789ABCDEF":
         raise EmNoCodeError(LINE_CODE,
                             f"EM No {em_no}: character 8 ({line_hex}) must be a hex digit from 1 to F.")
     floor = em_no[6]
-    return EmNoParts(factory=em_no[:2], zone=em_no[2], group_line=em_no[3:6], floor=floor,
+    return EmNoParts(factory=em_no[:2], shop=em_no[2], group_line=em_no[3:6], floor=floor,
                      line=line_id(floor, line_hex))
 
 

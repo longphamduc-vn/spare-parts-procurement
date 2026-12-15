@@ -6,18 +6,17 @@ export type FactoryLineType = string;
 
 /**
  * Equipment number (EM No) master record (docs/procurement-api-design.md, EM Nos).
- * factory, zone, groupLine, floor and line are read from the code by the server (utils/emNoRule.ts):
+ * factory, shop, groupLine, floor and line are read from the code by the server (utils/emNoRule.ts):
  * read only in the web.
  */
 export interface EmNoRecord {
   id: string;
   emNo: string;            // 14 chars, e.g. HWBMTL21EC0101
   factory: string;         // characters 1-2, e.g. HW
-  zone: string;            // character 3, e.g. B
+  shop: string;            // character 3, e.g. B
   groupLine: string;       // characters 4-6, e.g. MTL
   floor: string;           // character 7, e.g. 2
   line: string;            // "#" + floor + character 8 (hex) as two digits, e.g. #201
-  shop?: string;
   modelProduct: string;    // e.g. Model A1
   process: ProcessType;    // PA, PB, ...
   machine: string;         // e.g. CLEAN, TSA BONDER

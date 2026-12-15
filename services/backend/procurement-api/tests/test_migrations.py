@@ -134,7 +134,7 @@ def test_em_no_fields_from_the_code_and_line_ids_without_prefix(database_url: st
         asyncio.run(run(f"INSERT INTO em_no ({cols}) VALUES ('{code}', 'Old', 'F1', 'Line #201', '1', '', 'PA', "
                         f"'', '', '', '', '', '9', 'S1', 'ACTIVE', 'HIGH', 'n', '{{}}', 'u', {now})"))
 
-    schema_migrations.upgrade(database_url)
+    schema_migrations.upgrade(database_url, "0031_em_no_structure")
     em_nos = "SELECT em_no, factory, zone, group_line, floor, line, shop, team FROM em_no ORDER BY em_no"
     assert asyncio.run(run(em_nos)) == [
         ("HWBMTL21EC0101", "HW", "B", "MTL", "2", "#201", "S1", ""),
@@ -148,3 +148,34 @@ def test_em_no_fields_from_the_code_and_line_ids_without_prefix(database_url: st
         ("HWBMTL21EC0101", "Line #201", "ACTIVE", "STANDARD"), ("OLD-1", "Line #201", "ACTIVE", "STANDARD")]
     assert asyncio.run(run("SELECT id FROM line")) == [("Line #201",)]
     assert asyncio.run(run("SELECT lines FROM team")) == [('["Line #201"]',)]
+
+
+def test_character_3_of_an_em_no_becomes_its_shop(database_url: str) -> None:
+    from sqlalchemy import text
+
+    schema_migrations.upgrade(database_url, "0032_requisition_purpose")
+
+    async def run(sql: str) -> list[tuple]:
+        engine = create_engine(database_url)
+        try:
+            async with engine.begin() as conn:
+                res = await conn.execute(text(sql))
+                return [tuple(r) for r in res] if res.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    text_cols = ("factory", "group_line", "floor", "line", "process", "model_product", "machine", "unit", "assembly",
+                 "element", "maker", "team", "budget_code", "budget_name")
+    cols = ", ".join(("em_no", "zone", "shop", *text_cols, "created_at", "updated_at"))
+    blanks = ", ".join("''" for _ in text_cols)
+    for code, zone in (("HWBMTL21EC0101", "B"), ("OLD-1", "")):
+        asyncio.run(run(f"INSERT INTO em_no ({cols}) VALUES ('{code}', '{zone}', 'S1', {blanks}, "
+                        "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
+
+    schema_migrations.upgrade(database_url)
+    # Decoded: the shop is character 3; not decoded: the typed shop stays.
+    assert asyncio.run(run("SELECT em_no, shop FROM em_no ORDER BY em_no")) == [("HWBMTL21EC0101", "B"), ("OLD-1", "S1")]
+
+    schema_migrations.downgrade(database_url, "0032_requisition_purpose")
+    assert asyncio.run(run("SELECT em_no, zone, shop FROM em_no ORDER BY em_no")) == [
+        ("HWBMTL21EC0101", "B", ""), ("OLD-1", "", "S1")]

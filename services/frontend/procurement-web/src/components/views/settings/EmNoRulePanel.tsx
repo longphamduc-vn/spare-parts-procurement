@@ -6,7 +6,7 @@ import { analyzeEmNos } from '../../../utils/emNoRule';
 
 const SEGMENTS: { chars: string; label: string; example: string }[] = [
   { chars: '1-2', label: 'factory', example: 'HW' },
-  { chars: '3', label: 'zone', example: 'B' },
+  { chars: '3', label: 'shop', example: 'B' },
   { chars: '4-6', label: 'groupLine', example: 'MTL' },
   { chars: '7', label: 'floor', example: '2' },
   { chars: '8', label: 'lineHex', example: '1' },
@@ -17,7 +17,7 @@ const SEGMENTS: { chars: string; label: string; example: string }[] = [
 const LINE_CHARS = new Set(['7', '8']);
 
 /**
- * How procurement-api reads factory, zone, group line, floor and line from the EM No, checked
+ * How procurement-api reads factory, shop, group line, floor and line from the EM No, checked
  * against the EM No master: how many codes follow the layout and which lines are missing.
  */
 export const EmNoRulePanel: React.FC = () => {

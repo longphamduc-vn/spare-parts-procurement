@@ -7,7 +7,7 @@ import { chipCounts, equipmentCsvRows, equipmentRows, equipmentTree, matchesFind
 
 const team = { id: 'T1', name: 'Assembly Team 1', code: '70001', budgetCode: '70001', budgetName: 'Assembly Team 1' } as TeamConfig;
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
-  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', zone: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
+  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
   process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
 });
 const lines: LineConfig[] = [

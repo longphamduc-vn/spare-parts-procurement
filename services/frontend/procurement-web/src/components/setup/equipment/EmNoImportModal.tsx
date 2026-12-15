@@ -8,7 +8,7 @@ import { previewEmNoImport, type EmNoImportRow } from '../../../utils/masterData
 import { ImportDialog } from '../../common/ImportDialog';
 import { useToast } from '../../common/Toast';
 import { emNoCheckText, emNoErrorText } from '../../views/settings/EmNoUi';
-import { EM_NO_TEMPLATE, EM_NO_TEMPLATE_FILE, emNoColumnHelp, emNoErrorRows } from './emNoImportFormat';
+import { EM_NO_TEMPLATE, emNoColumnHelp, emNoErrorRows, emNoTemplateFile } from './emNoImportFormat';
 
 /** Paste → preview (web checks) → save the rows without errors; new EM Nos are added, others updated. */
 function useEmNoImport(canEditBudget: boolean, onDone: () => void) {
@@ -103,7 +103,7 @@ export const EmNoImportModal: React.FC<{ canEditBudget: boolean; onClose: () => 
     <ImportDialog
       title={t('emNo.importTitle')}
       intro={t('setup.equipment.import.intro')}
-      template={{ fileName: EM_NO_TEMPLATE_FILE, rows: EM_NO_TEMPLATE }}
+      template={{ fileName: emNoTemplateFile(), rows: EM_NO_TEMPLATE }}
       columns={emNoColumnHelp(t)}
       notes={<p>{t('setup.equipment.import.note')}</p>}
       placeholder={EM_NO_TEMPLATE.map((r) => r.join('\t')).join('\n')}

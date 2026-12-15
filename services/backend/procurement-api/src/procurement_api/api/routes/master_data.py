@@ -119,11 +119,10 @@ FROM_CODE = "Derived from the EM No code on every save: what is sent here is ign
 class EmNoIn(_Row):
     em_no: str = Field(..., max_length=50, description="14 characters, e.g. HWBMTL21EC0101")
     factory: str = Field("", max_length=200, description=FROM_CODE)
-    zone: str = Field("", max_length=10, description=FROM_CODE)
     group_line: str = Field("", max_length=20, description=FROM_CODE)
     floor: str = Field("", max_length=50, description=FROM_CODE)
     line: str = Field("", max_length=50, description=FROM_CODE + ' (e.g. "#201")')
-    shop: str = Field("", max_length=50)
+    shop: str = Field("", max_length=50, description=FROM_CODE + " (character 3)")
     process: str = Field("", max_length=20, description="Process code; the line must run it")
     model_product: str = Field("", max_length=200)
     machine: str = Field("", max_length=200)

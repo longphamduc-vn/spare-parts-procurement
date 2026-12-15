@@ -66,7 +66,7 @@ def seed(c: TestClient, h: dict[str, str]) -> None:
     save(c, h, "lines", [{"id": "#201", "factory_id": "fa", "processes": "PA; pb"}])
 
 
-# Factory HW, zone B, group line MTL, floor 2, line 1 (hex): line #201.
+# Factory HW, shop B, group line MTL, floor 2, line 1 (hex): line #201.
 EM_201 = "HWBMTL21EC0101"
 
 
@@ -316,12 +316,12 @@ def test_departments(client: TestClient) -> None:
 def test_em_no_code_decoding() -> None:
     from procurement_api.em_no_code import EmNoParts, decode
 
-    assert decode(EM_201) == EmNoParts(factory="HW", zone="B", group_line="MTL", floor="2", line="#201")
+    assert decode(EM_201) == EmNoParts(factory="HW", shop="B", group_line="MTL", floor="2", line="#201")
     assert decode("HW1MTL2AEC0101").line == "#210"
     assert decode("HWBMTL3FEC0101").line == "#315"
 
 
-EM_FIELDS = {"em_no", "factory", "zone", "group_line", "floor", "line", "shop", "process", "model_product",
+EM_FIELDS = {"em_no", "factory", "group_line", "floor", "line", "shop", "process", "model_product",
              "machine", "unit", "assembly", "element", "maker", "team", "budget_code", "budget_name",
              "created_at", "updated_at"}
 
@@ -331,15 +331,15 @@ def test_em_no_fields_come_from_the_code(client: TestClient) -> None:
     seed_em(client, boss)
     save(client, boss, "lines", [{"id": "#210", "processes": ["PA"]}])
     # What the client sends for the derived fields is overwritten.
-    save(client, boss, "em-nos", [{"em_no": "hwbmtl2aec0101", "factory": "XX", "zone": "Q", "group_line": "ZZZ",
+    save(client, boss, "em-nos", [{"em_no": "hwbmtl2aec0101", "factory": "XX", "group_line": "ZZZ",
                                    "floor": "9", "line": "#999", "shop": "S1", "process": "pa", "team": "t1",
                                    "machine": "Press"}])
     row = items(client, boss, "em-nos")[0]
     assert set(row) == EM_FIELDS
-    assert {k: row[k] for k in ("em_no", "factory", "zone", "group_line", "floor", "line", "shop", "process",
+    assert {k: row[k] for k in ("em_no", "factory", "group_line", "floor", "line", "shop", "process",
                                 "team", "machine")} == {
-        "em_no": "HWBMTL2AEC0101", "factory": "HW", "zone": "B", "group_line": "MTL", "floor": "2",
-        "line": "#210", "shop": "S1", "process": "PA", "team": "T1", "machine": "Press"}
+        "em_no": "HWBMTL2AEC0101", "factory": "HW", "group_line": "MTL", "floor": "2",
+        "line": "#210", "shop": "B", "process": "PA", "team": "T1", "machine": "Press"}
 
 
 def test_em_no_code_errors(client: TestClient) -> None:

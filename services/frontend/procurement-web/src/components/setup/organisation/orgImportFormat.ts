@@ -3,6 +3,7 @@
  * Process, Budget Team; one row per Unit and Process, a row with only Department and Team is a
  * support team. Names are sent as pasted (outer spaces cut): the server matches them to EMS exactly.
  */
+import { stampedFileName } from '../../../utils/csv';
 import { parseDelimited } from '../../../utils/csv';
 import { errorRowsTable } from '../../../utils/importErrors';
 import type { Translate } from '../../../i18n/translate';
@@ -13,7 +14,8 @@ export const ORG_COLUMNS = ['Department', 'Team', 'Part', 'Unit', 'Process', 'Bu
 const FIELDS: readonly (keyof OrgImportRow)[] = ['department', 'team', 'part', 'unit', 'process', 'budget_team'];
 
 /** File name of the template, the same from the toolbar and from the import dialog. */
-export const ORG_TEMPLATE_FILE = 'organisation_template.xlsx';
+/** The template's file name, stamped with the time it is saved. */
+export const orgTemplateFile = () => stampedFileName('organisation_template', 'xlsx');
 
 export const ORG_TEMPLATE: readonly (readonly string[])[] = [
   ORG_COLUMNS,

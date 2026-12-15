@@ -293,7 +293,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
             maker: text(draft.maker) || undefined,
             modelProduct: text(draft.modelProduct),
             // The Budget Team is left out: the server keeps it (or takes the new team's).
-            shop: old?.shop,
           })),
         );
       }

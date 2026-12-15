@@ -74,7 +74,7 @@ export const EmNoCodeField: React.FC<{ draft: Pick<EmNoRecord, 'emNo'>; disabled
       />
       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400" aria-label={t('emNo.decodedLabel')}>
         {parts
-          ? t('emNo.decoded', { factory: parts.factory, zone: parts.zone, group: parts.groupLine, floor: parts.floor, line: parts.line })
+          ? t('emNo.decoded', { factory: parts.factory, shop: parts.shop, group: parts.groupLine, floor: parts.floor, line: parts.line })
           : t('emNo.decodedNone')}
       </p>
     </div>

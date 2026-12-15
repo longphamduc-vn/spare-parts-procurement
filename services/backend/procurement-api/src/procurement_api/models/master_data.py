@@ -137,17 +137,17 @@ class Team(BudgetMixin, TimestampMixin, Base):
 
 
 class EmNo(TimestampMixin, Base):
-    """A machine (EM No). ``factory`` to ``line`` are derived from the code (``em_no_code.py``)."""
+    """A machine (EM No). ``factory``, ``shop``, ``group_line``, ``floor`` and ``line`` are derived from the code (``em_no_code.py``)."""
 
     __tablename__ = "em_no"
 
     em_no: Mapped[str] = mapped_column(String(50), primary_key=True)
     factory: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    zone: Mapped[str] = mapped_column(String(10), default="", nullable=False, server_default="")
     group_line: Mapped[str] = mapped_column(String(20), default="", nullable=False, server_default="")
     floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     # A Line.id, e.g. "#201".
     line: Mapped[str] = mapped_column(String(50), default="", nullable=False, index=True)
+    # Character 3 of the code, derived like factory to line.
     shop: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     process: Mapped[str] = mapped_column(String(20), default="", nullable=False, index=True)
     model_product: Mapped[str] = mapped_column(String(200), default="", nullable=False)

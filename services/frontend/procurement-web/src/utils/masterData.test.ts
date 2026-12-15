@@ -37,7 +37,7 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
   id: `id-${emNo}`,
   emNo,
   factory: 'FA',
-  zone: 'B',
+  shop: 'B',
   groupLine: 'MTL',
   floor: line.charAt(1),
   line,
@@ -165,10 +165,16 @@ describe('EM No records', () => {
     );
     expect(missingColumns).toEqual([]);
     expect(rows[0]).toMatchObject({ existingId: 'id-FABMTL21101101', errors: [], record: { machine: 'NEW MACHINE', unit: 'LOADING', process: 'PA', line: '#201', team: 'A' } });
-    expect(rows[1]).toMatchObject({ errors: [], record: { line: '#202', floor: '2', zone: 'B', groupLine: 'MTL', team: 'B' } });
+    expect(rows[1]).toMatchObject({ errors: [], record: { line: '#202', floor: '2', shop: 'B', groupLine: 'MTL', team: 'B' } });
     expect(rows[2].errors).toEqual([{ code: 'REPEATED_IN_FILE' }]);
     expect(rows[3].errors.map((e) => e.code)).toEqual(['EM_NO_FORMAT', 'PROCESS_UNKNOWN', 'MACHINE_REQUIRED', 'TEAM_REQUIRED']);
     expect(previewEmNoImport([['em_no', 'line']], master, index).missingColumns).toEqual(['process', 'machine', 'team']);
+  });
+
+  it('reads a process by its name, since codes are not shown', () => {
+    const name = master.processes.find((p) => p.code === 'PB')!.name;
+    const { rows } = previewEmNoImport([['em_no', 'process', 'machine', 'team'], ['FABMTL21101199', name.toUpperCase(), 'M', 'A']], master, index);
+    expect(rows[0].record.process).toBe('PB');
   });
 
   it('takes the Budget Team columns only from a user who may change it', () => {
@@ -186,7 +192,7 @@ describe('EM No records', () => {
     const row = emNoCsvRow({ ...master.emNos[0], maker: 'MAKER-01', budgetCode: '62763' });
     expect(row).toHaveLength(EM_NO_COLUMNS.length);
     expect(Object.fromEntries(EM_NO_COLUMNS.map((c, i) => [c, row[i]]))).toMatchObject({
-      em_no: 'FABMTL21101101', zone: 'B', group_line: 'MTL', floor: '2', line: '#201', team: 'A', budget_code: '62763', budget_name: '',
+      em_no: 'FABMTL21101101', shop: 'B', group_line: 'MTL', floor: '2', line: '#201', team: 'A', budget_code: '62763', budget_name: '',
     });
   });
 });

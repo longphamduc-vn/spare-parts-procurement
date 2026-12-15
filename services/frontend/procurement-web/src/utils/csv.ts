@@ -81,3 +81,11 @@ export function downloadCsv(filename: string, rows: ReadonlyArray<ReadonlyArray<
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** `base_yyyyMMdd-HHmm.ext` in local time, so files saved on one day do not overwrite each other. */
+export function stampedFileName(base: string, ext: string, now = new Date()): string {
+  const day = `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}`;
+  return `${base}_${day}-${two(now.getHours())}${two(now.getMinutes())}.${ext}`;
+}

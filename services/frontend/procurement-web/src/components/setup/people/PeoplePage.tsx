@@ -8,7 +8,7 @@ import { usePermissions } from '../../../hooks/usePermissions';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
 import type { Translate } from '../../../i18n/translate';
-import { downloadCsv } from '../../../utils/csv';
+import { downloadCsv, stampedFileName } from '../../../utils/csv';
 import { personnelRoleLabel } from '../../../utils/permissions';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
@@ -20,7 +20,7 @@ import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
 import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
 import { PEOPLE_CHIPS, partName, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from './peopleModel';
-import { PEOPLE_TEMPLATE_FILE } from './peopleImportFormat';
+import { PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
 import { PeopleImportModal } from './PeopleImportModal';
 import { PeopleTable } from './PeopleTable';
 import { PersonDrawer } from './PersonDrawer';
@@ -153,7 +153,7 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const refresh = usePeopleEmsRefresh(canEdit);
   const download = useDownloadTable();
   const { selected } = people.selection;
-  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvLabels(t, parts)));
+  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(stampedFileName('people_export', 'csv'), peopleCsvRows(rows, csvLabels(t, parts)));
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
@@ -165,7 +165,7 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
           onEms: canEdit && session ? () => setDialog('ems') : undefined,
           refresh,
           onImport: canEdit ? () => setDialog('import') : undefined,
-          onTemplate: canEdit ? () => download(PEOPLE_TEMPLATE_FILE.fileName, PEOPLE_TEMPLATE_FILE.rows, t('setup.people.import.title')) : undefined,
+          onTemplate: canEdit ? () => download(peopleTemplateFile().fileName, PEOPLE_TEMPLATE, t('setup.people.import.title')) : undefined,
           onExport: () => exportRows(people.rows),
         }}
       />

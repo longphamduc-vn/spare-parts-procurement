@@ -33,13 +33,13 @@ describe('master data mapping', () => {
 
   it('reads an EM No row and sends only the fields the server stores', () => {
     const row = {
-      em_no: 'HWBMTL21EC0101', factory: 'HW', zone: 'B', group_line: 'MTL', floor: '2', line: '#201', shop: '', process: 'PA',
+      em_no: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', group_line: 'MTL', floor: '2', line: '#201', process: 'PA',
       model_product: 'Model A1', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: null, team: 'TEAM_1',
       budget_code: '', budget_name: '', created_at: 'c', updated_at: 'u',
     };
     const rec = emNoFromApi(row);
     expect(rec).toEqual({
-      id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', zone: 'B', groupLine: 'MTL', floor: '2', line: '#201', shop: undefined,
+      id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
       modelProduct: 'Model A1', process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: undefined,
       team: 'TEAM_1', budgetCode: undefined, budgetName: undefined,
     });

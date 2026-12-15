@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
-import { ORG_COLUMNS, ORG_TEMPLATE, ORG_TEMPLATE_FILE, orgErrorRows } from './orgImportFormat';
+import { ORG_COLUMNS, ORG_TEMPLATE, orgErrorRows, orgTemplateFile } from './orgImportFormat';
 import { OrgImportPreview } from './OrgImportPreview';
 import { useOrgImport } from './useOrgImport';
 
@@ -28,7 +28,7 @@ export const OrgImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     <ImportDialog
       title={t('org.import.title')}
       intro={t('org.import.intro')}
-      template={{ fileName: ORG_TEMPLATE_FILE, rows: ORG_TEMPLATE }}
+      template={{ fileName: orgTemplateFile(), rows: ORG_TEMPLATE }}
       columns={columns}
       notes={
         <>

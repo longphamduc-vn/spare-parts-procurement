@@ -73,7 +73,6 @@ const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Pa
       {text('assembly', 'em-assembly', t('emNo.field.assembly'), { upper: true })}
       {text('maker', 'em-maker', t('emNo.field.maker'), { list: 'em-makers' })}
       {text('modelProduct', 'em-model', t('emNo.field.model'))}
-      {text('shop', 'em-shop', t('emNo.field.shop'))}
       {text('element', 'em-element', t('emNo.field.element'), { wide: true })}
       <datalist id="em-machines">{machines.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id="em-units">{units.map((u) => <option key={u} value={u} />)}</datalist>

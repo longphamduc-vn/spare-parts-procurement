@@ -13,7 +13,7 @@ const team = (id: string, budgetCode: string): TeamConfig => ({
   budgetCode, budgetName: `Budget ${budgetCode}`,
 });
 const stored: EmNoRecord = {
-  id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', zone: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
+  id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
   process: 'PA', machine: 'CLEAN', unit: '', assembly: '', element: '', team: 'T1', budgetCode: '62999', budgetName: 'Other budget',
 };
 const saveBatch = vi.fn<(kind: string, upserts: Record<string, unknown>[], deletes: string[]) => Promise<MasterError[]>>();
@@ -43,7 +43,7 @@ describe('EmNoDrawer', () => {
     saveBatch.mockResolvedValue([]);
     open({});
     fireEvent.change(screen.getByLabelText('EM No (14 chars) *'), { target: { value: 'hwbmtl21ec0199' } });
-    expect(screen.getByText('Factory HW · zone B · group line MTL · floor 2 · line #201')).toBeTruthy();
+    expect(screen.getByText('Factory HW · shop B · group line MTL · floor 2 · line #201')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Machine *'), { target: { value: 'clean' } });
     expect(screen.getByText('Team is required')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Team *'), { target: { value: 'T2' } });

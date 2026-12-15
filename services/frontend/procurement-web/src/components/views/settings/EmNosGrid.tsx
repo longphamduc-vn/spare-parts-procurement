@@ -42,7 +42,7 @@ export const EmNosGrid: React.FC<{ canEdit: boolean; canEditBudget: boolean }> =
         },
       },
       derived('factory', t('emNo.col.factory'), 70),
-      derived('zone', t('emNo.col.zone'), 60),
+      derived('shop', t('emNo.col.shop'), 60),
       derived('groupLine', t('emNo.col.groupLine'), 80, 'group_line'),
       derived('floor', t('emNo.col.floor'), 60),
       derived('line', t('emNo.col.line'), 70),
@@ -74,7 +74,6 @@ export const EmNosGrid: React.FC<{ canEdit: boolean; canEditBudget: boolean }> =
       { key: 'element', title: t('emNo.col.element'), type: 'text', width: 180, get: (r) => r.element },
       { key: 'maker', title: t('emNo.col.maker'), type: 'text', width: 100, get: (r) => r.maker ?? '' },
       { key: 'modelProduct', title: t('emNo.col.model'), type: 'text', width: 140, apiField: 'model_product', get: (r) => r.modelProduct },
-      { key: 'shop', title: t('emNo.col.shop'), type: 'text', width: 80, get: (r) => r.shop ?? '' },
       { key: 'budgetCode', title: t('emNo.col.budgetCode'), type: 'text', width: 110, readOnly: !canEditBudget, apiField: 'budget_code', get: (r) => r.budgetCode ?? '' },
       { key: 'budgetName', title: t('emNo.col.budgetName'), type: 'text', width: 160, readOnly: !canEditBudget, apiField: 'budget_name', get: (r) => r.budgetName ?? '' },
     ];
@@ -101,7 +100,6 @@ export const EmNosGrid: React.FC<{ canEdit: boolean; canEditBudget: boolean }> =
             element: text(draft.element),
             maker: text(draft.maker) || undefined,
             modelProduct: text(draft.modelProduct),
-            shop: text(draft.shop) || undefined,
             ...budget,
           }),
         );

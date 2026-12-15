@@ -8,7 +8,7 @@ import { PERSONNEL_ROLE_ORDER } from '../../../utils/permissions';
 import { parsePersonnelRows } from '../../../utils/personnelImport';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
 import { useToast } from '../../common/Toast';
-import { PEOPLE_IMPORT_COLUMNS, PEOPLE_IMPORT_KEYS, PEOPLE_TEMPLATE, PEOPLE_TEMPLATE_FILE, peopleErrorRows, peopleImportPreview, type PeopleImportPreview } from './peopleImportFormat';
+import { PEOPLE_IMPORT_COLUMNS, PEOPLE_IMPORT_KEYS, PEOPLE_TEMPLATE, peopleErrorRows, peopleImportPreview, peopleTemplateFile, type PeopleImportPreview } from './peopleImportFormat';
 
 const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
 
@@ -116,7 +116,7 @@ export const PeopleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }
     <ImportDialog
       title={t('setup.people.import.title')}
       intro={t('setup.people.import.intro')}
-      template={PEOPLE_TEMPLATE_FILE}
+      template={peopleTemplateFile()}
       columns={columns}
       notes={<p>{t('setup.people.import.note')}</p>}
       placeholder={PEOPLE_TEMPLATE.map((r) => r.join('\t')).join('\n')}

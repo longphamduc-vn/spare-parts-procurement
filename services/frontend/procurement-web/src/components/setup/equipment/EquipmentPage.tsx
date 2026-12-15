@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
-import { downloadCsv } from '../../../utils/csv';
+import { downloadCsv, stampedFileName } from '../../../utils/csv';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
@@ -20,7 +20,7 @@ import { EquipmentTable } from './EquipmentTable';
 import { EquipmentTree } from './EquipmentTree';
 import { LineDrawer } from './LineDrawer';
 import { EmNoImportModal } from './EmNoImportModal';
-import { EM_NO_TEMPLATE, EM_NO_TEMPLATE_FILE } from './emNoImportFormat';
+import { EM_NO_TEMPLATE, emNoTemplateFile } from './emNoImportFormat';
 import { useEquipment } from './useEquipment';
 
 type Equipment = ReturnType<typeof useEquipment>;
@@ -45,7 +45,7 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
           </button>
           {onImport && (
             <>
-              <button type="button" onClick={() => download(EM_NO_TEMPLATE_FILE, EM_NO_TEMPLATE, t('emNo.importTitle'))} className={SECONDARY}>
+              <button type="button" onClick={() => download(emNoTemplateFile(), EM_NO_TEMPLATE, t('emNo.importTitle'))} className={SECONDARY}>
                 <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
               </button>
               <button type="button" onClick={onImport} className={SECONDARY}>
@@ -126,7 +126,7 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
   const [importOpen, setImportOpen] = useState(false);
   const canEditEmNo = can.editEmNo;
   const { selected } = eq.selection;
-  const exportRows = (rows: readonly EquipmentRow[]) => downloadCsv(`em-no-${new Date().toISOString().slice(0, 10)}.csv`, equipmentCsvRows(rows));
+  const exportRows = (rows: readonly EquipmentRow[]) => downloadCsv(stampedFileName('em_no_export', 'csv'), equipmentCsvRows(rows));
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">

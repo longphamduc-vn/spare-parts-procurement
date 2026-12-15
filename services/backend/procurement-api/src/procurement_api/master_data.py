@@ -9,7 +9,7 @@ Checks: required values, duplicate keys, references (a line's or a unit's proces
 lines, an EM No's process, line and team must exist), unique team code and name, rows changed by
 someone else since they were read (``updated_at``), and keys still in use when deleted.
 
-An EM No's factory, zone, group line, floor and line are derived from its code (``em_no_code``);
+An EM No's factory, shop, group line, floor and line are derived from its code (``em_no_code``);
 its Budget Team, line-runs-process and scope rules are in ``em_no_rules``.
 
 The processes of a part and of a team are derived (``recompute_processes``): the union of their
@@ -130,7 +130,7 @@ def _clean_team(r: Row) -> Row:
             "dept_code": _text(r.get("dept_code")).upper(), **_budget(r)}
 
 
-_EM_TEXT = ("shop", "model_product", "machine", "unit", "assembly", "element", "maker")
+_EM_TEXT = ("model_product", "machine", "unit", "assembly", "element", "maker")
 
 
 def _clean_em_no(r: Row) -> Row:

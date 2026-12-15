@@ -1,3 +1,4 @@
+import { stampedFileName } from '../../../utils/csv';
 import type { PersonnelMember } from '../../../types/personnel';
 import { parseDelimited } from '../../../utils/csv';
 import { errorRowsTable } from '../../../utils/importErrors';
@@ -14,7 +15,8 @@ export const PEOPLE_TEMPLATE: readonly (readonly string[])[] = [
 ];
 
 /** The template file, the same from the toolbar and from the import dialog. */
-export const PEOPLE_TEMPLATE_FILE = { fileName: 'people_template.xlsx', rows: PEOPLE_TEMPLATE } as const;
+/** The template and its file name, stamped with the time it is saved. */
+export const peopleTemplateFile = () => ({ fileName: stampedFileName('people_template', 'xlsx'), rows: PEOPLE_TEMPLATE });
 
 export interface PeopleImportRow {
   line: number;

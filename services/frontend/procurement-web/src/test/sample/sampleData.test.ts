@@ -46,7 +46,7 @@ describe('sample data', () => {
   it('has EM Nos that follow the code layout, with a team and edge cases', () => {
     const teamIds = new Set(SAMPLE_TEAMS.map((t) => t.id));
     for (const r of SAMPLE_EM_NOS) {
-      expect(decodeEmNo(r.emNo), r.emNo).toMatchObject({ factory: r.factory, zone: r.zone, groupLine: r.groupLine, floor: r.floor, line: r.line });
+      expect(decodeEmNo(r.emNo), r.emNo).toMatchObject({ factory: r.factory, shop: r.shop, groupLine: r.groupLine, floor: r.floor, line: r.line });
       expect(teamIds.has(r.team), r.emNo).toBe(true);
     }
     expect(INITIAL_EM_NO_RECORDS.some((r) => r.budgetCode)).toBe(true);

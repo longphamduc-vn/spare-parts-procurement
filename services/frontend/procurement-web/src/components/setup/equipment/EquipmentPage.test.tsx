@@ -35,7 +35,7 @@ const team: TeamConfig = {
 };
 const line: LineConfig = { id: '#201', factoryId: 'HW', floor: '2', processes: ['PA', 'PB'], active: true };
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
-  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', zone: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
+  id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201', modelProduct: '',
   process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
 });
 const emNos = [em('1'), em('2', { process: 'PB', budgetCode: 'X9', budgetName: 'Other budget' }), em('3', { team: '' })];

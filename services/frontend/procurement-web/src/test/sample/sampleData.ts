@@ -292,7 +292,7 @@ const lineCode = (lineNo: string) => `${lineNo[0]}${Number(lineNo.slice(1)).toSt
 
 /**
  * EM No for one assembly, in the layout of utils/emNoRule.ts:
- * FA + zone B + group line (3) + line (2) + machine (2) + unit (2) + assembly (2) = 14 chars.
+ * FA + shop B + group line (3) + line (2) + machine (2) + unit (2) + assembly (2) = 14 chars.
  * #201 PA / PB / PC come from INITIAL_EM_NO_RECORDS and are not generated.
  */
 function generateEmNos(): EmNoRecord[] {
@@ -311,11 +311,10 @@ function generateEmNos(): EmNoRecord[] {
               id: `em-s-${emNo}`,
               emNo,
               factory: 'FA',
-              zone: 'B',
               groupLine: GROUP[process],
               floor: lineNo[0],
               line,
-              shop: line >= '#600' ? 'C' : 'B',
+              shop: 'B',
               modelProduct: pick(['Model A1', 'Model A2', 'Model B1'], seed + 'm'),
               process,
               machine: m.machine,

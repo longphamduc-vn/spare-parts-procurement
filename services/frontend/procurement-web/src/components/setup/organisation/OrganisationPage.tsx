@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, CloudDownload, Download, FileDown, FileUp, Network } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { downloadCsv } from '../../../utils/csv';
+import { downloadCsv, stampedFileName } from '../../../utils/csv';
 import type { Translate } from '../../../i18n/translate';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
@@ -20,7 +20,7 @@ import { OrgTable } from './OrgTable';
 import { OrgTree } from './OrgTree';
 import { OrgDrawer } from './OrgDrawer';
 import { OrgImportModal } from './OrgImportModal';
-import { ORG_TEMPLATE, ORG_TEMPLATE_FILE } from './orgImportFormat';
+import { ORG_TEMPLATE, orgTemplateFile } from './orgImportFormat';
 import { useOrganisation } from './useOrganisation';
 import type { SectionTabs } from '../sectionTabs';
 
@@ -53,7 +53,7 @@ const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => 
           </button>
           {onImport && (
             <>
-              <button type="button" onClick={() => download(ORG_TEMPLATE_FILE, ORG_TEMPLATE, t('org.import.title'))} className={`${buttonClass.secondary} whitespace-nowrap`}>
+              <button type="button" onClick={() => download(orgTemplateFile(), ORG_TEMPLATE, t('org.import.title'))} className={`${buttonClass.secondary} whitespace-nowrap`}>
                 <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
               </button>
               <button type="button" onClick={onImport} className={`${buttonClass.secondary} whitespace-nowrap`}>
@@ -118,7 +118,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
   const [modal, setModal] = useState<'import' | 'ems' | null>(null);
   const readOnly = !can.editMasterData && !can.editBudget && !can.importOrg;
   const { selected } = org.selection;
-  const exportRows = (rows: readonly OrgRow[]) => downloadCsv(`organisation_${new Date().toISOString().slice(0, 10)}.csv`, orgCsvRows(rows, csvHeaders(t), (k) => t(`setup.org.kind.${k}`)));
+  const exportRows = (rows: readonly OrgRow[]) => downloadCsv(stampedFileName('organisation_export', 'csv'), orgCsvRows(rows, csvHeaders(t), (k) => t(`setup.org.kind.${k}`)));
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">

@@ -33,7 +33,7 @@ export const EmNoImportDrawer: React.FC<{ canEditBudget: boolean; onClose: () =>
   const template = () => {
     const example = emNoRecord({
       emNo: 'HWBMTL21EC0101', process: 'PA', modelProduct: 'Model A1', machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1',
-      element: '', maker: 'MAKER-01', shop: '', team: master.teams[0]?.id ?? '',
+      element: '', maker: 'MAKER-01', team: master.teams[0]?.id ?? '',
     });
     downloadCsv('em-no-template.csv', [[...EM_NO_COLUMNS], emNoCsvRow(example)]);
   };

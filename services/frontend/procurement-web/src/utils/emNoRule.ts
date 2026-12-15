@@ -1,7 +1,7 @@
 import type { EmNoRecord } from '../types';
 
 /**
- * Layout of the EM No (14 characters). procurement-api reads factory, zone, group line, floor and
+ * Layout of the EM No (14 characters). procurement-api reads factory, shop, group line, floor and
  * line from it the same way and refuses a code that does not follow it (EM_NO_FORMAT,
  * EM_NO_LINE_CODE); the web decodes it to show the values while typing.
  *
@@ -13,7 +13,7 @@ import type { EmNoRecord } from '../types';
  *    │   │    │    │  └ 8 line number in hex (1-F)
  *    │   │    │    └ 7 floor
  *    │   │    └ 4-6 group line (MTL, LTL, BND, DBN, ...)
- *    │   └ 3 zone
+ *    │   └ 3 shop
  *    └ 1-2 factory
  *
  * Line = "#" + floor + line number as two decimal digits: HWBMTL21.. -> #201, ..2A.. -> #210,
@@ -21,7 +21,7 @@ import type { EmNoRecord } from '../types';
  */
 export interface EmNoParts {
   factory: string;
-  zone: string;
+  shop: string;
   groupLine: string;
   floor: string;
   /** Characters 7-8 as written. */
@@ -50,10 +50,10 @@ export function emNoRuleError(emNo: string): EmNoRuleError | null {
 export function decodeEmNo(emNo: string): EmNoParts | null {
   const m = RULE.exec(emNo.trim().toUpperCase());
   if (!m || !HEX.test(m[5])) return null;
-  const [, factory, zone, groupLine, floor, hex, machineCode, unitCode, assemblyCode] = m;
+  const [, factory, shop, groupLine, floor, hex, machineCode, unitCode, assemblyCode] = m;
   return {
     factory,
-    zone,
+    shop,
     groupLine,
     floor,
     lineCode: `${floor}${hex}`,

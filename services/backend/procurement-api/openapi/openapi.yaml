@@ -3877,13 +3877,6 @@ components:
           description: 'Derived from the EM No code on every save: what is sent here
             is ignored'
           default: ''
-        zone:
-          type: string
-          maxLength: 10
-          title: Zone
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored'
-          default: ''
         group_line:
           type: string
           maxLength: 20
@@ -3909,6 +3902,8 @@ components:
           type: string
           maxLength: 50
           title: Shop
+          description: 'Derived from the EM No code on every save: what is sent here
+            is ignored (character 3)'
           default: ''
         process:
           type: string

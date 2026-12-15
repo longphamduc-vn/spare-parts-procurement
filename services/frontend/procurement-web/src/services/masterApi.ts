@@ -239,7 +239,7 @@ export const teamToApi = (t: TeamConfig): ApiRow => ({
 });
 
 /**
- * EM No: the record id is the EM No itself on the server. factory, zone, group line, floor and line
+ * EM No: the record id is the EM No itself on the server. factory, shop, group line, floor and line
  * are read from the code by the server; a row without them (saved while signed out) is decoded here.
  */
 export const emNoFromApi = (r: ApiRow): EmNoRecord => {
@@ -249,11 +249,10 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
     id: emNo,
     emNo,
     factory: str(r.factory) || parts?.factory || '',
-    zone: str(r.zone) || parts?.zone || '',
     groupLine: str(r.group_line) || parts?.groupLine || '',
     floor: str(r.floor) || parts?.floor || '',
     line: str(r.line) || parts?.line || '',
-    shop: str(r.shop) || undefined,
+    shop: str(r.shop) || parts?.shop || '',
     modelProduct: str(r.model_product),
     process: str(r.process),
     machine: str(r.machine),
@@ -274,7 +273,7 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
  */
 export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow => ({
   em_no: e.emNo,
-  shop: e.shop ?? '',
+  shop: e.shop,
   process: e.process,
   model_product: e.modelProduct,
   machine: e.machine,
