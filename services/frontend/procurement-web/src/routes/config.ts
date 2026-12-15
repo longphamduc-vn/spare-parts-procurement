@@ -8,6 +8,7 @@ export const ROUTES = {
   SUGGESTIONS: '/suggestions',
   PURCHASE_PREP: '/purchase-prep',
   PROGRESS: '/progress',
+  /** Old address of Progress › EMS PO lines. */
   PO_TRACKING: '/po-tracking',
   DASHBOARD: '/dashboard',
   REQUISITIONS: '/requisitions',
@@ -21,7 +22,6 @@ export const VIEW_PATHS: Record<NavView, string> = {
   suggestions: ROUTES.SUGGESTIONS,
   'purchase-prep': ROUTES.PURCHASE_PREP,
   progress: ROUTES.PROGRESS,
-  'po-tracking': ROUTES.PO_TRACKING,
   dashboard: ROUTES.DASHBOARD,
   requisitions: ROUTES.REQUISITIONS,
   settings: `${ROUTES.SETTINGS}/organisation`,
@@ -58,7 +58,6 @@ export function viewFromPath(pathname: string): NavView {
     'suggestions',
     'purchase-prep',
     'progress',
-    'po-tracking',
     'dashboard',
     'requisitions',
     'settings',

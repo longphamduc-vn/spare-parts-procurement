@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, FileUp, PackageSearch } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileUp } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
-import { ROUTES } from '../../routes/config';
 import { PageToolbar } from '../common/PageToolbar';
+import type { SectionTabs } from '../setup/sectionTabs';
 import { FindInput } from '../common/FindInput';
 import { buttonClass, inputClass } from '../common/Drawer';
 import type { EmsPoLine } from '../../services/emsPoApi';
@@ -22,17 +21,14 @@ const SOURCE_LABEL: Record<PoSource, string> = { all: 'Normal and emergency', po
 const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
 
 /**
- * PO tracking: the WO lines loaded from EMS (Settings › EMS sync), their status and price, with the
- * Admin's corrections; the server filters and pages.
+ * Progress › EMS PO lines: the WO lines loaded from EMS (Settings › EMS sync), their status and
+ * price, with the Admin's corrections; the server filters and pages. ProgressView shows the tab
+ * to ADMIN and LEC only.
  */
-export const PoTrackingPage: React.FC = () => {
+export const PoLinesTab: React.FC<{ sections: SectionTabs }> = ({ sections }) => {
   const perms = usePermissions();
-  // ADMIN and LEC; the others go back to the start page (the server refuses them too).
-  if (!perms.readEmsPo) return <Navigate to={ROUTES.ROOT} replace />;
-  return <PoTracking canCorrect={perms.correctEmsPo} canIgnore={perms.ignoreEmsPo} />;
-};
-
-const PoTracking: React.FC<{ canCorrect: boolean; canIgnore: boolean }> = ({ canCorrect, canIgnore }) => {
+  const canCorrect = perms.correctEmsPo;
+  const canIgnore = perms.ignoreEmsPo;
   const { t } = useLanguage();
   const po = usePoLines();
   const [open, setOpen] = useState<EmsPoLine | null>(null);
@@ -45,8 +41,7 @@ const PoTracking: React.FC<{ canCorrect: boolean; canIgnore: boolean }> = ({ can
   return (
     <div className="space-y-4 animate-fadeIn">
       <PageToolbar
-        tabs={[{ id: 'lines', label: t('poTracking.tab', 'PO lines'), icon: <PackageSearch className="h-4 w-4" /> }]}
-        active="lines"
+        {...sections}
         count={po.page ? t('poTracking.count', '{{n}} line(s)', { n: po.page.total.toLocaleString('en-US') }) : undefined}
         loading={po.loading}
         onReset={po.reset}

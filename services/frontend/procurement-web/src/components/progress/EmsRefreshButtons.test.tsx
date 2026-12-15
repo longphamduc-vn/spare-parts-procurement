@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ProgressToolbar } from './ProgressToolbar';
+import { RefreshFromEmsButton } from './ProgressToolbar';
 import { EmsStatusSection } from './ProgressDrawerSections';
 import { SourcingBlock } from './SourcingBlock';
-import type { ProgressFilters } from './useProgressFilters';
 import type { RequisitionItem } from '../../types/requisition';
 
 vi.mock('../../context/LanguageContext', async () => {
@@ -20,12 +19,6 @@ vi.mock('../../data/nexacroItems', () => ({
   lookupQCode: () => ({ item_code: 'QA', interlock_stop_po: false, unit_price_sp: 0 }),
 }));
 
-const filters = {
-  filter: { query: '', state: 'OPEN', reason: 'ALL', team: 'ALL', risk: 'ALL', overdueOnly: false, onlyMine: false },
-  setFilter: vi.fn(),
-  hasCustomFilters: false,
-} as unknown as ProgressFilters;
-
 const req = (o: Partial<RequisitionItem>): RequisitionItem =>
   ({ id: 'r1', code: 'REQ-2026-001', itemCode: 'QA', quantity: 1, unit: 'EA', status: 'IN_REVIEW', ...o }) as RequisitionItem;
 
@@ -35,9 +28,9 @@ describe('EMS refresh buttons on Progress', () => {
     vi.clearAllMocks();
   });
 
-  it('names the toolbar re-read "Refresh from EMS" with the row count', () => {
+  it('names the tab line re-read "Refresh from EMS" with the row count', () => {
     const onRefresh = vi.fn();
-    render(<ProgressToolbar filters={filters} fetchable={3} refreshing={false} onRefresh={onRefresh} />);
+    render(<RefreshFromEmsButton fetchable={3} refreshing={false} onRefresh={onRefresh} />);
     fireEvent.click(screen.getByRole('button', { name: 'Refresh from EMS (3)' }));
     expect(onRefresh).toHaveBeenCalled();
   });

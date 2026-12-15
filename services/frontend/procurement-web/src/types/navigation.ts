@@ -8,8 +8,6 @@ export type NavView =
   | 'suggestions'
   | 'purchase-prep'
   | 'progress'
-  /** PO lines loaded from EMS, their status and price (ADMIN, LEC). */
-  | 'po-tracking'
   | 'requisitions'
   | 'dashboard'
   | 'settings'

@@ -1,7 +1,6 @@
 /** PO tracking: the EMS PO lines, their status and the Admin's corrections. */
 export const poTracking = {
   en: {
-    tab: 'PO lines',
     count: '{{n}} line(s)',
     loading: 'Reading the PO lines…',
     empty: 'No line for these filters. Lines come from Settings › EMS sync.',
@@ -114,7 +113,6 @@ export const poTracking = {
     },
   },
   vi: {
-    tab: 'Dòng PO',
     count: '{{n}} dòng',
     loading: 'Đang đọc các dòng PO…',
     empty: 'Không có dòng nào khớp bộ lọc. Dữ liệu lấy từ Cài đặt › Đồng bộ EMS.',

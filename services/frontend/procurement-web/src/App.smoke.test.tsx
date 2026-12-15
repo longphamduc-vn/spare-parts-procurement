@@ -825,7 +825,7 @@ describe('purchase registration flow', () => {
     const banner = await screen.findByText(/will arrive after the planned usage start/);
     fireEvent.click(banner.closest('button')!);
     expect((await screen.findAllByText(/^REQ-2026-/)).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: /Reset filters/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Reset$/ }));
 
     // A requisition seeded with `feedbacks` only (REQ-2026-002) shows its question banner and Part & Details tab.
     fireEvent.change(screen.getByLabelText('Search requisitions'), { target: { value: 'REQ-2026-002' } });

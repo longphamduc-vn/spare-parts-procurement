@@ -1,82 +1,73 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, RefreshCw, RotateCcw, Search, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, RefreshCw, Search } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { buttonClass, inputClass } from '../common/Drawer';
-import { KpiTile } from './KpiTile';
-import { RESET_FILTERS, type ProgressFilters, type RiskFilter, type StateFilter } from './useProgressFilters';
+import { FilterChips, type FilterChip } from '../common/FilterChips';
+import { RESET_FILTERS, type ProgressFilter, type ProgressFilters, type RiskFilter, type StateFilter } from './useProgressFilters';
 
-/** Figures that filter the list. */
-export const ProgressKpis: React.FC<{ filters: ProgressFilters }> = ({ filters }) => {
+type ChipId = 'OPEN' | 'ACTION' | 'ORDERED' | 'LATE' | 'OVERDUE' | 'NONE';
+
+/** The chip the filters stand for; NONE when they were set by the selects. */
+function activeChip(f: ProgressFilter): ChipId {
+  if (f.overdueOnly) return 'OVERDUE';
+  if (f.risk === 'LATE' || f.risk === 'TIGHT') return 'LATE';
+  if (f.state === 'ACTION_NEEDED') return 'ACTION';
+  if (f.state === 'ORDERED') return 'ORDERED';
+  return f.state === 'OPEN' && f.risk === 'ALL' ? 'OPEN' : 'NONE';
+}
+
+const CHIP_FILTER: Record<Exclude<ChipId, 'NONE'>, Partial<ProgressFilter>> = {
+  OPEN: { state: 'OPEN', risk: 'ALL', overdueOnly: false },
+  ACTION: { state: 'ACTION_NEEDED', risk: 'ALL', overdueOnly: false },
+  ORDERED: { state: 'ORDERED', risk: 'ALL', overdueOnly: false },
+  LATE: { state: 'OPEN', risk: 'LATE', overdueOnly: false },
+  OVERDUE: { state: 'OPEN', risk: 'ALL', overdueOnly: true },
+};
+
+/** Quick filters with their counts; the active one again goes back to Open. */
+export const ProgressChips: React.FC<{ filters: ProgressFilters }> = ({ filters }) => {
   const { t } = useLanguage();
   const { filter, setFilter, summary } = filters;
+  const active = activeChip(filter);
+  const chips: FilterChip<ChipId>[] = [
+    { id: 'OPEN', label: t('progress.kpiOpen', 'Open'), count: summary.open },
+    { id: 'ACTION', label: t('progress.kpiActionNeeded', 'Needs my action'), count: summary.actionNeeded },
+    { id: 'ORDERED', label: t('progress.kpiInTransit', 'PO / In transit'), count: summary.ordered },
+    {
+      id: 'LATE',
+      label: t('progress.kpiDeliveryRisk', 'Late / Tight ETA'),
+      count: summary.late,
+      title: summary.tight > 0 ? t('progress.tightCount', '+{{n}} tight', { n: summary.tight }) : undefined,
+    },
+    { id: 'OVERDUE', label: t('progress.kpiOverdue', 'Overdue'), count: summary.breached },
+  ];
+  const pick = (id: ChipId) => {
+    if (id === 'NONE') return;
+    setFilter(id === active ? CHIP_FILTER.OPEN : CHIP_FILTER[id]);
+  };
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
-      <KpiTile
-        label={t('progress.kpiOpen', 'Open')}
-        value={summary.open}
-        tone="blue"
-        active={filter.state === 'OPEN' && filter.risk === 'ALL' && !filter.overdueOnly}
-        onClick={() => setFilter({ state: 'OPEN', risk: 'ALL', overdueOnly: false })}
-      />
-      <KpiTile
-        label={t('progress.kpiActionNeeded', 'Needs my action')}
-        value={summary.actionNeeded}
-        tone="amber"
-        labelClass="text-amber-700 dark:text-amber-400"
-        valueClass="text-amber-700 dark:text-amber-400"
-        active={filter.state === 'ACTION_NEEDED'}
-        onClick={() => setFilter({ state: filter.state === 'ACTION_NEEDED' ? 'OPEN' : 'ACTION_NEEDED', risk: 'ALL', overdueOnly: false })}
-      />
-      <KpiTile
-        label={
-          <>
-            <Truck className="w-3 h-3" /> {t('progress.kpiInTransit', 'PO / In transit')}
-          </>
-        }
-        value={summary.ordered}
-        tone="blue"
-        labelClass="text-blue-600 dark:text-blue-400"
-        valueClass="text-blue-600 dark:text-blue-400"
-        active={filter.state === 'ORDERED'}
-        onClick={() => setFilter({ state: filter.state === 'ORDERED' ? 'OPEN' : 'ORDERED', risk: 'ALL', overdueOnly: false })}
-      />
-      <KpiTile
-        label={t('progress.kpiDeliveryRisk', 'Late / Tight ETA')}
-        value={
-          <>
-            {summary.late}
-            {summary.tight > 0 && <span className="text-xs font-semibold text-amber-700 ml-1.5 dark:text-amber-400">+{summary.tight} tight</span>}
-          </>
-        }
-        tone="rose"
-        labelClass="text-rose-600 dark:text-rose-400"
-        valueClass="text-rose-600 dark:text-rose-400"
-        active={filter.risk === 'LATE' || filter.risk === 'TIGHT'}
-        onClick={() => setFilter(filter.risk === 'LATE' ? { risk: 'ALL' } : { state: 'OPEN', risk: 'LATE', overdueOnly: false })}
-      />
-      <KpiTile
-        label={t('progress.kpiOverdue', 'Overdue')}
-        value={summary.breached}
-        tone="rose"
-        valueClass={summary.breached > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}
-        active={filter.overdueOnly}
-        onClick={() => setFilter({ overdueOnly: !filter.overdueOnly, state: 'OPEN', risk: 'ALL' })}
-      />
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <FilterChips<ChipId> chips={chips} active={active} onChange={pick} ariaLabel={t('progress.quickFilters', 'Quick filters')} />
     </div>
   );
 };
 
-/** Search, filters, scope and the EMS refresh of the visible rows. */
-export const ProgressToolbar: React.FC<{ filters: ProgressFilters; fetchable: number; refreshing: boolean; onRefresh: () => void }> = ({
-  filters,
-  fetchable,
-  refreshing,
-  onRefresh,
-}) => {
+/** Re-reads the EMS status of the visible rows (on the tab line). */
+export const RefreshFromEmsButton: React.FC<{ fetchable: number; refreshing: boolean; onRefresh: () => void }> = ({ fetchable, refreshing, onRefresh }) => {
+  const { t } = useLanguage();
+  return (
+    <button type="button" onClick={onRefresh} disabled={fetchable === 0 || refreshing} className={`${buttonClass.secondary} whitespace-nowrap`}>
+      <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('common.refreshFromEmsCount', { count: fetchable })}
+    </button>
+  );
+};
+
+/** Search, filters and scope (Reset and the EMS refresh are on the tab line). */
+export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filters }) => {
   const { t } = useLanguage();
   const { demandReasons, teamsList } = useProcurement();
-  const { filter, setFilter, hasCustomFilters } = filters;
+  const { filter, setFilter } = filters;
   return (
     <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
       <div className="flex items-center gap-2 flex-wrap">
@@ -124,17 +115,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters; fetchable: nu
           <input type="checkbox" checked={filter.onlyMine} onChange={(e) => setFilter({ onlyMine: e.target.checked })} />
           {t('progress.onlyMyRequests', 'Only my requests')}
         </label>
-        {hasCustomFilters && (
-          <button type="button" onClick={() => setFilter(RESET_FILTERS)} className={buttonClass.ghost} title={t('progress.resetFilters', 'Reset filters')}>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
-              <RotateCcw className="w-3 h-3" /> {t('progress.resetFilters', 'Reset filters')}
-            </span>
-          </button>
-        )}
       </div>
-      <button type="button" onClick={onRefresh} disabled={fetchable === 0 || refreshing} className={buttonClass.secondary}>
-        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('common.refreshFromEmsCount', { count: fetchable })}
-      </button>
     </div>
   );
 };

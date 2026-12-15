@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { EmsPoLine } from '../../services/emsPoApi';
 
 const getToken = () => 'token';
@@ -23,7 +22,7 @@ vi.mock('../../services/emsPoApi', async (importOriginal) => ({
   emsPoApi: api,
 }));
 
-import { PoTrackingPage } from './PoTrackingPage';
+import { PoLinesTab } from './PoLinesTab';
 
 const EMS = { budget_dept: 'Team A', budget_dept_code: 'TA', em_no: 'EM-1', requestor_name: 'Requestor 1', requestor_dept: 'Dept 1' };
 const line = (over: Partial<EmsPoLine> = {}): EmsPoLine => ({
@@ -35,14 +34,8 @@ const line = (over: Partial<EmsPoLine> = {}): EmsPoLine => ({
   synced_at: '2026-12-15T01:00:00Z', ...over,
 });
 
-const renderPage = () => render(
-  <MemoryRouter initialEntries={['/po-tracking']}>
-    <Routes>
-      <Route path="/po-tracking" element={<PoTrackingPage />} />
-      <Route path="/" element={<p>Start page</p>} />
-    </Routes>
-  </MemoryRouter>,
-);
+const sections = { tabs: [{ id: 'po-lines', label: 'EMS PO lines' }], active: 'po-lines', onChange: vi.fn() };
+const renderPage = () => render(<PoLinesTab sections={sections} />);
 
 afterEach(() => {
   cleanup();
@@ -51,7 +44,7 @@ afterEach(() => {
   perms.correctEmsPo = true;
 });
 
-describe('PoTrackingPage lines', () => {
+describe('PoLinesTab lines', () => {
   it('reads the open lines and shows their status', async () => {
     api.lines.mockResolvedValue({ total: 1, lines: [line()] });
     renderPage();
@@ -74,7 +67,7 @@ describe('PoTrackingPage lines', () => {
 
 });
 
-describe('PoTrackingPage Excel', () => {
+describe('PoLinesTab Excel', () => {
   it('imports corrections pasted from Excel, all or none, and reads the lines again', async () => {
     api.lines.mockResolvedValue({ total: 1, lines: [line()] });
     api.importCorrections.mockResolvedValue({ set: 1, cleared: 1, unchanged: 0 });
@@ -124,7 +117,7 @@ describe('PoTrackingPage Excel', () => {
 
 });
 
-describe('PoTrackingPage rights', () => {
+describe('PoLinesTab rights', () => {
   it('gives no Import button to a role that cannot correct', async () => {
     perms.correctEmsPo = false;
     api.lines.mockResolvedValue({ total: 1, lines: [line()] });
@@ -132,12 +125,5 @@ describe('PoTrackingPage rights', () => {
     await screen.findByText('WO-0001');
     expect(screen.getByRole('button', { name: /Export/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
-  });
-
-  it('sends a role without the right back to the start page', () => {
-    perms.readEmsPo = false;
-    renderPage();
-    expect(screen.getByText('Start page')).toBeTruthy();
-    expect(api.lines).not.toHaveBeenCalled();
   });
 });

@@ -107,11 +107,6 @@ export const Header: React.FC = () => {
           title: t('header.progressTitle', 'Progress Tracking'),
           subtitle: t('header.progressSubtitle', 'Review, EMS PO and receiving status, usage plan, ETD and ETA')
         };
-      case 'po-tracking':
-        return {
-          title: t('header.poTrackingTitle', 'PO tracking'),
-          subtitle: t('header.poTrackingSubtitle', 'PO lines from EMS: status, received quantity and actual price'),
-        };
       case 'dashboard':
         return {
           title: t('header.dashboardTitle', 'Procurement Intelligence Dashboard'),
