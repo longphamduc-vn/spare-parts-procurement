@@ -1,0 +1,121 @@
+version: "1.0"
+name: ems-issue-month
+description: >-
+  Issue transactions of one block of issue dates (spare_parts.issue_history.list,
+  docs/plans/ems-po-tracking-plan.md). Their unit price is the actual price of the PO they came
+  from (joined by PO No in procurement-api). procurement-api stores the rows; the dataset only
+  keeps the latest block.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.issue_history.list
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  date_from:
+    type: string
+    default: ""
+    description: First issue date of the block (yyyyMMdd)
+  date_to:
+    type: string
+    default: ""
+    description: Last issue date of the block (yyyyMMdd)
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 300s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  # Without a date range EMS answers the whole history.
+  - id: check_dates
+    type: assert
+    with:
+      that: >-
+        len(inputs.date_from) == 8 and len(inputs.date_to) == 8
+        and inputs.date_from.isdigit() and inputs.date_to.isdigit() and inputs.date_from <= inputs.date_to
+      message: "Give date_from and date_to as yyyyMMdd, date_from first."
+
+  # itemCond N: every item, not a list of codes (ds_ItemInfo stays empty).
+  - id: list
+    type: call
+    needs: [check_dates]
+    with:
+      connector: ems
+      operation: spare_parts.issue_history.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_Search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            itemCond: "N"
+            fromValue: "${inputs.date_from}"
+            toValue: "${inputs.date_to}"
+        ds_ItemInfo:
+          columns: [item, itemDesc, inventoryItemId, remark]
+          rows: []
+      out_datasets: [ds_List]
+    outputs:
+      rows: "$.ds_List"
+
+  - id: issues
+    type: transform
+    needs: [list]
+    with:
+      input: "${steps.list.outputs.rows}"
+      expression: |
+        [?transactionId].{
+          transaction_id: transactionId,
+          transaction_type: transactionType,
+          item: partNo,
+          item_desc: itemDesc,
+          issue_qty: issueQty,
+          unit_price: unitPrice,
+          amount: amount,
+          issue_date: issueDate,
+          em_no: emNo,
+          wo_no: wo,
+          wo_type: woType,
+          failure_type_code: failureTypeCode,
+          problem_content: problemContent,
+          category_code: categoryCode,
+          issue_reason: issueReasonContent,
+          requestor_name: requestorName,
+          requestor_team: requestorTeam,
+          wo_budget_dept_code: woBudgetDeptCode,
+          wo_budget_dept_name: woBudgetDeptName,
+          em_budget_dept_code: emBudgetDeptCode,
+          em_budget_dept_name: emBudgetDeptName,
+          po_no: poNo,
+          po_receiving_date: poReceivingDate,
+          lpn_no: lpnNo,
+          sub_inventory_code: subInventoryCode,
+          wo_desc: woDesc
+        }
+
+publish:
+  dataset: ems_issue_history
+  source: "${steps.issues.outputs}"
+  mode: snapshot
+  event: ems_issue_history.fetched

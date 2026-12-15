@@ -1,0 +1,198 @@
+version: "1.0"
+name: ems-po-month
+description: >-
+  Normal PO lines of one block of request dates (docs/plans/ems-po-tracking-plan.md): the
+  buy-review list (spare_parts.buy_review.list) then its full export (spare_parts.prv_detail.list)
+  with the same filter in the same EMS session, joined by PRV number. One row per WO line with
+  the PRV, PO, quantities, dates and the EMS budget team. procurement-api stores the rows; the
+  dataset only keeps the latest block.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.buy_review.list
+      - spare_parts.prv_detail.list
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  date_from:
+    type: string
+    default: ""
+    description: First request date of the block (yyyyMMdd)
+  date_to:
+    type: string
+    default: ""
+    description: Last request date of the block (yyyyMMdd)
+  search_type:
+    type: string
+    default: "REV_CONFIRM_Q"
+    description: The screen's list type (ds_search.type), as the EMS screen sends it
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 300s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  # Without a date range EMS answers the whole history.
+  - id: check_dates
+    type: assert
+    with:
+      that: >-
+        len(inputs.date_from) == 8 and len(inputs.date_to) == 8
+        and inputs.date_from.isdigit() and inputs.date_to.isdigit() and inputs.date_from <= inputs.date_to
+      message: "Give date_from and date_to as yyyyMMdd, date_from first."
+
+  - id: list
+    type: call
+    needs: [check_dates]
+    with:
+      connector: ems
+      operation: spare_parts.buy_review.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            requestFrmDate: "${inputs.date_from}"
+            requestToDate: "${inputs.date_to}"
+            itemYn: "N"
+            dateType: "REQUEST"
+            type: "${inputs.search_type}"
+        ds_ItemInfo:
+          columns: [item, itemDesc, inventoryItemId, remark]
+          rows: []
+        ds_PoRvNo:
+          columns: [reviewRequestNo]
+          rows: []
+      out_datasets: [ds_list]
+    outputs:
+      rows: "$.ds_list"
+
+  - id: detail
+    type: call
+    needs: [list]
+    with:
+      connector: ems
+      operation: spare_parts.prv_detail.list
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            userId: "@session.user_id"
+            requestFrmDate: "${inputs.date_from}"
+            requestToDate: "${inputs.date_to}"
+            itemYn: "N"
+            excelExportFlag: "Y"
+            dateType: "REQUEST"
+            type: "${inputs.search_type}"
+        ds_ItemInfo:
+          columns: [item, itemDesc, inventoryItemId, remark]
+          rows: []
+        ds_PoRvNo:
+          columns: [reviewRequestNo]
+          rows: []
+      out_datasets: [ds_prvNoInfo]
+    outputs:
+      rows: "$.ds_prvNoInfo"
+
+  # The three columns only the list has.
+  - id: list_extra
+    type: transform
+    needs: [list]
+    with:
+      input: "${steps.list.outputs.rows}"
+      expression: |
+        [?prvNo].{
+          prv_no: prvNo,
+          equipment_group: equipmentGroup,
+          parts_use_type_code: partsUseTypeCode,
+          tentative_flag: tentativeFlag
+        }
+      distinct: true
+
+  - id: lines
+    type: transform
+    needs: [detail]
+    with:
+      input: "${steps.detail.outputs.rows}"
+      expression: |
+        [?workOrder].{
+          wo_no: workOrder,
+          wip_entity_id: wipEntityId,
+          prv_no: prvNo,
+          po_request_no: poRequestNo,
+          po_request_master_id: poRequestMasterId,
+          item: item,
+          item_desc: itemDesc,
+          inventory_item_id: inventoryItemId,
+          request_qty: requestQty,
+          review_qty: reviewItemQty,
+          po_no: poNo,
+          po_date: poDate,
+          po_qty: poQty,
+          po_price: poPrice,
+          unit_price: unitPrice,
+          receiving_qty: receivingQty,
+          receiving_date: receivingDate,
+          delivery_confirm_date: deliveryConfirmDate,
+          scheduled_use_date: scheduledUseDate,
+          request_date: requestDate,
+          po_cancel_flag: poCancelFlag,
+          prv_status: prvStatus,
+          prv_status_code: prvStatusCode,
+          requestor_id: requestorId,
+          requestor_name: requestorName,
+          requestor_dept: requestorDept,
+          requestor_dept_code: requestorDeptCode,
+          budget_dept: budgetDept,
+          budget_dept_code: budgetDeptCode,
+          owning_dept: owningDept,
+          owning_dept_code: owningDeptCode,
+          em_no: emNo,
+          em_no_desc: emNoDesc,
+          vendor_name: vendorName,
+          buyer: buyer,
+          order_type: orderType,
+          reason_code: reasonDesc,
+          request_comment: requestComment,
+          wo_desc: woDesc
+        }
+
+  - id: with_list
+    type: join
+    needs: [lines, list_extra]
+    with:
+      left: "${steps.lines.outputs}"
+      right: "${steps.list_extra.outputs}"
+      on: prv_no
+      how: left
+
+publish:
+  dataset: ems_po_lines
+  source: "${steps.with_list.outputs}"
+  mode: snapshot
+  event: ems_po_lines.fetched
