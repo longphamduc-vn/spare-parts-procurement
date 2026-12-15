@@ -16,6 +16,8 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 ## Working fast
 - Small feature (under ~5 files): no plan document, the plan goes in chat. One feature per session.
 - Check only the changed files while working (`testing.md`); the full suite runs once, before commit.
+- Run git with `-c core.safecrlf=false` (or `2>/dev/null` on commit): each file's LF/CRLF warning
+  otherwise floods the output (one commit printed 46 of them).
 - Never put `git commit` in the same command as tests or a pipe (`| grep`, `| tail` return their own status).
 - After a scripted edit that cuts a block, read `git diff --stat` before the tests.
 - Never `prettier --write` (no repo config: it rewrote a whole file). Edit by hand in the file's style.

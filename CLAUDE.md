@@ -36,4 +36,5 @@ Topic rules live in `.claude/rules/` and load when you touch matching files:
 - procurement-web guards: `src/i18n/translations.test.ts` (en/vi have the same keys and
   placeholders) and `src/test/conventions.test.ts` (rule violations may only go down; when you
   remove some, paste the printed totals into `src/test/conventions-baseline.json`).
-- Backend: `pytest` in the changed service.
+- Backend: `python scripts/check_py_changed.py [<my files>]` (ruff, clean-code limits against HEAD,
+  mypy, the tests that mention the changed modules, openapi drift); `--full` runs all tests.
