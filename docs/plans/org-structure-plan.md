@@ -1,6 +1,13 @@
 # Plan: organisation structure from EMS (Department › Team › Part › Unit › Process)
 
-Status: planned, not started. Decisions come from the user (2026-12-14); open points are marked **OPEN**.
+Status: steps 1–4 done (`9e060a6` API, `65cab30` import permission, `e489920` web data layer,
+`75ecab5` People, `8933d9d` Organisation and People pages); step 5 docs done (section 11 of
+`docs/procurement-api-design.md`). Decisions come from the user (2026-12-14); open points are marked **OPEN**.
+
+Decisions taken while building:
+- Import permission `master.org.import` = LEC and super admins (dry run and apply); ADMIN gets 403.
+- `personnel.process` is kept as the **current process**, beside the list `processes` ("" or one of it).
+- The "Not in EMS" filter chip marks an entry without an EMS department name (confirmed by the user).
 
 Read first: `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, `.claude/rules/frontend-ui.md`, `i18n.md`,
 `clean-code.md`, `sample-data.md`, `lessons.md`, `parallel-sessions.md`.
