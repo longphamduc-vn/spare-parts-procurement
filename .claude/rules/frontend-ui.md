@@ -66,6 +66,8 @@ mode (technical drawings, a badge on a blue fill) says so with `dark:bg-white`.
 red, off-palette colours and coloured shadows; a count may only go down.
 
 ## Building blocks
+- A new settings screen is a section of the new Settings (`/setup`, `components/setup/`), never a tab of
+  the old `/settings`: the old one is being removed.
 - Use `components/common/*` first: `Drawer`, `Confirm`, `Tabs`, `DataTable`, `Badge`, `Toast`,
   `SortHeader` (sortable column title), `FilterChips` (quick filter row with counts), and the page
   kit `PageToolbar` (tabs, count, Reset, actions), `Panel` (card), `EmptyState`, `SelectionBar`.
