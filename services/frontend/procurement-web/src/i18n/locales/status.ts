@@ -1,0 +1,28 @@
+export const status = {
+  en: {
+    DRAFT: 'Draft',
+    SUBMITTED: 'Submitted',
+    PENDING: 'Submitted',
+    UNDER_REVIEW: 'Under review',
+    FEEDBACK_PENDING: 'Waiting for feedback',
+    APPROVED: 'Approved',
+    ORDERED: 'PO ordered',
+    FULFILLED: 'Received',
+    REJECTED: 'Rejected',
+    WITHDRAWN: 'Withdrawn',
+    QUOTED: 'Quoted',
+  },
+  vi: {
+    DRAFT: 'Nháp',
+    SUBMITTED: 'Đã gửi',
+    PENDING: 'Đã gửi',
+    UNDER_REVIEW: 'Đang thẩm định',
+    FEEDBACK_PENDING: 'Chờ phản hồi',
+    APPROVED: 'Đã duyệt',
+    ORDERED: 'Đã đặt PO',
+    FULFILLED: 'Đã nhận hàng',
+    REJECTED: 'Từ chối',
+    WITHDRAWN: 'Đã rút',
+    QUOTED: 'Đã báo giá',
+  },
+};

@@ -1,0 +1,26 @@
+export const quoteOnly = {
+  en: {
+    title: 'Quote only',
+    expectedQty: 'Expected quantity',
+    price: 'Unit price',
+    quotedAt: 'Quoted on',
+    purchase: 'Purchase requisition',
+    close: 'Close as quoted',
+    closed: '{{code}} closed as quoted',
+    waitPrice: 'The price is not received yet.',
+    createPurchase: 'Create purchase requisition',
+    openPurchase: 'Open the purchase in purchase prep',
+  },
+  vi: {
+    title: 'Chỉ báo giá',
+    expectedQty: 'Số lượng dự kiến',
+    price: 'Đơn giá',
+    quotedAt: 'Ngày báo giá',
+    purchase: 'Yêu cầu mua',
+    close: 'Đóng: đã báo giá',
+    closed: 'Đã đóng {{code}}: đã báo giá',
+    waitPrice: 'Chưa nhận được giá.',
+    createPurchase: 'Tạo yêu cầu mua',
+    openPurchase: 'Mở yêu cầu mua trong chuẩn bị mua',
+  },
+};

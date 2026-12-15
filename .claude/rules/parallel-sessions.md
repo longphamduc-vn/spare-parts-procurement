@@ -18,7 +18,7 @@ still write the file, but skip re-reading the others until the next task.
    notes: <restarts or questions pending>
    ```
 3. A path claimed by another active session: do not edit it; work around, wait or ask. Shared files
-   (`.env.example`, `CLAUDE.md`, `.claude/rules/*`, `package.json`, lock files, `translations.ts`):
+   (`.env.example`, `CLAUDE.md`, `.claude/rules/*`, `package.json`, lock files, `i18n/translations.ts`):
    claim only for the edit, keep it small, re-read just before.
 4. `git log --oneline -3 -- <files I committed earlier>`: a commit from another index can revert my work.
 

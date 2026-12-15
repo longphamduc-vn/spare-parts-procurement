@@ -1,0 +1,46 @@
+export const personnel = {
+  en: {
+    role: {
+      label: 'Workflow role',
+      ENGINEER: 'Engineer',
+      LEC: 'LEC',
+      LEADER: 'Leader',
+      TECHNICIAN: 'Technician',
+    },
+    processes: 'Processes',
+    currentProcess: 'Current process',
+    currentIs: 'Now: {{process}}',
+    noProcess: '— none —',
+    pickProcessesFirst: 'Pick the processes first',
+    notInTeam: 'Not a process of the Team ({{allowed}})',
+    notInPart: 'Not a process of part {{part}} ({{allowed}})',
+    saveFailed: 'Not saved: {{reason}}',
+    excelHelp: 'Paste rows from Excel, columns in this order: Name, Employee no., Team, E-mail, Phone, Title, Processes (codes joined with ", "; may be empty), Role ({{roles}}; empty: ENGINEER). The Team must exist in Settings and each process must be one of the Team\'s. Rows that do not fit are listed, not guessed.',
+    error: {
+      processesNotInPart: 'A process is not one of the person\'s part: {{detail}}',
+      processNotInList: 'The current process must be one of the person\'s processes.',
+    },
+  },
+  vi: {
+    role: {
+      label: 'Vai trò quy trình',
+      ENGINEER: 'Kỹ sư',
+      LEC: 'LEC',
+      LEADER: 'Trưởng nhóm',
+      TECHNICIAN: 'Kỹ thuật viên',
+    },
+    processes: 'Công đoạn',
+    currentProcess: 'Công đoạn hiện tại',
+    currentIs: 'Hiện tại: {{process}}',
+    noProcess: '— không có —',
+    pickProcessesFirst: 'Chọn công đoạn trước',
+    notInTeam: 'Không phải công đoạn của Team ({{allowed}})',
+    notInPart: 'Không phải công đoạn của part {{part}} ({{allowed}})',
+    saveFailed: 'Chưa lưu: {{reason}}',
+    excelHelp: 'Dán các dòng từ Excel, theo thứ tự cột: Họ tên, Mã nhân viên, Team, E-mail, Điện thoại, Chức danh, Công đoạn (các mã cách nhau bằng ", "; có thể để trống), Vai trò ({{roles}}; để trống: ENGINEER). Team phải có trong Settings và mỗi công đoạn phải thuộc Team đó. Dòng không hợp lệ được liệt kê, không đoán.',
+    error: {
+      processesNotInPart: 'Có công đoạn không thuộc Part của người này: {{detail}}',
+      processNotInList: 'Công đoạn hiện tại phải là một trong các công đoạn của người này.',
+    },
+  },
+};
