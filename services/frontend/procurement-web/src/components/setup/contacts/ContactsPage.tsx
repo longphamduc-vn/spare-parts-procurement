@@ -7,13 +7,11 @@ import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
 import { FilterChips } from '../../common/FilterChips';
 import { ReadOnlyNotice } from '../../common/Tabs';
-import { Drawer, buttonClass } from '../../common/Drawer';
-import { MailTestBlock } from '../../views/settings/MailTestBlock';
-import { SignatureBlock } from './SignatureBlock';
+import { buttonClass } from '../../common/Drawer';
 import type { SectionTabs } from '../sectionTabs';
 import { CONTACT_CHIPS, type ContactRow } from './contactModel';
 import { ContactDrawer } from './ContactDrawer';
-import { MailTemplates } from './MailTemplates';
+import { MailSettingsDrawer } from './MailSettingsDrawer';
 import { ROLE_LABEL, useContacts } from './useContacts';
 
 const CELL = 'px-3 py-2 truncate';
@@ -59,19 +57,6 @@ const ContactTable: React.FC<{ rows: readonly ContactRow[]; onOpen: (id: string)
 };
 
 /** The mails sent to the contacts and a test send, in one drawer. */
-const MailDrawer: React.FC<{ canEdit: boolean; onClose: () => void }> = ({ canEdit, onClose }) => {
-  const { t } = useLanguage();
-  return (
-    <Drawer open onClose={onClose} title={t('sourcing.setup.mailTitle')} subtitle={t('sourcing.setup.mailSubtitle')} width="max-w-3xl">
-      <div className="space-y-4 text-xs">
-        <MailTestBlock />
-        <SignatureBlock canEdit={canEdit} />
-        <MailTemplates canEdit={canEdit} />
-      </div>
-    </Drawer>
-  );
-};
-
 type Contacts = ReturnType<typeof useContacts>;
 
 const ContactsToolbar: React.FC<{ c: Contacts; sections?: SectionTabs; canEdit: boolean; onMail: () => void }> = ({ c, sections, canEdit, onMail }) => {
@@ -129,7 +114,7 @@ export const ContactsPage: React.FC<{ sections?: SectionTabs }> = ({ sections })
       {c.open !== undefined && (
         <ContactDrawer key={c.open ?? 'new'} row={c.current} canEdit={canEdit} onSave={c.save} onDelete={c.remove} onClose={() => c.setOpen(undefined)} />
       )}
-      {mailOpen && <MailDrawer canEdit={canEdit} onClose={() => setMailOpen(false)} />}
+      {mailOpen && <MailSettingsDrawer canEdit={canEdit} onClose={() => setMailOpen(false)} />}
     </div>
   );
 };

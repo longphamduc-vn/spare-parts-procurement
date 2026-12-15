@@ -5,7 +5,8 @@ export const mailTest = {
     send: 'Send test mail',
     onlySso: 'Only with real data (SSO login).',
     notSent: 'Not sent',
-    intro: 'Sends a short mail through ops-workflow to check the MAIL_* settings and the SSO login. It leaves from the mailbox of the person logged in to SSO on the ops-workflow PC.',
+    intro: 'Sends the chosen template, filled with sample codes and your signature, through the company webmail: it checks the mail settings and how the mail looks in Outlook.',
+    template: 'Template',
     sent: 'Sent to {{to}}: check the mailbox.',
   },
   vi: {
@@ -14,7 +15,8 @@ export const mailTest = {
     send: 'Gửi thử',
     onlySso: 'Chỉ dùng được với dữ liệu thật (đăng nhập SSO).',
     notSent: 'Không gửi được',
-    intro: 'Gửi một mail ngắn qua ops-workflow để kiểm tra cấu hình MAIL_* và đăng nhập SSO. Mail đi từ hộp thư của người đăng nhập SSO trên máy chạy ops-workflow.',
+    intro: 'Gửi mẫu mail đã chọn, điền code ví dụ và chữ ký của bạn, qua webmail công ty: kiểm tra cấu hình mail và cách mail hiện trong Outlook.',
+    template: 'Mẫu mail',
     sent: 'Đã gửi tới {{to}}: kiểm tra hộp thư.',
   },
 };

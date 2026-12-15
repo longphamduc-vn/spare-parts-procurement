@@ -16,8 +16,7 @@ vi.mock('../../../hooks/usePersistentState', async () => {
   return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
 });
 vi.mock('../../views/settings/SavedBy', () => ({ SavedBy: () => null }));
-vi.mock('../../views/settings/MailTestBlock', () => ({ MailTestBlock: () => <p>mail test</p> }));
-vi.mock('./SignatureBlock', () => ({ SignatureBlock: () => <p>signature</p> }));
+vi.mock('./MailSettingsDrawer', () => ({ MailSettingsDrawer: () => <p>mail settings</p> }));
 vi.mock('./usePersonLookup', () => ({
   usePersonLookup: () => async (no: string) =>
     no === 'E7' ? { person: { name: 'Tran Buyer', email: 'buyer@example.com' }, ems: { ems_person_id: '777' } } : {},
@@ -53,7 +52,6 @@ describe('ContactsPage', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('X1 is not in People: type the name');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: /Mail templates/ }));
-    expect(screen.getByText('mail test')).toBeTruthy();
-    expect(screen.getByLabelText('Price request mail')).toBeTruthy();
+    expect(screen.getByText('mail settings')).toBeTruthy();
   });
 });

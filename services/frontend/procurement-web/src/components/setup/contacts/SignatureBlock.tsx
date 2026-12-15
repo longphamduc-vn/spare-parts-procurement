@@ -20,9 +20,12 @@ const PERSON: { field: keyof PersonSignature; label: string }[] = [
 export const SignatureBlock: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { t } = useLanguage();
   const sig = useMailSignature();
-  const field = (id: string, label: string, input: React.ReactNode) => (
+  const field = (id: string, label: string, input: React.ReactNode, tag?: string) => (
     <label key={id} className="block space-y-0.5">
-      <span className={labelClass}>{label}</span>
+      <span className={labelClass}>
+        {label}
+        {tag && <span className="ml-1.5 px-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-normal normal-case text-slate-500 dark:text-slate-400">{tag}</span>}
+      </span>
       {input}
     </label>
   );
@@ -41,7 +44,12 @@ export const SignatureBlock: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         <div className="space-y-2">
           <div className="font-semibold">{t('sourcing.setup.signatureMine')}</div>
           {PERSON.map(({ field: f, label }) =>
-            field(`sig-${f}`, t(label), <input value={sig.person[f] === sig.fromPeople[f] ? '' : sig.person[f]} placeholder={sig.fromPeople[f]} onChange={(e) => sig.setPerson(f, e.target.value)} className={inputClass} />),
+            field(
+              `sig-${f}`,
+              t(label),
+              <input value={sig.person[f] === sig.fromPeople[f] ? '' : sig.person[f]} placeholder={sig.fromPeople[f]} onChange={(e) => sig.setPerson(f, e.target.value)} className={inputClass} />,
+              sig.person[f] === sig.fromPeople[f] && sig.fromPeople[f] ? t('sourcing.setup.fromPeople') : undefined,
+            ),
           )}
         </div>
         <div className="space-y-2">

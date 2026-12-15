@@ -36,6 +36,6 @@ describe('SignatureBlock', () => {
   it('keeps the company part read only without the right to edit', () => {
     render(<SignatureBlock canEdit={false} />);
     expect((screen.getByLabelText('Company') as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText('Phone') as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText(/^Phone/) as HTMLInputElement).disabled).toBe(false);
   });
 });
