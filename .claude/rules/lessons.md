@@ -7,6 +7,9 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - Gating one action on several permissions locked out every role: ask who does it, give it one permission.
 - A request that could mean two things, one of which deletes code or data: ask, listing what would go.
 - "Not used yet" is not "unused": ask before removing an API, screen or handler nobody calls.
+- Small UI consistency work: agree one reference screen with the user first, then one agent and
+  targeted checks: three parallel agents and a standard changed twice cost far too many tokens.
+- Unifying buttons never removes a visible one (a Template button) without asking.
 - "Can we …?" (often with screenshots) asks for a proposal; "chưa code" means no file edits at all,
   rules and docs included: show the draft in chat and wait.
 - Data reported blank or wrong: measure it (columns, empty cells, which source answers) before a fix.
