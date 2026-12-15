@@ -359,6 +359,11 @@ function Invoke-Start {
     }
     # EMS_SIM_ENABLED (default true): start and health-check ems-simulation.
     $emsSimEnabled = $env:EMS_SIM_ENABLED -notin @("false", "0", "no")
+    # Real hosts must be named: falling back to the simulator on localhost would bind the real
+    # databases to it for good (procurement-api ems_binding).
+    if (-not $emsSimEnabled -and -not $env:EMS_BASE_URL) {
+        throw "EMS_SIM_ENABLED=false but EMS_BASE_URL is empty: set the real EMS host (e.g. in .env.real)."
+    }
     # DB files opsflow<suffix>.db / procurement<suffix>.db in the repo root. The simulator never
     # shares the plain files: without OPS_DB_NAME_SUFFIX it gets "-sim".
     $dbSuffix = if ($env:OPS_DB_NAME_SUFFIX) { $env:OPS_DB_NAME_SUFFIX } elseif ($emsSimEnabled) { "-sim" } else { "" }

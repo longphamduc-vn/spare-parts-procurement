@@ -189,6 +189,12 @@ do_start() {
   # EMS_SIM_ENABLED (default true): start and health-check ems-simulation.
   EMS_SIM_ON=1
   case "$(echo "${EMS_SIM_ENABLED:-}" | tr '[:upper:]' '[:lower:]')" in false|0|no) EMS_SIM_ON=0 ;; esac
+  # Real hosts must be named: falling back to the simulator on localhost would bind the real
+  # databases to it for good (procurement-api ems_binding).
+  if [[ "$EMS_SIM_ON" == "0" && -z "${EMS_BASE_URL:-}" ]]; then
+    echo -e "${RED}[ERROR]${NC} EMS_SIM_ENABLED=false but EMS_BASE_URL is empty: set the real EMS host (e.g. in .env.real)."
+    exit 1
+  fi
   # DB files opsflow<suffix>.db / procurement<suffix>.db in the repo root. The simulator never
   # shares the plain files: without OPS_DB_NAME_SUFFIX it gets "-sim".
   DB_SUFFIX="${OPS_DB_NAME_SUFFIX:-}"
