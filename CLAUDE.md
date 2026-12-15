@@ -2,7 +2,8 @@
 
 Read `docs/PROJECT_CONTEXT.md` first for services, ports and boundaries.
 Topic rules live in `.claude/rules/` and load when you touch matching files:
-`frontend-ui.md`, `i18n.md`, `config-and-hardcode.md`, `sample-data.md`, `clean-code.md`. Always loaded:
+`frontend-ui.md`, `i18n.md`, `config-and-hardcode.md`, `sample-data.md`, `clean-code.md`, `testing.md`,
+`ems-and-items.md`. Always loaded:
 `self-learning.md` (record a lesson after each exchange), `lessons.md` (general lessons) and
 `parallel-sessions.md` (each session keeps its task list in `.claude/sessions/` before editing).
 
@@ -28,7 +29,10 @@ Topic rules live in `.claude/rules/` and load when you touch matching files:
 - Every behaviour change comes with a test or an updated test (vitest / pytest).
 
 ## Checks before commit
-- Frontend: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in the changed app.
+- procurement-web: `npm run check:changed [-- <my files>]` while working (lint, clean-code limits
+  against HEAD, tsc, related tests and guards; prints only problems), then
+  `npm run check:changed -- --full <my files>` once before the commit (adds all tests and the build).
+- Other frontend apps: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - procurement-web guards: `src/i18n/translations.test.ts` (en/vi have the same keys and
   placeholders) and `src/test/conventions.test.ts` (rule violations may only go down; when you
   remove some, paste the printed totals into `src/test/conventions-baseline.json`).

@@ -38,8 +38,9 @@ bigger, and split it when it is the task (see CLAUDE.md "Working rules").
 - Counts of violations only go down: a change never adds one to a file it touches.
 
 ## How to check the files you changed
+- procurement-web: `npm run check:changed` compares these limits with the base version of each
+  changed file and fails only on a new violation.
 - Backend (in the service's venv):
   `ruff check --select C901,PLR0913,PLR0915 <files>` (complexity, >5 args, >50 statements).
-- Frontend (in the app folder):
-  `npx eslint --rule '{"max-lines-per-function":["warn",{"max":50,"skipBlankLines":true,"skipComments":true}]}' --rule '{"max-params":["warn",5]}' --rule '{"max-lines":["warn",{"max":600,"skipBlankLines":true,"skipComments":true}]}' <files>`
-- These are not in the lint config: run them by hand on the changed files before commit.
+- Other frontend apps: the same three eslint rules by hand (`--rule` max-lines-per-function 50,
+  max-params 5, max-lines 600) on the changed files.

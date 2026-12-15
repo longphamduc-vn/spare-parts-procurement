@@ -1,40 +1,40 @@
-# Parallel sessions: a task list per session
+# Parallel sessions
 
-Several sessions work in this repo at the same time, on the same working tree. They coordinate
-through `.claude/sessions/` (not committed): one file per session, so no two sessions write the
-same file.
+Several sessions may share this working tree. They coordinate through `.claude/sessions/`
+(not committed), one file per session. Working alone (every other file `done` or older than 2 hours):
+still write the file, but skip re-reading the others until the next task.
 
-## At the start of every task (before the first edit)
-1. Read every file in `.claude/sessions/`. A session whose `updated:` is more than 2 hours old,
-   or whose status is `done`, holds nothing.
-2. Create or update your own file `.claude/sessions/<HHMM>-<topic>.md` (time you started, a short
-   kebab-case topic, e.g. `0412-fdm-simulation.md`), in this form:
-
-   ```markdown
+## Before the first edit
+1. Read `.claude/sessions/*`: a file with `status: done` or `updated:` over 2 hours old holds nothing.
+2. Write `.claude/sessions/<HHMM>-<topic>.md`:
+   ```
    status: active            # active | waiting-user | done
    updated: 2026-12-13 04:12
-   goal: Simulated FDM drawings in ems-simulation
-   claims:                   # paths you will edit (folders end with /)
+   goal: <one line>
+   claims:                   # paths I will edit (folders end with /)
      - services/backend/ems-simulation/src/ems_sim/fdm/
-     - .env.example
    tasks:
-     - [x] read the FDM client
-     - [ ] routes and PNG
-     - [ ] tests, commit, push
-   notes: needs a restart of ems-simulation at the end
+     - [ ] ...
+   notes: <restarts or questions pending>
    ```
-3. If a path you need is claimed by another active session: do not edit it. Work around it,
-   wait, or ask the user. Shared files (`.env.example`, `docker-compose.yml`, `CLAUDE.md`,
-   `.claude/rules/*`, `package.json`, lock files): claim them only for the moment of the edit,
-   keep the edit small, and read the file again just before editing.
+3. A path claimed by another active session: do not edit it; work around, wait or ask. Shared files
+   (`.env.example`, `CLAUDE.md`, `.claude/rules/*`, `package.json`, lock files, `translations.ts`):
+   claim only for the edit, keep it small, re-read just before.
+4. `git log --oneline -3 -- <files I committed earlier>`: a commit from another index can revert my work.
 
-## While working
-- Tick tasks and refresh `updated:` at each step; add a path to `claims` before editing it.
-- Commit only your own paths (`git commit -m ... -- <paths>`), see `lessons.md`.
-- Actions that touch every session ask the user first, and are written in `notes` of your file:
-  restarting the stack (`run.sh`), changing `.env`, deleting or resetting databases, `git pull`,
-  rebase or anything that rewrites the working tree.
+## Committing
+- Explicit paths only: `git commit -m ... -- <paths>`; never a bare commit after `git add`, never `git add -A`.
+- `git commit -- <paths>` takes the working-tree copy. When a path holds another session's edits too
+  (`git diff` shows lines that are not mine), commit with `bash scripts/commit-snapshot.sh -m "<msg>"
+  --as <shared path>=<HEAD + only my change> --check "<checks>" <my paths>`: private index, checks
+  on the snapshot, shared index reset afterwards; `DRY_RUN=1` stops before the commit. Never write
+  into the shared index. Build a private index from the current HEAD and commit at once: one built
+  before another session's commit took that commit back (a whole feature was reverted this way);
+  the script refuses when HEAD moved.
+- Re-read HEAD right before restoring an older version of a file.
+- Changes that are not mine: leave them, mention them in the reply.
+- Ask the user first, and note it in my file: stack restart, `.env`, deleting or resetting databases,
+  `git pull`, rebase, anything that rewrites the working tree.
 
 ## At the end
-- Set `status: done` and empty `claims`. Leave the file: it is the record of what this session
-  did until someone clears old files (done files older than a day may be deleted).
+`status: done`, `claims:` empty. Done files older than a day may be deleted.
