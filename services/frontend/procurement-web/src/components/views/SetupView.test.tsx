@@ -27,6 +27,9 @@ vi.mock('../setup/organisation/OrganisationPage', () => ({
 vi.mock('../setup/people/PeoplePage', () => ({
   PeoplePage: (p: { sections?: SectionTabs }) => <SectionLine name="people page" sections={p.sections} />,
 }));
+vi.mock('../setup/equipment/EquipmentPage', () => ({
+  EquipmentPage: (p: { sections?: SectionTabs }) => <SectionLine name="equipment page" sections={p.sections} />,
+}));
 
 import { SetupView } from './SetupView';
 
@@ -48,13 +51,17 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationPeople');
+    expect(tabs.textContent).toBe('OrganisationPeopleLines & EM No');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
     expect(screen.getByText('people page')).toBeTruthy();
     expect(screen.getByTestId('path').textContent).toBe('/setup/people');
     expect(screen.getByRole('button', { name: 'People' }).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lines & EM No' }));
+    expect(screen.getByText('equipment page')).toBeTruthy();
+    expect(screen.getByTestId('path').textContent).toBe('/setup/equipment');
   });
 
   it('opens a section by its URL', () => {

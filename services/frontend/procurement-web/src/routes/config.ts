@@ -75,7 +75,7 @@ export function settingsPathForTab(tab: SettingsTab): string {
 }
 
 /** Sections of the new Settings moved so far, in tab order. */
-export const SETUP_SECTIONS = ['organisation', 'people'] as const;
+export const SETUP_SECTIONS = ['organisation', 'people', 'equipment'] as const;
 export type SetupSection = (typeof SETUP_SECTIONS)[number];
 
 export function setupSectionFromSlug(slug?: string): SetupSection | undefined {
