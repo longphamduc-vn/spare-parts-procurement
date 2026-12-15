@@ -87,6 +87,8 @@ class PersonOut(BaseModel):
     process: str
     processes: list[str]
     team: str
+    #: Part code; "" = the whole team. Read-only here: set with PUT /api/v1/users/{sso_id}/position.
+    part: str
     notes: str
     is_active: bool
     source: str
@@ -191,6 +193,7 @@ async def _out(db: AsyncSession, settings: Settings, rows: list[Personnel]) -> l
             process=r.process,
             processes=list(r.processes or []),
             team=r.team,
+            part=r.part,
             notes=r.notes,
             is_active=r.is_active,
             source=r.source,

@@ -5543,6 +5543,9 @@ components:
         team:
           type: string
           title: Team
+        part:
+          type: string
+          title: Part
         notes:
           type: string
           title: Notes
@@ -5599,6 +5602,7 @@ components:
       - process
       - processes
       - team
+      - part
       - notes
       - is_active
       - source

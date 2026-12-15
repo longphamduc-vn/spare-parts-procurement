@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ApiPersonRead } from './personnelSync';
+import type { ApiPerson } from './procurementApi';
 import { fromApi, toApi } from './personnelSync';
 
-const person: ApiPersonRead = {
+const person: ApiPerson = {
   employee_no: 'VH900001',
   sso_id: 'jdoe',
   name: 'J Doe',
@@ -17,6 +17,7 @@ const person: ApiPersonRead = {
   process: 'DB',
   processes: ['DB', 'BD'],
   team: 'T1',
+  part: 'P1',
   notes: '',
   is_active: true,
   source: 'MANUAL',
@@ -32,8 +33,17 @@ const person: ApiPersonRead = {
 describe('personnelSync', () => {
   it('reads the processes beside the current process', () => {
     expect(fromApi(person)).toMatchObject({ process: 'DB', processes: ['DB', 'BD'] });
-    // An older server sends no list.
-    expect(fromApi({ ...person, processes: undefined }).processes).toEqual([]);
+  });
+
+  it('reads the part, "" meaning the whole team', () => {
+    expect(fromApi(person).part).toBe('P1');
+    expect(fromApi({ ...person, part: '' }).part).toBe('');
+  });
+
+  it('never writes the part: it is set through the position', () => {
+    const member = fromApi(person);
+    expect(toApi(member)).not.toHaveProperty('part');
+    expect(toApi({ part: 'P2', name: 'J' })).toEqual({ name: 'J' });
   });
 
   it('writes the processes only when they are part of the change', () => {

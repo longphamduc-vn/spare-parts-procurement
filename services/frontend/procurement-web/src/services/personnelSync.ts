@@ -1,21 +1,17 @@
 /** Mapping between the web's PersonnelMember and procurement-api's person. */
-import type { PersonnelMember, PersonnelRole } from '../types';
+import type { PersonnelMember } from '../types';
 import type { ApiPerson, ApiPersonInput } from './procurementApi';
 
-/** A person as read: procurementApi.ts's ApiPerson has no `processes` and no TECHNICIAN yet (org-structure-plan). */
-export type ApiPersonRead = Omit<ApiPerson, 'role'> & { role: PersonnelRole; processes?: string[] };
-/** Fields written; `processes: null` (or left out) keeps the stored list. */
-export type ApiPersonWrite = ApiPersonInput & { processes?: string[] | null };
-
 /** On the server the employee number is the key, so it is also the id. */
-export const fromApi = (p: ApiPersonRead): PersonnelMember => ({
+export const fromApi = (p: ApiPerson): PersonnelMember => ({
   id: p.employee_no,
   employeeId: p.employee_no,
   name: p.name,
   role: p.role,
   process: p.process,
-  processes: p.processes ?? [],
+  processes: p.processes,
   team: p.team,
+  part: p.part,
   email: p.email || undefined,
   phone: p.phone || undefined,
   title: p.title || undefined,
@@ -46,8 +42,9 @@ const FIELDS: [keyof PersonnelMember, keyof ApiPersonInput][] = [
   ['ssoId', 'sso_id'],
 ];
 
-/** The fields present in `member` (a full person, or a patch). */
-export const toApi = (member: Partial<PersonnelMember>): ApiPersonWrite => {
+/** The fields present in `member` (a full person, or a patch). `part` is never sent: it is set
+ * through the user's position (usersApi), the personnel routes only read it. */
+export const toApi = (member: Partial<PersonnelMember>): ApiPersonInput => {
   const out: Record<string, unknown> = {};
   for (const [web, api] of FIELDS) {
     if (!(web in member)) continue;
@@ -57,5 +54,5 @@ export const toApi = (member: Partial<PersonnelMember>): ApiPersonWrite => {
     else out[api] = value == null ? '' : String(value);
   }
   if ('processes' in member) out.processes = member.processes ? member.processes.map(String) : null;
-  return out as ApiPersonWrite;
+  return out as ApiPersonInput;
 };

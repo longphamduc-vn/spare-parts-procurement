@@ -242,9 +242,13 @@ export interface ApiPerson {
   department_code: string;
   ems_user_id: string;
   ems_person_id: string;
-  role: 'ENGINEER' | 'LEC' | 'LEADER';
+  role: 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN';
+  /** Process worked on now: "" or one of `processes`. */
   process: string;
+  processes: string[];
   team: string;
+  /** Part code; "" = the whole team. Set through the user's position, not here. */
+  part: string;
   notes: string;
   is_active: boolean;
   source: 'MANUAL' | 'EMS' | 'IMPORT';
@@ -266,8 +270,11 @@ export interface ApiPersonInput {
   phone?: string;
   title?: string;
   department?: string;
+  department_code?: string;
   role?: string;
   process?: string;
+  /** null or left out: the stored list is kept. */
+  processes?: string[] | null;
   team?: string;
   notes?: string;
   is_active?: boolean;

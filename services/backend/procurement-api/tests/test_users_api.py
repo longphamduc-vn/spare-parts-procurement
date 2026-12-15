@@ -227,7 +227,8 @@ def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
     def put(**body: object) -> Any:
         return client.put(url, json=body, headers=boss)
 
-    assert client.get("/api/v1/personnel", headers=boss).json()["personnel"][0]["processes"] == ["PA"]
+    person = client.get("/api/v1/personnel", headers=boss).json()["personnel"][0]
+    assert (person["processes"], person["part"]) == (["PA"], "P1")
     res = put(processes=["PA", "PC"])
     assert res.status_code == 422 and res.json()["code"] == "PROCESSES_NOT_IN_PART"
     res = put(processes=["PB"], process="PA")

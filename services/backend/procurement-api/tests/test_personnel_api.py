@@ -116,7 +116,7 @@ def test_crud_and_validation(client: TestClient) -> None:
     assert res.status_code == 201, res.text
     body = res.json()
     assert (body["employee_no"], body["role"], body["sso_id"]) == ("VH000009", "LEC", "dave09")
-    assert body["source"] == "MANUAL"
+    assert (body["source"], body["part"]) == ("MANUAL", "")  # no part yet: the whole team
     assert body["app_role"] == "REQUESTOR"  # default role of the login
 
     assert client.post("/api/v1/personnel", json=PERSON, headers=boss).json()["code"] == \
