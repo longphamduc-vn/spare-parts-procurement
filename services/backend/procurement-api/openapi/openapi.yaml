@@ -5195,6 +5195,11 @@ components:
           maxLength: 100000
           minLength: 1
           title: Text
+        html:
+          type: string
+          maxLength: 500000
+          title: Html
+          default: ''
       type: object
       required:
       - to

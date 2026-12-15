@@ -23,6 +23,8 @@ KEY_PERMISSION = {
     "sla-policy": "config.alerts.edit",
     "sg-targets": "config.sg.edit",
     "mail-templates": "config.sourcing.edit",
+    # The mail signature: the company part and what each sender typed over People.
+    "mail-signature": "config.sourcing.edit",
     "lec-reviewers": "config.lec.assign",
     "overdue-alerts": "config.alerts.edit",
 }

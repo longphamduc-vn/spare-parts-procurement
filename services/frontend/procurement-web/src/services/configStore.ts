@@ -17,6 +17,7 @@ export const SERVER_CONFIG_KEYS: Readonly<Record<string, string>> = {
   ops_procurement_policy_settings: 'sla-policy',
   ops_procurement_sg_targets_v2: 'sg-targets',
   ops_procurement_mail_templates: 'mail-templates',
+  ops_procurement_mail_signature: 'mail-signature',
   ops_procurement_lec_reviewers: 'lec-reviewers',
   ops_procurement_overdue_alerts: 'overdue-alerts',
 };

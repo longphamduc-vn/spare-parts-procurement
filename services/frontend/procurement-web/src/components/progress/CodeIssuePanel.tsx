@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { isSsoDataMode } from '../../data/dataMode';
-import { mailApi, mailtoParts } from '../../services/mailApi';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { lookupQCode } from '../../data/nexacroItems';
 import { settingsPathForTab } from '../../routes/config';
@@ -14,7 +11,6 @@ import {
   DEFAULT_TEMPLATES,
   TEMPLATES_KEY,
   contactNamed,
-  listMail,
   planMails,
   purchaseTeam,
   type MailGroup,
@@ -24,6 +20,7 @@ import {
   type SourcingContacts,
 } from '../../utils/sourcing';
 import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
+import { useListMail } from '../setup/contacts/useListMail';
 
 export type ApplyToGroup = (reqs: readonly RequisitionItem[], action: ReviewAction, payload: ReviewPayload, done: (n: number) => string) => void;
 
@@ -93,8 +90,7 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const [sent, setSent] = useState<Set<string>>(new Set());
   // Real data: send through the company webmail; per recipient, sending / the error it answered.
-  const { getToken } = useAuth();
-  const canSend = isSsoDataMode();
+  const { canSend, send } = useListMail();
   const [sending, setSending] = useState<string | null>(null);
   const [sendError, setSendError] = useState<Record<string, string>>({});
   const { title, who } = MODES[mode];
@@ -110,24 +106,13 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
   };
 
   const sendMail = async (m: Mail) => {
-    const token = getToken();
-    if (!token || sending) return;
-    const parts = mailtoParts(listMail(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName));
+    if (sending) return;
     setSending(m.to.employeeId);
     setSendError(({ [m.to.employeeId]: _, ...rest }) => rest);
-    try {
-      await mailApi.send(token, {
-        to: parts.to.map((email) => ({ email, name: m.to.name })),
-        cc: parts.cc.map((email) => ({ email })),
-        subject: parts.subject,
-        text: parts.body,
-      });
-      recordAsked(m);
-    } catch (err) {
-      setSendError((prev) => ({ ...prev, [m.to.employeeId]: err instanceof Error ? err.message : String(err) }));
-    } finally {
-      setSending(null);
-    }
+    const error = await send(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName);
+    setSending(null);
+    if (error) setSendError((prev) => ({ ...prev, [m.to.employeeId]: error }));
+    else recordAsked(m);
   };
 
   return (

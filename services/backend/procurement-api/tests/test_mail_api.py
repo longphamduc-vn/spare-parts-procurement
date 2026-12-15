@@ -47,9 +47,12 @@ def test_sends_inside_the_company_and_refuses_outside(company: tuple[TestClient,
     h = signed_in(client)
     assert client.get("/api/v1/mail/domains", headers=h).json() == {"domains": ["example.corp"]}
     assert client.post("/api/v1/mail/send", json=MAIL, headers=h).status_code == 200
+    rich = {**MAIL, "html": '<p style="font-family: Segoe UI; position: fixed">Dear <b>Pat</b><script>x()</script></p><img src="http://x/y.png">'}
+    assert client.post("/api/v1/mail/send", json=rich, headers=h).status_code == 200
     res = client.post("/api/v1/mail/send", json={**MAIL, "cc": [{"email": "friend@gmail.com"}]}, headers=h)
     assert (res.status_code, res.json()["code"]) == (422, "MAIL_OUTSIDE_COMPANY")
-    assert len(sent) == 1
+    assert len(sent) == 2
+    assert sent[1]["html"] == '<p style="font-family:Segoe UI">Dear <b>Pat</b></p>'
 
 
 def test_no_domain_set_sends_nothing(settings: Settings, migrated: str) -> None:

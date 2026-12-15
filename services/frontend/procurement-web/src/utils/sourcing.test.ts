@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEMPLATES, assignedPurchaser, assignVerdict, contactsFor, emsFindings, fillTemplate, listMail, mailtoLink, planMails, type MailGroup, type SourcingContacts } from './sourcing';
+import { DEFAULT_TEMPLATES, assignedPurchaser, assignVerdict, contactsFor, emsFindings, fillTemplate, listMail, planMails, type MailGroup, type SourcingContacts } from './sourcing';
 
 describe('sourcing mails', () => {
   it('fills known placeholders, marks empty ones and keeps unknown ones', () => {
     expect(fillTemplate('{code} x{qty} {maker} {other}', { code: 'Q1', qty: 4 })).toBe('Q1 x4 — {other}');
     expect(fillTemplate('{code} - {description} {maker}', { code: 'Q1', description: 'Nozzle' })).toBe('Q1 - Nozzle —');
-  });
-
-  it('builds a mailto link with cc, subject and body', () => {
-    expect(mailtoLink('a@x.com;b@x.com', 'c@x.com', 'Hi & bye', 'L1\nL2')).toBe('mailto:a@x.com;b@x.com?cc=c%40x.com&subject=Hi%20%26%20bye&body=L1%0AL2');
   });
 
   it('picks the active contacts of the catalog group first, then the ones for every group', () => {
@@ -31,17 +27,23 @@ const r = (code: string, quantity: number, requestorName: string) => ({ code, qu
 const grp = (itemCode: string, reqs: ReturnType<typeof r>[], catalog_group?: string): MailGroup => ({ itemCode, title: `Item ${itemCode}`, unit: 'EA', reqs, item: { maker: 'MAKER-03', catalog_group } });
 
 describe('listMail', () => {
-  it('lists every code in one mail, with its total quantity and requisitions', () => {
-    const link = decodeURIComponent(listMail(DEFAULT_TEMPLATES.QUOTE, [grp('Q1', [r('REQ-1', 2, 'An'), r('REQ-2', 3, 'Binh')]), grp('Q2', [r('REQ-3', 1, 'An')])], mai, 'Lec'));
-    expect(link).toContain('subject=[Request price] 2 code(s) - T1');
-    expect(link).toContain('1. Q1 - Item Q1 | MAKER-03 | 5 EA | REQ-1, REQ-2 (An, Binh)');
-    expect(link).toContain('2. Q2 - Item Q2 | MAKER-03 | 1 EA | REQ-3 (An)');
+  it('lists every code in one table, with its total quantity and requisitions, then the signature', () => {
+    const mail = listMail(DEFAULT_TEMPLATES.QUOTE, [grp('Q1', [r('REQ-1', 2, 'An'), r('REQ-2', 3, 'Binh')]), grp('Q2', [r('REQ-3', 1, 'An')])], { ...mai, cc: 'c@x; d@x' }, 'Lec', '<p><b>Lec</b></p>');
+    expect(mail.to).toEqual(['m@x']);
+    expect(mail.cc).toEqual(['c@x', 'd@x']);
+    expect(mail.subject).toBe('[Request price] 2 code(s) - T1');
+    expect(mail.html).toContain('Dear <b>Mai</b>,');
+    expect(mail.html).toContain('<td style="border: 1px solid rgb(200, 200, 200); padding: 2px 6px; font-family: \'Segoe UI\', sans-serif; font-size: 10pt;">5 EA</td>');
+    expect(mail.html).not.toContain('<p><table');
+    expect(mail.text).toContain('REQ-1, REQ-2 (An, Binh)');
+    expect(mail.text).toContain('REQ-3 (An)');
+    expect(mail.html.indexOf('Thanks and best regards')).toBeLessThan(mail.html.indexOf('<b>Lec</b>'));
   });
 
-  it('adds the list to a saved template without {items}', () => {
-    const link = decodeURIComponent(listMail({ subject: '{code}', body: 'Hi {contact}' }, [grp('Q1', [r('REQ-1', 2, 'An')])], mai, 'Lec'));
-    expect(link).toContain('subject=Q1');
-    expect(link).toContain('body=Hi Mai\n\n1. Q1');
+  it('adds the list to a saved template without {items} and reads an old plain-text body', () => {
+    const mail = listMail({ subject: '{code}', body: 'Hi {contact} <x>' }, [grp('Q1', [r('REQ-1', 2, 'An')])], mai, 'Lec');
+    expect(mail.subject).toBe('Q1');
+    expect(mail.html).toContain('<p>Hi Mai &lt;x&gt;</p><table');
   });
 });
 

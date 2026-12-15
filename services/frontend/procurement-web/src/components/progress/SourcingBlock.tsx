@@ -12,12 +12,12 @@ import {
   TEMPLATES_KEY,
   contactsFor,
   emsFindings,
-  listMail,
   type MailKind,
   type MailTemplate,
   type SourcingContact,
 } from '../../utils/sourcing';
 import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
+import { useListMail } from '../setup/contacts/useListMail';
 
 const STATUS_TONE: Record<string, string> = {
   NEEDED: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
@@ -52,7 +52,7 @@ interface Props {
 /**
  * LEC prepares the requisition for the monthly appraisal: asks Master Code to activate a Stop PO
  * code again and a purchaser to quote a code without a price (mails from the Settings templates,
- * opened in the mail program). Their answers are in EMS: "Use EMS answer" applies them; LEC enters no price.
+ * sent through the company webmail). Their answers are in EMS: "Use EMS answer" applies them; LEC enters no price.
  */
 export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bare = false }) => {
   const { t } = useLanguage();
@@ -62,18 +62,24 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
   const masters = contactsFor(contacts, 'MASTER_CODE', item?.catalog_group);
   const [master, setMaster] = useState(masters[0]?.employeeId ?? '');
   const [refusal, setRefusal] = useState('');
+  const mailer = useListMail();
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   if (!req.activeCode && !req.quote) return null;
   const canActive = actions.includes('ACTIVE_CODE');
   const canQuote = actions.includes('QUOTE');
 
-  const send = (kind: MailKind, to: SourcingContact) => {
+  // Signed in the mail goes through the company webmail; the request is recorded once it went.
+  const send = async (kind: MailKind, to: SourcingContact, record: () => void) => {
     const tpl = templates[kind] ?? DEFAULT_TEMPLATES[kind];
     const group = { itemCode: req.itemCode ?? req.code, title: req.customName || req.title, unit: req.unit, reqs: [req], item };
-    try {
-      window.open(listMail(tpl, [group], to, lecName), '_self');
-    } catch {
-      /* no mail program: the request is still recorded */
-    }
+    setSendError('');
+    if (!mailer.canSend) return record();
+    setSending(true);
+    const error = await mailer.send(tpl, [group], to, lecName);
+    setSending(false);
+    if (error) setSendError(error);
+    else record();
   };
   // Master Code and the purchaser answer in EMS: LEC reads it back instead of typing it in.
   const ems = emsFindings(req, item);
@@ -119,17 +125,22 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
               {contactSelect('Master Code contact', masters, master, setMaster)}
               <button
                 type="button"
-                disabled={!pick(masters, master)}
+                disabled={!pick(masters, master) || sending}
+                title={mailer.canSend ? undefined : 'Sample data: recorded as asked, no mail is sent'}
                 onClick={() => {
                   const to = pick(masters, master)!;
-                  send('ACTIVE_CODE', to);
-                  run('ACTIVE_CODE', { activeStatus: 'REQUESTED', contact: to.name }, `Active Code requested from ${to.name}`);
+                  send('ACTIVE_CODE', to, () => run('ACTIVE_CODE', { activeStatus: 'REQUESTED', contact: to.name }, `Active Code requested from ${to.name}`));
                 }}
                 className={buttonClass.secondary}
               >
                 <Mail className="w-3.5 h-3.5 inline mr-1" />
                 {req.activeCode.status === 'REQUESTED' ? 'Send again' : 'Send Active request'}
               </button>
+              {sendError && (
+                <span className="text-rose-600" role="alert">
+                  Not sent: {sendError}
+                </span>
+              )}
               {req.activeCode.status === 'REQUESTED' && (
                 <>
                   {emsButton}

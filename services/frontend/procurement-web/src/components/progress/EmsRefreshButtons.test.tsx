@@ -12,6 +12,7 @@ vi.mock('../../context/LanguageContext', async () => {
 });
 vi.mock('../../context/ProcurementContext', () => ({
   useProcurement: () => ({ demandReasons: [], teamsList: [], policySettings: { emsSimulationUrl: 'http://ems.test' }, updateRequisition: vi.fn() }),
+  useProcurementData: () => ({ currentUser: { employeeId: 'E1', name: 'Lec', teamLabel: 'Team 2' }, personnelList: [] }),
 }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => ({ editDelivery: true }) }));
 vi.mock('../common/Toast', () => ({ useToast: () => vi.fn() }));

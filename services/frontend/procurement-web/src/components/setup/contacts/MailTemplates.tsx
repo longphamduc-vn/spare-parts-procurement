@@ -4,6 +4,8 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { usePersistentState } from '../../../hooks/usePersistentState';
 import { inputClass, labelClass } from '../../common/Drawer';
 import { SavedBy } from '../../views/settings/SavedBy';
+import { RichTextEditor } from '../../common/RichTextEditor';
+import { textToHtml } from '../../../utils/mailHtml';
 import { DEFAULT_TEMPLATES, MAIL_VARS, TEMPLATES_KEY, type MailKind, type MailTemplate, unknownMailVars } from '../../../utils/sourcing';
 
 interface CardProps {
@@ -13,25 +15,6 @@ interface CardProps {
   canEdit: boolean;
   onChange: (patch: Partial<MailTemplate>) => void;
 }
-
-/** A placeholder goes in at the cursor of the body (its end when it has no focus yet). */
-const PlaceholderButtons: React.FC<{ kind: MailKind; body: string; onChange: (body: string) => void }> = ({ kind, body, onChange }) => {
-  const { t } = useLanguage();
-  const insert = (v: string) => {
-    const el = document.getElementById(`tpl-${kind}-body`) as HTMLTextAreaElement | null;
-    const at = el?.selectionStart ?? body.length;
-    onChange(`${body.slice(0, at)}{${v}}${body.slice(el?.selectionEnd ?? at)}`);
-  };
-  return (
-    <div className="flex flex-wrap gap-1" aria-label={t('sourcing.insertPlaceholder')}>
-      {MAIL_VARS.map((v) => (
-        <button key={v} type="button" onClick={() => insert(v)} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono text-[10px] hover:bg-indigo-100">
-          {`{${v}}`}
-        </button>
-      ))}
-    </div>
-  );
-};
 
 const TemplateCard: React.FC<CardProps> = ({ kind, title, tpl, canEdit, onChange }) => {
   const { t } = useLanguage();
@@ -51,9 +34,16 @@ const TemplateCard: React.FC<CardProps> = ({ kind, title, tpl, canEdit, onChange
       </div>
       <label className={labelClass} htmlFor={`tpl-${kind}-subject`}>{t('sourcing.subject')}</label>
       <input id={`tpl-${kind}-subject`} value={tpl.subject} onChange={(e) => onChange({ subject: e.target.value })} className={inputClass} disabled={!canEdit} />
-      <label className={labelClass} htmlFor={`tpl-${kind}-body`}>{t('sourcing.body')}</label>
-      <textarea id={`tpl-${kind}-body`} rows={11} value={tpl.body} onChange={(e) => onChange({ body: e.target.value })} className={`${inputClass} font-mono`} disabled={!canEdit} />
-      {canEdit && <PlaceholderButtons kind={kind} body={tpl.body} onChange={(body) => onChange({ body })} />}
+      <div className={labelClass} id={`tpl-${kind}-body-label`}>{t('sourcing.body')}</div>
+      <RichTextEditor
+        id={`tpl-${kind}-body`}
+        label={`${title} ${t('sourcing.body')}`}
+        value={textToHtml(tpl.body)}
+        onChange={(body) => onChange({ body })}
+        disabled={!canEdit}
+        inserts={MAIL_VARS.map((v) => `{${v}}`)}
+        insertsLabel={t('sourcing.insertPlaceholder')}
+      />
       {unknown.length > 0 && (
         <p role="alert" className="text-[11px] text-amber-700 dark:text-amber-300">
           {t('sourcing.unknownPlaceholders')}
@@ -64,7 +54,7 @@ const TemplateCard: React.FC<CardProps> = ({ kind, title, tpl, canEdit, onChange
   );
 };
 
-/** The mails LEC sends to Master Code and Purchaser: subject and body with placeholders, one card each. */
+/** The mails LEC sends to Master Code and Purchaser: subject and formatted body with placeholders, one card each. */
 export const MailTemplates: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { t } = useLanguage();
   const [templates, setTemplates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);

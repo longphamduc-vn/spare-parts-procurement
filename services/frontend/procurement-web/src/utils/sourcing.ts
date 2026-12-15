@@ -1,4 +1,5 @@
 import { hasPrice } from './qcodeVerdict';
+import { fillHtml, htmlToText, itemsTable, mailDocument, textToHtml } from './mailHtml';
 /**
  * Who LEC asks before the monthly appraisal, and the mails it sends them:
  * - Master Code: activates a code again when it is Stop PO.
@@ -64,18 +65,19 @@ export const MAIL_VARS = [
 ] as const;
 export type MailVars = Partial<Record<(typeof MAIL_VARS)[number], string | number | undefined>>;
 
+/** Bodies are HTML (rich text editor); the sender's signature is added after them. */
 export const DEFAULT_TEMPLATES: Record<MailKind, MailTemplate> = {
   ACTIVE_CODE: {
     subject: '[Active Code] {count} code(s) - {team}',
-    body: 'Dear {contact},\n\nPlease activate again the codes below (Stop PO in EMS) so that they can be purchased.\n\n{items}\n\nThank you,\n{lec}',
+    body: '<p>Dear <b>{contact}</b>,</p><p>Please activate again the codes below (Stop PO in EMS) so that they can be purchased.</p><p>{items}</p><p>Thanks and best regards,</p>',
   },
   QUOTE: {
     subject: '[Request price] {count} code(s) - {team}',
-    body: 'Dear {contact},\n\nThe RFQ for the codes below is requested in EMS. Please register their unit price in EMS.\n\n{items}\n\nThank you,\n{lec}',
+    body: '<p>Dear <b>{contact}</b>,</p><p>The RFQ for the codes below is requested in EMS. Please register their unit price in EMS.</p><p>{items}</p><p>Thanks and best regards,</p>',
   },
   ASSIGN: {
     subject: '[Assign purchaser] {count} code(s) - {team}',
-    body: 'Dear {contact},\n\nThe codes below have no price and no purchaser. Please assign a purchaser to them.\n\n{items}\n\nThank you,\n{lec}',
+    body: '<p>Dear <b>{contact}</b>,</p><p>The codes below have no price and no purchaser. Please assign a purchaser to them.</p><p>{items}</p><p>Thanks and best regards,</p>',
   },
 };
 
@@ -86,12 +88,6 @@ export function fillTemplate(text: string, vars: MailVars): string {
     const v = vars[name as keyof MailVars];
     return v === undefined || v === '' ? '—' : String(v);
   });
-}
-
-/** mailto: link that opens the mail program with the message ready to send. */
-export function mailtoLink(to: string, cc: string | undefined, subject: string, body: string): string {
-  const q = [cc ? `cc=${encodeURIComponent(cc)}` : '', `subject=${encodeURIComponent(subject)}`, `body=${encodeURIComponent(body)}`].filter(Boolean);
-  return `mailto:${encodeURIComponent(to).replace(/%40/g, '@').replace(/%3B/gi, ';')}?${q.join('&')}`;
 }
 
 /** Active contacts of a role for a catalog group: the ones handling the group first, then those handling every group. */
@@ -130,31 +126,38 @@ export interface MailGroup {
   item?: { maker?: string; model?: string; catalog_group?: string } | null;
 }
 
-/** One line of the list: code, description, maker / model, total quantity, need date, requisitions. */
-export function itemLine(g: MailGroup, i: number): string {
+export const ITEM_COLUMNS = ['No', 'Code', 'Description', 'Maker / model', 'Quantity', 'Needed by', 'Requisitions'] as const;
+
+/** One row of the list: no, code, description, maker / model, total quantity, need date, requisitions. */
+export function itemRow(g: MailGroup, i: number): string[] {
   const qty = g.reqs.reduce((n, r) => n + (r.approvedQuantity ?? r.quantity), 0);
-  const mm = [g.item?.maker, g.item?.model].filter(Boolean).join(' / ');
-  const by = earliest(g.reqs.map((r) => r.targetDeliveryDate));
   const who = joinUnique(g.reqs.map((r) => r.requestorName));
   return [
-    `${i + 1}. ${g.itemCode} - ${g.title}`,
-    mm,
+    String(i + 1),
+    g.itemCode,
+    g.title,
+    [g.item?.maker, g.item?.model].filter(Boolean).join(' / '),
     `${qty} ${g.unit}`,
-    by ? `needed by ${by}` : '',
+    earliest(g.reqs.map((r) => r.targetDeliveryDate)) ?? '',
     `${g.reqs.map((r) => r.code).join(', ')}${who ? ` (${who})` : ''}`,
-  ]
-    .filter(Boolean)
-    .join(' | ');
+  ];
 }
 
-/**
- * One mail to one contact listing every code asked from them. A saved template without {items}
- * still gets the list, after its body.
- */
-export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: SourcingContact, lecName: string): string {
+/** A mail ready for the webmail: addresses, subject, the HTML and its plain text. */
+export interface ListMail {
+  to: string[];
+  cc: string[];
+  subject: string;
+  html: string;
+  text: string;
+}
+
+const addresses = (s: string | undefined) => (s ?? '').split(/[;,]/).map((x) => x.trim()).filter(Boolean);
+
+function mailVars(groups: readonly MailGroup[], to: SourcingContact, lecName: string): MailVars {
   const reqs = groups.flatMap((g) => g.reqs);
   const one = groups.length === 1 ? groups[0] : undefined;
-  const vars: MailVars = {
+  return {
     code: groups.map((g) => g.itemCode).join(', '),
     description: one?.title,
     maker: one?.item?.maker,
@@ -170,11 +173,20 @@ export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: So
     lec: lecName,
     req: reqs.map((r) => r.code).join(', '),
     contact: to.name,
-    items: groups.map(itemLine).join('\n'),
     count: groups.length,
   };
-  const body = tpl.body.includes('{items}') ? tpl.body : `${tpl.body}\n\n{items}`;
-  return mailtoLink(to.email, to.cc, fillTemplate(tpl.subject, vars), fillTemplate(body, vars));
+}
+
+/**
+ * One mail to one contact listing every code asked from them, as a table, and the sender's
+ * signature. A saved template without {items} still gets the list, after its body.
+ */
+export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: SourcingContact, lecName: string, signature = ''): ListMail {
+  const vars = mailVars(groups, to, lecName);
+  const body = textToHtml(tpl.body);
+  const withItems = body.includes('{items}') ? body : `${body}<p>{items}</p>`;
+  const html = mailDocument(fillHtml(withItems, vars, itemsTable(groups.map(itemRow), ITEM_COLUMNS)), signature);
+  return { to: addresses(to.email), cc: addresses(to.cc), subject: fillTemplate(tpl.subject, vars), html, text: htmlToText(html) };
 }
 
 /** Who gets which codes: each code goes to the first contact handling its catalog group. */

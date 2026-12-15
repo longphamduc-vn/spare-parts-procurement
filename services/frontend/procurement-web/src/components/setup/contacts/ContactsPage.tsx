@@ -9,6 +9,7 @@ import { FilterChips } from '../../common/FilterChips';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { Drawer, buttonClass } from '../../common/Drawer';
 import { MailTestBlock } from '../../views/settings/MailTestBlock';
+import { SignatureBlock } from './SignatureBlock';
 import type { SectionTabs } from '../sectionTabs';
 import { CONTACT_CHIPS, type ContactRow } from './contactModel';
 import { ContactDrawer } from './ContactDrawer';
@@ -64,6 +65,7 @@ const MailDrawer: React.FC<{ canEdit: boolean; onClose: () => void }> = ({ canEd
     <Drawer open onClose={onClose} title={t('sourcing.setup.mailTitle')} subtitle={t('sourcing.setup.mailSubtitle')} width="max-w-3xl">
       <div className="space-y-4 text-xs">
         <MailTestBlock />
+        <SignatureBlock canEdit={canEdit} />
         <MailTemplates canEdit={canEdit} />
       </div>
     </Drawer>
