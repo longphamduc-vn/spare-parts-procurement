@@ -20,7 +20,11 @@ while [ $# -gt 0 ]; do
     --as) from["${2%%=*}"]="${2#*=}"; paths+=("${2%%=*}"); shift 2 ;;
     --check) check="$2"; shift 2 ;;
     # A folder stands for its files (tracked or new, not ignored): the index takes only files.
-    *) if [ -d "$1" ]; then mapfile -t found < <(git ls-files -co --exclude-standard -- "$1"); paths+=("${found[@]}"); else paths+=("$1"); fi; shift ;;
+    # A folder no longer on disk stands for the files HEAD has under it, so they are deleted.
+    *) if [ -d "$1" ]; then mapfile -t found < <(git ls-files -co --exclude-standard -- "$1"); paths+=("${found[@]}")
+       elif [ ! -e "$1" ] && [ -n "$(git ls-tree -r --name-only HEAD -- "$1/" 2>/dev/null)" ]; then
+         mapfile -t found < <(git ls-tree -r --name-only HEAD -- "$1/"); paths+=("${found[@]}")
+       else paths+=("$1"); fi; shift ;;
   esac
 done
 [ -n "$msg" ] && [ ${#paths[@]} -gt 0 ] || { echo "usage: $0 -m <message> [--as path=file] [--check cmd] <path>..."; exit 2; }
