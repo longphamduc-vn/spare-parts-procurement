@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useMasterData } from '../../../context/MasterDataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { DataTable, Column } from '../../common/DataTable';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
@@ -8,7 +9,11 @@ import type { LineConfig } from '../../../types/masterData';
 import { ActiveBadge, ChipMultiSelect, CodeTags, FieldError, ViewSwitch, useMasterView } from './masterUi';
 import { LinesGrid } from './LinesGrid';
 
+/** Line ids as EM Nos give them: "#" + floor + two digits (utils/emNoRule.ts). */
+const LINE_ID = /^#\d{3}$/;
+
 export const LinesTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const { t } = useLanguage();
   const { lines, processes, master, usage, upsertLine, removeLine } = useMasterData();
   const notify = useToast();
   const [view, setView] = useMasterView();
@@ -73,7 +78,7 @@ export const LinesTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
             <button
               type="button"
               className={buttonClass.primary}
-              onClick={() => setEditing({ draft: { id: 'Line #', factoryId: 'FA', floor: '', processes: [], active: true }, isNew: true })}
+              onClick={() => setEditing({ draft: { id: '#', factoryId: 'FA', floor: '', processes: [], active: true }, isNew: true })}
             >
               <Plus className="w-3.5 h-3.5" /> New line
             </button>
@@ -135,8 +140,12 @@ export const LinesTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                   value={draft.id}
                   disabled={!canEdit || !editing!.isNew}
                   onChange={(e) => set({ id: e.target.value })}
+                  placeholder="#201"
                   className={`${inputClass} font-mono`}
                 />
+                {editing!.isNew && !LINE_ID.test(draft.id.trim()) && (
+                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400">{t('emNo.lineIdHint')}</p>
+                )}
               </div>
               <div>
                 <label className={labelClass} htmlFor="line-factory">Factory</label>

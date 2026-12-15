@@ -6,6 +6,7 @@
  */
 import { ApiError, request } from './procurementApi';
 import type { EmNoRecord } from '../types/equipment';
+import { decodeEmNo } from '../utils/emNoRule';
 import type {
   BudgetTeam,
   DepartmentConfig,
@@ -237,17 +238,22 @@ export const teamToApi = (t: TeamConfig): ApiRow => ({
   ...budgetToApi(t),
 });
 
-/** EM No: the record id is the EM No itself on the server. */
+/**
+ * EM No: the record id is the EM No itself on the server. factory, zone, group line, floor and line
+ * are read from the code by the server; a row without them (saved while signed out) is decoded here.
+ */
 export const emNoFromApi = (r: ApiRow): EmNoRecord => {
-  const extra = (r.extra ?? {}) as Partial<EmNoRecord>;
+  const emNo = str(r.em_no);
+  const parts = decodeEmNo(emNo);
   return {
-    ...extra,
-    id: str(r.em_no),
-    emNo: str(r.em_no),
-    factory: str(r.factory),
-    factoryId: str(r.factory_id),
-    line: str(r.line),
-    lineHex: str(r.line_hex),
+    id: emNo,
+    emNo,
+    factory: str(r.factory) || parts?.factory || '',
+    zone: str(r.zone) || parts?.zone || '',
+    groupLine: str(r.group_line) || parts?.groupLine || '',
+    floor: str(r.floor) || parts?.floor || '',
+    line: str(r.line) || parts?.line || '',
+    shop: str(r.shop) || undefined,
     modelProduct: str(r.model_product),
     process: str(r.process),
     machine: str(r.machine),
@@ -255,38 +261,30 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
     assembly: str(r.assembly),
     element: str(r.element),
     maker: str(r.maker) || undefined,
-    floor: str(r.floor) || undefined,
-    shop: str(r.shop) || undefined,
-    status: str(r.status) as EmNoRecord['status'],
-    criticality: str(r.criticality) as EmNoRecord['criticality'],
-    notes: str(r.notes) || undefined,
+    team: str(r.team),
+    budgetCode: str(r.budget_code) || undefined,
+    budgetName: str(r.budget_name) || undefined,
   };
 };
-export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow => {
-  const { associatedQCodes, installedCount, lastMaintainedAt } = e;
-  return {
-    em_no: e.emNo,
-    factory: e.factory,
-    factory_id: e.factoryId,
-    line: e.line,
-    line_hex: e.lineHex,
-    model_product: e.modelProduct,
-    process: e.process,
-    machine: e.machine,
-    unit: e.unit,
-    assembly: e.assembly,
-    element: e.element,
-    maker: e.maker ?? '',
-    floor: e.floor ?? '',
-    shop: e.shop ?? '',
-    status: e.status,
-    criticality: e.criticality,
-    notes: e.notes ?? '',
-    extra: Object.fromEntries(
-      Object.entries({ associatedQCodes, installedCount, lastMaintainedAt }).filter(([, v]) => v !== undefined),
-    ),
-  };
-};
+/**
+ * The fields the server stores as sent; the ones read from the code are left out. Budget Team:
+ * null (not touched) keeps the stored one, or takes the new team's when the team changes; "" is
+ * the team's (anyone may send it); another value needs master.budget.edit. Callers leave
+ * budgetCode undefined unless the user changed it.
+ */
+export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow => ({
+  em_no: e.emNo,
+  shop: e.shop ?? '',
+  process: e.process,
+  model_product: e.modelProduct,
+  machine: e.machine,
+  unit: e.unit,
+  assembly: e.assembly,
+  element: e.element,
+  maker: e.maker ?? '',
+  team: e.team,
+  ...budgetToApi(e),
+});
 
 /** Key of a row of each kind (the server's primary key). */
 export const rowKey: Record<MasterKind, (r: ApiRow) => string> = {

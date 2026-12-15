@@ -2,11 +2,13 @@ import React, { useCallback, useMemo } from 'react';
 import { DataGrid } from '../../grid/DataGrid';
 import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
 import { useMasterData } from '../../../context/MasterDataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { emNoToApi, lineToApi } from '../../../services/masterApi';
-import type { EquipmentStatus } from '../../../types/equipment';
-import { EM_NO_PATTERN } from '../../../utils/masterData';
-import { lineFromEmNo } from '../../../utils/emNoRule';
+import type { EmNoRecord } from '../../../types/equipment';
+import { emNoRecord } from '../../../utils/masterData';
+import { emNoRuleError, lineFromEmNo } from '../../../utils/emNoRule';
+import { emNoCheckText } from './EmNoUi';
 
 type RowKind = 'LINE' | 'EM_NO';
 
@@ -14,7 +16,7 @@ interface LineEquipmentRow {
   kind: RowKind;
   /** Line ID (for LINE) or EM No (for EM_NO). */
   code: string;
-  /** Empty for LINE; parent Line ID for EM_NO. */
+  /** Empty for LINE; for EM_NO the line read from the code (read only). */
   line: string;
   /** Multiple processes for LINE; 1 process for EM_NO. */
   processes: string[];
@@ -26,13 +28,35 @@ interface LineEquipmentRow {
   element: string;
   maker: string;
   modelProduct: string;
+  /** Team id of an EM_NO row. */
+  team: string;
+  /** ACTIVE / INACTIVE of a LINE row; empty for EM_NO. */
   status: string;
+  /** Note of a LINE row. */
   note: string;
 }
 
-const STATUSES = ['ACTIVE', 'INACTIVE', 'MAINTENANCE_REQUIRED', 'DOWN_ALERT', 'STANDBY'];
+const STATUSES = ['ACTIVE', 'INACTIVE'];
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 const text = (v: unknown) => String(v ?? '').trim();
+
+const emNoRow = (e: EmNoRecord): LineEquipmentRow => ({
+  kind: 'EM_NO',
+  code: e.emNo,
+  line: e.line,
+  processes: e.process ? [e.process] : [],
+  factoryId: e.factory,
+  floor: e.floor,
+  machine: e.machine,
+  unit: e.unit,
+  assembly: e.assembly,
+  element: e.element,
+  maker: e.maker ?? '',
+  modelProduct: e.modelProduct,
+  team: e.team,
+  status: '',
+  note: '',
+});
 
 /**
  * Unified Excel-like spreadsheet for Lines & Equipment (Line › EM No).
@@ -43,6 +67,7 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
   canEditLines,
   canEditEmNo,
 }) => {
+  const { t } = useLanguage();
   const { master, lines, processes, emIndex, usage, saveBatch } = useMasterData();
   const notify = useToast();
   const canEdit = canEditLines || canEditEmNo;
@@ -66,49 +91,16 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
         element: '',
         maker: '',
         modelProduct: '',
+        team: '',
         status: l.active ? 'ACTIVE' : 'INACTIVE',
         note: l.note ?? '',
       });
 
-      for (const e of master.emNos.filter((x) => x.line === l.id)) {
-        out.push({
-          kind: 'EM_NO',
-          code: e.emNo,
-          line: e.line,
-          processes: e.process ? [e.process] : [],
-          factoryId: e.factoryId,
-          floor: '',
-          machine: e.machine,
-          unit: e.unit,
-          assembly: e.assembly,
-          element: e.element,
-          maker: e.maker ?? '',
-          modelProduct: e.modelProduct,
-          status: e.status,
-          note: e.notes ?? '',
-        });
-      }
+      for (const e of master.emNos.filter((x) => x.line === l.id)) out.push(emNoRow(e));
     }
 
     // Any EM Nos whose line is not in the lines list
-    for (const e of master.emNos.filter((x) => !seenLineIds.has(x.line))) {
-      out.push({
-        kind: 'EM_NO',
-        code: e.emNo,
-        line: e.line,
-        processes: e.process ? [e.process] : [],
-        factoryId: e.factoryId,
-        floor: '',
-        machine: e.machine,
-        unit: e.unit,
-        assembly: e.assembly,
-        element: e.element,
-        maker: e.maker ?? '',
-        modelProduct: e.modelProduct,
-        status: e.status,
-        note: e.notes ?? '',
-      });
-    }
+    for (const e of master.emNos.filter((x) => !seenLineIds.has(x.line))) out.push(emNoRow(e));
 
     return out;
   }, [lines, master.emNos]);
@@ -136,14 +128,8 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
         get: (r) => r.code,
         validate: (v, d) => {
           const val = text(v);
-          if (d.kind === 'EM_NO') {
-            const em = val.toUpperCase();
-            if (!EM_NO_PATTERN.test(em)) return 'EM No: 14 letters or digits.';
-            const byRule = lineFromEmNo(em);
-            const lineVal = text(d.line);
-            if (byRule && lineVal && byRule !== lineVal) return `By its line code this EM No is on ${byRule}.`;
-          }
-          return null;
+          const code = d.kind === 'EM_NO' ? emNoRuleError(val) : null;
+          return code ? emNoCheckText(t, { code }) : null;
         },
       },
       {
@@ -151,13 +137,8 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
         title: 'Parent Line',
         type: 'text',
         width: 115,
+        readOnly: true,
         get: (r) => r.line,
-        validate: (v, d) => {
-          const val = text(v);
-          if (d.kind === 'LINE' && val) return 'LINE rows should not have a parent line.';
-          if (d.kind === 'EM_NO' && !val) return 'EM_NO requires a Parent Line.';
-          return null;
-        },
       },
       {
         key: 'processes',
@@ -189,6 +170,15 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
       { key: 'maker', title: 'Maker', type: 'text', width: 100, get: (r) => r.maker },
       { key: 'modelProduct', title: 'Model', type: 'text', width: 130, get: (r) => r.modelProduct },
       {
+        key: 'team',
+        title: t('emNo.col.team'),
+        type: 'select',
+        width: 150,
+        options: master.teams.map((x) => ({ value: x.id, label: x.name })),
+        get: (r) => r.team,
+        validate: (v, d) => (d.kind === 'EM_NO' && !text(v) ? emNoCheckText(t, { code: 'TEAM_REQUIRED' }) : null),
+      },
+      {
         key: 'status',
         title: 'Status',
         type: 'select',
@@ -198,7 +188,7 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
       },
       { key: 'note', title: 'Note', type: 'text', width: 165, get: (r) => r.note },
     ],
-    [processes],
+    [t, processes, master.teams],
   );
 
   const onSave = useCallback(
@@ -239,11 +229,9 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
 
       // Track line -> processes (existing + upserted, minus deleted)
       const lineProcs = new Map<string, string[]>();
-      const lineFactory = new Map<string, string>();
       for (const l of lines) {
         if (deleteLineIds.includes(l.id)) continue;
         lineProcs.set(l.id, l.processes);
-        lineFactory.set(l.id, l.factoryId);
       }
 
       const lineUpserts: ReturnType<typeof lineToApi>[] = [];
@@ -260,7 +248,6 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
         const procs = list(draft.processes);
         const factoryId = text(draft.factoryId).toUpperCase();
         lineProcs.set(id, procs);
-        lineFactory.set(id, factoryId);
         lineUpserts.push(
           lineToApi({
             id,
@@ -281,40 +268,33 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
           errors.push({ key: emNo, field: null, message: 'You do not have permission to add or edit EM Nos.' });
           continue;
         }
-        const lineId = text(draft.line);
+        const lineId = lineFromEmNo(emNo) ?? '';
         const proc = list(draft.processes)[0] ?? '';
         const allowedProcs = lineProcs.get(lineId);
         if (!allowedProcs) {
-          errors.push({ key: emNo, field: 'line', message: `Unknown parent line "${lineId}".` });
+          const check = lineId ? { code: 'LINE_UNKNOWN' as const, params: { line: lineId } } : { code: emNoRuleError(emNo) ?? 'EM_NO_FORMAT' };
+          errors.push({ key: emNo, field: 'code', message: emNoCheckText(t, check) });
           continue;
         }
         if (proc && !allowedProcs.includes(proc)) {
-          errors.push({ key: emNo, field: 'processes', message: `${lineId} does not run ${proc}.` });
+          errors.push({ key: emNo, field: 'processes', message: emNoCheckText(t, { code: 'PROCESS_NOT_ON_LINE', params: { line: lineId, process: proc } }) });
           continue;
         }
         const old = emIndex.get(emNo);
-        const statusRaw = text(draft.status);
-        const status = (statusRaw && statusRaw !== 'INACTIVE' ? statusRaw : 'ACTIVE') as EquipmentStatus;
         emNoUpserts.push(
-          emNoToApi({
-            ...(old ?? {
-              factory: 'FA - Plant One',
-              factoryId: text(draft.factoryId).toUpperCase() || lineFactory.get(lineId) || 'FA',
-              lineHex: '',
-              criticality: 'STANDARD',
-            }),
+          emNoToApi(emNoRecord({
             emNo,
-            line: lineId,
             process: proc,
+            team: text(draft.team),
             machine: text(draft.machine),
             unit: text(draft.unit),
             assembly: text(draft.assembly),
             element: text(draft.element),
             maker: text(draft.maker) || undefined,
             modelProduct: text(draft.modelProduct),
-            status,
-            notes: text(draft.note) || undefined,
-          }),
+            // The Budget Team is left out: the server keeps it (or takes the new team's).
+            shop: old?.shop,
+          })),
         );
       }
 
@@ -343,7 +323,7 @@ export const LinesEquipmentGrid: React.FC<{ canEditLines: boolean; canEditEmNo: 
       notify(`Saved: ${upserts.length} added or changed, ${deletes.length} deleted`);
       return [];
     },
-    [rows, lines, emIndex, usage, canEditLines, canEditEmNo, saveBatch, notify],
+    [t, rows, lines, emIndex, usage, canEditLines, canEditEmNo, saveBatch, notify],
   );
 
   return (

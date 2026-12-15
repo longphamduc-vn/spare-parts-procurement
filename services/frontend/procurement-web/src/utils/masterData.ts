@@ -50,7 +50,7 @@ export const isAnyProcess = (p?: string): boolean => p === ANY_PROCESS;
 /** "PA (Process A)", as shown in pickers and the header. */
 export const processLabel = (p: Pick<ProcessConfig, 'code' | 'name'>) => (p.name && p.name !== p.code ? `${p.code} (${p.name})` : p.code);
 
-import { decodeEmNo, lineFromEmNo } from './emNoRule';
+import { decodeEmNo, emNoRuleError, lineFromEmNo } from './emNoRule';
 
 export const EM_NO_PATTERN = /^[A-Z0-9]{14}$/;
 
@@ -254,52 +254,105 @@ export function masterIntegrity(master: MasterData): IntegrityIssue[] {
   return issues;
 }
 
-/** Errors that stop an EM No record from being saved. */
-export function validateEmNo(
-  rec: Pick<EmNoRecord, 'emNo' | 'line' | 'process' | 'machine'>,
-  master: Pick<MasterData, 'processes' | 'lines'>,
-  existing: ReadonlyMap<string, EmNoRecord>,
-  editingId?: string,
-): string[] {
-  const errors: string[] = [];
-  const em = normalizeEmNo(rec.emNo);
-  if (!EM_NO_PATTERN.test(em)) errors.push('EM No must be 14 letters or digits');
-  const byRule = lineFromEmNo(em);
-  if (byRule && rec.line && byRule !== rec.line) errors.push(`EM No ${em} is on ${byRule} by its line code (characters 7-8), not ${rec.line}`);
-  const dup = existing.get(em);
-  if (dup && dup.id !== editingId) errors.push(`EM No ${em} already exists`);
-  const line = master.lines.find((l) => l.id === rec.line);
-  if (!line) errors.push(`Line "${rec.line}" is not in Settings > Lines`);
-  if (!master.processes.some((p) => p.code === rec.process)) errors.push(`Process "${rec.process}" is not in Settings > Processes`);
-  else if (line && !line.processes.includes(rec.process)) errors.push(`${rec.line} does not run ${rec.process}`);
-  if (!rec.machine.trim()) errors.push('Machine is required');
-  return errors;
+/** Why an EM No record cannot be saved; shown as `emNo.check.<code>` with the params. */
+export type EmNoCheckCode =
+  | 'EM_NO_FORMAT'
+  | 'EM_NO_LINE_CODE'
+  | 'DUPLICATE'
+  | 'LINE_UNKNOWN'
+  | 'PROCESS_UNKNOWN'
+  | 'PROCESS_NOT_ON_LINE'
+  | 'MACHINE_REQUIRED'
+  | 'TEAM_REQUIRED'
+  | 'TEAM_UNKNOWN'
+  | 'REPEATED_IN_FILE';
+
+export interface EmNoCheck {
+  code: EmNoCheckCode;
+  params?: Record<string, string>;
 }
 
-export const EM_NO_COLUMNS = ['em_no', 'line', 'process', 'machine', 'unit', 'assembly', 'element', 'maker', 'status', 'note'] as const;
+/**
+ * Checks of an EM No record before it is sent; procurement-api checks the same. The line is read
+ * from the code (utils/emNoRule.ts), so a code outside the layout has no line to check.
+ */
+export function validateEmNo(
+  rec: Pick<EmNoRecord, 'emNo' | 'process' | 'machine' | 'team'>,
+  master: Pick<MasterData, 'processes' | 'lines' | 'teams'>,
+  existing: ReadonlyMap<string, EmNoRecord>,
+  editingId?: string,
+): EmNoCheck[] {
+  const checks: EmNoCheck[] = [];
+  const em = normalizeEmNo(rec.emNo);
+  const ruleError = emNoRuleError(em);
+  if (ruleError) checks.push({ code: ruleError });
+  const dup = existing.get(em);
+  if (dup && dup.id !== editingId) checks.push({ code: 'DUPLICATE', params: { emNo: em } });
+  const lineId = lineFromEmNo(em);
+  const line = lineId ? master.lines.find((l) => l.id === lineId) : undefined;
+  if (lineId && !line) checks.push({ code: 'LINE_UNKNOWN', params: { line: lineId } });
+  if (!master.processes.some((p) => p.code === rec.process)) checks.push({ code: 'PROCESS_UNKNOWN', params: { process: rec.process } });
+  else if (line && !line.processes.includes(rec.process)) checks.push({ code: 'PROCESS_NOT_ON_LINE', params: { line: line.id, process: rec.process } });
+  if (!rec.machine.trim()) checks.push({ code: 'MACHINE_REQUIRED' });
+  if (!rec.team) checks.push({ code: 'TEAM_REQUIRED' });
+  else if (!master.teams.some((t) => t.id === rec.team)) checks.push({ code: 'TEAM_UNKNOWN', params: { team: rec.team } });
+  return checks;
+}
+
+/** Columns of the EM No template and export, as the API names them; factory to line are read from the code. */
+export const EM_NO_COLUMNS = [
+  'em_no', 'factory', 'zone', 'group_line', 'floor', 'line', 'shop', 'process', 'model_product',
+  'machine', 'unit', 'assembly', 'element', 'maker', 'team', 'budget_code', 'budget_name',
+] as const;
+
+/** A record as a row of EM_NO_COLUMNS. */
+export const emNoCsvRow = (r: Omit<EmNoRecord, 'id'>): string[] => [
+  r.emNo, r.factory, r.zone, r.groupLine, r.floor, r.line, r.shop ?? '', r.process, r.modelProduct,
+  r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team, r.budgetCode ?? '', r.budgetName ?? '',
+];
+
+/** A new EM No record: the parts read from the code are filled in. */
+export function emNoRecord(fields: Omit<EmNoRecord, 'id' | 'factory' | 'zone' | 'groupLine' | 'floor' | 'line'>): Omit<EmNoRecord, 'id'> {
+  const parts = decodeEmNo(fields.emNo);
+  return {
+    ...fields,
+    factory: parts?.factory ?? '',
+    zone: parts?.zone ?? '',
+    groupLine: parts?.groupLine ?? '',
+    floor: parts?.floor ?? '',
+    line: parts?.line ?? '',
+  };
+}
+
+/** Team id from a pasted id, code or name (any case); the text as typed when none matches. */
+export function resolveTeam(teams: readonly TeamConfig[], value: string): string {
+  const v = value.trim().toUpperCase();
+  const team = teams.find((t) => t.id.toUpperCase() === v || t.code.toUpperCase() === v || t.name.toUpperCase() === v);
+  return team?.id ?? value.trim();
+}
 
 export interface EmNoImportRow {
   row: number;
   record: Omit<EmNoRecord, 'id'>;
   /** Existing record with the same EM No: the import updates it. */
   existingId?: string;
-  errors: string[];
+  errors: EmNoCheck[];
 }
 
-const STATUSES = ['ACTIVE', 'MAINTENANCE_REQUIRED', 'DOWN_ALERT', 'STANDBY'] as const;
-
 /**
- * Read pasted / CSV rows into EM No records. The header row names the columns
- * (EM_NO_COLUMNS, case-insensitive); line and process must exist in Settings.
+ * Read pasted / CSV rows into EM No records. The header row names the columns (EM_NO_COLUMNS,
+ * case-insensitive); factory to line are read from the code, so those columns are ignored. The
+ * Budget Team columns count only with `canEditBudget` (ADMIN) and when filled; else it is left out.
  */
-export function previewEmNoImport(table: string[][], master: Pick<MasterData, 'processes' | 'lines'>, existing: ReadonlyMap<string, EmNoRecord>): {
-  rows: EmNoImportRow[];
-  missingColumns: string[];
-} {
+export function previewEmNoImport(
+  table: string[][],
+  master: Pick<MasterData, 'processes' | 'lines' | 'teams'>,
+  existing: ReadonlyMap<string, EmNoRecord>,
+  { canEditBudget = false }: { canEditBudget?: boolean } = {},
+): { rows: EmNoImportRow[]; missingColumns: string[] } {
   const [header = [], ...body] = table;
   const col = new Map(header.map((h, i) => [h.trim().toLowerCase().replace(/\s+/g, '_'), i]));
-  // The line may be left out: it comes from the EM No (see utils/emNoRule.ts).
-  const required = ['em_no', 'process', 'machine'];
+  const required = ['em_no', 'process', 'machine', 'team'];
   const missingColumns = required.filter((c) => !col.has(c));
   if (missingColumns.length) return { rows: [], missingColumns };
   const seen = new Set<string>();
@@ -309,32 +362,23 @@ export function previewEmNoImport(table: string[][], master: Pick<MasterData, 'p
     const get = (c: string) => (col.has(c) ? (cells[col.get(c)!] ?? '').trim() : '');
     const emNo = normalizeEmNo(get('em_no'));
     const prev = existing.get(emNo);
-    const lineId = get('line') || lineFromEmNo(emNo) || '';
-    const rawStatus = get('status').toUpperCase();
-    const status = (STATUSES as readonly string[]).includes(rawStatus) ? (rawStatus as EmNoRecord['status']) : prev?.status ?? 'ACTIVE';
-    const record: Omit<EmNoRecord, 'id'> = {
-      ...(prev ?? {
-        factory: 'FA - Plant One',
-        factoryId: 'FA',
-        lineHex: '',
-        modelProduct: '',
-        criticality: 'STANDARD',
-      }),
+    // An empty budget cell keeps the stored Budget Team (left out of the save).
+    const budget = canEditBudget && get('budget_code') ? { budgetCode: get('budget_code'), budgetName: get('budget_name') } : {};
+    const record = emNoRecord({
       emNo,
-      line: lineId,
-      lineHex: decodeEmNo(emNo)?.lineHex ?? prev?.lineHex ?? '',
+      shop: get('shop') || prev?.shop,
       process: get('process').toUpperCase(),
+      modelProduct: get('model_product') || prev?.modelProduct || '',
       machine: get('machine'),
       unit: get('unit') || prev?.unit || '',
       assembly: get('assembly') || prev?.assembly || '',
       element: get('element') || prev?.element || '',
       maker: get('maker') || prev?.maker,
-      status,
-      notes: get('note') || prev?.notes,
-    } as Omit<EmNoRecord, 'id'>;
+      team: resolveTeam(master.teams, get('team')),
+      ...budget,
+    });
     const errors = validateEmNo(record, master, existing, prev?.id);
-    if (rawStatus && !(STATUSES as readonly string[]).includes(rawStatus)) errors.push(`status must be one of ${STATUSES.join(', ')}`);
-    if (seen.has(emNo)) errors.push('EM No repeated in this file');
+    if (seen.has(emNo)) errors.push({ code: 'REPEATED_IN_FILE' });
     seen.add(emNo);
     rows.push({ row: i + 2, record, existingId: prev?.id, errors });
   });

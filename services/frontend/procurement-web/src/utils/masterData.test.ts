@@ -4,6 +4,8 @@ import type { TeamConfig } from '../types/personnel';
 import {
   ANY_PROCESS,
   DEFAULT_PROCESSES,
+  EM_NO_COLUMNS,
+  emNoCsvRow,
   equipmentOptions,
   linkProblems,
   matchingEquipment,
@@ -35,28 +37,28 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
   id: `id-${emNo}`,
   emNo,
   factory: 'FA',
-  factoryId: 'FA',
+  zone: 'B',
+  groupLine: 'MTL',
+  floor: line.charAt(1),
   line,
-  lineHex: '',
   modelProduct: '',
   process,
   machine,
   unit: 'LOADING',
   assembly: 'STAGE',
   element: '',
-  status: 'ACTIVE',
-  criticality: 'STANDARD',
+  team: 'A',
 });
 
 const master: MasterData = {
   processes: [...DEFAULT_PROCESSES, { code: 'OLD', name: 'Retired', sortOrder: 9, active: false }],
   lines: [
-    { id: 'Line #201', factoryId: 'FA', processes: ['PA', 'PB'], active: true },
-    { id: 'Line #202', factoryId: 'FA', processes: ['PE'], active: true },
-    { id: 'Line #203', factoryId: 'FA', processes: ['PA'], active: false },
+    { id: '#201', factoryId: 'FA', processes: ['PA', 'PB'], active: true },
+    { id: '#202', factoryId: 'FA', processes: ['PE'], active: true },
+    { id: '#203', factoryId: 'FA', processes: ['PA'], active: false },
   ],
-  teams: [team('A', ['PA', 'PB'], ['Line #201', 'Line #203']), team('B', [], [])],
-  emNos: [em('FABMTL21101101', 'Line #201', 'PA'), em('FABMTL21101102', 'Line #201', 'PB'), em('FABMTL22000001', 'Line #202', 'PE')],
+  teams: [team('A', ['PA', 'PB'], ['#201', '#203']), team('B', [], [])],
+  emNos: [em('FABMTL21101101', '#201', 'PA'), em('FABMTL21101102', '#201', 'PB'), em('FABMTL22000001', '#202', 'PE')],
 };
 const index = indexEmNos(master.emNos);
 
@@ -65,30 +67,30 @@ describe('linked options', () => {
     expect(teamProcesses(master, 'A').map((p) => p.code)).toEqual(['PA', 'PB']);
     // A team without assignments sees every active process.
     expect(teamProcesses(master, 'B').map((p) => p.code)).toEqual(['PA', 'PB', 'PC', 'PD', 'PE', 'PF']);
-    expect(teamLines(master, 'A').map((l) => l.id)).toEqual(['Line #201']);
-    expect(teamLines(master, undefined, 'PE').map((l) => l.id)).toEqual(['Line #202']);
+    expect(teamLines(master, 'A').map((l) => l.id)).toEqual(['#201']);
+    expect(teamLines(master, undefined, 'PE').map((l) => l.id)).toEqual(['#202']);
   });
 
   it('filters EM Nos by process and lines', () => {
     expect(emNoOptions(master.emNos, { process: 'PA' }).map((r) => r.emNo)).toEqual(['FABMTL21101101']);
-    expect(emNoOptions(master.emNos, { lines: ['Line #201'] })).toHaveLength(2);
+    expect(emNoOptions(master.emNos, { lines: ['#201'] })).toHaveLength(2);
     expect(emNoOptions(master.emNos, {})).toHaveLength(3);
   });
 });
 
 describe('linkIssues', () => {
   it('accepts a purchase line that follows the links', () => {
-    expect(linkIssues({ team: 'A', processStep: 'PA', lines: ['Line #201'], emNo: 'fabmtl21101101' }, master, index)).toEqual([]);
+    expect(linkIssues({ team: 'A', processStep: 'PA', lines: ['#201'], emNo: 'fabmtl21101101' }, master, index)).toEqual([]);
   });
 
   it('reports every broken link', () => {
-    const issues = linkIssues({ team: 'A', processStep: 'PE', lines: ['Line #202', 'Line #999'], emNo: 'FABMTL21101101' }, master, index);
+    const issues = linkIssues({ team: 'A', processStep: 'PE', lines: ['#202', '#999'], emNo: 'FABMTL21101101' }, master, index);
     expect(issues).toEqual([
       'Team A does not handle PE',
-      'Line #202 is not a line of Team A',
-      'Line #999 is not in Settings',
+      '#202 is not a line of Team A',
+      '#999 is not in Settings',
       'EM No FABMTL21101101 is on PA, not PE',
-      'EM No FABMTL21101101 is on Line #201, not a selected line',
+      'EM No FABMTL21101101 is on #201, not a selected line',
     ]);
     expect(linkIssues({ processStep: 'OLD', emNo: 'NOPE' }, master, index)).toEqual([
       'Process OLD is inactive',
@@ -101,94 +103,113 @@ describe('usage and integrity', () => {
   it('counts what uses each process and line', () => {
     const u = masterUsage(master);
     expect(u.process.get('PA')).toEqual({ lines: 2, teams: 1, emNos: 1 });
-    expect(u.line.get('Line #201')).toEqual({ teams: 1, emNos: 2 });
+    expect(u.line.get('#201')).toEqual({ teams: 1, emNos: 2 });
     expect(u.process.get('PD')).toBeUndefined();
   });
 
   it('finds references to missing processes and lines', () => {
     const broken: MasterData = {
       ...master,
-      lines: [{ id: 'Line #201', factoryId: 'FA', processes: ['PA', 'XX'], active: true }],
-      teams: [team('A', ['YY'], ['Line #900'])],
-      emNos: [em('FABMTL21101101', 'Line #201', 'PB'), em('FABMTL21101101', 'Line #777', 'PA')],
+      lines: [{ id: '#201', factoryId: 'FA', processes: ['PA', 'XX'], active: true }],
+      teams: [team('A', ['YY'], ['#900'])],
+      emNos: [em('FABMTL21101101', '#201', 'PB'), em('FABMTL21101101', '#777', 'PA')],
     };
     expect(masterIntegrity(broken).map((i) => i.message)).toEqual([
-      'Line #201 runs unknown process XX',
+      '#201 runs unknown process XX',
       'Team A handles unknown process YY',
-      'Team A has unknown line Line #900',
-      'EM No FABMTL21101101: Line #201 does not run PB',
+      'Team A has unknown line #900',
+      'EM No FABMTL21101101: #201 does not run PB',
       'EM No FABMTL21101101 is listed twice',
-      'EM No FABMTL21101101 is on unknown line Line #777',
+      'EM No FABMTL21101101 is on unknown line #777',
     ]);
     expect(masterIntegrity(master)).toEqual([]);
   });
 });
 
 describe('EM No records', () => {
-  it('validates format, duplicates and links', () => {
-    expect(validateEmNo({ emNo: 'FABMTL21101199', line: 'Line #201', process: 'PA', machine: 'CLEAN' }, master, index)).toEqual([]);
-    expect(validateEmNo({ emNo: 'short', line: 'Line #202', process: 'PA', machine: '' }, master, index)).toEqual([
-      'EM No must be 14 letters or digits',
-      'Line #202 does not run PA',
-      'Machine is required',
+  const rec = (emNo: string, process: string, machine = 'CLEAN', teamId = 'A') => ({ emNo, process, machine, team: teamId });
+
+  it('validates the layout, duplicates, links and the team', () => {
+    expect(validateEmNo(rec('FABMTL21101199', 'PA'), master, index)).toEqual([]);
+    expect(validateEmNo(rec('short', 'PA', '', ''), master, index)).toEqual([
+      { code: 'EM_NO_FORMAT' },
+      { code: 'MACHINE_REQUIRED' },
+      { code: 'TEAM_REQUIRED' },
     ]);
-    expect(validateEmNo({ emNo: 'FABMTL21101101', line: 'Line #201', process: 'PA', machine: 'X' }, master, index)).toEqual([
-      'EM No FABMTL21101101 already exists',
+    // The line comes from the code: #202 does not run PA.
+    expect(validateEmNo(rec('FABMTL22101199', 'PA', 'X', 'ZZ'), master, index)).toEqual([
+      { code: 'PROCESS_NOT_ON_LINE', params: { line: '#202', process: 'PA' } },
+      { code: 'TEAM_UNKNOWN', params: { team: 'ZZ' } },
     ]);
+    expect(validateEmNo(rec('FABMTL20101199', 'PA'), master, index)).toEqual([{ code: 'EM_NO_LINE_CODE' }]);
+    expect(validateEmNo(rec('FABMTL29101199', 'XX'), master, index)).toEqual([
+      { code: 'LINE_UNKNOWN', params: { line: '#209' } },
+      { code: 'PROCESS_UNKNOWN', params: { process: 'XX' } },
+    ]);
+    expect(validateEmNo(rec('FABMTL21101101', 'PA'), master, index)).toEqual([{ code: 'DUPLICATE', params: { emNo: 'FABMTL21101101' } }]);
     // Editing the same record is not a duplicate.
-    expect(validateEmNo({ emNo: 'FABMTL21101101', line: 'Line #201', process: 'PA', machine: 'X' }, master, index, 'id-FABMTL21101101')).toEqual([]);
+    expect(validateEmNo(rec('FABMTL21101101', 'PA'), master, index, 'id-FABMTL21101101')).toEqual([]);
   });
 
-  it('previews an import, updating existing EM Nos', () => {
+  it('previews an import: the line from the code, the team by id, code or name, existing EM Nos updated', () => {
     const { rows, missingColumns } = previewEmNoImport(
       [
-        ['EM No', 'Line', 'Process', 'Machine', 'Unit'],
-        ['FABMTL21101101', 'Line #201', 'pa', 'NEW MACHINE', ''],
-        ['FABMTL22999999', 'Line #202', 'PE', 'BONDER', 'HEAD'],
-        ['FABMTL22999999', 'Line #202', 'PE', 'BONDER', 'HEAD'],
-        ['BAD', 'Line #5', 'ZZ', '', ''],
+        ['EM No', 'Line', 'Process', 'Machine', 'Unit', 'Team'],
+        ['FABMTL21101101', '#999', 'pa', 'NEW MACHINE', '', 'a'],
+        ['FABMTL22999999', '', 'PE', 'BONDER', 'HEAD', 'Team B'],
+        ['FABMTL22999999', '', 'PE', 'BONDER', 'HEAD', 'B'],
+        ['BAD', '', 'ZZ', '', '', ''],
       ],
       master,
       index,
     );
     expect(missingColumns).toEqual([]);
-    expect(rows[0]).toMatchObject({ existingId: 'id-FABMTL21101101', errors: [], record: { machine: 'NEW MACHINE', unit: 'LOADING', process: 'PA' } });
-    expect(rows[1].errors).toEqual([]);
-    expect(rows[2].errors).toEqual(['EM No repeated in this file']);
-    expect(rows[3].errors).toHaveLength(4);
-    expect(previewEmNoImport([['em_no', 'line']], master, index).missingColumns).toEqual(['process', 'machine']);
+    expect(rows[0]).toMatchObject({ existingId: 'id-FABMTL21101101', errors: [], record: { machine: 'NEW MACHINE', unit: 'LOADING', process: 'PA', line: '#201', team: 'A' } });
+    expect(rows[1]).toMatchObject({ errors: [], record: { line: '#202', floor: '2', zone: 'B', groupLine: 'MTL', team: 'B' } });
+    expect(rows[2].errors).toEqual([{ code: 'REPEATED_IN_FILE' }]);
+    expect(rows[3].errors.map((e) => e.code)).toEqual(['EM_NO_FORMAT', 'PROCESS_UNKNOWN', 'MACHINE_REQUIRED', 'TEAM_REQUIRED']);
+    expect(previewEmNoImport([['em_no', 'line']], master, index).missingColumns).toEqual(['process', 'machine', 'team']);
   });
 
-  it('takes the line from the EM No and refuses an EM No saved on another line', () => {
-    expect(validateEmNo({ emNo: 'FABMTL22101101', line: 'Line #201', process: 'PA', machine: 'CLEAN' }, master, index)).toEqual([
-      'EM No FABMTL22101101 is on Line #202 by its line code (characters 7-8), not Line #201',
-    ]);
-    // No line column: every line comes from the code.
-    const { rows, missingColumns } = previewEmNoImport([['em_no', 'process', 'machine'], ['FABMTL22101101', 'PE', 'BONDER']], master, index);
-    expect(missingColumns).toEqual([]);
-    expect(rows[0]).toMatchObject({ errors: [], record: { line: 'Line #202', lineHex: '2' } });
+  it('takes the Budget Team columns only from a user who may change it', () => {
+    const table = [
+      ['em_no', 'process', 'machine', 'team', 'budget_code', 'budget_name'],
+      ['FABMTL21101101', 'PA', 'CLEAN', 'A', '62999', 'Other budget'],
+    ];
+    // An empty budget cell keeps the stored Budget Team.
+    expect(previewEmNoImport([table[0], ['FABMTL21101101', 'PA', 'CLEAN', 'A', '', '']], master, index, { canEditBudget: true }).rows[0].record.budgetCode).toBeUndefined();
+    expect(previewEmNoImport(table, master, index).rows[0].record.budgetCode).toBeUndefined();
+    expect(previewEmNoImport(table, master, index, { canEditBudget: true }).rows[0].record).toMatchObject({ budgetCode: '62999', budgetName: 'Other budget' });
+  });
+
+  it('writes a record as a row of the template columns', () => {
+    const row = emNoCsvRow({ ...master.emNos[0], maker: 'MAKER-01', budgetCode: '62763' });
+    expect(row).toHaveLength(EM_NO_COLUMNS.length);
+    expect(Object.fromEntries(EM_NO_COLUMNS.map((c, i) => [c, row[i]]))).toMatchObject({
+      em_no: 'FABMTL21101101', zone: 'B', group_line: 'MTL', floor: '2', line: '#201', team: 'A', budget_code: '62763', budget_name: '',
+    });
   });
 });
 
 describe('any process and equipment', () => {
   it('matches every line and EM No of the team for "any process"', () => {
-    expect(teamLines(master, 'A', ANY_PROCESS).map((l) => l.id)).toEqual(['Line #201']);
+    expect(teamLines(master, 'A', ANY_PROCESS).map((l) => l.id)).toEqual(['#201']);
     expect(emNoOptions(master.emNos, { process: ANY_PROCESS })).toHaveLength(3);
-    expect(linkProblems({ team: 'A', processStep: ANY_PROCESS, lines: ['Line #201'], emNo: 'FABMTL21101102' }, master, index)).toEqual([]);
+    expect(linkProblems({ team: 'A', processStep: ANY_PROCESS, lines: ['#201'], emNo: 'FABMTL21101102' }, master, index)).toEqual([]);
   });
 
   it('narrows machine > unit > assembly and records the first machine, first selected line first', () => {
     const recs = [
-      { ...em('FABMTL22000009', 'Line #202', 'PE', 'BONDER'), unit: 'HEAD', assembly: 'NOZZLE' },
-      { ...em('FABMTL21000009', 'Line #201', 'PE', 'BONDER'), unit: 'HEAD', assembly: 'NOZZLE' },
-      { ...em('FABMTL21000008', 'Line #201', 'PE', 'BONDER'), unit: 'STAGE', assembly: 'CHUCK' },
-      em('FABMTL21000007', 'Line #201', 'PE', 'CLEAN'),
+      { ...em('FABMTL22000009', '#202', 'PE', 'BONDER'), unit: 'HEAD', assembly: 'NOZZLE' },
+      { ...em('FABMTL21000009', '#201', 'PE', 'BONDER'), unit: 'HEAD', assembly: 'NOZZLE' },
+      { ...em('FABMTL21000008', '#201', 'PE', 'BONDER'), unit: 'STAGE', assembly: 'CHUCK' },
+      em('FABMTL21000007', '#201', 'PE', 'CLEAN'),
     ];
     expect(equipmentOptions(recs, {})).toEqual({ machines: ['BONDER', 'CLEAN'], units: [], assemblies: [] });
     expect(equipmentOptions(recs, { machine: 'BONDER', unit: 'HEAD' })).toEqual({ machines: ['BONDER', 'CLEAN'], units: ['HEAD', 'STAGE'], assemblies: ['NOZZLE'] });
     const head = { machine: 'BONDER', unit: 'HEAD', assembly: 'NOZZLE' };
-    expect(matchingEquipment(recs, head, ['Line #202', 'Line #201']).map((r) => r.emNo)).toEqual(['FABMTL22000009', 'FABMTL21000009']);
-    expect(matchingEquipment(recs, head, ['Line #201', 'Line #202'])[0].emNo).toBe('FABMTL21000009');
+    expect(matchingEquipment(recs, head, ['#202', '#201']).map((r) => r.emNo)).toEqual(['FABMTL22000009', 'FABMTL21000009']);
+    expect(matchingEquipment(recs, head, ['#201', '#202'])[0].emNo).toBe('FABMTL21000009');
     expect(matchingEquipment(recs, {}, [])).toEqual([]);
   });
 });

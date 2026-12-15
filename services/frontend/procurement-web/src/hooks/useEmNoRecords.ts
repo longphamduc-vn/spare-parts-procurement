@@ -3,9 +3,9 @@ import { usePersistentState } from './usePersistentState';
 import { offlineData } from '../data/offlineData';
 import type { EmNoRecord } from '../types';
 
-/** Equipment (EM No) master records kept in the browser, with add / edit / delete / import. */
+/** Equipment (EM No) master records kept in the browser, with add / edit / delete / import (v2: zone, group line, team). */
 export function useEmNoRecords() {
-  const [emNoList, setEmNoList] = usePersistentState<EmNoRecord[]>('ops_procurement_em_no_list_v1', () => offlineData().emNos);
+  const [emNoList, setEmNoList] = usePersistentState<EmNoRecord[]>('ops_procurement_em_no_list_v2', () => offlineData().emNos);
 
   const addEmNo = useCallback((record: Omit<EmNoRecord, 'id'>) => {
     setEmNoList((prev) => [{ ...record, id: `em-${Date.now()}` }, ...prev]);

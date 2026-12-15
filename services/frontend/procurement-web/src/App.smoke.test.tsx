@@ -126,13 +126,13 @@ describe('purchase registration flow', () => {
     fireEvent.change(screen.getByLabelText('Bulk usage end'), { target: { value: '2027-03-31' } });
     // The remaining registration fields, in bulk too.
     fireEvent.click(screen.getByText(/More fields/));
-    // Process, line and EM No come from Settings; the EM No is on Line #201 / PA in the master.
+    // Process, line and EM No come from Settings; the EM No is on #201 / PA in the master.
     expect(screen.queryByRole('button', { name: 'PE', pressed: false })).toBeNull();
     expect(screen.getByRole('button', { name: 'Any process', pressed: false })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'PA', pressed: false }));
     fireEvent.click(screen.getByRole('button', { name: '#201', pressed: false }));
     fireEvent.change(screen.getByLabelText('EM No (14 chars) *'), { target: { value: 'fabmtl21101101' } });
-    expect(screen.getByText((_, el) => el?.textContent === 'Line #201 · PA · CLEAN › LOADING › BUFFER STAGE 1-1')).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.textContent === '#201 · PA · CLEAN › LOADING › BUFFER STAGE 1-1')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Bulk problem description'), { target: { value: 'Vacuum leak on bonding head' } });
     fireEvent.change(screen.getByLabelText('Bulk line status'), { target: { value: 'Line running, 2 EA buffer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
@@ -142,7 +142,7 @@ describe('purchase registration flow', () => {
         cart.every(
           (l: { demandType?: string; usageStart?: string; emNo?: string; machineLines?: string[]; processStep?: string }) =>
             l.demandType === 'MP' && l.usageStart === '2027-03-01' && l.emNo === 'FABMTL21101101' &&
-            l.processStep === 'PA' && l.machineLines?.includes('Line #201'),
+            l.processStep === 'PA' && l.machineLines?.includes('#201'),
         ),
       ).toBe(true);
     });
@@ -274,7 +274,7 @@ describe('purchase registration flow', () => {
     );
     localStorage.setItem(
       'ops_procurement_purchase_prep_v1',
-      JSON.stringify([{ itemCode: 'QCAD08935', quantity: 2, source: 'MANUAL', addedBy: 'EMP-1', addedAt: 'a', machineLine: 'Line #201' }]),
+      JSON.stringify([{ itemCode: 'QCAD08935', quantity: 2, source: 'MANUAL', addedBy: 'EMP-1', addedAt: 'a', machineLine: '#201' }]),
     );
     render(<App />);
     fireEvent.click(await nav('Registration'));
@@ -294,15 +294,15 @@ describe('purchase registration flow', () => {
     fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
     expect(await screen.findByRole('button', { name: /Add Team/ })).toBeTruthy();
 
-    // Line #201 now runs PE as well (ADMIN keeps the lines).
+    // #201 now runs PE as well (ADMIN keeps the lines).
     fireEvent.change(screen.getByDisplayValue('LEC'), { target: { value: 'ADMIN' } });
     fireEvent.click(screen.getByRole('tab', { name: /Lines & Equipment/ }));
-    fireEvent.click(await screen.findByText('Line #201'));
+    fireEvent.click(await screen.findByText('#201'));
     fireEvent.click(within(screen.getByRole('group', { name: 'Line processes' })).getByRole('button', { name: /^PE/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       const lines = JSON.parse(localStorage.getItem('ops_procurement_lines_v1') ?? '[]') as { id: string; processes: string[] }[];
-      expect(lines.find((l) => l.id === 'Line #201')?.processes).toContain('PE');
+      expect(lines.find((l) => l.id === '#201')?.processes).toContain('PE');
     });
 
     // An EM No on a line that is not in Settings cannot be imported (LEC keeps EM Nos).
@@ -311,11 +311,12 @@ describe('purchase registration flow', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Import Excel/ }));
     fireEvent.change(screen.getByLabelText('Pasted EM Nos'), {
       target: {
-        value: ['em_no\tline\tprocess\tmachine', 'FABMTL21DB0001\tLine #201\tPE\tPROBER', 'FABMTL99DB0001\tLine #999\tPE\tPROBER'].join(String.fromCharCode(10)),
+        value: ['em_no\tprocess\tmachine\tteam', 'FABMTL21DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL99DB0001\tPE\tPROBER\tTEAM_1'].join(String.fromCharCode(10)),
       },
     });
     expect(await screen.findByText('1 with errors')).toBeTruthy();
-    expect(screen.getByText(/Line "Line #999" is not in Settings > Lines/)).toBeTruthy();
+    // The line comes from the code: 99 is #909, not in Settings.
+    expect(screen.getByText(/Line "#909" is not in Settings > Lines/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 rows' }));
     await screen.findByText(/EM Nos: 1 added, 0 updated, 1 rows skipped/);
     expect(screen.getByText('All links OK')).toBeTruthy();

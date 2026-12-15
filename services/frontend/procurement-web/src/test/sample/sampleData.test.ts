@@ -9,7 +9,7 @@ import {
 } from './sampleData';
 import { INITIAL_EM_NO_RECORDS } from './emNoMasterData';
 import type { ReplenishmentRule, RequisitionItem, SubstituteGroup } from '../../types';
-import type { EquipmentCriticality, EquipmentStatus } from '../../types/equipment';
+import { decodeEmNo } from '../../utils/emNoRule';
 import fixture from '../fixtures/requisitions.json';
 import replenishment from '../fixtures/replenishment.json';
 
@@ -43,12 +43,14 @@ describe('sample data', () => {
     }
   });
 
-  it('has EM Nos in every status and criticality, with edge cases', () => {
-    const statuses: EquipmentStatus[] = ['ACTIVE', 'MAINTENANCE_REQUIRED', 'DOWN_ALERT', 'STANDBY'];
-    const levels: EquipmentCriticality[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD'];
-    for (const s of statuses) expect(INITIAL_EM_NO_RECORDS.some((r) => r.status === s), s).toBe(true);
-    for (const c of levels) expect(INITIAL_EM_NO_RECORDS.some((r) => r.criticality === c), c).toBe(true);
-    expect(INITIAL_EM_NO_RECORDS.some((r) => r.maker === undefined && r.associatedQCodes === undefined)).toBe(true);
+  it('has EM Nos that follow the code layout, with a team and edge cases', () => {
+    const teamIds = new Set(SAMPLE_TEAMS.map((t) => t.id));
+    for (const r of SAMPLE_EM_NOS) {
+      expect(decodeEmNo(r.emNo), r.emNo).toMatchObject({ factory: r.factory, zone: r.zone, groupLine: r.groupLine, floor: r.floor, line: r.line });
+      expect(teamIds.has(r.team), r.emNo).toBe(true);
+    }
+    expect(INITIAL_EM_NO_RECORDS.some((r) => r.budgetCode)).toBe(true);
+    expect(INITIAL_EM_NO_RECORDS.some((r) => r.maker === undefined)).toBe(true);
     expect(INITIAL_EM_NO_RECORDS.some((r) => r.element.length > 100)).toBe(true);
     expect(SAMPLE_EM_NOS).toEqual(expect.arrayContaining(INITIAL_EM_NO_RECORDS));
   });

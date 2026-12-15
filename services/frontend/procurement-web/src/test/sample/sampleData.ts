@@ -5,7 +5,7 @@
  *   personnel belong to teams -> rules / requisitions use a team's process, lines and EM Nos.
  * Values are deterministic (no Math.random) so screens look the same on every load.
  */
-import type { EmNoRecord, EquipmentCriticality, EquipmentStatus } from '../../types/equipment';
+import type { EmNoRecord } from '../../types/equipment';
 import type { LineConfig, PartConfig, UnitConfig } from '../../types/masterData';
 import type { PersonnelMember, TeamConfig } from '../../types/personnel';
 import type { RequisitionItem } from '../../types/requisition';
@@ -36,26 +36,26 @@ const addDays = (iso: string, days: number) => {
 
 // ---------------------------------------------------------------- lines and teams
 
-/** Which processes run on which line (Line #201 matches the imported EM No sheet). */
+/** Which processes run on which line (#201 matches the imported EM No sheet). */
 const LINE_PROCESSES: Record<string, string[]> = {
-  'Line #201': ['PA', 'PB', 'PC'],
-  'Line #202': ['PA', 'PB', 'PC'],
-  'Line #203': ['PA', 'PB', 'PC'],
-  'Line #204': ['PB', 'PE', 'PF'],
-  'Line #205': ['PB', 'PE', 'PF'],
-  'Line #206': ['PB', 'PE', 'PF'],
-  'Line #207': ['PB', 'PE', 'PF'],
-  'Line #208': ['PA', 'PE', 'PF'],
-  'Line #209': ['PA', 'PE', 'PF'],
-  'Line #210': ['PA', 'PE', 'PF'],
-  'Line #601': ['PA', 'PD'],
-  'Line #604': ['PA', 'PD'],
+  '#201': ['PA', 'PB', 'PC'],
+  '#202': ['PA', 'PB', 'PC'],
+  '#203': ['PA', 'PB', 'PC'],
+  '#204': ['PB', 'PE', 'PF'],
+  '#205': ['PB', 'PE', 'PF'],
+  '#206': ['PB', 'PE', 'PF'],
+  '#207': ['PB', 'PE', 'PF'],
+  '#208': ['PA', 'PE', 'PF'],
+  '#209': ['PA', 'PE', 'PF'],
+  '#210': ['PA', 'PE', 'PF'],
+  '#601': ['PA', 'PD'],
+  '#604': ['PA', 'PD'],
 };
 
 export const SAMPLE_LINES: LineConfig[] = Object.entries(LINE_PROCESSES).map(([id, processes]) => ({
   id,
   factoryId: 'FA',
-  floor: id >= 'Line #600' ? 'Floor 3' : id >= 'Line #206' ? 'Floor 3' : 'Floor 2',
+  floor: id >= '#206' ? 'Floor 3' : 'Floor 2',
   processes,
   active: true,
 }));
@@ -81,7 +81,7 @@ export const SAMPLE_TEAMS: TeamConfig[] = [
     leadName: 'Dinh Thi Quynh',
     leadEmployeeId: 'VH900013',
     assignedProcesses: ['PA', 'PB'],
-    assignedLines: ['Line #201', 'Line #202', 'Line #203'],
+    assignedLines: ['#201', '#202', '#203'],
     location: 'Building B, Level 2',
     active: true,
   },
@@ -92,7 +92,7 @@ export const SAMPLE_TEAMS: TeamConfig[] = [
     leadName: 'Employee 016',
     leadEmployeeId: 'VH900012',
     assignedProcesses: ['PB', 'PC'],
-    assignedLines: ['Line #201', 'Line #202', 'Line #203'],
+    assignedLines: ['#201', '#202', '#203'],
     location: 'Building A, Level 2',
     active: true,
   },
@@ -103,7 +103,7 @@ export const SAMPLE_TEAMS: TeamConfig[] = [
     leadName: 'Tran Thi Binh',
     leadEmployeeId: 'VH900001',
     assignedProcesses: ['PD', 'PA'],
-    assignedLines: ['Line #601', 'Line #604'],
+    assignedLines: ['#601', '#604'],
     location: 'Building C, Level 1',
     active: true,
   },
@@ -114,7 +114,7 @@ export const SAMPLE_TEAMS: TeamConfig[] = [
     leadName: 'Pham Thi Dung',
     leadEmployeeId: 'VH900003',
     assignedProcesses: ['PE', 'PF'],
-    assignedLines: ['Line #204', 'Line #205', 'Line #206', 'Line #207', 'Line #208', 'Line #209', 'Line #210'],
+    assignedLines: ['#204', '#205', '#206', '#207', '#208', '#209', '#210'],
     location: 'Building B, Level 3',
     active: true,
   },
@@ -284,14 +284,16 @@ const ELEMENTS = [
 ];
 /** Equipment group (characters 4-6) and machine code letter per process, as in the real EM Nos. */
 const GROUP: Record<string, string> = { PA: 'MTL', PB: 'MTL', PC: 'MTL', PD: 'LTL', PE: 'DBN', PF: 'BND' };
+/** Team that keeps the EM Nos of each process. */
+const PROCESS_TEAM: Record<string, string> = { PA: 'TEAM_1', PB: 'TEAM_BC', PC: 'TEAM_BC', PD: 'TEAM_D', PE: 'TEAM_EF', PF: 'TEAM_EF' };
 const MACHINE_LETTER: Record<string, string> = { PA: 'P', PB: 'T', PC: 'D', PD: 'L', PE: 'B', PF: 'N' };
-/** "Line #210" -> "2A": line group + line number in hex (see utils/emNoRule.ts). */
+/** "#210" -> "2A": line group + line number in hex (see utils/emNoRule.ts). */
 const lineCode = (lineNo: string) => `${lineNo[0]}${Number(lineNo.slice(1)).toString(16).toUpperCase()}`;
 
 /**
  * EM No for one assembly, in the layout of utils/emNoRule.ts:
- * FA + shop B + group (3) + line (2) + machine (2) + unit (2) + assembly (2) = 14 chars.
- * Line #201 PA / PB / PC come from INITIAL_EM_NO_RECORDS and are not generated.
+ * FA + zone B + group line (3) + line (2) + machine (2) + unit (2) + assembly (2) = 14 chars.
+ * #201 PA / PB / PC come from INITIAL_EM_NO_RECORDS and are not generated.
  */
 function generateEmNos(): EmNoRecord[] {
   const imported = new Set(INITIAL_EM_NO_RECORDS.map((r) => `${r.line}|${r.process}`));
@@ -308,10 +310,12 @@ function generateEmNos(): EmNoRecord[] {
             out.push({
               id: `em-s-${emNo}`,
               emNo,
-              factory: 'FA - Plant One',
-              factoryId: 'FA',
+              factory: 'FA',
+              zone: 'B',
+              groupLine: GROUP[process],
+              floor: lineNo[0],
               line,
-              lineHex: lineCode(lineNo).slice(-1),
+              shop: line >= '#600' ? 'C' : 'B',
               modelProduct: pick(['Model A1', 'Model A2', 'Model B1'], seed + 'm'),
               process,
               machine: m.machine,
@@ -319,12 +323,7 @@ function generateEmNos(): EmNoRecord[] {
               assembly: `${unit === 'LOADING' || unit === 'UNLOADING' ? 'BUFFER STAGE' : 'HEAD'} ${a}`,
               element: pick(ELEMENTS, seed + 'e'),
               maker: m.maker,
-              floor: line >= 'Line #206' ? 'Floor 3' : 'Floor 2',
-              shop: line >= 'Line #600' ? 'Shop C' : 'Shop B',
-              status: pick<EquipmentStatus>(['ACTIVE', 'ACTIVE', 'ACTIVE', 'ACTIVE', 'MAINTENANCE_REQUIRED', 'STANDBY', 'DOWN_ALERT'], seed + 's'),
-              criticality: pick<EquipmentCriticality>(['CRITICAL', 'HIGH', 'MEDIUM', 'STANDARD'], seed + 'c'),
-              installedCount: 1 + Math.floor(rand(seed + 'n') * 4),
-              lastMaintainedAt: addDays('2026-11-20', -Math.floor(rand(seed + 'd') * 60)),
+              team: PROCESS_TEAM[process],
             });
           }
         });
@@ -334,7 +333,7 @@ function generateEmNos(): EmNoRecord[] {
   return out;
 }
 
-/** Imported Line #201 sheet plus generated EM Nos for every other line and process. */
+/** Imported #201 sheet plus generated EM Nos for every other line and process. */
 export const SAMPLE_EM_NOS: EmNoRecord[] = [...INITIAL_EM_NO_RECORDS, ...generateEmNos()];
 
 const emNosOn = (line: string, process: string) => SAMPLE_EM_NOS.filter((r) => r.line === line && r.process === process);
@@ -414,8 +413,8 @@ export function sampleStockIssues(requisitions: RequisitionItem[], today: Date =
 /** Sample purchase-prep cart lines (the "load sample cart" button of tests). */
 export const SAMPLE_PURCHASE_PREP: PurchasePrepItem[] = (() => {
   const team = teamById.get('TEAM_2');
-  const polLine = team?.assignedLines.find((l) => LINE_PROCESSES[l]?.includes('PA')) ?? 'Line #203';
-  const dbLine = team?.assignedLines.find((l) => LINE_PROCESSES[l]?.includes('PE')) ?? 'Line #204';
+  const polLine = team?.assignedLines.find((l) => LINE_PROCESSES[l]?.includes('PA')) ?? '#203';
+  const dbLine = team?.assignedLines.find((l) => LINE_PROCESSES[l]?.includes('PE')) ?? '#204';
   const emPol = pick(emNosOn(polLine, 'PA'), 'prep1');
   const emDb = pick(emNosOn(dbLine, 'PE'), 'prep2');
   return [
