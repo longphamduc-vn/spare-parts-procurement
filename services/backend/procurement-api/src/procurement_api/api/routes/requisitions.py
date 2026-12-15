@@ -144,6 +144,7 @@ class ListQuery:
     requestor: Annotated[str, Query(description="Employee number")] = ""
     item_code: str = ""
     batch_id: str = ""
+    purpose: Annotated[Literal["", "PURCHASE", "QUOTE_ONLY"], Query(description="Purchase or quote only")] = ""
     limit: Annotated[int, Query(ge=1, le=2000)] = 500
     offset: Annotated[int, Query(ge=0)] = 0
     wide: Annotated[bool, Query(description="Lead of a part: the whole team")] = False
@@ -155,7 +156,7 @@ async def list_requisitions(
 ) -> RequisitionList:
     reach = await scopes.reach(db, await current_actor(request, db, user), "requisition.read", wide=q.wide)
     filt = svc.RequisitionFilter(statuses=q.status_, team=q.team, requestor=q.requestor, item_code=q.item_code,
-                                 batch_id=q.batch_id, limit=q.limit, offset=q.offset)
+                                 batch_id=q.batch_id, purpose=q.purpose, limit=q.limit, offset=q.offset)
     rows, total = await svc.list_requisitions(db, filt, teams=reach.teams, requestors=reach.requestors)
     return RequisitionList(items=[_out(r) for r in rows], total=total)
 

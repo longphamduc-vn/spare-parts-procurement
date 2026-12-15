@@ -17,8 +17,11 @@ from procurement_api.db import Base, TimestampMixin, utcnow
 
 REQUISITION_STATUSES = (
     "DRAFT", "SUBMITTED", "UNDER_REVIEW", "FEEDBACK_PENDING", "PENDING", "APPROVED",
-    "REJECTED", "ORDERED", "FULFILLED", "WITHDRAWN",
+    "REJECTED", "ORDERED", "FULFILLED", "WITHDRAWN", "QUOTED",
 )
+# PURCHASE: may be ordered. QUOTE_ONLY: only a price is wanted; it ends as QUOTED, never ordered
+# (docs/plans/quote-only-requisition-plan.md).
+REQUISITION_PURPOSES = ("PURCHASE", "QUOTE_ONLY")
 
 
 class Requisition(TimestampMixin, Base):
@@ -27,6 +30,8 @@ class Requisition(TimestampMixin, Base):
     id: Mapped[str] = mapped_column(String(50), primary_key=True)
     status: Mapped[str] = mapped_column(String(20), index=True, nullable=False)
     review_stage: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    purpose: Mapped[str] = mapped_column(String(20), default="PURCHASE", index=True, nullable=False,
+                                         server_default="PURCHASE")
     team: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)
     item_code: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)
     batch_id: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)

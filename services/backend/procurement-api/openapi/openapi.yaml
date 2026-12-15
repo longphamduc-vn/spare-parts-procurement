@@ -1825,6 +1825,19 @@ paths:
           type: string
           default: ''
           title: Batch Id
+      - name: purpose
+        in: query
+        required: false
+        schema:
+          enum:
+          - ''
+          - PURCHASE
+          - QUOTE_ONLY
+          type: string
+          description: Purchase or quote only
+          default: ''
+          title: Purpose
+        description: Purchase or quote only
       - name: limit
         in: query
         required: false

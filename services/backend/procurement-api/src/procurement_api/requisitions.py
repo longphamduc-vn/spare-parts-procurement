@@ -31,7 +31,7 @@ from procurement_api.auth import permissions as perms
 from procurement_api.db import utcnow
 from procurement_api.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from procurement_api.models import Requisition, RequisitionCounter, RequisitionEvent
-from procurement_api.models.requisition import REQUISITION_STATUSES
+from procurement_api.models.requisition import REQUISITION_PURPOSES, REQUISITION_STATUSES
 
 EVENT_ROLES = ("REQUESTOR", "REVIEWER", "ADMIN")
 # Fields of an event the API sets itself; a value sent for them is ignored.
@@ -40,6 +40,8 @@ _EVENT_COLUMNS = ("id", "action", "role", "stage", "note")
 # Who the requisition is for: kept as registered unless APPROVER / ADMIN change it.
 _REQUESTOR_FIELDS = ("requestorEmployeeId", "requestorName", "requestedBy")
 _CODE = re.compile(r"^REQ-(\d{4})-(\d+)$")
+# A quote-only requisition never reaches these.
+_PO_STATUSES = ("ORDERED", "FULFILLED")
 # Fields only some roles change (docs/plans/permissions-plan.md, step 9).
 FIELD_PERMISSIONS: dict[str, tuple[str, ...]] = {
     # LEC: re-schedule of the usage plan, ETD and ETA.
@@ -129,12 +131,39 @@ def _apply(row: Requisition, doc: dict[str, Any]) -> None:
     data = {k: v for k, v in doc.items() if k not in ("id", "reviewHistory")}
     row.data = data
     row.status = status
+    row.purpose = purpose_of(doc)
     row.review_stage = _text(doc, "reviewStage")[:20]
     row.team = _text(doc, "team")[:50]
     row.item_code = (_text(doc, "itemCode") or _text(doc, "code"))[:50]
     row.batch_id = _text(doc, "batchId")[:50]
     row.requestor_employee_id = _text(doc, "requestorEmployeeId")[:50]
     row.requested_at = _text(doc, "createdAt")[:40]
+
+
+def purpose_of(doc: dict[str, Any]) -> str:
+    """The document's purpose; older documents without one are purchases."""
+    return _text(doc, "purpose") or "PURCHASE"
+
+
+def _check_purpose(actor: Actor, old: dict[str, Any] | None, doc: dict[str, Any]) -> None:
+    """Quote-only rules: never ordered; QUOTED only after approval, set by LEC; purpose fixed once
+    submitted. ``old`` is the stored document (None when registering)."""
+    purpose, status = purpose_of(doc), _text(doc, "status")
+    if purpose not in REQUISITION_PURPOSES:
+        raise _invalid(f"Unknown purpose '{purpose}'.")
+    old_status = _text(old, "status") if old is not None else ""
+    if old is not None and purpose != purpose_of(old) and old_status != "DRAFT":
+        raise _invalid("The purpose of a requisition cannot change once it is submitted.",
+                       code="REQUISITION_PURPOSE_LOCKED")
+    if purpose == "QUOTE_ONLY" and status in _PO_STATUSES:
+        raise _invalid("A quote-only requisition is never ordered: turn it into a purchase first.",
+                       code="REQUISITION_QUOTE_ONLY_NO_PO")
+    if status == "QUOTED" and old_status != "QUOTED":
+        if purpose != "QUOTE_ONLY" or old_status != "APPROVED":
+            raise _invalid("Only an approved quote-only requisition can be closed as quoted.",
+                           code="REQUISITION_INVALID_STATUS")
+        if not actor.manages:
+            raise ForbiddenError("Only an LEC closes a requisition as quoted.", code="REQUISITION_FORBIDDEN")
 
 
 def _event_row(requisition_id: str, event: dict[str, Any], actor: Actor) -> RequisitionEvent:
@@ -206,6 +235,7 @@ class RequisitionFilter:
     requestor: str = ""
     item_code: str = ""
     batch_id: str = ""
+    purpose: str = ""
     limit: int = 500
     offset: int = 0
 
@@ -224,7 +254,8 @@ async def list_requisitions(
     if f.statuses:
         query = query.where(Requisition.status.in_(f.statuses))
     for column, value in ((Requisition.team, f.team), (Requisition.requestor_employee_id, f.requestor),
-                          (Requisition.item_code, f.item_code), (Requisition.batch_id, f.batch_id)):
+                          (Requisition.item_code, f.item_code), (Requisition.batch_id, f.batch_id),
+                          (Requisition.purpose, f.purpose)):
         if value:
             query = query.where(column == value)
     total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
@@ -280,6 +311,7 @@ async def create(db: AsyncSession, actor: Actor, docs: list[dict[str, Any]]) -> 
         seen.add(rid)
         doc.setdefault("status", "DRAFT")
         doc.setdefault("createdAt", _iso(utcnow()))
+        _check_purpose(actor, None, doc)
         _set_requestor(doc, actor)
         row = Requisition(id=rid, version=1, created_by=actor.sso_id, updated_by=actor.sso_id,
                           requestor_sso_id=actor.sso_id if doc["requestorEmployeeId"] == actor.employee_id else "")
@@ -331,6 +363,7 @@ async def save(db: AsyncSession, actor: Actor, requisition_id: str, change: Chan
         if "code" in row.data:
             doc["code"] = row.data["code"]
         _check_fields(actor, row.data, doc)
+        _check_purpose(actor, row.data, doc)
         _apply(row, doc)
     new_events = [_event_row(row.id, e, actor) for e in events]
     if doc is None and not new_events:
