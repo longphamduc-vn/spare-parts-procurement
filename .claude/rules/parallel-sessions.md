@@ -24,6 +24,7 @@ still write the file, but skip re-reading the others until the next task.
 
 ## Committing
 - Explicit paths only: `git commit -m ... -- <paths>`; never a bare commit after `git add`, never `git add -A`.
+  New or deleted files go through `commit-snapshot.sh` (`git add`/`git rm` would write the shared index).
 - `git commit -- <paths>` takes the working-tree copy. When a path holds another session's edits too
   (read `git diff` of shared files every time: edits come from sessions with no file too), commit with `bash scripts/commit-snapshot.sh -m "<msg>"
   --as <shared path>=<HEAD + only my change> --check "<checks>" <my paths>`: private index, checks
