@@ -1,5 +1,5 @@
 /** People of Settings: chips, find, the part of a person and the processes they may have. */
-import type { PartConfig, UnitConfig } from '../../../types/masterData';
+import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types/personnel';
 import { normDept } from '../../../utils/orgMap';
 import { formatSyncTime } from '../../../utils/itemSync';
@@ -17,10 +17,12 @@ export function matchesChip(p: PersonnelMember, chip: PeopleChip): boolean {
   return p.role === chip;
 }
 
-export function matchesFind(p: PersonnelMember, find: string): boolean {
+/** Find over the shown values; `parts` lets the part be found by its name as well as its code. */
+export function matchesFind(p: PersonnelMember, find: string, parts: readonly PartConfig[] = []): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
-  return [p.employeeId, p.name, p.title, p.team, p.department, p.ssoId, p.email, ...processesOf(p)].some((v) => !!v && v.toLowerCase().includes(q));
+  const values = [p.employeeId, p.name, p.title, p.team, p.part, partName(p, parts), p.department, p.ssoId, p.email, ...processesOf(p)];
+  return values.some((v) => !!v && v.toLowerCase().includes(q));
 }
 
 export function chipCounts(people: readonly PersonnelMember[]): Record<PeopleChip, number> {
@@ -29,21 +31,18 @@ export function chipCounts(people: readonly PersonnelMember[]): Record<PeopleChi
   return out;
 }
 
-/** The part of a person: the part, or the part of the unit, that carries their EMS department. */
-export function partOfPerson(p: PersonnelMember, org: { parts: readonly PartConfig[]; units: readonly UnitConfig[] }): PartConfig | undefined {
-  const dept = normDept(p.department);
-  if (!dept) return undefined;
-  const part = org.parts.find((x) => normDept(x.department) === dept);
-  if (part) return part;
-  const unit = org.units.find((u) => normDept(u.department) === dept);
-  return unit ? org.parts.find((x) => x.code === unit.part) : undefined;
-}
+/** The part a person is placed in (their position); undefined for the whole team or a code not in the organisation. */
+export const partOfPerson = (p: { part?: string }, parts: readonly PartConfig[]): PartConfig | undefined =>
+  p.part ? parts.find((x) => x.code === p.part) : undefined;
+
+/** Shown name of the person's part: its name, the bare code when it is not in the organisation, '' for none. */
+export const partName = (p: { part?: string }, parts: readonly PartConfig[]): string => (p.part ? partOfPerson(p, parts)?.name ?? p.part : '');
 
 /** The team a person's saved team names (an id or a name). */
 export const teamOfPerson = (p: { team: string }, teams: readonly TeamConfig[]): TeamConfig | undefined =>
   teams.find((t) => t.id === p.team) ?? teams.find((t) => normDept(t.name) === normDept(p.team));
 
-/** Processes a person may have: their part's; without a known part, their team's. */
+/** Processes a person may have: their part's; without a part, their team's. */
 export const allowedProcesses = (part: PartConfig | undefined, team: TeamConfig | undefined): string[] =>
   part ? [...part.processes] : team ? [...team.assignedProcesses] : [];
 
@@ -56,7 +55,7 @@ export const dayOf = (iso: string | null | undefined): string => (iso ? formatSy
 /** Columns of the people CSV, in order; their titles are `setup.people.csv.<key>`. */
 export const PEOPLE_CSV_COLUMNS = [
   'employeeNo', 'name', 'title', 'active', 'email', 'phone', 'role', 'appRole', 'login', 'superAdmin',
-  'team', 'department', 'processes', 'currentProcess', 'source', 'emsSyncedAt', 'lastLogin',
+  'team', 'part', 'department', 'processes', 'currentProcess', 'source', 'emsSyncedAt', 'lastLogin',
 ] as const;
 export type PeopleCsvColumn = (typeof PEOPLE_CSV_COLUMNS)[number];
 
@@ -65,6 +64,8 @@ export interface PeopleCsvLabels {
   title: (column: PeopleCsvColumn) => string;
   role: (r: PersonnelRole) => string;
   source: (s: NonNullable<PersonnelMember['source']>) => string;
+  /** Shown name of a person's part, '' for none. */
+  part: (p: PersonnelMember) => string;
 }
 
 const csvValue = (p: PersonnelMember, c: PeopleCsvColumn, l: PeopleCsvLabels): string => {
@@ -80,6 +81,7 @@ const csvValue = (p: PersonnelMember, c: PeopleCsvColumn, l: PeopleCsvLabels): s
     case 'login': return p.ssoId ?? '';
     case 'superAdmin': return p.isSuperAdmin ? 'Y' : 'N';
     case 'team': return p.team;
+    case 'part': return l.part(p);
     case 'department': return p.department ?? '';
     case 'processes': return processesOf(p).join(', ');
     case 'currentProcess': return p.process ?? '';

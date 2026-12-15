@@ -4,6 +4,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { usePermissions } from '../../../hooks/usePermissions';
+import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
 import type { Translate } from '../../../i18n/translate';
 import { downloadCsv } from '../../../utils/csv';
@@ -18,17 +19,18 @@ import { useToast } from '../../common/Toast';
 import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
 import { PersonnelExcelImportModal } from '../../views/settings/PersonnelExcelImportModal';
 import { pageButton } from '../organisation/pageButtons';
-import { PEOPLE_CHIPS, peopleCsvRows, type PeopleCsvLabels } from './peopleModel';
+import { PEOPLE_CHIPS, partName, peopleCsvRows, type PeopleCsvLabels } from './peopleModel';
 import { PeopleTable } from './PeopleTable';
 import { PersonDrawer } from './PersonDrawer';
 import { usePeople } from './usePeople';
 import type { SectionTabs } from '../sectionTabs';
 
 type People = ReturnType<typeof usePeople>;
-const csvLabels = (t: Translate): PeopleCsvLabels => ({
+const csvLabels = (t: Translate, parts: readonly PartConfig[]): PeopleCsvLabels => ({
   title: (c) => t(`setup.people.csv.${c}`),
   role: (r) => t(`setup.people.role.${r}`, personnelRoleLabel(r)),
   source: (s) => t(`setup.people.source.${s}`),
+  part: (p) => partName(p, parts),
 });
 
 const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: () => void; onExcel?: () => void; onExport: () => void }> = ({ people, sections, onEms, onExcel, onExport }) => {
@@ -124,10 +126,11 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const { session } = useAuth();
   const can = usePermissions();
   const people = usePeople();
+  const { parts } = useMasterData();
   const [emsOpen, setEmsOpen] = useState(false);
   const canEdit = can.editPersonnel;
   const { selected } = people.selection;
-  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvLabels(t)));
+  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvLabels(t, parts)));
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">

@@ -50,11 +50,12 @@ export function usePeople() {
   const notify = useToast();
   const confirm = useConfirm();
   const { personnelList, personnelError, reloadPersonnel, teamsList, updatePersonnel, deletePersonnel } = useProcurement();
+  const { parts } = useMasterData();
   const [chip, setChip] = useState<PeopleChip>('all');
   const [find, setFind] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const found = useMemo(() => personnelList.filter((p) => matchesFind(p, find)), [personnelList, find]);
+  const found = useMemo(() => personnelList.filter((p) => matchesFind(p, find, parts)), [personnelList, find, parts]);
   const counts = useMemo(() => chipCounts(found), [found]);
   const rows = useMemo(() => found.filter((p) => matchesChip(p, chip)), [found, chip]);
   const ids = useMemo(() => rows.map((p) => p.id), [rows]);

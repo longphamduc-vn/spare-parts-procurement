@@ -14,7 +14,7 @@ import { PersonnelExcelImportModal } from './PersonnelExcelImportModal';
 /** Settings > People: the list, its filters, the person form and the Excel paste (offline). */
 export const PersonnelSection: React.FC = () => {
   const { teamsList, personnelList, addPersonnel, updatePersonnel, deletePersonnel, importPersonnelFromExcel } = useProcurement();
-  const { activeProcessCodes } = useMasterData();
+  const { activeProcessCodes, parts } = useMasterData();
   const notify = useToast();
   const { t } = useLanguage();
   const confirm = useConfirm();
@@ -178,6 +178,8 @@ export const PersonnelSection: React.FC = () => {
         setFormData={setPersonnelForm}
         teamsList={teamsList}
         allProcesses={allProcesses}
+        parts={parts}
+        part={personnelList.find((p) => p.id === editingPersonnelId)?.part}
         onClose={() => setIsPersonnelModalOpen(false)}
         onSubmit={(e) => void handlePersonnelFormSubmit(e)}
       />

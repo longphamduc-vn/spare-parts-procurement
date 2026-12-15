@@ -7,7 +7,7 @@ import { ChipMultiSelect } from '../../views/settings/masterUi';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types/personnel';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
-import { allowedProcesses, partOfPerson, processesOf, teamOfPerson } from './peopleModel';
+import { allowedProcesses, partName, partOfPerson, processesOf, teamOfPerson } from './peopleModel';
 
 export interface PersonDrawerProps {
   person: PersonnelMember;
@@ -62,7 +62,7 @@ const TeamRoleFields: React.FC<FieldsProps & { teams: readonly TeamConfig[] }> =
   );
 };
 
-/** Processes within the part's (the team's when the part is not known), then the current one. */
+/** Processes within the part's (the team's without a part), then the current one. */
 const ProcessFields: React.FC<FieldsProps & { part?: PartConfig; options: readonly string[] }> = ({ draft, onChange, disabled, part, options }) => {
   const { t } = useLanguage();
   // A process kept from before stays offered, so it can be taken off.
@@ -90,11 +90,11 @@ const ProcessFields: React.FC<FieldsProps & { part?: PartConfig; options: readon
 export const PersonDrawer: React.FC<PersonDrawerProps> = ({ person, teams, canEdit, onSave, onClose }) => {
   const { t } = useLanguage();
   const notify = useToast();
-  const { parts, units } = useMasterData();
+  const { parts } = useMasterData();
   const [draft, setDraft] = useState<Draft>(() => draftOf(person));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const part = partOfPerson(person, { parts, units });
+  const part = partOfPerson(person, parts);
   const change = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const save = async () => {
@@ -120,8 +120,9 @@ export const PersonDrawer: React.FC<PersonDrawerProps> = ({ person, teams, canEd
         {error && <p role="alert" className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs">{error}</p>}
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('setup.people.col.department')}>{person.department || '—'}</Field>
-          <Field label={t('setup.people.col.part')}>{part ? part.name : t('setup.people.noPart')}</Field>
+          <Field label={t('setup.people.col.part')}>{partName(person, parts) || t('setup.people.noPart')}</Field>
         </div>
+        <p className="-mt-2 text-[11px] text-slate-500 dark:text-slate-400">{t('setup.people.partHint')}</p>
         <TeamRoleFields draft={draft} onChange={change} disabled={!canEdit} teams={teams} />
         <ProcessFields draft={draft} onChange={change} disabled={!canEdit} part={part} options={allowedProcesses(part, teamOfPerson(draft, teams))} />
       </div>

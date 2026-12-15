@@ -1,13 +1,15 @@
 import React from 'react';
 import { Users } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useMasterData } from '../../../context/MasterDataContext';
 import { EmptyState } from '../../common/EmptyState';
 import { CodeTags } from '../../views/settings/masterUi';
 import type { Translate } from '../../../i18n/translate';
+import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
 import { personnelRoleLabel, roleLabel } from '../../../utils/permissions';
 import type { RowSelection } from '../organisation/useRowSelection';
-import { currentProcessNote, dayOf, processesOf } from './peopleModel';
+import { currentProcessNote, dayOf, partName, processesOf } from './peopleModel';
 
 interface PeopleTableProps {
   rows: readonly PersonnelMember[];
@@ -42,6 +44,12 @@ function loginNote(p: PersonnelMember, t: Translate): string {
   return role ? t('setup.people.loginAs', { role, login: p.ssoId }) : p.ssoId;
 }
 
+/** The person's part ("—" for none) and their EMS department, under the team. */
+function partNote(p: PersonnelMember, parts: readonly PartConfig[], t: Translate): string {
+  const part = partName(p, parts) || '—';
+  return p.department ? t('setup.people.partDept', { part, department: p.department }) : part;
+}
+
 /** When the person was last read from EMS, else when they last signed in. */
 function activityNote(p: PersonnelMember, t: Translate): string {
   if (p.emsSyncedAt) return t('setup.people.syncedOn', { date: dayOf(p.emsSyncedAt) });
@@ -49,7 +57,14 @@ function activityNote(p: PersonnelMember, t: Translate): string {
   return '';
 }
 
-const PersonRow: React.FC<{ person: PersonnelMember; onOpen: (p: PersonnelMember) => void; selection?: RowSelection }> = ({ person: p, onOpen, selection }) => {
+interface PersonRowProps {
+  person: PersonnelMember;
+  parts: readonly PartConfig[];
+  onOpen: (p: PersonnelMember) => void;
+  selection?: RowSelection;
+}
+
+const PersonRow: React.FC<PersonRowProps> = ({ person: p, parts, onOpen, selection }) => {
   const { t } = useLanguage();
   const checked = !!selection?.selected.has(p.id);
   const now = currentProcessNote(p);
@@ -81,7 +96,7 @@ const PersonRow: React.FC<{ person: PersonnelMember; onOpen: (p: PersonnelMember
           {loginNote(p, t)}
         </div>
       </td>
-      <TwoLines main={p.team || '—'} mainTitle={p.team} note={p.department ?? ''} />
+      <TwoLines main={p.team || '—'} mainTitle={p.team} note={partNote(p, parts, t)} />
       <td className="py-2 px-3">
         <CodeTags codes={processesOf(p)} max={3} empty={t('setup.people.chip.noProcess')} />
         {now && <div className={`${MUTED} mt-0.5`}>{t('setup.people.now', { process: now })}</div>}
@@ -91,9 +106,10 @@ const PersonRow: React.FC<{ person: PersonnelMember; onOpen: (p: PersonnelMember
   );
 };
 
-/** One person per row, two lines at most (number, name, contact, roles, team, processes, source); a click opens the person. */
+/** One person per row, two lines at most (number, name, contact, roles, team and part, processes, source); a click opens the person. */
 export const PeopleTable: React.FC<PeopleTableProps> = ({ rows, onOpen, selection, emptyText }) => {
   const { t } = useLanguage();
+  const { parts } = useMasterData();
   const allSelected = !!selection && rows.length > 0 && rows.every((p) => selection.selected.has(p.id));
   return (
     <div className="overflow-x-auto">
@@ -121,7 +137,7 @@ export const PeopleTable: React.FC<PeopleTableProps> = ({ rows, onOpen, selectio
             </EmptyState>
           )}
           {rows.map((p) => (
-            <PersonRow key={p.id} person={p} onOpen={onOpen} selection={selection} />
+            <PersonRow key={p.id} person={p} parts={parts} onOpen={onOpen} selection={selection} />
           ))}
         </tbody>
       </table>

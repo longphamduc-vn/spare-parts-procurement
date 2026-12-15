@@ -5,6 +5,8 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
 import { withProcesses } from '../../../utils/personnelImport';
 import { ChipMultiSelect } from './masterUi';
+import type { PartConfig } from '../../../types/masterData';
+import { partName, partOfPerson } from '../../setup/people/peopleModel';
 
 interface PersonnelModalProps {
   isOpen: boolean;
@@ -13,6 +15,10 @@ interface PersonnelModalProps {
   setFormData: React.Dispatch<React.SetStateAction<Omit<PersonnelMember, 'id'>>>;
   teamsList: TeamConfig[];
   allProcesses: ProcessType[];
+  /** Parts of the organisation, to name the person's part and offer its processes. */
+  parts: readonly PartConfig[];
+  /** The person's part code (read only: set through their position); '' or left out: the whole team. */
+  part?: string;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
@@ -41,6 +47,28 @@ const CurrentProcessSelect: React.FC<{ value: ProcessType; processes: ProcessTyp
   );
 };
 
+/**
+ * Processes offered: those of the person's part; without a part, those of the team picked (all
+ * when the team has none set). The server checks the part as well (PROCESSES_NOT_IN_PART).
+ */
+const offeredProcesses = (teamName: string, part: PartConfig | undefined, teamsList: readonly TeamConfig[], allProcesses: ProcessType[]): ProcessType[] => {
+  if (part) return allProcesses.filter((p) => part.processes.includes(p));
+  const team = teamsList.find((tm) => tm.name === teamName);
+  return team?.assignedProcesses.length ? allProcesses.filter((p) => team.assignedProcesses.includes(p)) : allProcesses;
+};
+
+/** The person's part, read only: it is set through their position in Users & roles. */
+const PartReadOnly: React.FC<{ name: string }> = ({ name }) => {
+  const { t } = useLanguage();
+  return (
+    <div>
+      <span className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">{t('setup.people.col.part')}</span>
+      <p className="font-semibold text-slate-700 dark:text-slate-200">{name || t('setup.people.noPart')}</p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('setup.people.partHint')}</p>
+    </div>
+  );
+};
+
 export const PersonnelModal: React.FC<PersonnelModalProps> = ({
   isOpen,
   isEditing,
@@ -48,6 +76,8 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
   setFormData,
   teamsList,
   allProcesses,
+  parts,
+  part = '',
   onClose,
   onSubmit,
 }) => {
@@ -55,13 +85,8 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
   if (!isOpen) return null;
   // Loaded from EMS: the EMS data (name, title, e-mail, phone) follows EMS, only refreshed from it.
   const emsLocked = formData.source === 'EMS';
-  // Processes: only those of the team picked (all when the team has none set). People carry no
-  // part on the web side, so the server checks the part (PROCESSES_NOT_IN_PART).
-  const processesOfTeam = (name: string) => {
-    const team = teamsList.find((tm) => tm.name === name);
-    return team?.assignedProcesses.length ? allProcesses.filter((p) => team.assignedProcesses.includes(p)) : allProcesses;
-  };
-  const processOptions = processesOfTeam(formData.team);
+  const allowedProcesses = (name: string) => offeredProcesses(name, partOfPerson({ part }, parts), teamsList, allProcesses);
+  const processOptions = allowedProcesses(formData.team);
   const processes = formData.processes ?? [];
   const lockedClass = emsLocked ? ' opacity-70 cursor-not-allowed' : '';
 
@@ -194,7 +219,7 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
               value={formData.team}
               onChange={(e) => {
                 // Processes outside the new team are dropped, to be picked again.
-                const allowed = processesOfTeam(e.target.value);
+                const allowed = allowedProcesses(e.target.value);
                 const kept = processes.filter((p) => allowed.includes(p));
                 setFormData({ ...formData, team: e.target.value, ...withProcesses(kept, formData.process) });
               }}
@@ -206,6 +231,8 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
               ))}
             </select>
           </div>
+
+          <PartReadOnly name={partName({ part }, parts)} />
 
           <div>
             <span className="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">

@@ -34,7 +34,7 @@ const team: TeamConfig = {
   id: 'T1', name: 'Assembly Team 1', code: '70001', leadName: '', leadEmployeeId: '', assignedProcesses: ['BD', 'DB', 'MD'], assignedLines: [], location: '', active: true,
 };
 const people: PersonnelMember[] = [
-  { id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'ENGINEER', process: 'BD', processes: ['BD'], team: 'Assembly Team 1', isActive: true, department: 'Bonding Unit A' },
+  { id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'ENGINEER', process: 'BD', processes: ['BD'], team: 'Assembly Team 1', isActive: true, department: 'Bonding Unit A', part: 'P1' },
   { id: 'EMP-S002', employeeId: 'EMP-S002', name: 'Le Thi Cuc', role: 'TECHNICIAN', process: '', processes: [], team: 'Assembly Team 1', isActive: true },
   {
     id: 'EMP-S003', employeeId: 'EMP-S003', name: 'Pham Van Dung', role: 'LEC', process: 'MD', processes: ['BD', 'MD'], team: 'Assembly Team 1', isActive: false,
@@ -52,7 +52,6 @@ vi.mock('../../../context/ProcurementContext', () => ({
 vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
     parts: [{ code: 'P1', name: 'Bonding', team: 'T1', processes: ['BD', 'DB'], active: true, department: 'Bonding Part' }],
-    units: [{ code: 'U1', name: 'Bonding A', part: 'P1', processes: ['BD'], active: true, department: 'Bonding Unit A' }],
     activeProcessCodes: ['BD', 'DB', 'MD'],
   }),
 }));
@@ -96,6 +95,22 @@ describe('PeoplePage', () => {
     expect(cuc.queryByText(/^Now:/)).toBeNull();
   });
 
+  it('shows the part and department under the team, "—" without a part, and finds by part', () => {
+    render(<PeoplePage />);
+    expect(within(rowOf('Nguyen Van An')).getByText('Bonding · Bonding Unit A')).toBeTruthy();
+    expect(within(rowOf('Le Thi Cuc')).getByTitle('—')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Find in results'), { target: { value: 'P1' } });
+    expect(screen.getByText('1 of 3 people')).toBeTruthy();
+  });
+
+  it("without a part, the drawer says so and offers the team's processes", () => {
+    render(<PeoplePage />);
+    fireEvent.click(rowOf('Le Thi Cuc'));
+    expect(screen.getByText('No part: the whole team')).toBeTruthy();
+    expect(screen.getByText('No part: processes of the team.')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Processes' })).getByText('MD')).toBeTruthy();
+  });
+
   it('finds by e-mail and by login name', () => {
     render(<PeoplePage />);
     fireEvent.change(screen.getByLabelText('Find in results'), { target: { value: 'dung.pham@' } });
@@ -107,6 +122,8 @@ describe('PeoplePage', () => {
   it("edits a person: processes limited to their part's, role and team saved", async () => {
     render(<PeoplePage />);
     fireEvent.click(rowOf('Nguyen Van An'));
+    expect(screen.getByText('Bonding')).toBeTruthy();
+    expect(screen.getByText(/^Set in Users & roles/)).toBeTruthy();
     expect(screen.getByText('Processes of part Bonding.')).toBeTruthy();
     const group = screen.getByRole('group', { name: 'Processes' });
     expect(within(group).queryByText('MD')).toBeNull();

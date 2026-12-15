@@ -9,18 +9,34 @@ import { useToast } from '../../common/Toast';
 import { ApiError, personnelApi } from '../../../services/procurementApi';
 import { toApi } from '../../../services/personnelSync';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types';
+import type { PartConfig } from '../../../types/masterData';
 import type { Translate } from '../../../i18n/translate';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
 import { joinCodes, personnelErrorText, processesOf, splitCodes } from '../../../utils/personnelImport';
+import { partOfPerson } from '../../setup/people/peopleModel';
 
 const text = (v: unknown) => String(v ?? '').trim();
 
-/** Grid checks of a row's processes: within its team's, and the current one among them. */
-const processChecks = (teamsList: readonly TeamConfig[], t: Translate) => ({
+interface CheckData {
+  teamsList: readonly TeamConfig[];
+  parts: readonly PartConfig[];
+  personnelList: readonly PersonnelMember[];
+}
+
+/** A row's processes outside the allowed ones, said in words; none allowed (unknown team) checks nothing. */
+const outsideText = (value: unknown, allowed: readonly string[], message: string): string | null =>
+  splitCodes(value).some((p) => allowed.length > 0 && !allowed.includes(p)) ? message : null;
+
+/**
+ * Grid checks of a row's processes: within the person's part's (the part is not a grid column: it
+ * comes from the stored person), else within the team's; the current one among them.
+ */
+const processChecks = ({ teamsList, parts, personnelList }: CheckData, t: Translate) => ({
   processes: (value: unknown, draft: Record<string, unknown>) => {
+    const part = partOfPerson(personnelList.find((p) => p.employeeId === text(draft.employeeId)) ?? {}, parts);
+    if (part) return outsideText(value, part.processes, t('personnel.notInPart', { part: part.name, allowed: joinCodes(part.processes) }));
     const allowed = teamsList.find((tm) => tm.name === text(draft.team))?.assignedProcesses ?? [];
-    const outside = splitCodes(value).filter((p) => allowed.length && !allowed.includes(p));
-    return outside.length ? t('personnel.notInTeam', 'Not a process of the team ({{allowed}})', { allowed: joinCodes(allowed) }) : null;
+    return outsideText(value, allowed, t('personnel.notInTeam', 'Not a process of the team ({{allowed}})', { allowed: joinCodes(allowed) }));
   },
   process: (value: unknown, draft: Record<string, unknown>) =>
     text(value) && !splitCodes(draft.processes).includes(text(value))
@@ -35,12 +51,12 @@ const processChecks = (teamsList: readonly TeamConfig[], t: Translate) => ({
 export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   const { getToken } = useAuth();
   const { personnelList, personnelSource, reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, teamsList } = useProcurement();
-  const { processes } = useMasterData();
+  const { processes, parts } = useMasterData();
   const { t } = useLanguage();
   const notify = useToast();
 
   const columns = useMemo<GridColumn<PersonnelMember>[]>(() => {
-    const check = processChecks(teamsList, t);
+    const check = processChecks({ teamsList, parts, personnelList }, t);
     const processOptions = processes.map((p) => ({ value: p.code, label: p.name }));
     return [
       { key: 'employeeId', title: 'Employee no.', type: 'text', width: 110, required: true, upper: true, apiField: 'employee_no', get: (p) => p.employeeId },
@@ -58,7 +74,7 @@ export const PeopleGrid: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       { key: 'notes', title: 'Note', type: 'text', width: 160, get: (p) => p.notes ?? '' },
       { key: 'appRole', title: 'App role', type: 'text', width: 100, readOnly: true, get: (p) => (p.isSuperAdmin ? 'SUPER ADMIN' : p.appRole ?? '') },
     ];
-  }, [processes, teamsList, t]);
+  }, [processes, parts, personnelList, teamsList, t]);
 
   const onSave = useCallback(
     async ({ upserts, deletes }: GridChanges): Promise<GridSaveError[]> => {

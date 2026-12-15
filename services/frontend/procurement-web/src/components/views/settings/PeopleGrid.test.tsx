@@ -13,17 +13,21 @@ const getToken = () => 'token';
 const PERSON: PersonnelMember = {
   id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van A', role: 'TECHNICIAN', process: 'PE', processes: ['PE', 'PF'], team: 'Team A', isActive: true,
 };
+const IN_PART: PersonnelMember = { ...PERSON, id: 'EMP-S002', employeeId: 'EMP-S002', part: 'P1', processes: ['PF'], process: 'PF' };
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
 vi.mock('../../../context/LanguageContext', () => ({ useLanguage: () => ({ t: translator('en') }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 vi.mock('../../../context/ProcurementContext', () => ({
   useProcurement: () => ({
-    personnelList: [PERSON], personnelSource: 'server', reloadPersonnel, addPersonnel: vi.fn(), updatePersonnel: vi.fn(), deletePersonnel: vi.fn(),
+    personnelList: [PERSON, IN_PART], personnelSource: 'server', reloadPersonnel, addPersonnel: vi.fn(), updatePersonnel: vi.fn(), deletePersonnel: vi.fn(),
     teamsList: [{ id: 'T1', name: 'Team A', assignedProcesses: ['PE', 'PF'] }],
   }),
 }));
 vi.mock('../../../context/MasterDataContext', () => ({
-  useMasterData: () => ({ processes: ['PE', 'PF', 'WB'].map((code) => ({ code, name: code })) }),
+  useMasterData: () => ({
+    processes: ['PE', 'PF', 'WB'].map((code) => ({ code, name: code })),
+    parts: [{ code: 'P1', name: 'Wire', team: 'T1', processes: ['PF'], active: true }],
+  }),
 }));
 vi.mock('../../../services/procurementApi', async (orig) => {
   const real = await orig<typeof import('../../../services/procurementApi')>();
@@ -63,6 +67,13 @@ describe('PeopleGrid', () => {
     expect(column('processes').validate?.(['PE'], draft)).toBeNull();
     expect(column('process').validate?.('WB', draft)).toBe("The current process must be one of the person's processes.");
     expect(column('process').validate?.('', draft)).toBeNull();
+  });
+
+  it("checks a person placed in a part against the part's processes", () => {
+    render(<PeopleGrid canEdit />);
+    const inPart = { ...draft, employeeId: 'EMP-S002' };
+    expect(column('processes').validate?.(['PE', 'PF'], inPart)).toBe('Not a process of part Wire (PF)');
+    expect(column('processes').validate?.(['PF'], inPart)).toBeNull();
   });
 
   it('saves the process list and shows a refused one in words', async () => {

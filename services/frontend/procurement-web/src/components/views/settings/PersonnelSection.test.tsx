@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PersonnelSection } from './PersonnelSection';
 import { ApiError } from '../../../services/procurementApi';
 import { translator } from '../../../i18n/translate';
@@ -12,7 +12,7 @@ const team: TeamConfig = {
 const person = (employeeId: string, processes: string[], process = processes[0] ?? ''): PersonnelMember => ({
   id: employeeId, employeeId, name: `Person ${employeeId}`, role: 'ENGINEER', title: 'Engineer', process, processes, team: 'Team A', isActive: true,
 });
-const PEOPLE = [person('EMP-S001', ['PE', 'PF'], 'PE'), person('EMP-S002', ['PE']), person('EMP-S003', [])];
+const PEOPLE = [person('EMP-S001', ['PE', 'PF'], 'PE'), { ...person('EMP-S002', ['PE']), part: 'P9' }, person('EMP-S003', [])];
 
 const updatePersonnel = vi.fn();
 const notify = vi.fn();
@@ -22,7 +22,9 @@ vi.mock('../../../context/ProcurementContext', () => ({
     teamsList: [team], personnelList: PEOPLE, addPersonnel: vi.fn(), updatePersonnel, deletePersonnel: vi.fn(), importPersonnelFromExcel: vi.fn(),
   }),
 }));
-vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => ({ activeProcessCodes: ['PE', 'PF'] }) }));
+vi.mock('../../../context/MasterDataContext', () => ({
+  useMasterData: () => ({ activeProcessCodes: ['PE', 'PF'], parts: [{ code: 'P9', name: 'Wire', team: 'T1', processes: ['PE'], active: true }] }),
+}));
 vi.mock('../../../context/LanguageContext', () => ({ useLanguage: () => ({ t: translator('en') }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
 vi.mock('../../../utils/csv', async (orig) => ({ ...(await orig<typeof import('../../../utils/csv')>()), downloadCsv: (...a: unknown[]) => downloadCsv(...a) }));
@@ -34,6 +36,7 @@ vi.mock('./PersonnelTab', () => ({
     <div>
       <button type="button" onClick={() => p.setPersonnelProcessFilter('PF')}>filter PF</button>
       <button type="button" onClick={() => p.onOpenEdit(PEOPLE[0])}>edit first</button>
+      <button type="button" onClick={() => p.onOpenEdit(PEOPLE[1])}>edit second</button>
       <button type="button" onClick={p.onExportCsv}>export</button>
       <ul>{p.filteredPersonnel.map((m) => <li key={m.id}>{m.employeeId}</li>)}</ul>
     </div>
@@ -58,6 +61,20 @@ describe('PersonnelSection', () => {
     const [, rows] = downloadCsv.mock.calls[0] as [string, string[][]];
     expect(rows[0].slice(4, 6)).toEqual(['Processes', 'Current process']);
     expect(rows[1].slice(4, 6)).toEqual(['PE, PF', 'PE']);
+  });
+
+  it("shows the person's part read only, offers only its processes and never saves the part", async () => {
+    updatePersonnel.mockResolvedValueOnce(undefined);
+    render(<PersonnelSection />);
+    fireEvent.click(screen.getByText('edit second'));
+    expect(screen.getByText('Wire')).toBeTruthy();
+    expect(screen.getByText(/^Set in Users & roles/)).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Processes' });
+    expect(within(group).queryByRole('button', { name: 'PF' })).toBeNull();
+    expect(within(group).getByRole('button', { name: 'PE' })).toBeTruthy();
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(updatePersonnel).toHaveBeenCalled());
+    expect(updatePersonnel.mock.calls[0][1]).not.toHaveProperty('part');
   });
 
   it('saves the process list and shows a refused list as a warning, keeping the form open', async () => {
