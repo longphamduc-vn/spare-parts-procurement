@@ -1,6 +1,6 @@
 # EMS PO tracking: monthly sync, status, actual price, corrections
 
-Status: agreed with the user; steps 1-3 done (2469578, 0435587, a4c0b27, d96cac6), step 4 next.
+Status: agreed with the user; steps 1-4 done (2469578, 0435587, a4c0b27, d96cac6, d20ce25, 085bda0, c424219), step 5 next.
 
 ## Goal
 Follow every EMS purchase (normal and emergency PO) of the organisation until it is closed, with the
@@ -54,7 +54,7 @@ price, labelled "provisional".
 - procurement-api owns the schedule and the data; ops-workflow makes the EMS calls.
 
 ## Corrections
-Admin only, per line or in bulk (Excel export with EMS value, corrected value; import through
+Admin only, per line or in bulk (Excel export: the value in use, then "EMS <column>"; the same file is the import, through
 ImportDialog with preview and validation). A correction keeps the EMS value it replaced: when EMS
 changes that field, the line shows "EMS changed". A reload never removes corrections.
 

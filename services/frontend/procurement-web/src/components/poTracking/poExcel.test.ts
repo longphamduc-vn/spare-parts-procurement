@@ -38,11 +38,14 @@ describe('poExcel', () => {
 
   it('exports a file the import reads back', () => {
     const line = { wo_no: 'WO-1', budget_dept: 'Team A', budget_dept_code: 'TA', em_no: 'EM-1', requestor_name: 'R', requestor_dept: 'D',
-      status: 'ORDERED', is_emergency: true, ignored: false } as EmsPoLine;
+      status: 'ORDERED', is_emergency: true, ignored: false,
+      ems_values: { budget_dept: 'Team X', budget_dept_code: 'TX', em_no: 'EM-1', requestor_name: 'R', requestor_dept: 'D' } } as EmsPoLine;
     const rows = exportRows([line]).map((r) => r.map((c) => (c == null ? '' : String(c))));
     const parsed = parseImport(rows);
     expect(parsed.fields).toHaveLength(5);
     expect(parsed.rows[0]).toMatchObject({ woNo: 'WO-1', values: { budget_dept: 'Team A', em_no: 'EM-1' }, problem: null });
     expect(rows[1]).toContain('Ordered');
+    // The EMS value sits beside the corrected one and is not read back.
+    expect(rows[1][rows[0].indexOf('EMS Budget team')]).toBe('Team X');
   });
 });

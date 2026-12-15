@@ -5,7 +5,8 @@ import { STATUS_LABEL } from './poLines';
 
 /**
  * One Excel layout for export and import: an exported file, edited in the correction columns, is
- * imported as it is. Import reads only "WO No" and the correction columns; the others are facts.
+ * imported as it is. Import reads only "WO No" and the correction columns; the others are facts,
+ * the EMS value of each correction column among them ("EMS Budget team").
  */
 export const WO_COLUMN = 'WO No';
 
@@ -37,11 +38,14 @@ const FACTS: [string, (l: EmsPoLine) => XlsxCell][] = [
   ['Set aside', (l) => (l.ignored ? l.ignore_note || 'Y' : '')],
 ];
 
-export const EXPORT_HEADER = [WO_COLUMN, ...CORRECTABLE_FIELDS.map((f) => CORRECTION_COLUMN[f]), ...FACTS.map(([title]) => title)];
+const EMS_FACTS: [string, (l: EmsPoLine) => XlsxCell][] = CORRECTABLE_FIELDS.map((f) => [`EMS ${CORRECTION_COLUMN[f]}`, (l) => l.ems_values[f]]);
+const ALL_FACTS = [...EMS_FACTS, ...FACTS];
+
+export const EXPORT_HEADER = [WO_COLUMN, ...CORRECTABLE_FIELDS.map((f) => CORRECTION_COLUMN[f]), ...ALL_FACTS.map(([title]) => title)];
 
 /** The export rows, header first; the correction columns hold the values the app uses. */
 export function exportRows(lines: readonly EmsPoLine[]): XlsxCell[][] {
-  return [EXPORT_HEADER, ...lines.map((l) => [l.wo_no, ...CORRECTABLE_FIELDS.map((f) => l[f]), ...FACTS.map(([, cell]) => cell(l))])];
+  return [EXPORT_HEADER, ...lines.map((l) => [l.wo_no, ...CORRECTABLE_FIELDS.map((f) => l[f]), ...ALL_FACTS.map(([, cell]) => cell(l))])];
 }
 
 export const TEMPLATE_ROWS: string[][] = [[WO_COLUMN, ...CORRECTABLE_FIELDS.map((f) => CORRECTION_COLUMN[f])]];
