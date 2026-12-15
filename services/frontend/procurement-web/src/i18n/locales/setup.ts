@@ -27,7 +27,7 @@ export const setup = {
       col: { order: 'Order', name: 'Name', usedBy: 'Used by', active: 'Status', note: 'Note' },
     },
     equipment: {
-      tab: 'Lines & EM No',
+      tab: 'EM No',
       count: '{{shown}} of {{total}} EM Nos',
       findPlaceholder: 'EM No, line, process, model, machine, unit, team, Budget Team…',
       empty: 'No EM Nos yet: add one or import them.',
@@ -190,7 +190,7 @@ export const setup = {
       col: { order: 'Thứ tự', name: 'Tên', usedBy: 'Đang dùng ở', active: 'Trạng thái', note: 'Ghi chú' },
     },
     equipment: {
-      tab: 'Line & EM No',
+      tab: 'EM No',
       count: '{{shown}} / {{total}} EM No',
       findPlaceholder: 'EM No, line, process, model, máy, unit, team, Budget Team…',
       empty: 'Chưa có EM No: thêm mới hoặc nhập từ file.',

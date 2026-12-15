@@ -484,7 +484,7 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Review'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Leader review/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /3\. Meeting/ }));
     const section = await screen.findByRole('region', { name: 'Leader review session' });
     const decisions = within(section).getAllByLabelText(/^Leader decision for /);
     expect(decisions).toHaveLength(9);
@@ -534,7 +534,7 @@ describe('purchase registration flow', () => {
       JSON.stringify({ [month]: Object.fromEntries(teamIds.map((id) => [id, { teamTarget: 1, targets: {}, overReasons: {} }])) }),
     );
     fireEvent.click(await nav('Review'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Leader review/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /3\. Meeting/ }));
     const section = await screen.findByRole('region', { name: 'Leader review session' });
     const all = within(section).getAllByLabelText(/^Leader decision for /).length;
 
@@ -607,7 +607,7 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Review'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Appraisal prep/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Prep meeting/ }));
     const overview = await screen.findByRole('table', { name: 'LEC overview' });
     expect(screen.getByLabelText('SG monthly cost target')).toBeTruthy();
     // Both blocks fold to one line (and stay folded), and open again.
@@ -645,7 +645,7 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Review'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Pre-check/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /1\. Review/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Price [1-9][0-9]*$/ }));
     // A header row only for a code with several requisitions, followed by them.
     const header = document.querySelector('[data-code-group]');
@@ -680,7 +680,7 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Review'));
-    expect(await screen.findByRole('tab', { name: /Pre-check/, selected: true })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /1\. Review/, selected: true })).toBeTruthy();
     // LEC check lists readiness for the monthly appraisal and filters on it.
     expect(screen.getByRole('columnheader', { name: 'Readiness' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Holder' })).toBeTruthy();

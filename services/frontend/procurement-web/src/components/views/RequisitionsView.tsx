@@ -16,7 +16,7 @@ import { Tabs } from '../common/Tabs';
 import { useToast } from '../common/Toast';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { RequisitionDrawer, type DrawerTab } from '../requisitions/RequisitionDrawer';
-import { RequisitionsFilterCard } from '../requisitions/RequisitionsFilterCard';
+import { RequisitionsFilterCard, ScopeChips } from '../requisitions/RequisitionsFilterCard';
 import { RequisitionsTable, type TableEntry } from '../requisitions/RequisitionsTable';
 import { ReassignDialog } from '../requisitions/ReassignDialog';
 import { ReviewBatchBar } from '../requisitions/ReviewBatchBar';
@@ -60,10 +60,22 @@ export const RequisitionsView: React.FC = () => {
   // LEC's groups have no list beforehand: the ones in use on the requisitions, offered for reuse.
   const reasonGroups = useMemo(() => usedGroups(requisitions), [requisitions]);
 
+  // The drawing and rename boxes are Part lookup's own, with the same verdict.
+  const ssoMode = isSsoDataMode();
+  const allItemCodes = useMemo(() => [...new Set(requisitions.map((r) => r.itemCode).filter((c): c is string => Boolean(c)))], [requisitions]);
+  const { statusByCode } = useStoredItemStatus(allItemCodes);
+  const stopReasonOf = (code?: string) => {
+    const key = (code ?? '').trim().toUpperCase();
+    if (!key) return '';
+    const item = lookupQCode(key);
+    return statusByCode[key]?.stop_po_reason || item?.stop_po_detail_reason || item?.stop_po_reason_category || '';
+  };
+
   const f = useRequisitionFilters(requisitions, appraisalIds, {
     link,
     canReview,
     defaultProcess: currentProcess || allProcesses[0] || 'PE',
+    stopReasonOf,
   });
   const { perspective, filteredItems, scopedItems, isCheck, isPrep, groupIssue, engineerProcess } = f;
   const b = useReviewBatch(filteredItems, groupIssue, actor, reasonGroups);
@@ -84,10 +96,6 @@ export const RequisitionsView: React.FC = () => {
   };
   const up005Codes = useMemo(() => [...new Set(filteredItems.map(up005Code).filter(Boolean))], [filteredItems]);
   const emsAssign = useEmsAssignment(up005Codes);
-  // The drawing and rename boxes are Part lookup's own, with the same verdict.
-  const ssoMode = isSsoDataMode();
-  const itemCodes = useMemo(() => [...new Set(filteredItems.map((r) => r.itemCode).filter((c): c is string => Boolean(c)))], [filteredItems]);
-  const { statusByCode } = useStoredItemStatus(itemCodes);
   const verdictFor = (item: NexacroItemInfo) => verdictOf(item, statusByCode[item.item_code], ssoMode);
   const overdue = useOverdueByRequisition();
 
@@ -116,7 +124,7 @@ export const RequisitionsView: React.FC = () => {
   const { selectedVisible } = b.selection;
 
   return (
-    <div className="space-y-5 w-full max-w-full overflow-x-clip">
+    <div className="space-y-4 w-full max-w-full overflow-x-clip">
       <Tabs<Perspective>
         ariaLabel={t('requisitions.perspectives')}
         active={perspective}
@@ -134,14 +142,14 @@ export const RequisitionsView: React.FC = () => {
           { id: 'LEC_WORKBENCH', label: t('requisitions.tabPreCheck'), count: openCount, icon: <ShieldCheck className="w-3.5 h-3.5" /> },
           { id: 'APPRAISAL_PREP', label: t('requisitions.tabAppraisalPrep'), count: leaderQueueCount, icon: <ClipboardList className="w-3.5 h-3.5" /> },
           { id: 'LEADER_SESSION', label: t('requisitions.tabLeaderReview'), count: leaderQueueCount, icon: <UserCheck className="w-3.5 h-3.5" /> },
-          { id: 'MONTHLY_APPRAISAL', label: t('requisitions.tabMonthly'), count: monthlyAppraisalCount, icon: <Calendar className="w-3.5 h-3.5" /> },
+          { id: 'APPRAISAL', label: t('requisitions.tabMonthly'), count: monthlyAppraisalCount, icon: <Calendar className="w-3.5 h-3.5" /> },
           { id: 'ALL', label: t('requisitions.tabAll'), count: requisitions.length, icon: <FileText className="w-3.5 h-3.5" /> },
         ]}
       />
       {perspective === 'LEADER_SESSION' && <LeaderSessionPanel />}
 
       {perspective !== 'LEADER_SESSION' && (
-        <>
+        <div className="space-y-3">
           {perspective === 'APPRAISAL_PREP' && canReview && (
             <LecOverview
               queue={appraisalQueue}
@@ -160,7 +168,12 @@ export const RequisitionsView: React.FC = () => {
           )}
           <RequisitionsFilterCard f={f} canReview={canReview} overdue={overdue} onClear={clearSelection} />
           {perspective === 'APPRAISAL_PREP' && canReview && f.prepView === 'GRID' ? (
-            <AppraisalGrid reqs={filteredItems} reasons={demandReasons} groups={reasonGroups} review={reviewRequisition} canEdit={canReview} />
+            <>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm flex flex-wrap items-center gap-1.5 px-3 py-2 text-xs">
+                <ScopeChips f={f} onClear={clearSelection} />
+              </div>
+              <AppraisalGrid reqs={filteredItems} reasons={demandReasons} groups={reasonGroups} review={reviewRequisition} canEdit={canReview} />
+            </>
           ) : (
             <RequisitionsTable
               entries={tableEntries}
@@ -170,6 +183,8 @@ export const RequisitionsView: React.FC = () => {
               selection={{ ids: b.selection.selectedReqIds, allVisible: b.selection.allVisibleSelected, toggleAll: b.selection.toggleAll, toggle: b.selection.toggleOne }}
               openId={selectedReqId}
               overdue={overdue}
+              chips={<ScopeChips f={f} onClear={clearSelection} />}
+              stopReasonOf={stopReasonOf}
               emsBadge={(req) => up005Code(req) && <EmsAssignBadge buyer={emsAssign.buyers.get(up005Code(req))} contacts={b.contacts} loading={emsAssign.loading} />}
               onOpen={(req) => {
                 setSelectedReqId(selectedReqId === req.id ? null : req.id);
@@ -178,7 +193,7 @@ export const RequisitionsView: React.FC = () => {
               onOpenItem={setOpenedItem}
             />
           )}
-        </>
+        </div>
       )}
 
       {/* Side drawer next to the list: the review flow is the same as in Progress tracking */}
@@ -243,7 +258,7 @@ export const RequisitionsView: React.FC = () => {
       {openedItem && <ItemDetailHost open={openedItem} statusFor={(code) => statusByCode[code]} verdict={verdictFor} onOpen={setOpenedItem} />}
 
       {b.requestMode && (
-        <RequestListDialog mode={b.requestMode} reqs={b.requestReqs[b.requestMode]} lecName={currentUser.name} apply={b.applyToGroup} onClose={() => b.setRequestMode(null)} />
+        <RequestListDialog mode={b.requestMode} reqs={b.requestReqs[b.requestMode]} lecName={currentUser.name} stopReasonOf={stopReasonOf} apply={b.applyToGroup} onClose={() => b.setRequestMode(null)} />
       )}
 
       {b.reassign.open && (

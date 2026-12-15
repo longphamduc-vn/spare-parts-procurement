@@ -7,7 +7,7 @@ import { CodeCell, DescriptionCell } from '../qcode/table/QCodeCells';
 import { GREY_CHIP } from '../qcode/ItemBadges';
 import type { ItemOpen } from '../qcode/ItemDetailHost';
 import { SourcingStatus } from '../progress/SourcingBlock';
-import { HolderCell, PriceStepsCell, ReadinessCell } from '../progress/LecCheckView';
+import { ActiveCodeCell, HolderCell, PriceStepsCell, ReadinessCell } from '../progress/LecCheckView';
 import { lookupQCode } from '../../data/nexacroItems';
 import { STATUS_BADGE_VARIANT, statusKey } from '../../utils/requisitionStatus';
 import { isOpenForReview, reviewPosition } from '../../utils/review';
@@ -47,13 +47,15 @@ export const RequisitionRow: React.FC<{
   isPrep: boolean;
   groupIssue: 'ACTIVE_CODE' | 'QUOTE' | null;
   overdue?: OverdueAlert;
+  /** Stop PO reason (Active Code view). */
+  stopReason?: string;
   /** EMS purchaser badge of a code without a price. */
   emsBadge?: React.ReactNode;
   onOpen: () => void;
   onToggle: () => void;
   /** Open the item's drawing or rename box (the same ones as Part lookup). */
-  onOpenItem: (open: ItemOpen) => void;
-}> = ({ req, isOpen, checked, canReview, isCheck, isPrep, groupIssue, overdue, emsBadge, onOpen, onToggle, onOpenItem }) => {
+  onOpenItem: (open: ItemOpen | null) => void;
+}> = ({ req, isOpen, checked, canReview, isCheck, isPrep, groupIssue, overdue, stopReason, emsBadge, onOpen, onToggle, onOpenItem }) => {
   const { t } = useLanguage();
   const lines = linesOfReq(req);
   const qty = req.approvedQuantity ?? req.quantity;
@@ -163,7 +165,13 @@ export const RequisitionRow: React.FC<{
       )}
       {isCheck ? (
         <td className={td}>
-          {groupIssue === 'QUOTE' ? <PriceStepsCell req={req} /> : <ReadinessCell req={req} />}
+          {groupIssue === 'QUOTE' ? (
+            <PriceStepsCell req={req} />
+          ) : groupIssue === 'ACTIVE_CODE' ? (
+            <ActiveCodeCell req={req} stopReason={stopReason} />
+          ) : (
+            <ReadinessCell req={req} />
+          )}
           {req.assignedReviewer && <div className={muted}>{t('reviewList.lec', { name: req.assignedReviewer })}</div>}
         </td>
       ) : isPrep ? (

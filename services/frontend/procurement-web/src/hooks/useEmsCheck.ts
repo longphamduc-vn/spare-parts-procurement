@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useProcurement } from '../context/ProcurementContext';
 import { lookupQCode } from '../data/nexacroItems';
-import { itemsApi } from '../services/itemsApi';
+import { itemsApi, type ItemStatus } from '../services/itemsApi';
 import type { RequisitionItem } from '../types/requisition';
 import type { CodeIssue } from '../utils/lecCheck';
 import { assignedPurchaser, emsFindings, groupPurchaser, type ItemBuyer, type SourcingContacts } from '../utils/sourcing';
@@ -45,6 +45,20 @@ export function useEmsCheck(contacts: SourcingContacts, report: (doneMsg: string
   // A code counts as assigned only when EMS shows it bought by the company (PO ownership empty) with one of
   // the Settings purchasers as buyer; without a session (demo) the catalog-group purchaser is used.
 
+  // Live item status from procurement-api (Stop PO lifted, price status).
+  const emsStatuses = async (codes: string[], errors: string[]): Promise<Map<string, ItemStatus>> => {
+    const out = new Map<string, ItemStatus>();
+    const token = session ? getToken() : null;
+    if (!token || !codes.length) return out;
+    try {
+      const res = await itemsApi.check(token, codes);
+      for (const row of res.items) if (row.status) out.set(row.item.trim().toUpperCase(), row.status);
+    } catch (err) {
+      errors.push(`EMS status check: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return out;
+  };
+
   const checkEms = async (list: RequisitionItem[], groupIssue: CodeIssue | null) => {
     if (checkingEms) return;
     const errors: string[] = [];
@@ -53,20 +67,31 @@ export function useEmsCheck(contacts: SourcingContacts, report: (doneMsg: string
     let priced = 0;
     let moved = 0;
     const codeOf = (r: RequisitionItem) => (r.itemCode ?? r.code).trim().toUpperCase();
+    const allCodes = [...new Set(list.map(codeOf))];
     const unassigned = groupIssue === 'ACTIVE_CODE' ? [] : list.filter((r) => r.quote && !r.quote.purchaser);
     setCheckingEms(true);
-    const buyers = session ? await emsBuyers([...new Set(unassigned.map(codeOf))], errors) : null;
+    const [buyers, statuses] = session
+      ? await Promise.all([emsBuyers([...new Set(unassigned.map(codeOf))], errors), emsStatuses(allCodes, errors)])
+      : [null, null];
     setCheckingEms(false);
     const elsewhere = new Set<string>();
     for (const r of list) {
       const item = lookupQCode(r.itemCode ?? r.code);
+      const st = statuses?.get(codeOf(r));
+      const liveItem = st
+        ? {
+            interlock_stop_po: st.stop_po,
+            unit_price_sp: st.unit_price_po ?? st.ref_price ?? item?.unit_price_sp ?? 0,
+            unit_price_status_code: st.unit_price_status_code || item?.unit_price_status_code,
+          }
+        : item;
       if (groupIssue !== 'ACTIVE_CODE' && r.quote && !r.quote.purchaser) {
         const b = buyers?.get(codeOf(r));
         const to = buyers ? assignedPurchaser(b, contacts) : groupPurchaser(contacts, item?.catalog_group);
         if (to && !reviewRequisition(r.id, 'QUOTE', { quoteStep: 'ASSIGN', contact: to.name })) assigned++;
         else if (!to && b?.buyer_id) elsewhere.add(`${codeOf(r)} → ${b.buyer_name || b.buyer_id}${b.po_ownership ? ` (${b.po_ownership})` : ''}`);
       }
-      const f = emsFindings(r, item);
+      const f = emsFindings(r, liveItem);
       if (groupIssue === 'QUOTE') f.active = false;
       if (groupIssue === 'ACTIVE_CODE') {
         f.price = undefined;

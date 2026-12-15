@@ -1,11 +1,25 @@
 import type { RequisitionItem, RequisitionStatus } from '../../types';
 import { isAnyProcess } from '../../utils/masterData';
 import { isRfqApprovedForMail, priceStep } from '../../utils/lecCheck';
+import { isUnusedStopReason } from '../../utils/qcodeVerdict';
 
 /** LEC_WORKBENCH = LEC check (step 2); APPRAISAL_PREP = preparing the monthly appraisal (step 3); LEADER_SESSION = the appraisal (step 4). */
-export type Perspective = 'ALL' | 'MY_PROCESS' | 'LEC_WORKBENCH' | 'APPRAISAL_PREP' | 'LEADER_SESSION' | 'MONTHLY_APPRAISAL';
+export type Perspective = 'ALL' | 'MY_PROCESS' | 'LEC_WORKBENCH' | 'APPRAISAL_PREP' | 'LEADER_SESSION' | 'APPRAISAL';
 
 export type PriceSubFilter = 'ALL' | 'NOT_ASSIGNED' | 'ASK_ASSIGN' | 'EMS' | 'EMS_PENDING' | 'MAIL' | 'PRICE';
+export type ActiveCodeSubFilter = 'ALL' | 'UNUSED_2Y' | 'OTHER';
+
+/** Stop PO reason filter chips under the Active Code filter. */
+export const ACTIVE_CODE_SUB_FILTERS: { id: ActiveCodeSubFilter }[] = [
+  { id: 'ALL' },
+  { id: 'UNUSED_2Y' },
+  { id: 'OTHER' },
+];
+export function matchesActiveCodeSub(reason: string | undefined, sub: ActiveCodeSubFilter): boolean {
+  if (sub === 'ALL') return true;
+  const unused = isUnusedStopReason(reason);
+  return sub === 'UNUSED_2Y' ? unused : !unused;
+}
 
 /** The steps of getting a price, as chips under the LEC check's Price filter. */
 export const PRICE_SUB_FILTERS: { id: PriceSubFilter }[] = [

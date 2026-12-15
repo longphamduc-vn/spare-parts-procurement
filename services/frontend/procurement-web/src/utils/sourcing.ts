@@ -124,9 +124,13 @@ export interface MailGroup {
   unit: string;
   reqs: readonly MailRequisition[];
   item?: { maker?: string; model?: string; catalog_group?: string } | null;
+  /** Stop PO reason (when requesting Active Code from Master Code). */
+  stopReason?: string;
 }
 
 export const ITEM_COLUMNS = ['No', 'Code', 'Description', 'Maker / model', 'Quantity', 'Needed by', 'Requisitions'] as const;
+export const ACTIVE_CODE_COLUMNS = ['No', 'Q-Code', 'Description', 'Maker / model', 'Stop reason', 'Quantity', 'Needed by', 'Requisitions'] as const;
+export const STOP_PO_COLUMNS = ['No', 'Q-Code', 'Description', 'Stop reason'] as const;
 
 /** One row of the list: no, code, description, maker / model, total quantity, need date, requisitions. */
 export function itemRow(g: MailGroup, i: number): string[] {
@@ -141,6 +145,24 @@ export function itemRow(g: MailGroup, i: number): string[] {
     earliest(g.reqs.map((r) => r.targetDeliveryDate)) ?? '',
     `${g.reqs.map((r) => r.code).join(', ')}${who ? ` (${who})` : ''}`,
   ];
+}
+
+function mailTable(groups: readonly MailGroup[]): string {
+  const hasStopReason = groups.some((g) => Boolean(g.stopReason));
+  if (!hasStopReason) return itemsTable(groups.map(itemRow), ITEM_COLUMNS);
+  if (groups.every((g) => g.reqs.length === 0)) {
+    return itemsTable(
+      groups.map((g, i) => [String(i + 1), g.itemCode, g.title, g.stopReason ?? '']),
+      STOP_PO_COLUMNS,
+    );
+  }
+  return itemsTable(
+    groups.map((g, i) => {
+      const r = itemRow(g, i);
+      return [r[0], r[1], r[2], r[3], g.stopReason ?? '', r[4], r[5], r[6]];
+    }),
+    ACTIVE_CODE_COLUMNS,
+  );
 }
 
 /** A mail ready for the webmail: addresses, subject, the HTML and its plain text. */
@@ -185,7 +207,7 @@ export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: So
   const vars = mailVars(groups, to, lecName);
   const body = textToHtml(tpl.body);
   const withItems = body.includes('{items}') ? body : `${body}<p>{items}</p>`;
-  const html = mailDocument(fillHtml(withItems, vars, itemsTable(groups.map(itemRow), ITEM_COLUMNS)), signature);
+  const html = mailDocument(fillHtml(withItems, vars, mailTable(groups)), signature);
   return { to: addresses(to.email), cc: addresses(to.cc), subject: fillTemplate(tpl.subject, vars), html, text: htmlToText(html) };
 }
 

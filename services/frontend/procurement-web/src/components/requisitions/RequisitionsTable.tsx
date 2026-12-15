@@ -41,15 +41,22 @@ export const RequisitionsTable: React.FC<{
   selection: { ids: Set<string>; allVisible: boolean; toggleAll: () => void; toggle: (id: string) => void };
   openId: string | null;
   overdue: ReturnType<typeof useOverdueByRequisition>;
+  chips?: React.ReactNode;
+  stopReasonOf?: (itemCode?: string) => string;
   emsBadge: (req: RequisitionItem) => React.ReactNode;
   onOpen: (req: RequisitionItem) => void;
   onOpenItem: (open: ItemOpen | null) => void;
-}> = ({ entries, mode, sort, onSort, selection, openId, overdue, emsBadge, onOpen, onOpenItem }) => {
+}> = ({ entries, mode, sort, onSort, selection, openId, overdue, chips, stopReasonOf, emsBadge, onOpen, onOpenItem }) => {
   const { t } = useLanguage();
   const { canReview, isCheck, isPrep, groupIssue } = mode;
   const colSpan = (canReview ? 10 : 9) + (isCheck ? 1 : 0);
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-hidden">
+      {chips && (
+        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-xs">
+          {chips}
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1360px] table-fixed text-left text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wider whitespace-nowrap text-slate-500 border-b border-slate-200 dark:border-slate-800 dark:text-slate-400">
@@ -82,7 +89,13 @@ export const RequisitionsTable: React.FC<{
             ) : (
               entries.map((entry) =>
                 entry.kind === 'group' ? (
-                  <CodeGroupHeader key={`g-${entry.group.itemCode}`} g={entry.group} issue={entry.issue} colSpan={colSpan} />
+                  <CodeGroupHeader
+                    key={`g-${entry.group.itemCode}`}
+                    g={entry.group}
+                    issue={entry.issue}
+                    stopReason={entry.issue === 'ACTIVE_CODE' ? stopReasonOf?.(entry.group.itemCode) : undefined}
+                    colSpan={colSpan}
+                  />
                 ) : (
                   <RequisitionRow
                     key={entry.req.id}
@@ -94,6 +107,7 @@ export const RequisitionsTable: React.FC<{
                     isPrep={isPrep}
                     groupIssue={groupIssue}
                     overdue={overdue.get(entry.req.id)}
+                    stopReason={stopReasonOf?.(entry.req.itemCode)}
                     emsBadge={emsBadge(entry.req)}
                     onOpen={() => onOpen(entry.req)}
                     onToggle={() => selection.toggle(entry.req.id)}

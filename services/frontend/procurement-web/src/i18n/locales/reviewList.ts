@@ -49,6 +49,21 @@ export const reviewList = {
     },
     priceSteps: 'Price issue breakdown',
     price: 'Price',
+    stopReasonSteps: 'Stop PO reason',
+    activeCodeStep: {
+      ALL: 'All',
+      UNUSED_2Y: 'Unused 2 years',
+      OTHER: 'Other Stop PO',
+    },
+    priceStep: {
+      ALL: 'All',
+      NOT_ASSIGNED: 'Not assigned',
+      ASK_ASSIGN: 'Ask to assign',
+      EMS: 'Request EMS',
+      EMS_PENDING: 'EMS pending',
+      MAIL: 'Mail purchaser',
+      PRICE: 'Waiting price',
+    },
     selectAll: 'Select all shown requisitions',
     selectCode: 'Select {{code}}',
     col: {
@@ -208,6 +223,21 @@ export const reviewList = {
     },
     priceSteps: 'Các bước lấy giá',
     price: 'Giá',
+    stopReasonSteps: 'Lý do Stop PO',
+    activeCodeStep: {
+      ALL: 'Tất cả',
+      UNUSED_2Y: '2 năm không sử dụng',
+      OTHER: 'Lý do Stop khác',
+    },
+    priceStep: {
+      ALL: 'Tất cả',
+      NOT_ASSIGNED: 'Chưa gán mua',
+      ASK_ASSIGN: 'Chờ gán mua',
+      EMS: 'Yêu cầu EMS',
+      EMS_PENDING: 'Chờ duyệt EMS',
+      MAIL: 'Gửi mail mua',
+      PRICE: 'Chờ báo giá',
+    },
     selectAll: 'Chọn mọi yêu cầu mua đang hiện',
     selectCode: 'Chọn {{code}}',
     col: {

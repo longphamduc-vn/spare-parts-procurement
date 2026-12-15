@@ -5,9 +5,11 @@ import { NO_GROUP } from '../utils/reasonGroups';
 import { isOpenForReview, stageOf } from '../utils/review';
 import { lecCheck, lecCheckOrder, matchesReadiness, type ReadinessFilter } from '../utils/lecCheck';
 import {
+  matchesActiveCodeSub,
   matchesPriceSub,
   matchesStatusFilter,
   statusFiltersFor,
+  type ActiveCodeSubFilter,
   type Perspective,
   type PriceSubFilter,
 } from '../components/requisitions/requisitionList';
@@ -26,9 +28,9 @@ const REVIEW_ONLY: Perspective[] = ['LEC_WORKBENCH', 'APPRAISAL_PREP', 'LEADER_S
 export function useRequisitionFilters(
   requisitions: readonly RequisitionItem[],
   appraisalIds: ReadonlySet<string>,
-  opts: { link: RequisitionsLink | null; canReview: boolean; defaultProcess: ProcessType },
+  opts: { link: RequisitionsLink | null; canReview: boolean; defaultProcess: ProcessType; stopReasonOf?: (itemCode?: string) => string },
 ) {
-  const { link, canReview } = opts;
+  const { link, canReview, stopReasonOf } = opts;
   const [perspective, setPerspectiveState] = useState<Perspective>(() => {
     if (link?.perspective && (canReview || !REVIEW_ONLY.includes(link.perspective))) return link.perspective;
     return canReview ? 'LEC_WORKBENCH' : 'MY_PROCESS';
@@ -48,6 +50,7 @@ export function useRequisitionFilters(
   const [engineerProcess, setEngineerProcess] = useState<ProcessType>(opts.defaultProcess);
   const [readiness, setReadiness] = useState<ReadinessFilter>('ALL');
   const [priceSubFilter, setPriceSubFilter] = useState<PriceSubFilter>('ALL');
+  const [activeCodeSubFilter, setActiveCodeSubFilter] = useState<ActiveCodeSubFilter>('ALL');
   // Appraisal preparation: the spreadsheet (reason group, over) or the usual list.
   const [prepView, setPrepView] = useState<'GRID' | 'LIST'>('GRID');
 
@@ -64,7 +67,7 @@ export function useRequisitionFilters(
       if (perspective === 'APPRAISAL_PREP' && !appraisalIds.has(r.id)) return false;
       if (perspective === 'APPRAISAL_PREP' && lecProcess !== 'ALL' && processKey(r) !== lecProcess) return false;
       if (perspective === 'APPRAISAL_PREP' && groupFilter !== 'ALL' && (r.reasonGroup || NO_GROUP) !== groupFilter) return false;
-      if (perspective === 'MONTHLY_APPRAISAL' && !r.monthlyAppraisal) return false;
+      if (perspective === 'APPRAISAL' && !r.monthlyAppraisal) return false;
       const hay = [r.title, r.code, r.itemCode, r.customName, r.department, r.requestedBy, r.machineName, r.assignedReviewer, r.systemRequestId, r.ebomEmNo];
       if (q && !hay.some((v) => v?.toLowerCase().includes(q))) return false;
       if (!matchesPurpose(r, purposeFilter)) return false;
@@ -79,6 +82,10 @@ export function useRequisitionFilters(
     () => (isCheck ? scopedItems.filter((r) => matchesReadiness(lecCheck(r), 'QUOTE') && stageOf(r) === 'LEC') : []),
     [isCheck, scopedItems],
   );
+  const activeCodeScoped = useMemo(
+    () => (isCheck ? scopedItems.filter((r) => matchesReadiness(lecCheck(r), 'ACTIVE_CODE') && stageOf(r) === 'LEC') : []),
+    [isCheck, scopedItems],
+  );
   const filteredItems = useMemo(
     () =>
       isCheck
@@ -87,12 +94,13 @@ export function useRequisitionFilters(
               (r) =>
                 matchesReadiness(lecCheck(r), readiness) &&
                 (readiness === 'ALL' || readiness === 'REQUESTOR' || stageOf(r) === 'LEC') &&
-                (readiness !== 'QUOTE' || matchesPriceSub(r, priceSubFilter)),
+                (readiness !== 'QUOTE' || matchesPriceSub(r, priceSubFilter)) &&
+                (readiness !== 'ACTIVE_CODE' || matchesActiveCodeSub(stopReasonOf?.(r.itemCode), activeCodeSubFilter)),
             )
             // By code: the requisitions of one Q-code next to each other.
             .sort((a, b) => (readiness === 'ACTIVE_CODE' || readiness === 'QUOTE' ? (a.itemCode ?? '').localeCompare(b.itemCode ?? '') : 0) || lecCheckOrder(a, b))
         : scopedItems.filter((r) => matchesStatusFilter(r.status, statusFilter)),
-    [scopedItems, statusFilter, isCheck, readiness, priceSubFilter],
+    [scopedItems, statusFilter, isCheck, readiness, priceSubFilter, activeCodeSubFilter, stopReasonOf],
   );
   // LEC check by code (Active Code, price): a header row per Q-code, then its requisitions.
   const groupIssue: 'ACTIVE_CODE' | 'QUOTE' | null = isCheck && (readiness === 'ACTIVE_CODE' || readiness === 'QUOTE') ? readiness : null;
@@ -101,8 +109,9 @@ export function useRequisitionFilters(
     perspective, setPerspective, searchTerm, setSearchTerm, statusFilter, setStatusFilter,
     demandFilter, setDemandFilter, purposeFilter, setPurposeFilter, groupFilter, setGroupFilter, lecProcess, setLecProcess,
     engineerProcess, setEngineerProcess, readiness, setReadiness, priceSubFilter, setPriceSubFilter,
+    activeCodeSubFilter, setActiveCodeSubFilter,
     prepView, setPrepView,
-    scopedItems, quoteScoped, filteredItems, isCheck, isPrep, groupIssue,
+    scopedItems, quoteScoped, activeCodeScoped, filteredItems, isCheck, isPrep, groupIssue, stopReasonOf,
   };
 }
 

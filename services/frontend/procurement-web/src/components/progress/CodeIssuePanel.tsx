@@ -21,16 +21,28 @@ import {
 } from '../../utils/sourcing';
 import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
 import { useListMail } from '../setup/contacts/useListMail';
+import { isUnusedStopReason } from '../../utils/qcodeVerdict';
 
 export type ApplyToGroup = (reqs: readonly RequisitionItem[], action: ReviewAction, payload: ReviewPayload, done: (n: number) => string) => void;
 
 /** Header row of a Q-code with several requisitions sharing the problem; they follow it in the list. */
-export const CodeGroupHeader: React.FC<{ g: CodeGroup; issue: CodeIssue; colSpan: number }> = ({ g, issue, colSpan }) => (
+export const CodeGroupHeader: React.FC<{ g: CodeGroup; issue: CodeIssue; stopReason?: string; colSpan: number }> = ({ g, issue, stopReason, colSpan }) => (
   <tr data-code-group={g.itemCode} className="bg-indigo-50/70 dark:bg-indigo-950/30 border-t-2 border-indigo-200 dark:border-indigo-900">
     <td colSpan={colSpan} className="py-1.5 px-3">
-      <div className="flex items-center gap-3 text-xs">
+      <div className="flex flex-wrap items-center gap-3 text-xs">
         {issue === 'ACTIVE_CODE' ? <KeyRound className="w-3.5 h-3.5 text-indigo-600 shrink-0" /> : <Receipt className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
         <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{g.itemCode}</span>
+        {issue === 'ACTIVE_CODE' && stopReason && (
+          <span
+            className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${
+              isUnusedStopReason(stopReason)
+                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+            }`}
+          >
+            {stopReason}
+          </span>
+        )}
         <span className="font-semibold whitespace-nowrap">
           {g.reqs.length} req. · {g.quantity} {g.unit}
         </span>
@@ -52,12 +64,24 @@ const MODES: Record<RequestMode, { title: string; who: string }> = {
   QUOTE: { title: 'Price request', who: 'Purchaser' },
 };
 
-const toGroups = (reqs: readonly RequisitionItem[], issue: CodeIssue): MailGroup[] =>
-  codeGroups(reqs, issue).map((g) => ({ itemCode: g.itemCode, title: g.title, unit: g.unit, reqs: g.reqs, item: lookupQCode(g.itemCode) }));
+const toGroups = (reqs: readonly RequisitionItem[], issue: CodeIssue, stopReasonOf?: (code?: string) => string): MailGroup[] =>
+  codeGroups(reqs, issue).map((g) => {
+    const item = lookupQCode(g.itemCode);
+    const stopReason =
+      issue === 'ACTIVE_CODE'
+        ? stopReasonOf?.(g.itemCode) || item?.stop_po_detail_reason || item?.stop_po_reason_category || 'Stop PO'
+        : undefined;
+    return { itemCode: g.itemCode, title: g.title, unit: g.unit, reqs: g.reqs, item, stopReason };
+  });
 
 /** Who gets which codes: Master Code by catalog group, the purchase team for assignments, the assigned purchaser for prices. */
-function plan(mode: RequestMode, reqs: readonly RequisitionItem[], contacts: SourcingContacts): { mails: Mail[]; missing: MailGroup[] } {
-  if (mode === 'ACTIVE_CODE') return planMails(toGroups(reqs, 'ACTIVE_CODE'), contacts, 'MASTER_CODE');
+function plan(
+  mode: RequestMode,
+  reqs: readonly RequisitionItem[],
+  contacts: SourcingContacts,
+  stopReasonOf?: (code?: string) => string,
+): { mails: Mail[]; missing: MailGroup[] } {
+  if (mode === 'ACTIVE_CODE') return planMails(toGroups(reqs, 'ACTIVE_CODE', stopReasonOf), contacts, 'MASTER_CODE');
   if (mode === 'ASSIGN') {
     const groups = toGroups(reqs, 'QUOTE');
     const to = purchaseTeam(contacts)[0];
@@ -78,10 +102,18 @@ function plan(mode: RequestMode, reqs: readonly RequisitionItem[], contacts: Sou
  * Mail by list: one mail per person listing all their codes. Opening a mail records it on the
  * requisitions. The answers come from EMS (Check EMS), not from LEC.
  */
-export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly RequisitionItem[]; lecName: string; apply: ApplyToGroup; onClose: () => void }> = ({
+export const RequestListDialog: React.FC<{
+  mode: RequestMode;
+  reqs: readonly RequisitionItem[];
+  lecName: string;
+  stopReasonOf?: (code?: string) => string;
+  apply: ApplyToGroup;
+  onClose: () => void;
+}> = ({
   mode,
   reqs,
   lecName,
+  stopReasonOf,
   apply,
   onClose,
 }) => {
@@ -94,7 +126,7 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
   const [sending, setSending] = useState<string | null>(null);
   const [sendError, setSendError] = useState<Record<string, string>>({});
   const { title, who } = MODES[mode];
-  const { mails, missing } = plan(mode, reqs, contacts);
+  const { mails, missing } = plan(mode, reqs, contacts, stopReasonOf);
 
   const recordAsked = (m: Mail) => {
     const list = m.groups.flatMap((g) => g.reqs as RequisitionItem[]);
@@ -153,7 +185,8 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
             <ul className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
               {m.groups.map((g) => (
                 <li key={g.itemCode}>
-                  {g.itemCode} · {g.title} · {g.reqs.reduce((n, r) => n + (r.approvedQuantity ?? r.quantity), 0)} {g.unit} · {g.reqs.map((r) => r.code).join(', ')}
+                  {g.itemCode}
+                  {mode === 'ACTIVE_CODE' && g.stopReason ? ` [${g.stopReason}]` : ''} · {g.title} · {g.reqs.reduce((n, r) => n + (r.approvedQuantity ?? r.quantity), 0)} {g.unit} · {g.reqs.map((r) => r.code).join(', ')}
                 </li>
               ))}
             </ul>

@@ -95,7 +95,7 @@ const EmsOverview: React.FC<{ item: NexacroItemInfo; status: ItemStatus; anchor:
           ))}
         </ul>
       )}
-      <StopPoBlock status={status} lang={language} />
+      <StopPoBlock status={status} item={item} lang={language} onStatusUpdated={onStatusUpdated} />
       <PriceBlock status={status} lang={language} />
       <div {...anchor('stock')}>
         <StockBlock status={status} teamStock={status.team_stock ?? item.team_stock} lang={language} />

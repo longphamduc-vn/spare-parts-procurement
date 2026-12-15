@@ -4,6 +4,7 @@ import type { RequisitionItem } from '../../types/requisition';
 import { daysSince, lecCheck, priceStep, type CheckState, type Holder, type PriceStep } from '../../utils/lecCheck';
 import { reviewPosition, stageOf } from '../../utils/review';
 import { upStatusLabel } from '../../utils/qcodeStatusLabels';
+import { isUnusedStopReason } from '../../utils/qcodeVerdict';
 
 const ICON: Record<CheckState, React.ReactNode> = {
   OK: <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />,
@@ -106,6 +107,32 @@ export function priceLines(req: RequisitionItem): { key: PriceStep; label: strin
     },
   ];
 }
+
+/** Table cell for the Active Code view: Stop PO reason + request state. */
+export const ActiveCodeCell: React.FC<{ req: RequisitionItem; stopReason?: string }> = ({ req, stopReason }) => {
+  const { rows } = checkLines(req);
+  const active = rows.find((r) => r.key === 'active')!;
+  const unused = isUnusedStopReason(stopReason);
+  const reasonLabel = stopReason?.trim() || 'Stop PO (no reason)';
+  return (
+    <div className="space-y-1 text-[10px]">
+      <div
+        className={`inline-flex items-center px-1.5 py-0.5 rounded border font-semibold ${
+          unused
+            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+            : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+        }`}
+        title={reasonLabel}
+      >
+        <span className="truncate max-w-[180px]">{reasonLabel}</span>
+      </div>
+      <div className="flex items-center gap-1 whitespace-nowrap" title={`${active.label}: ${active.text}`}>
+        {ICON[active.state]}
+        <span className="text-slate-600 dark:text-slate-300 truncate max-w-[160px]">{active.text}</span>
+      </div>
+    </div>
+  );
+};
 
 /** Table cell for the price view: only the price steps. */
 export const PriceStepsCell: React.FC<{ req: RequisitionItem }> = ({ req }) => (

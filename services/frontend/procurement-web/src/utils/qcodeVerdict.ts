@@ -68,7 +68,7 @@ function priceReason(code: string | null | undefined): VerdictReason | null {
   return c === 'UP002' || c === 'UP003' || c === 'UP004' ? c : 'NO_PRICE';
 }
 
-function isUnusedStopReason(reason: string | null | undefined): boolean {
+export function isUnusedStopReason(reason: string | null | undefined): boolean {
   return (reason ?? '').trim().toLowerCase() === 'unused code for 2 years';
 }
 

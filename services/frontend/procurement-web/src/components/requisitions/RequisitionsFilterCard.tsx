@@ -5,7 +5,17 @@ import { useMasterData } from '../../context/MasterDataContext';
 import { FindInput } from '../common/FindInput';
 import { FilterChips } from '../common/FilterChips';
 import { Figure } from './RequisitionBadges';
-import { DONE_STATUSES, PRICE_SUB_FILTERS, matchesPriceSub, matchesStatusFilter, statusFiltersFor, type PriceSubFilter } from './requisitionList';
+import {
+  ACTIVE_CODE_SUB_FILTERS,
+  DONE_STATUSES,
+  PRICE_SUB_FILTERS,
+  matchesActiveCodeSub,
+  matchesPriceSub,
+  matchesStatusFilter,
+  statusFiltersFor,
+  type ActiveCodeSubFilter,
+  type PriceSubFilter,
+} from './requisitionList';
 import { ANY_PROCESS, isAnyProcess } from '../../utils/masterData';
 import { codeGroups, lecCheck, matchesReadiness, type ReadinessFilter } from '../../utils/lecCheck';
 import { stageOf } from '../../utils/review';
@@ -38,7 +48,7 @@ const ScopeFigures: React.FC<{ f: RequisitionFilters; overdue: ReturnType<typeof
 };
 
 /** Quick filter chips: readiness (LEC check) or status, then the price steps of the price group. */
-const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ f, onClear }) => {
+export const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ f, onClear }) => {
   const { t } = useLanguage();
   const readinessCount = (r: ReadinessFilter) => f.scopedItems.filter((x) => matchesReadiness(lecCheck(x), r) && (r === 'REQUESTOR' || stageOf(x) === 'LEC')).length;
   const reqsByCode = (issue: 'ACTIVE_CODE' | 'QUOTE') => codeGroups(f.scopedItems, issue).reduce((k, g) => k + g.reqs.length, 0);
@@ -48,7 +58,7 @@ const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ 
   };
   const statusCount = (filter: string) => f.scopedItems.filter((r) => matchesStatusFilter(r.status, filter)).length;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+    <>
       {f.isCheck ? (
         <FilterChips<ReadinessFilter>
           ariaLabel={t('reviewList.readiness')}
@@ -56,6 +66,7 @@ const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ 
           onChange={(r) => {
             f.setReadiness(r);
             if (r !== 'QUOTE') f.setPriceSubFilter('ALL');
+            if (r !== 'ACTIVE_CODE') f.setActiveCodeSubFilter('ALL');
             onClear();
           }}
           chips={[
@@ -74,6 +85,24 @@ const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ 
           chips={statusFiltersFor(f.perspective).map((st) => ({ id: st.id, label: t(`reviewList.status.${st.id}`), count: statusCount(st.id) }))}
         />
       )}
+      {f.groupIssue === 'ACTIVE_CODE' && (
+        <>
+          <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
+          <FilterChips<ActiveCodeSubFilter>
+            ariaLabel={t('reviewList.stopReasonSteps')}
+            active={f.activeCodeSubFilter}
+            onChange={(sub) => {
+              f.setActiveCodeSubFilter(sub);
+              onClear();
+            }}
+            chips={ACTIVE_CODE_SUB_FILTERS.map((s) => ({
+              id: s.id,
+              label: t(`reviewList.activeCodeStep.${s.id}`),
+              count: f.activeCodeScoped.filter((r) => matchesActiveCodeSub(f.stopReasonOf?.(r.itemCode), s.id)).length,
+            }))}
+          />
+        </>
+      )}
       {f.groupIssue === 'QUOTE' && (
         <>
           <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
@@ -84,11 +113,11 @@ const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ 
               f.setPriceSubFilter(p);
               onClear();
             }}
-            chips={PRICE_SUB_FILTERS.map((p) => ({ id: p.id, label: t(`reviewList.price.${p.id}`), count: f.quoteScoped.filter((r) => matchesPriceSub(r, p.id)).length }))}
+            chips={PRICE_SUB_FILTERS.map((p) => ({ id: p.id, label: t(`reviewList.priceStep.${p.id}`), count: f.quoteScoped.filter((r) => matchesPriceSub(r, p.id)).length }))}
           />
         </>
       )}
-    </div>
+    </>
   );
 };
 
@@ -105,7 +134,7 @@ export const RequisitionsFilterCard: React.FC<{
   const prepGrid = f.perspective === 'APPRAISAL_PREP' && canReview;
   return (
     <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm text-xs">
-      <div className="flex flex-wrap items-center gap-2 p-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
         <FindInput
           aria-label={t('reviewList.search')}
           value={f.searchTerm}
@@ -173,7 +202,6 @@ export const RequisitionsFilterCard: React.FC<{
         {/* Not in the appraisal preparation, where the overview above already sums it up. */}
         {f.perspective !== 'APPRAISAL_PREP' && <ScopeFigures f={f} overdue={overdue} />}
       </div>
-      <ScopeChips f={f} onClear={onClear} />
     </section>
   );
 };

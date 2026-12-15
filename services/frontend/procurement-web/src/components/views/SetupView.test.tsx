@@ -51,7 +51,7 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationPeopleLines & EM NoProcessesContacts');
+    expect(tabs.textContent).toBe('OrganisationPeopleEM NoProcessesContacts');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
@@ -59,7 +59,7 @@ describe('SetupView', () => {
     expect(screen.getByTestId('path').textContent).toBe('/setup/people');
     expect(screen.getByRole('button', { name: 'People' }).getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lines & EM No' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EM No' }));
     expect(screen.getByText('equipment page')).toBeTruthy();
     expect(screen.getByTestId('path').textContent).toBe('/setup/equipment');
   });
