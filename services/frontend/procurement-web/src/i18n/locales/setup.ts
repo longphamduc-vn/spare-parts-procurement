@@ -9,6 +9,7 @@ export const setup = {
     loadFailed: 'Could not load: {{error}}',
     retry: 'Retry',
     sections: 'Settings sections',
+    policy: { tab: 'Policy', parts: 'Policy parts' },
     processes: {
       tab: 'Processes',
       count: '{{count}} processes',
@@ -172,6 +173,7 @@ export const setup = {
     loadFailed: 'Không tải được: {{error}}',
     retry: 'Thử lại',
     sections: 'Các mục cài đặt',
+    policy: { tab: 'Chính sách', parts: 'Các phần chính sách' },
     processes: {
       tab: 'Công đoạn',
       count: '{{count}} công đoạn',

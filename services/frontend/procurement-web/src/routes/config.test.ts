@@ -11,6 +11,9 @@ describe('the new Settings routes', () => {
 
   it('knows only the sections moved so far', () => {
     expect(setupSectionFromSlug('People')).toBe('people');
+    expect(setupSectionFromSlug('sg-targets')).toBe('sg-targets');
+    expect(setupSectionFromSlug('policy')).toBe('policy');
+    expect(setupSectionFromSlug('users')).toBe('users');
     expect(setupSectionFromSlug('items')).toBeUndefined();
     expect(setupSectionFromSlug(undefined)).toBeUndefined();
   });

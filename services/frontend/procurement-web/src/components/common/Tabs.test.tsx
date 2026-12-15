@@ -14,4 +14,13 @@ describe('Tabs', () => {
     // The tabs stay inside the bar: none hangs below it.
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).not.toMatch(/-mb-px/);
   });
+
+  it('draws a divider before a tab that starts a group, hidden from screen readers', () => {
+    const tabs = [{ id: 'a' as const, label: 'A' }, { id: 'b' as const, label: 'B', groupStart: true }, { id: 'c' as const, label: 'C' }];
+    render(<Tabs tabs={tabs} active="a" onChange={() => undefined} />);
+    const divider = screen.getByTestId('tab-group-divider');
+    expect(divider.getAttribute('aria-hidden')).toBe('true');
+    expect(divider.nextElementSibling?.textContent).toBe('B');
+    expect(screen.getAllByTestId('tab-group-divider')).toHaveLength(1);
+  });
 });

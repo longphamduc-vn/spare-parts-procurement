@@ -76,8 +76,8 @@ export function settingsPathForTab(tab: SettingsTab): string {
   return `${ROUTES.SETTINGS}/${SETTINGS_TAB_SLUGS[tab]}`;
 }
 
-/** Sections of the new Settings moved so far, in tab order. */
-export const SETUP_SECTIONS = ['organisation', 'people', 'equipment', 'processes', 'contacts', 'ems-sync'] as const;
+/** Sections of the new Settings, in tab order: master data, purchasing, system. */
+export const SETUP_SECTIONS = ['organisation', 'processes', 'equipment', 'people', 'contacts', 'sg-targets', 'policy', 'users', 'ems-sync'] as const;
 export type SetupSection = (typeof SETUP_SECTIONS)[number];
 
 export function setupSectionFromSlug(slug?: string): SetupSection | undefined {

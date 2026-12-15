@@ -7,6 +7,8 @@ export interface TabDef<T extends string> {
   count?: number;
   /** Shown after the label, e.g. a lock for a read-only tab. */
   trailing?: React.ReactNode;
+  /** Starts a new group: a thin divider before the tab. */
+  groupStart?: boolean;
 }
 
 /**
@@ -62,14 +64,17 @@ export function Tabs<T extends string>({
                 : 'border-transparent text-slate-600 hover:text-slate-800 dark:hover:text-slate-200'
             }`;
         return (
-          <button key={t.id} type="button" role="tab" aria-selected={selected} onClick={() => onChange(t.id)} className={className}>
-            {t.icon}
-            {t.label}
-            {t.count !== undefined && (t.count > 0 || showZeroCount) && (
-              <span className="px-1.5 rounded-full text-[10px] font-mono font-bold bg-slate-200/70 dark:bg-slate-700">{t.count}</span>
-            )}
-            {t.trailing}
-          </button>
+          <React.Fragment key={t.id}>
+            {t.groupStart && <span aria-hidden="true" data-testid="tab-group-divider" className="self-center mx-1 h-4 w-px shrink-0 bg-slate-300 dark:bg-slate-700" />}
+            <button type="button" role="tab" aria-selected={selected} onClick={() => onChange(t.id)} className={className}>
+              {t.icon}
+              {t.label}
+              {t.count !== undefined && (t.count > 0 || showZeroCount) && (
+                <span className="px-1.5 rounded-full text-[10px] font-mono font-bold bg-slate-200/70 dark:bg-slate-700">{t.count}</span>
+              )}
+              {t.trailing}
+            </button>
+          </React.Fragment>
         );
       })}
     </nav>

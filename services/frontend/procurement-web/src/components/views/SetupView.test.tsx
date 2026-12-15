@@ -1,3 +1,4 @@
+import type React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -19,7 +20,7 @@ const SectionLine = ({ name, sections }: { name: string; sections?: SectionTabs 
     <h3>{name}</h3>
     <nav aria-label={sections?.ariaLabel}>
       {sections?.tabs.map((tab) => (
-        <button key={tab.id} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
+        <button key={tab.id} data-group-start={tab.groupStart ? 'yes' : undefined} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
           {tab.label}
         </button>
       ))}
@@ -38,6 +39,19 @@ vi.mock('../setup/equipment/EquipmentPage', () => ({
 vi.mock('../setup/emsSync/EmsSyncPage', () => ({
   EmsSyncPage: (p: { sections?: SectionTabs }) => <SectionLine name="ems sync page" sections={p.sections} />,
 }));
+vi.mock('../setup/policy/PolicyPage', () => ({
+  PolicyPage: (p: { sections?: SectionTabs }) => <SectionLine name="policy page" sections={p.sections} />,
+}));
+vi.mock('../setup/SectionPage', () => ({
+  SectionPage: (p: { sections: SectionTabs; children: React.ReactNode }) => (
+    <>
+      <SectionLine name="section page" sections={p.sections} />
+      {p.children}
+    </>
+  ),
+}));
+vi.mock('./settings/SgTargetsTab', () => ({ SgTargetsTab: () => <div>sg targets body</div> }));
+vi.mock('./settings/UsersRolesTab', () => ({ UsersRolesTab: () => <div>users body</div> }));
 
 import { SetupView } from './SetupView';
 
@@ -62,7 +76,7 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationPeopleEM NoProcessesContacts');
+    expect(tabs.textContent).toBe('OrganisationProcessesEM NoPeopleContactsSG targetsPolicyUsers & roles');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
@@ -87,12 +101,46 @@ describe('SetupView', () => {
     who.role = 'ADMIN';
     renderAt('/setup/ems-sync');
     expect(screen.getByText('ems sync page')).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe('OrganisationPeopleEM NoProcessesContactsEMS sync');
+    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe(
+      'OrganisationProcessesEM NoPeopleContactsSG targetsPolicyUsers & rolesEMS sync',
+    );
   });
 
   it('sends an unknown section to Organisation', () => {
     renderAt('/setup/nothing');
     expect(screen.getByText('organisation page')).toBeTruthy();
     expect(screen.getByTestId('path').textContent).toBe('/setup/organisation');
+  });
+});
+
+describe('SetupView sections by group and role', () => {
+  afterEach(() => {
+    cleanup();
+    who.role = 'APPROVER';
+  });
+
+  it('splits the tab line into master data, purchasing and system', () => {
+    who.role = 'ADMIN';
+    renderAt('/setup/organisation');
+    const starts = Array.from(document.querySelectorAll('[data-group-start]')).map((b) => b.textContent);
+    expect(starts).toEqual(['Contacts', 'Users & roles']);
+  });
+
+  it('shows Users & roles to those who grant roles or place people only', async () => {
+    who.role = 'REQUESTOR';
+    renderAt('/setup/users');
+    expect(screen.getByTestId('path').textContent).toBe('/setup/organisation');
+    cleanup();
+    who.role = 'APPROVER';
+    renderAt('/setup/users');
+    expect(await screen.findByText('users body')).toBeTruthy();
+  });
+
+  it('opens SG targets and Policy', async () => {
+    renderAt('/setup/sg-targets');
+    expect(await screen.findByText('sg targets body')).toBeTruthy();
+    cleanup();
+    renderAt('/setup/policy');
+    expect(screen.getByText('policy page')).toBeTruthy();
   });
 });
