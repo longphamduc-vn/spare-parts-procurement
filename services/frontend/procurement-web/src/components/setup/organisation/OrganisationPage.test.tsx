@@ -39,10 +39,11 @@ const units: UnitConfig[] = [
 ];
 const reload = vi.fn(async () => undefined);
 const saveBatch = vi.fn(async () => []);
+let departments: { code: string; name: string }[] = [];
 let sync = { mode: 'server', error: null as string | null, problems: [], saving: false };
 vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
-    departments: [], master: { teams: [team] }, parts: [part], units,
+    departments, master: { teams: [team] }, parts: [part], units,
     processes: [{ code: 'BD', name: 'Bond', sortOrder: 1, active: true }, { code: 'DB', name: 'Die bond', sortOrder: 2, active: true }],
     sync, reload, saveBatch,
   }),
@@ -54,6 +55,7 @@ describe('OrganisationPage', () => {
   beforeEach(() => {
     perms = permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.org.import': 'ALL', 'master.budget.edit': 'ALL' });
     sync = { mode: 'server', error: null, problems: [], saving: false };
+    departments = [];
   });
   afterEach(() => {
     cleanup();
@@ -113,6 +115,24 @@ describe('OrganisationPage', () => {
     await waitFor(() => expect(masterApi.setBudget).toHaveBeenCalledWith('token', 'parts', 'P1', { budget_code: '70002', budget_name: 'Assembly Team 1' }));
     expect(reload).toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith('Saved Bonding');
+  });
+
+  it('fills the Budget Team name of a typed code and picks where a team belongs', async () => {
+    departments = [{ code: 'D1', name: 'Assembly' }];
+    perms = permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.budget.edit': 'ALL' });
+    render(<OrganisationPage />);
+    fireEvent.click(rowOf('Assembly Team 1'));
+    const code = screen.getByLabelText('Budget Team code');
+    fireEvent.change(code, { target: { value: 'u1' } });
+    fireEvent.blur(code);
+    await waitFor(() => expect((screen.getByLabelText('Budget Team name') as HTMLInputElement).value).toBe('Bonding Unit A'));
+
+    fireEvent.change(screen.getByLabelText('Belongs to'), { target: { value: 'D1' } });
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(saveBatch).toHaveBeenCalledWith('teams', [expect.objectContaining({ id: 'T1', dept_code: 'D1', budget_code: null })], []),
+    );
+    expect(masterApi.setBudget).toHaveBeenCalledWith('token', 'teams', 'T1', { budget_code: 'u1', budget_name: 'Bonding Unit A' });
   });
 
   it("edits a unit's processes and shows a part's as derived", async () => {

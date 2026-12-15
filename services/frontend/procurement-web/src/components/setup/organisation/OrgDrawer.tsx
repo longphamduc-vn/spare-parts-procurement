@@ -19,8 +19,38 @@ export interface OrgDrawerProps {
   /** Each returns an error text, or null when saved. */
   onSaveBudget: (change: BudgetChange) => Promise<string | null>;
   onSaveProcesses: (unit: UnitConfig, processes: string[]) => Promise<string | null>;
+  lookups: OrgLookups;
   onClose: () => void;
 }
+
+export interface OrgLookups {
+  /** What the entry may belong to, picked when it belongs to nothing yet. */
+  parentOptions: readonly { value: string; label: string }[];
+  saveParent: (parent: string) => Promise<string | null>;
+  /** The name of a department code ('' when unknown), filled in for a typed Budget Team code. */
+  departmentName: (code: string) => Promise<string>;
+}
+
+/** Where the entry belongs: a pick list when it belongs to nothing yet and may be edited, else the text. */
+const ParentField: React.FC<{ parent: string; canPick: boolean; value: string; onChange: (v: string) => void; options: OrgLookups['parentOptions'] }> = ({
+  parent, canPick, value, onChange, options,
+}) => {
+  const { t } = useLanguage();
+  if (!canPick) return <Field label={t('setup.org.col.parent')}>{parent || '—'}</Field>;
+  return (
+    <label>
+      <span className={labelClass}>{t('setup.org.col.parent')}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        <option value="">{t('setup.org.pickParent')}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+};
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -37,8 +67,18 @@ const BudgetSection: React.FC<{
   draft: { code: string; name: string };
   onChange: (draft: { code: string; name: string }) => void;
   canEdit: boolean;
-}> = ({ node, draft, onChange, canEdit }) => {
+  departmentName: (code: string) => Promise<string>;
+}> = ({ node, draft, onChange, canEdit, departmentName }) => {
   const { t } = useLanguage();
+  const [looking, setLooking] = useState(false);
+  const lookUp = async () => {
+    if (!draft.code.trim() || draft.code.trim() === node.budgetCode) return;
+    setLooking(true);
+    // A failed lookup leaves the name to type by hand; the save reports real errors.
+    const name = await departmentName(draft.code).catch(() => '');
+    setLooking(false);
+    if (name) onChange({ ...draft, name });
+  };
   const differs = !!node.emsBudgetCode && !!draft.code.trim() && draft.code.trim() !== node.emsBudgetCode;
   return (
     <section className={SECTION}>
@@ -46,11 +86,23 @@ const BudgetSection: React.FC<{
       <div className="grid grid-cols-2 gap-3">
         <label>
           <span className={labelClass}>{t('setup.org.budgetCode')}</span>
-          <input value={draft.code} onChange={(e) => onChange({ ...draft, code: e.target.value })} disabled={!canEdit} className={`${inputClass} font-mono`} />
+          <input
+            value={draft.code}
+            onChange={(e) => onChange({ ...draft, code: e.target.value })}
+            onBlur={() => void lookUp()}
+            disabled={!canEdit}
+            className={`${inputClass} font-mono`}
+          />
         </label>
         <label>
           <span className={labelClass}>{t('setup.org.budgetName')}</span>
-          <input value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} disabled={!canEdit} className={inputClass} />
+          <input
+            value={draft.name}
+            onChange={(e) => onChange({ ...draft, name: e.target.value })}
+            disabled={!canEdit || looking}
+            placeholder={looking ? t('setup.org.budgetLooking') : undefined}
+            className={inputClass}
+          />
         </label>
       </div>
       <p className={NOTE}>{t('setup.org.emsBudget', { ems: [node.emsBudgetCode, node.emsBudgetName].filter(Boolean).join(' · ') || '—' })}</p>
@@ -97,12 +149,15 @@ const ProcessSection: React.FC<{
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v) => b.includes(v));
 
 /** A team, part or unit: where it sits, its Budget Team (ADMIN) and, for a unit, its processes. */
-export const OrgDrawer: React.FC<OrgDrawerProps> = ({ row, unit, processOptions, canEditBudget, canEditProcesses, onSaveBudget, onSaveProcesses, onClose }) => {
+export const OrgDrawer: React.FC<OrgDrawerProps> = (props) => {
+  const { row, unit, processOptions, canEditBudget, canEditProcesses, onSaveBudget, onSaveProcesses, lookups, onClose } = props;
   const { t } = useLanguage();
   const notify = useToast();
   const { node, parent } = row;
   const [budget, setBudget] = useState({ code: node.budgetCode, name: node.budgetName });
   const [processes, setProcesses] = useState<string[]>(unit?.processes ?? []);
+  const [newParent, setNewParent] = useState('');
+  const canPickParent = !parent && canEditProcesses && lookups.parentOptions.length > 0;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,7 +168,8 @@ export const OrgDrawer: React.FC<OrgDrawerProps> = ({ row, unit, processOptions,
     setSaving(true);
     setError(null);
     let failed: string | null = null;
-    if (budgetChanged && canEditBudget) failed = await onSaveBudget({ budget_code: budget.code.trim(), budget_name: budget.name.trim() });
+    if (newParent) failed = await lookups.saveParent(newParent);
+    if (!failed && budgetChanged && canEditBudget) failed = await onSaveBudget({ budget_code: budget.code.trim(), budget_name: budget.name.trim() });
     if (!failed && processesChanged && unit) failed = await onSaveProcesses(unit, processes);
     setSaving(false);
     if (failed) return setError(failed);
@@ -121,12 +177,12 @@ export const OrgDrawer: React.FC<OrgDrawerProps> = ({ row, unit, processOptions,
     onClose();
   };
 
-  const footer = (canEditBudget || (unit && canEditProcesses)) && (
+  const footer = (canEditBudget || canPickParent || (unit && canEditProcesses)) && (
     <div className="flex justify-end gap-2">
       <button type="button" onClick={onClose} className={buttonClass.secondary}>
         {t('common.cancel')}
       </button>
-      <button type="button" onClick={() => void save()} disabled={saving || (!budgetChanged && !processesChanged)} className={buttonClass.primary}>
+      <button type="button" onClick={() => void save()} disabled={saving || (!budgetChanged && !processesChanged && !newParent)} className={buttonClass.primary}>
         {t('common.save')}
       </button>
     </div>
@@ -137,10 +193,10 @@ export const OrgDrawer: React.FC<OrgDrawerProps> = ({ row, unit, processOptions,
       <div className="space-y-4">
         {error && <p role="alert" className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs">{error}</p>}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t('setup.org.col.parent')}>{parent || '—'}</Field>
+          <ParentField parent={parent} canPick={canPickParent} value={newParent} onChange={setNewParent} options={lookups.parentOptions} />
           <Field label={t('setup.org.emsDepartment')}>{node.emsName || t('setup.org.chip.notInEms')}</Field>
         </div>
-        <BudgetSection node={node} draft={budget} onChange={setBudget} canEdit={canEditBudget} />
+        <BudgetSection node={node} draft={budget} onChange={setBudget} canEdit={canEditBudget} departmentName={lookups.departmentName} />
         <ProcessSection node={node} unit={unit} value={processes} onChange={setProcesses} options={processOptions} canEdit={canEditProcesses} />
       </div>
     </Drawer>

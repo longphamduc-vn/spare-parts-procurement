@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { useViewState } from '../../../hooks/useViewState';
-import { masterApi, partToApi, teamToApi, unitToApi, type BudgetChange } from '../../../services/masterApi';
+import { departmentsApi, masterApi, partToApi, teamToApi, unitToApi, type BudgetChange } from '../../../services/masterApi';
 import { ApiError } from '../../../services/procurementApi';
 import type { UnitConfig } from '../../../types/masterData';
 import {
@@ -60,7 +60,47 @@ function useOrgSaving() {
     [saveBatch],
   );
 
-  return { saveBudget, saveUnitProcesses };
+  /** Where an entry belongs (team: department, part: team, unit: part); its Budget Team is kept. */
+  const saveParent = useCallback(
+    async (target: OrgTarget, parent: string): Promise<string | null> => {
+      const keep = { budget_code: null, budget_name: null };
+      const row =
+        target.kind === 'team'
+          ? master.teams.filter((x) => x.id === target.key).map((x) => ({ ...teamToApi({ ...x, deptCode: parent }), ...keep }))
+          : target.kind === 'part'
+            ? parts.filter((x) => x.code === target.key).map((x) => ({ ...partToApi({ ...x, team: parent }), ...keep }))
+            : units.filter((x) => x.code === target.key).map((x) => ({ ...unitToApi({ ...x, part: parent }), ...keep }));
+      const errors = await saveBatch(`${target.kind}s`, row, []);
+      return errors.length ? errors.map((e) => e.message).join(' · ') : null;
+    },
+    [saveBatch, master.teams, parts, units],
+  );
+
+  return { saveBudget, saveUnitProcesses, saveParent };
+}
+
+/** The name of a department code: the stored organisation first, then the EMS department list. */
+function useDepartmentName() {
+  const { getToken } = useAuth();
+  const { departments, master, parts, units } = useMasterData();
+  return useCallback(
+    async (code: string): Promise<string> => {
+      const key = code.trim().toUpperCase();
+      if (!key) return '';
+      const stored = [
+        ...departments.map((d) => ({ codes: [d.code], name: d.name })),
+        ...master.teams.map((x) => ({ codes: [x.departmentCode, x.code, x.id], name: x.department || x.name })),
+        ...parts.map((x) => ({ codes: [x.code], name: x.department || x.name })),
+        ...units.map((x) => ({ codes: [x.code], name: x.department || x.name })),
+      ].find((d) => d.codes.some((c) => c?.toUpperCase() === key));
+      if (stored) return stored.name;
+      const token = getToken();
+      if (!token) return '';
+      const res = await departmentsApi.search(token, { departmentCode: key });
+      return res.departments.find((d) => d.department_code.toUpperCase() === key)?.name ?? '';
+    },
+    [getToken, departments, master.teams, parts, units],
+  );
 }
 
 /** Settings › Organisation: the rows, chips, find, view, selection, the open entry and saving. */
@@ -96,11 +136,21 @@ export function useOrganisation() {
     setFind('');
   };
 
-  const { saveBudget, saveUnitProcesses } = useOrgSaving();
+  const { saveBudget, saveUnitProcesses, saveParent } = useOrgSaving();
   const saveOpenBudget = (change: BudgetChange) => (target ? saveBudget(target, change) : Promise.resolve(null));
+  const saveOpenParent = (parent: string) => (target ? saveParent(target, parent) : Promise.resolve(null));
+  const departmentName = useDepartmentName();
+  /** What the open entry may belong to: departments for a team, teams for a part, parts for a unit. */
+  const parentOptions = useMemo(() => {
+    if (target?.kind === 'team') return departments.map((d) => ({ value: d.code, label: d.name }));
+    if (target?.kind === 'part') return master.teams.map((x) => ({ value: x.id, label: x.name }));
+    if (target?.kind === 'unit') return parts.map((x) => ({ value: x.code, label: x.name }));
+    return [];
+  }, [target?.kind, departments, master.teams, parts]);
 
   return {
     saveOpenBudget, saveUnitProcesses,
+    lookups: { parentOptions, saveParent: saveOpenParent, departmentName },
     chip, setChip, find, setFind, view, setView, counts, rows, shownTree, selection,
     total: allRows.length,
     target, open, close: () => setTarget(null), openNode, openUnit,

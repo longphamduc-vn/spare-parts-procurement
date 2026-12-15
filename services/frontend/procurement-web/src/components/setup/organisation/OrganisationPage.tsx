@@ -152,6 +152,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
           canEditProcesses={can.editMasterData}
           onSaveBudget={org.saveOpenBudget}
           onSaveProcesses={org.saveUnitProcesses}
+          lookups={org.lookups}
           onClose={org.close}
         />
       )}
