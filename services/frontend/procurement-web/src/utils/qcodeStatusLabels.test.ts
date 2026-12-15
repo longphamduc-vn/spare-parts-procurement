@@ -20,6 +20,11 @@ describe('qcodeStatusLabels', () => {
     expect(vi.stop_po_reactivated).toBe('Đã mở lại Stop PO');
   });
 
+  it('names the price refresh with the standard EMS re-read text', () => {
+    expect(qcodeStatusLabels('en').refreshPrices).toBe('Refresh from EMS');
+    expect(qcodeStatusLabels('vi').refreshPrices).toBe('Cập nhật từ EMS');
+  });
+
   it('falls back to raw code for unknown UP codes', () => {
     expect(upStatusLabel('UP001', 'en')).toBe('Price Registration');
     expect(upStatusLabel('UP006', 'en')).toBe('None RFQ');

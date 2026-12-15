@@ -126,17 +126,17 @@ export const EmsStatusSection: React.FC<{ req: RequisitionItem; ems: EmsState | 
         <h4 className="font-bold flex items-center gap-1.5">
           <ExternalLink className="w-3.5 h-3.5 text-blue-500" /> {t('progress.emsTitle', 'EMS purchase status')}
         </h4>
-        <button type="button" onClick={onRefresh} disabled={ems?.loading} className={buttonClass.ghost} title="Refresh from EMS">
+        <button type="button" onClick={onRefresh} disabled={ems?.loading} className={buttonClass.ghost} title={t('common.refreshFromEms')} aria-label={t('common.refreshFromEms')}>
           <RefreshCw className={`w-3.5 h-3.5 ${ems?.loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
       {ems?.error && (
-        <p className="text-rose-600">
-          Could not read EMS: {ems.error}. Check that EMS ({policySettings.emsSimulationUrl}) is reachable.
+        <p className="text-rose-600 dark:text-rose-400" role="alert">
+          {t('progress.emsReadError', { error: ems.error, url: policySettings.emsSimulationUrl })}
         </p>
       )}
-      {ems?.loading && !ems.data && <p className="text-slate-500 dark:text-slate-400">Loading from EMS…</p>}
-      {ems && !ems.loading && !ems.error && !ems.data && <p className="text-slate-500 dark:text-slate-400">EMS has no purchase request for this code yet.</p>}
+      {ems?.loading && !ems.data && <p className="text-slate-500 dark:text-slate-400">{t('progress.emsLoading')}</p>}
+      {ems && !ems.loading && !ems.error && !ems.data && <p className="text-slate-500 dark:text-slate-400">{t('progress.emsNoRequest')}</p>}
       {ems?.data && <EmsData req={req} data={ems.data} canLink={can.editDelivery || isOwner} />}
     </section>
   );

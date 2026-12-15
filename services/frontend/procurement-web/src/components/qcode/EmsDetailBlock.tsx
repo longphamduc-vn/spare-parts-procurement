@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { itemsApi, type ItemStatus } from '../../services/itemsApi';
 import type { UiLang } from '../../utils/qcodeStatusLabels';
 import { translator } from '../../i18n/translate';
+import { buttonClass } from '../common/Drawer';
 
 interface Props {
   code: string;
@@ -57,10 +58,11 @@ export const EmsDetailBlock: React.FC<Props> = ({ code, status, token, lang, onU
           type="button"
           onClick={handleFetch}
           disabled={!token || loading || recentlyChecked}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          title={t('common.refreshFromEms')}
+          aria-label={t('common.refreshFromEms')}
+          className={buttonClass.ghost}
         >
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-          {t('qcodeBlocks.emsDetailLoad')}
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Loader2, RefreshCw, Repeat, ShoppingCart } from 'lucide-react';
+import { RefreshCw, Repeat, ShoppingCart } from 'lucide-react';
 import { Drawer, buttonClass } from '../common/Drawer';
 import { useToast } from '../common/Toast';
 import { DetailTab, DetailTarget } from './ItemBadges';
@@ -85,8 +85,7 @@ const CommonMark: React.FC<{ code: string }> = ({ code }) => {
 /** Single-item EMS refresh on the left; rule and purchase prep on the right. */
 const DetailFooter: React.FC<Pick<Props, 'onRefreshItem' | 'refreshing' | 'onEditRule'> & { code: string }> = ({ code, onRefreshItem, refreshing = false, onEditRule }) => {
   const { getToken } = useAuth();
-  const { language } = useLanguage();
-  const labels = qcodeStatusLabels(language);
+  const { t } = useLanguage();
   const { setActiveView } = useProcurement();
   const { rulesByCode, cartCountByCode, addToCart } = useReplenishment();
   const can = usePermissions();
@@ -108,8 +107,8 @@ const DetailFooter: React.FC<Pick<Props, 'onRefreshItem' | 'refreshing' | 'onEdi
       <div>
         {ssoMode && onRefreshItem && (
           <button type="button" disabled={refreshing} onClick={() => onRefreshItem(code)} className={buttonClass.secondary}>
-            {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-            {refreshing ? labels.refreshing : labels.refreshSingle}
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            {t('common.refreshFromEms')}
           </button>
         )}
       </div>

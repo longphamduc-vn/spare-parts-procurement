@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyRound, Mail, Receipt, RefreshCw } from 'lucide-react';
 import { usePersistentState } from '../../hooks/usePersistentState';
+import { useLanguage } from '../../context/LanguageContext';
 import { lookupQCode } from '../../data/nexacroItems';
 import { buttonClass, inputClass, labelClass } from '../common/Drawer';
 import { priceLines } from './LecCheckView';
@@ -53,9 +54,10 @@ interface Props {
 /**
  * LEC prepares the requisition for the monthly appraisal: asks Master Code to activate a Stop PO
  * code again and a purchaser to quote a code without a price (mails from the Settings templates,
- * opened in the mail program). Their answers are in EMS: Check EMS reads them; LEC enters no price.
+ * opened in the mail program). Their answers are in EMS: "Use EMS answer" applies them; LEC enters no price.
  */
 export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bare = false }) => {
+  const { t } = useLanguage();
   const [contacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const item = lookupQCode(req.itemCode ?? req.code);
@@ -82,10 +84,11 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
     if (ems.emsStatus && ems.price === undefined) run('QUOTE', { quoteStep: 'EMS_STATUS', emsStatus: ems.emsStatus }, `${req.code}: EMS price status ${ems.emsStatus}`);
     if (ems.price !== undefined) run('QUOTE', { quoteStatus: 'RECEIVED', unitPrice: ems.price, note: 'Price registered in EMS' }, `${req.code}: price ${ems.price} from EMS`);
   };
+  const emsReady = ems.active || ems.price !== undefined || Boolean(ems.emsStatus);
   const emsButton = (
-    <button type="button" onClick={checkEms} disabled={!ems.active && ems.price === undefined && !ems.emsStatus} title={ems.active || ems.price !== undefined || ems.emsStatus ? 'EMS has the answer' : 'Nothing new in EMS yet'} className={buttonClass.secondary}>
-      <RefreshCw className="w-3.5 h-3.5 inline mr-1" />
-      Check EMS
+    <button type="button" onClick={checkEms} disabled={!emsReady} title={t(emsReady ? 'sourcing.applyEmsReady' : 'sourcing.applyEmsNothing')} className={buttonClass.secondary}>
+      <RefreshCw className="w-3.5 h-3.5" />
+      {t('sourcing.applyEms')}
     </button>
   );
   const pick = (list: SourcingContact[], id: string) => list.find((c) => c.employeeId === id);
@@ -154,7 +157,7 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
             </span>
           )}
           {req.urgent && req.quote.status !== 'RECEIVED' && <span className="text-rose-600 font-semibold">Urgent: may go to the appraisal without a price</span>}
-          {/* One Check EMS button: the Active Code row has it while that request is open. */}
+          {/* One "Use EMS answer" button: the Active Code row has it while that request is open. */}
           {canQuote && req.quote.status !== 'RECEIVED' && req.activeCode?.status !== 'REQUESTED' && emsButton}
           {req.quote.status !== 'RECEIVED' && (
             <ul className="w-full pl-5 space-y-0.5">

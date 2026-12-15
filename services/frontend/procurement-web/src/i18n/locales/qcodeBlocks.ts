@@ -1,7 +1,6 @@
 export const qcodeBlocks = {
   en: {
     emsDetailTitle: 'EMS Detail (item-detail)',
-    emsDetailLoad: 'Load EMS detail',
     emsDetailFailed: 'Failed to load EMS detail',
     updatedMinsAgo: 'Updated {{mins}}m ago',
     pricingTitle: 'Pricing (USD)',
@@ -40,7 +39,6 @@ export const qcodeBlocks = {
   },
   vi: {
     emsDetailTitle: 'Chi tiết EMS (item-detail)',
-    emsDetailLoad: 'Tải chi tiết EMS',
     emsDetailFailed: 'Không thể tải chi tiết EMS',
     updatedMinsAgo: 'Cập nhật {{mins}} phút trước',
     pricingTitle: 'Giá (USD)',

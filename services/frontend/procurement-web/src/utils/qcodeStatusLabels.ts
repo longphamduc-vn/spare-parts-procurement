@@ -2,6 +2,8 @@
  * Bilingual EN/VI labels for Q-Code Lookup EMS status, refresh, and history UI.
  * Kept separate from src/i18n/translations.ts so uncommitted owner translations stay untouched.
  */
+import { common } from '../i18n/locales/common';
+
 export type UiLang = 'en' | 'vi';
 
 const LABELS = {
@@ -10,8 +12,8 @@ const LABELS = {
     refPriceTooltip: 'Reference price from EMS — not a purchase price',
     poPriceLabel: 'PO price',
     stockNote: 'Warehouse-wide, not per team',
-    refreshPrices: 'Refresh prices',
-    refreshSingle: 'Refresh',
+    // The standard EMS re-read text, shared with every screen through common.refreshFromEms.
+    refreshPrices: common.en.refreshFromEms,
     refreshing: 'Refreshing...',
     phaseStock: 'stock', phaseInterlock: 'interlocks', phasePrice: 'PO prices', phaseTarget: 'MOQ / lead time', phaseDetail: 'Stop PO reasons',
     refreshDone: 'Refreshed',
@@ -87,8 +89,7 @@ const LABELS = {
     refPriceTooltip: 'Giá tham khảo từ EMS — không phải giá mua',
     poPriceLabel: 'Giá PO',
     stockNote: 'Toàn kho, chưa tách theo team',
-    refreshPrices: 'Cập nhật giá',
-    refreshSingle: 'Cập nhật',
+    refreshPrices: common.vi.refreshFromEms,
     refreshing: 'Đang cập nhật...',
     phaseStock: 'tồn kho', phaseInterlock: 'interlock', phasePrice: 'giá PO', phaseTarget: 'MOQ / lead time', phaseDetail: 'lý do Stop PO',
     refreshDone: 'Đã cập nhật',

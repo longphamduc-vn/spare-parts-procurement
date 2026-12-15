@@ -23,6 +23,9 @@ export const sourcing = {
     notInPeople: '{{no}} is not in People: type the name',
     saved: 'Saved: {{changed}} changed, {{deleted}} deleted',
     noEmsId: 'No EMS ID for {{people}} (sign in with SSO): Check EMS cannot tell codes assigned to them',
+    applyEms: 'Use EMS answer',
+    applyEmsReady: 'EMS has the answer: apply it to the requisition',
+    applyEmsNothing: 'Nothing new in EMS yet',
   },
   vi: {
     employeeId: 'Mã NV',
@@ -48,5 +51,8 @@ export const sourcing = {
     notInPeople: '{{no}} không có trong Nhân sự: nhập tên',
     saved: 'Đã lưu: {{changed}} thay đổi, {{deleted}} xoá',
     noEmsId: 'Chưa lấy được EMS ID của {{people}} (cần đăng nhập SSO): Check EMS chưa nhận ra mã đã assign cho người này',
+    applyEms: 'Dùng kết quả EMS',
+    applyEmsReady: 'EMS đã có kết quả: áp dụng vào yêu cầu mua',
+    applyEmsNothing: 'EMS chưa có gì mới',
   },
 };

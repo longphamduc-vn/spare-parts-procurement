@@ -133,7 +133,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters; fetchable: nu
         )}
       </div>
       <button type="button" onClick={onRefresh} disabled={fetchable === 0 || refreshing} className={buttonClass.secondary}>
-        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('progress.readEmsStatus', 'Read EMS status')} ({fetchable})
+        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('common.refreshFromEmsCount', { count: fetchable })}
       </button>
     </div>
   );

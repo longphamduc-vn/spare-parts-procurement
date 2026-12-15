@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import { QCodeDetailDrawer } from './QCodeDetailDrawer';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import type { ItemStatus } from '../../services/itemsApi';
@@ -201,7 +201,28 @@ describe('QCodeDetailDrawer', () => {
         status={makeStatus({ detail_checked_at: recent })}
       />
     );
-    const btn = screen.getByRole('button', { name: /Load EMS detail/i }) as HTMLButtonElement;
+    const btn = screen.getByRole('button', { name: 'Refresh from EMS' }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
+    // The EMS detail header holds an icon-only button: the footer keeps the only text one.
+    expect(btn.title).toBe('Refresh from EMS');
+    expect(btn.textContent).toBe('');
+  });
+
+  it('refreshes the item from EMS with the footer button', () => {
+    const onRefreshItem = vi.fn();
+    const { container } = render(
+      <QCodeDetailDrawer
+        item={baseItem}
+        onClose={vi.fn()}
+        onEditRule={vi.fn()}
+        onEditName={vi.fn()}
+        onPreviewImage={vi.fn()}
+        onRefreshItem={onRefreshItem}
+        status={makeStatus()}
+      />
+    );
+    const footer = container.ownerDocument.querySelector('footer') as HTMLElement;
+    within(footer).getByRole('button', { name: 'Refresh from EMS' }).click();
+    expect(onRefreshItem).toHaveBeenCalledWith('QCAD20056');
   });
 });
