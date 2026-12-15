@@ -29,6 +29,8 @@ class LineQuery:
     status: str = ""
     month: str = ""
     q: str = ""
+    #: None: every line; True: only the lines set aside; False: none of them.
+    ignored: bool | None = None
     limit: int = 100
     offset: int = 0
 
@@ -43,6 +45,8 @@ def _filtered(query: LineQuery) -> Select[Any]:
         stmt = stmt.where(EmsPoLine.status == query.status)
     if query.month:
         stmt = stmt.where(EmsPoLine.block_month == query.month)
+    if query.ignored is not None:
+        stmt = stmt.where(EmsPoLine.ignored.is_(query.ignored))
     if query.q.strip():
         like = f"%{query.q.strip()}%"
         stmt = stmt.where(or_(EmsPoLine.wo_no.ilike(like), EmsPoLine.prv_no.ilike(like), EmsPoLine.po_no.ilike(like),
@@ -83,6 +87,7 @@ def line_out(line: EmsPoLine, corrections: list[EmsPoCorrection], issue_prices: 
             "wo_no", "is_emergency", "block_month", "prv_no", "po_request_no", "po_no", "item", "item_desc",
             "request_qty", "po_qty", "receiving_qty", "issue_qty", "po_cancel", "prv_status", "request_date",
             "po_date", "receiving_date", "delivery_confirm_date", "vendor_name", "ignored", "ignore_note",
+            "ignored_by",
         )
     }
     ems = {name: getattr(line, name) for name in CORRECTABLE}
@@ -126,3 +131,13 @@ async def open_counts(db: AsyncSession) -> dict[tuple[bool, str], int]:
 
 async def recent_runs(db: AsyncSession, limit: int = 20) -> list[EmsSyncRun]:
     return list(await db.scalars(select(EmsSyncRun).order_by(EmsSyncRun.started_at.desc()).limit(limit)))
+
+
+async def get_line(db: AsyncSession, wo_no: str, today: date) -> dict[str, Any] | None:
+    """One line as the list shows it, or None."""
+    line = await db.get(EmsPoLine, wo_no)
+    if line is None:
+        return None
+    prices = await _issue_prices(db, [line.po_no] if line.po_no else [])
+    fixes = await _corrections(db, [wo_no])
+    return line_out(line, fixes.get(wo_no, []), prices.get(line.po_no, []), today)

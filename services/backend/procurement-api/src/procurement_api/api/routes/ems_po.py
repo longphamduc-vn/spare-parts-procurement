@@ -2,6 +2,7 @@
 
 ``GET /api/v1/ems-po/lines``: the stored PO lines (no EMS call), corrections applied.
 ``/api/v1/ems-po/sync``: the month grid, the runs, the settings, starting and stopping a run (ADMIN).
+Corrections (ADMIN) and setting a line aside (ADMIN, LEC) are stored here; EMS is never written.
 """
 
 from __future__ import annotations
@@ -13,18 +14,21 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from procurement_api import ems_po_edit as edit_svc
 from procurement_api import ems_po_read as read_svc
 from procurement_api import ems_po_sync as sync_svc
 from procurement_api.api.auth import require
 from procurement_api.db import get_session
 from procurement_api.ems_po_store import SOURCES
-from procurement_api.errors import AppError
-from procurement_api.models import UserSession
+from procurement_api.errors import AppError, NotFoundError
+from procurement_api.models import EmsPoLine, UserSession
 
 router = APIRouter(prefix="/api/v1/ems-po", tags=["EMS PO tracking"])
 Db = Annotated[AsyncSession, Depends(get_session)]
 Reader = Annotated[UserSession, require("ems_po.read")]
 SyncAdmin = Annotated[UserSession, require("ems_po.sync")]
+Corrector = Annotated[UserSession, require("ems_po.correct")]
+Ignorer = Annotated[UserSession, require("ems_po.ignore")]
 
 
 class LineOut(BaseModel):
@@ -61,6 +65,7 @@ class LineOut(BaseModel):
     price_provisional: bool
     ignored: bool
     ignore_note: str
+    ignored_by: str
     #: Fields an Admin corrected, and those EMS changed since.
     corrected: list[str]
     ems_changed: list[str]
@@ -169,6 +174,7 @@ class LineFilter:
     status: Annotated[str, Query(max_length=30)] = ""
     month: Annotated[str, Query(pattern=r"^(\d{4}-\d{2})?$")] = ""
     q: Annotated[str, Query(max_length=60)] = ""
+    ignored: bool | None = None
     limit: Annotated[int, Query(ge=1, le=read_svc.MAX_LIMIT)] = 100
     offset: Annotated[int, Query(ge=0)] = 0
 
@@ -176,7 +182,7 @@ class LineFilter:
 @router.get("/lines", summary="EMS PO lines (stored, corrections applied)", response_model=LinePageOut)
 async def list_lines(request: Request, db: Db, _: Reader, f: Annotated[LineFilter, Depends()]) -> LinePageOut:
     query = read_svc.LineQuery(open_only=f.open_only, emergency=f.emergency, status=f.status, month=f.month,
-                               q=f.q, limit=f.limit, offset=f.offset)
+                               q=f.q, ignored=f.ignored, limit=f.limit, offset=f.offset)
     total, lines = await read_svc.list_lines(db, query, _manager(request).today())
     return LinePageOut(total=total, lines=[LineOut(**line) for line in lines])
 
@@ -237,3 +243,67 @@ async def start_sync(request: Request, body: SyncStartIn, admin: SyncAdmin) -> R
 @router.post("/sync/stop", summary="Stop the EMS sync run after its current block", response_model=RunStatusOut)
 async def stop_sync(request: Request, _: SyncAdmin) -> RunStatusOut:
     return RunStatusOut(**_manager(request).stop())
+
+
+class LineCorrectionsIn(BaseModel):
+    #: Field -> value; an empty value (or the EMS value) removes the correction.
+    values: dict[str, Annotated[str, Field(max_length=edit_svc.MAX_VALUE)]]
+
+
+class CorrectionIn(BaseModel):
+    wo_no: str = Field(max_length=40)
+    field: str = Field(max_length=40)
+    value: str = Field(default="", max_length=edit_svc.MAX_VALUE)
+
+
+class CorrectionsImportIn(BaseModel):
+    corrections: list[CorrectionIn] = Field(max_length=edit_svc.MAX_BATCH)
+
+
+class CorrectionsResultOut(BaseModel):
+    set: int
+    cleared: int
+    unchanged: int
+
+
+class IgnoreIn(BaseModel):
+    ignored: bool
+    note: str = Field(default="", max_length=edit_svc.MAX_NOTE)
+
+
+async def _line(request: Request, db: AsyncSession, wo_no: str) -> LineOut:
+    line = await read_svc.get_line(db, wo_no, _manager(request).today())
+    if line is None:
+        raise NotFoundError(f"No line {wo_no}.")
+    return LineOut(**line)
+
+
+@router.put(
+    "/lines/{wo_no}/corrections", summary="Correct fields of one line (ADMIN)", response_model=LineOut,
+    responses={404: {"description": "NOT_FOUND"}, 422: {"description": "CORRECTIONS_INVALID"}},
+)
+async def correct_line(request: Request, db: Db, wo_no: str, body: LineCorrectionsIn, admin: Corrector) -> LineOut:
+    if await db.get(EmsPoLine, wo_no) is None:
+        raise NotFoundError(f"No line {wo_no}.")
+    items = [edit_svc.Correction(wo_no, name, value) for name, value in body.values.items()]
+    await edit_svc.apply_corrections(db, items, admin.sso_id)
+    return await _line(request, db, wo_no)
+
+
+@router.post(
+    "/corrections/import", summary="Apply corrections from a file, all or none (ADMIN)",
+    response_model=CorrectionsResultOut, responses={422: {"description": "CORRECTIONS_INVALID, with errors"}},
+)
+async def import_corrections(db: Db, body: CorrectionsImportIn, admin: Corrector) -> CorrectionsResultOut:
+    items = [edit_svc.Correction(c.wo_no.strip(), c.field.strip(), c.value) for c in body.corrections]
+    result = await edit_svc.apply_corrections(db, items, admin.sso_id)
+    return CorrectionsResultOut(set=result.set, cleared=result.cleared, unchanged=result.unchanged)
+
+
+@router.put(
+    "/lines/{wo_no}/ignore", summary="Set a line aside, or take it back (ADMIN, LEC)", response_model=LineOut,
+    responses={404: {"description": "NOT_FOUND"}, 422: {"description": "NOTE_REQUIRED"}},
+)
+async def ignore_line(request: Request, db: Db, wo_no: str, body: IgnoreIn, user: Ignorer) -> LineOut:
+    await edit_svc.set_ignored(db, wo_no, body.ignored, body.note, user.sso_id)
+    return await _line(request, db, wo_no)

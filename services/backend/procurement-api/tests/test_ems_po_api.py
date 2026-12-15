@@ -155,3 +155,62 @@ def test_settings_and_start_are_checked(settings: Settings, migrated: str) -> No
         wrong = c.post("/api/v1/ems-po/sync/start", headers=boss,
                        json={"trigger": "months", "blocks": [{"source": "x", "month": "2026-01"}]})
         assert wrong.status_code == 422
+
+
+def load_january(c: TestClient, boss: dict[str, str]) -> None:
+    no_pause(c, boss)
+    blocks = [{"source": s, "month": "2026-01"} for s in ("po", "emergency", "issue")]
+    assert c.post("/api/v1/ems-po/sync/start", headers=boss, json={"trigger": "months", "blocks": blocks}).status_code == 200
+    wait_run(c, boss)
+
+
+def test_admin_corrects_a_line_and_takes_it_back(settings: Settings, migrated: str) -> None:
+    with make_client(settings, Engine()) as c:
+        boss = login(c, "boss01")
+        load_january(c, boss)
+        res = c.put("/api/v1/ems-po/lines/WO-1/corrections", headers=boss,
+                    json={"values": {"budget_dept": "Team B", "em_no": " EM-01 "}})
+        assert res.status_code == 200, res.text
+        line = res.json()
+        assert (line["budget_dept"], line["em_no"], line["corrected"]) == ("Team B", "EM-01", ["budget_dept", "em_no"])
+        assert line["ems_values"]["budget_dept"] == "Team A" and line["ems_changed"] == []
+        # An empty value gives the EMS value back.
+        back = c.put("/api/v1/ems-po/lines/WO-1/corrections", headers=boss, json={"values": {"budget_dept": ""}}).json()
+        assert (back["budget_dept"], back["corrected"]) == ("Team A", ["em_no"])
+        bad = c.put("/api/v1/ems-po/lines/WO-1/corrections", headers=boss, json={"values": {"po_qty": "9"}})
+        assert bad.status_code == 422 and bad.json()["code"] == "CORRECTIONS_INVALID"
+        assert c.put("/api/v1/ems-po/lines/WO-9/corrections", headers=boss, json={"values": {}}).status_code == 404
+
+
+def test_an_import_applies_all_rows_or_none(settings: Settings, migrated: str) -> None:
+    with make_client(settings, Engine()) as c:
+        boss = login(c, "boss01")
+        load_january(c, boss)
+        rows = [{"wo_no": "WO-1", "field": "budget_dept", "value": "Team B"},
+                {"wo_no": "WO-9", "field": "budget_dept", "value": "Team B"}]
+        refused = c.post("/api/v1/ems-po/corrections/import", headers=boss, json={"corrections": rows})
+        assert refused.status_code == 422
+        assert [(e["row"], e["wo_no"]) for e in refused.json()["errors"]] == [(2, "WO-9")]
+        assert c.get("/api/v1/ems-po/lines", headers=boss, params={"q": "WO-1"}).json()["lines"][0]["corrected"] == []
+        rows[1] = {"wo_no": "WO-2", "field": "requestor_name", "value": "Employee 001"}
+        rows.append({"wo_no": "WO-3", "field": "em_no", "value": ""})
+        done = c.post("/api/v1/ems-po/corrections/import", headers=boss, json={"corrections": rows})
+        assert done.json() == {"set": 2, "cleared": 0, "unchanged": 1}
+
+
+def test_lec_sets_a_line_aside_with_a_reason(settings: Settings, migrated: str) -> None:
+    with make_client(settings, Engine()) as c:
+        load_january(c, login(c, "boss01"))
+    with make_client(settings, Engine(), default_role="APPROVER") as c:
+        lec = login(c, "alice01")
+        no_note = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec, json={"ignored": True})
+        assert no_note.status_code == 422 and no_note.json()["code"] == "NOTE_REQUIRED"
+        line = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec,
+                     json={"ignored": True, "note": "PRV created twice"}).json()
+        assert (line["ignored"], line["ignore_note"], line["ignored_by"]) == (True, "PRV created twice", "alice01")
+        aside = c.get("/api/v1/ems-po/lines", headers=lec, params={"ignored": True}).json()
+        assert [ln["wo_no"] for ln in aside["lines"]] == ["WO-2"]
+        back = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec, json={"ignored": False}).json()
+        assert (back["ignored"], back["ignore_note"]) == (False, "")
+        # Corrections stay ADMIN's.
+        assert c.put("/api/v1/ems-po/lines/WO-2/corrections", headers=lec, json={"values": {}}).status_code == 403

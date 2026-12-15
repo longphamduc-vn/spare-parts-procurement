@@ -1839,6 +1839,14 @@ paths:
           maxLength: 60
           default: ''
           title: Q
+      - name: ignored
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Ignored
       - name: limit
         in: query
         required: false
@@ -1949,6 +1957,93 @@ paths:
                 $ref: '#/components/schemas/RunStatusOut'
       security:
       - HTTPBearer: []
+  /api/v1/ems-po/lines/{wo_no}/corrections:
+    put:
+      tags:
+      - EMS PO tracking
+      summary: Correct fields of one line (ADMIN)
+      operationId: correct_line_api_v1_ems_po_lines__wo_no__corrections_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: wo_no
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Wo No
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineCorrectionsIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineOut'
+        '404':
+          description: NOT_FOUND
+        '422':
+          description: CORRECTIONS_INVALID
+  /api/v1/ems-po/corrections/import:
+    post:
+      tags:
+      - EMS PO tracking
+      summary: Apply corrections from a file, all or none (ADMIN)
+      operationId: import_corrections_api_v1_ems_po_corrections_import_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionsImportIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorrectionsResultOut'
+        '422':
+          description: CORRECTIONS_INVALID, with errors
+      security:
+      - HTTPBearer: []
+  /api/v1/ems-po/lines/{wo_no}/ignore:
+    put:
+      tags:
+      - EMS PO tracking
+      summary: Set a line aside, or take it back (ADMIN, LEC)
+      operationId: ignore_line_api_v1_ems_po_lines__wo_no__ignore_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: wo_no
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Wo No
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IgnoreIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineOut'
+        '404':
+          description: NOT_FOUND
+        '422':
+          description: NOTE_REQUIRED
   /api/v1/requisitions:
     get:
       tags:
@@ -3811,6 +3906,55 @@ components:
       - updated_at
       - updated_by
       title: ContactOut
+    CorrectionIn:
+      properties:
+        wo_no:
+          type: string
+          maxLength: 40
+          title: Wo No
+        field:
+          type: string
+          maxLength: 40
+          title: Field
+        value:
+          type: string
+          maxLength: 200
+          title: Value
+          default: ''
+      type: object
+      required:
+      - wo_no
+      - field
+      title: CorrectionIn
+    CorrectionsImportIn:
+      properties:
+        corrections:
+          items:
+            $ref: '#/components/schemas/CorrectionIn'
+          type: array
+          maxItems: 5000
+          title: Corrections
+      type: object
+      required:
+      - corrections
+      title: CorrectionsImportIn
+    CorrectionsResultOut:
+      properties:
+        set:
+          type: integer
+          title: Set
+        cleared:
+          type: integer
+          title: Cleared
+        unchanged:
+          type: integer
+          title: Unchanged
+      type: object
+      required:
+      - set
+      - cleared
+      - unchanged
+      title: CorrectionsResultOut
     CrawlConfigIn:
       properties:
         version:
@@ -4735,6 +4879,20 @@ components:
       - previous_checked_at
       - source
       title: HistoryRowOut
+    IgnoreIn:
+      properties:
+        ignored:
+          type: boolean
+          title: Ignored
+        note:
+          type: string
+          maxLength: 500
+          title: Note
+          default: ''
+      type: object
+      required:
+      - ignored
+      title: IgnoreIn
     InUseOut:
       properties:
         kind:
@@ -5239,6 +5397,18 @@ components:
       - changed
       - removed
       title: KindChangesOut
+    LineCorrectionsIn:
+      properties:
+        values:
+          additionalProperties:
+            type: string
+            maxLength: 200
+          type: object
+          title: Values
+      type: object
+      required:
+      - values
+      title: LineCorrectionsIn
     LineIn:
       properties:
         updated_at:
@@ -5394,6 +5564,9 @@ components:
         ignore_note:
           type: string
           title: Ignore Note
+        ignored_by:
+          type: string
+          title: Ignored By
         corrected:
           items:
             type: string
@@ -5445,6 +5618,7 @@ components:
       - price_provisional
       - ignored
       - ignore_note
+      - ignored_by
       - corrected
       - ems_changed
       - ems_values
