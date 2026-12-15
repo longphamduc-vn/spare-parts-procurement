@@ -19,7 +19,6 @@ import { usePoLines, type PoLines } from './usePoLines';
 
 const VIEW_LABEL: Record<PoView, string> = { open: 'Open', action: 'Needs action (rejected)', all: 'All lines', aside: 'Set aside' };
 const SOURCE_LABEL: Record<PoSource, string> = { all: 'Normal and emergency', po: 'Normal PO', emergency: 'Emergency PO' };
-const SELECT = `${inputClass} w-auto`;
 const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
 
 /**
@@ -96,14 +95,14 @@ const Filters: React.FC<{ po: PoLines }> = ({ po }) => {
   const f = po.filters;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select aria-label={t('poTracking.view', 'Lines')} value={f.view} onChange={(e) => po.setFilters({ view: e.target.value as PoView })} className={SELECT}>
+      <select aria-label={t('poTracking.view', 'Lines')} value={f.view} onChange={(e) => po.setFilters({ view: e.target.value as PoView })} className={`${inputClass} w-52`}>
         {(Object.keys(VIEW_LABEL) as PoView[]).map((v) => <option key={v} value={v}>{t(`poTracking.views.${v}`, VIEW_LABEL[v])}</option>)}
       </select>
-      <select aria-label={t('poTracking.source', 'Source')} value={f.source} onChange={(e) => po.setFilters({ source: e.target.value as PoSource })} className={SELECT}>
+      <select aria-label={t('poTracking.source', 'Source')} value={f.source} onChange={(e) => po.setFilters({ source: e.target.value as PoSource })} className={`${inputClass} w-44`}>
         {(Object.keys(SOURCE_LABEL) as PoSource[]).map((s) => <option key={s} value={s}>{t(`poTracking.sources.${s}`, SOURCE_LABEL[s])}</option>)}
       </select>
       <input type="month" aria-label={t('poTracking.month', 'Request month')} value={f.month} onChange={(e) => po.setFilters({ month: e.target.value })}
-        className={`${SELECT} font-mono`} />
+        className={`${inputClass} w-40 font-mono`} />
       <FindInput value={f.q} onChange={(q) => po.setFilters({ q })} onClear={() => po.setFilters({ q: '' })}
         clearLabel={t('poTracking.clearSearch', 'Clear the search')} placeholder={t('poTracking.search', 'WO, PRV, PO, PO request or Q-Code')} className="w-72" />
     </div>

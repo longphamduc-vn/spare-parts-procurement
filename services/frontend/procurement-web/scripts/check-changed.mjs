@@ -10,7 +10,7 @@
 // violation fails), tsc (incremental; errors in other files are listed but do not fail), the tests
 // related to the files plus the i18n and conventions guards.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { ESLint } from 'eslint';
 
@@ -39,9 +39,16 @@ const REPO = resolve(APP, '../../..');
 // A named file may be given from the app folder or from the repository root.
 const appPath = (p) => relative(APP, existsSync(resolve(APP, p)) ? resolve(APP, p) : resolve(REPO, p)).replace(/\\/g, '/');
 
+// A named folder stands for every file under it (it was skipped before, silently).
+const expand = (p) => {
+  const full = resolve(APP, p);
+  if (!existsSync(full) || !statSync(full).isDirectory()) return [p];
+  return readdirSync(full, { recursive: true }).map((f) => `${p.replace(/\/$/, '')}/${String(f).replace(/\\/g, '/')}`);
+};
+
 function changedFiles() {
   const list = named.length
-    ? named.map(appPath)
+    ? named.map(appPath).flatMap(expand)
     : [...git('diff', '--name-only', '--relative', base).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')];
   return [...new Set(list.filter((f) => /^src\/.*\.(ts|tsx)$/.test(f) && existsSync(resolve(APP, f))))].sort();
 }
