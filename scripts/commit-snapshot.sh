@@ -19,7 +19,8 @@ while [ $# -gt 0 ]; do
     -m) msg="$2"; shift 2 ;;
     --as) from["${2%%=*}"]="${2#*=}"; paths+=("${2%%=*}"); shift 2 ;;
     --check) check="$2"; shift 2 ;;
-    *) paths+=("$1"); shift ;;
+    # A folder stands for its files (tracked or new, not ignored): the index takes only files.
+    *) if [ -d "$1" ]; then mapfile -t found < <(git ls-files -co --exclude-standard -- "$1"); paths+=("${found[@]}"); else paths+=("$1"); fi; shift ;;
   esac
 done
 [ -n "$msg" ] && [ ${#paths[@]} -gt 0 ] || { echo "usage: $0 -m <message> [--as path=file] [--check cmd] <path>..."; exit 2; }
