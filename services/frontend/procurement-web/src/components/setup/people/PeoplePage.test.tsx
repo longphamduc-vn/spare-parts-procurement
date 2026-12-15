@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { permissionsFor, type Permissions } from '../../../utils/permissions';
 import type { PersonnelMember, TeamConfig } from '../../../types/personnel';
+import { personnelApi } from '../../../services/procurementApi';
+import { PEOPLE_TEMPLATE } from './peopleImportFormat';
 import { PeoplePage } from './PeoplePage';
 
 vi.mock('../../../context/LanguageContext', async () => {
@@ -10,25 +12,23 @@ vi.mock('../../../context/LanguageContext', async () => {
   return { useLanguage: () => ({ language: 'en', t }) };
 });
 let session: object | null = { user: {} };
-vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ session }) }));
+const getToken = () => 'token';
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ session, getToken }) }));
+vi.mock('../../../services/procurementApi', async (orig) => {
+  const real = await orig<typeof import('../../../services/procurementApi')>();
+  return { ...real, personnelApi: { ...real.personnelApi, emsRefresh: vi.fn() } };
+});
+const emsRefresh = vi.mocked(personnelApi.emsRefresh);
 let perms: Permissions;
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
 const notify = vi.fn();
+const download = vi.fn();
+vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => download }));
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
 const confirm = vi.fn();
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
 vi.mock('../../views/settings/EmsEmployeeSearchModal', () => ({ EmsEmployeeSearchModal: () => <div>EMS employee search</div> }));
-const EXCEL = 'Tran Thi Binh\tEMP-S009\tAssembly Team 1\tbinh@example.com\t\t\tBD\tTECHNICIAN';
-vi.mock('../../views/settings/PersonnelExcelImportModal', () => ({
-  PersonnelExcelImportModal: (p: { isOpen: boolean; setRawText: (s: string) => void; onImport: () => void; parseError: string | null }) =>
-    p.isOpen ? (
-      <div>
-        <button type="button" onClick={() => p.setRawText(EXCEL)}>fill</button>
-        <button type="button" onClick={p.onImport}>import rows</button>
-        {p.parseError}
-      </div>
-    ) : null,
-}));
+const PASTE = 'Name\tEmployee no.\tTeam\nTran Thi Binh\tEMP-S009\tAssembly Team 1\t\t\t\tBD\tTECHNICIAN\nNo Team\tEMP-S010\tTeam X';
 
 const team: TeamConfig = {
   id: 'T1', name: 'Assembly Team 1', code: '70001', leadName: '', leadEmployeeId: '', assignedProcesses: ['BD', 'DB', 'MD'], assignedLines: [], location: '', active: true,
@@ -46,8 +46,11 @@ const deletePersonnel = vi.fn(async () => undefined);
 const importPersonnelFromExcel = vi.fn(async () => undefined);
 const reloadPersonnel = vi.fn(async () => undefined);
 let personnelError: string | null = null;
+let personnelSource: 'server' | 'local' = 'server';
 vi.mock('../../../context/ProcurementContext', () => ({
-  useProcurement: () => ({ personnelList: people, personnelError, reloadPersonnel, teamsList: [team], updatePersonnel, deletePersonnel, importPersonnelFromExcel }),
+  useProcurement: () => ({
+    personnelList: people, personnelSource, personnelError, reloadPersonnel, teamsList: [team], updatePersonnel, deletePersonnel, importPersonnelFromExcel,
+  }),
 }));
 vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
@@ -63,6 +66,7 @@ describe('PeoplePage', () => {
     perms = permissionsFor('ADMIN', { 'personnel.edit': 'ALL' });
     session = { user: {} };
     personnelError = null;
+    personnelSource = 'server';
   });
   afterEach(() => {
     cleanup();
@@ -156,14 +160,89 @@ describe('PeoplePage', () => {
     expect(notify).toHaveBeenCalledWith('Removed 1 people');
   });
 
-  it('adds from EMS and imports a pasted Excel table', async () => {
+  it('adds from EMS', () => {
     render(<PeoplePage />);
-    fireEvent.click(screen.getByText('Add from EMS'));
+    fireEvent.click(screen.getByRole('button', { name: /Add from EMS/ }));
     expect(screen.getByText('EMS employee search')).toBeTruthy();
-    fireEvent.click(screen.getByText('Import from Excel'));
-    fireEvent.click(screen.getByText('fill'));
-    fireEvent.click(screen.getByText('import rows'));
+  });
+
+  it('imports a pasted table: previews each line with its errors, saves the valid rows', async () => {
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Import$/ }));
+    expect(screen.getByRole('dialog', { name: 'Import people' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByText('Check rows'));
+    expect(screen.getByText('1 new')).toBeTruthy();
+    expect(screen.getByText('1 error')).toBeTruthy();
+    expect(screen.getByText('team "Team X" is not in Settings > Organisation')).toBeTruthy();
+    expect(screen.getByText('Download rows with errors (1)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Import 1 people/ }));
     await waitFor(() => expect(importPersonnelFromExcel).toHaveBeenCalledWith([expect.objectContaining({ employeeId: 'EMP-S009', role: 'TECHNICIAN' })]));
+    expect(notify).toHaveBeenCalledWith('Imported 1 people; 1 rows left out.', { tone: 'warning' });
+    expect(screen.queryByRole('dialog', { name: 'Import people' })).toBeNull();
+  });
+
+  it('orders the toolbar Export, Template, Import, Refresh from EMS, Add from EMS (primary, last)', () => {
+    render(<PeoplePage />);
+    const names = ['Export', 'Template', 'Import', 'Refresh from EMS', 'Add from EMS'];
+    const buttons = screen.getAllByRole('button').filter((b) => names.includes(b.textContent?.trim() ?? ''));
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(names);
+    expect(buttons[4].className).toContain('bg-blue-600');
+    expect(buttons.slice(0, 4).every((b) => !b.className.includes('bg-blue-600'))).toBe(true);
+  });
+
+it('downloads the people template from the toolbar, the same file as in the import dialog', () => {
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Template$/ }));
+    expect(download).toHaveBeenCalledWith('people_template.xlsx', PEOPLE_TEMPLATE, 'Import people');
+    fireEvent.click(screen.getByRole('button', { name: /^Import$/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Import people' })).getByRole('button', { name: /^Download template$/ }));
+    expect(download).toHaveBeenLastCalledWith('people_template.xlsx', PEOPLE_TEMPLATE, 'Import people');
+  });
+
+  it('keeps the import open with the error when the save is refused', async () => {
+    importPersonnelFromExcel.mockRejectedValueOnce(new Error('API down'));
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Import$/ }));
+    fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: PASTE } });
+    fireEvent.click(screen.getByText('Check rows'));
+    fireEvent.click(screen.getByRole('button', { name: /Import 1 people/ }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Not imported: API down');
+  });
+
+  it('refreshes the people from EMS and says what changed', async () => {
+    emsRefresh.mockResolvedValueOnce({ departments: ['70001'], updated: ['EMP-S001'], not_found: [], directory_synced_at: null });
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Refresh from EMS/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('EMS directory (—): 1 updated, 0 not in it. Departments to sync: 70001.'));
+    expect(emsRefresh).toHaveBeenCalledWith('token');
+    expect(reloadPersonnel).toHaveBeenCalled();
+  });
+
+  it('says when the refresh from EMS fails', async () => {
+    emsRefresh.mockRejectedValueOnce(new Error('EMS down'));
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('button', { name: /Refresh from EMS/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Refresh from EMS failed: Error: EMS down', { tone: 'warning' }));
+  });
+
+  it('offers Refresh from EMS only signed in with the list on the server', () => {
+    personnelSource = 'local';
+    render(<PeoplePage />);
+    expect(screen.queryByRole('button', { name: /Refresh from EMS/ })).toBeNull();
+    cleanup();
+    personnelSource = 'server';
+    session = null;
+    render(<PeoplePage />);
+    expect(screen.queryByRole('button', { name: /Refresh from EMS/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add from EMS/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Import$/ })).toBeTruthy();
+  });
+
+  it('exports the selected people from the selection bar', () => {
+    render(<PeoplePage />);
+    fireEvent.click(within(rowOf('Le Thi Cuc')).getByRole('checkbox'));
+    expect(within(screen.getByRole('toolbar')).getByRole('button', { name: /^Export$/ })).toBeTruthy();
   });
 
   it('is read-only without personnel.edit: notice, no actions, no checkboxes, drawer without save', () => {
@@ -171,6 +250,9 @@ describe('PeoplePage', () => {
     render(<PeoplePage />);
     expect(screen.getByText(/maintained by ADMIN/)).toBeTruthy();
     expect(screen.queryByText('Add from EMS')).toBeNull();
+    expect(screen.queryByText('Refresh from EMS')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Import$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Template$/ })).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     fireEvent.click(rowOf('Nguyen Van An'));
     expect(screen.queryByText('Save')).toBeNull();

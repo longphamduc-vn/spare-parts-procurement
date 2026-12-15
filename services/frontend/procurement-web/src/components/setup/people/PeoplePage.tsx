@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CloudDownload, FileSpreadsheet, FileUp, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, CloudDownload, Download, FileDown, FileUp, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
+import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { usePermissions } from '../../../hooks/usePermissions';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
@@ -15,14 +16,16 @@ import { FindInput } from '../../common/FindInput';
 import { FilterChips } from '../../common/FilterChips';
 import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
+import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
 import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
-import { PersonnelExcelImportModal } from '../../views/settings/PersonnelExcelImportModal';
-import { pageButton } from '../organisation/pageButtons';
 import { PEOPLE_CHIPS, partName, peopleCsvRows, type PeopleCsvLabels } from './peopleModel';
+import { PEOPLE_TEMPLATE_FILE } from './peopleImportFormat';
+import { PeopleImportModal } from './PeopleImportModal';
 import { PeopleTable } from './PeopleTable';
 import { PersonDrawer } from './PersonDrawer';
 import { usePeople } from './usePeople';
+import { usePeopleEmsRefresh } from './usePeopleEmsRefresh';
 import type { SectionTabs } from '../sectionTabs';
 
 type People = ReturnType<typeof usePeople>;
@@ -33,8 +36,17 @@ const csvLabels = (t: Translate, parts: readonly PartConfig[]): PeopleCsvLabels 
   part: (p) => partName(p, parts),
 });
 
-const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: () => void; onExcel?: () => void; onExport: () => void }> = ({ people, sections, onEms, onExcel, onExport }) => {
+interface ToolbarActions {
+  onEms?: () => void;
+  refresh: ReturnType<typeof usePeopleEmsRefresh>;
+  onImport?: () => void;
+  onTemplate?: () => void;
+  onExport: () => void;
+}
+
+const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; actions: ToolbarActions }> = ({ people, sections, actions }) => {
   const { t } = useLanguage();
+  const { onEms, refresh, onImport, onTemplate, onExport } = actions;
   return (
     <PageToolbar
       tabs={sections?.tabs ?? [{ id: 'people', label: t('setup.people.tab'), icon: <Users className="w-4 h-4" /> }]}
@@ -45,19 +57,29 @@ const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: 
       onReset={people.reset}
       actions={
         <>
+          <button type="button" onClick={onExport} disabled={!people.rows.length} title={people.rows.length ? undefined : t('setup.exportEmpty')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+            <Download className="w-3.5 h-3.5" /> {t('common.export')}
+          </button>
+          {onTemplate && (
+            <button type="button" onClick={onTemplate} className={`${buttonClass.secondary} whitespace-nowrap`}>
+              <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
+            </button>
+          )}
+          {onImport && (
+            <button type="button" onClick={onImport} className={`${buttonClass.secondary} whitespace-nowrap`}>
+              <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
+            </button>
+          )}
+          {refresh.refresh && (
+            <button type="button" onClick={() => void refresh.refresh?.()} disabled={refresh.busy} className={`${buttonClass.secondary} whitespace-nowrap`}>
+              <RefreshCw className={`w-3.5 h-3.5 ${refresh.busy ? 'animate-spin' : ''}`} /> {t('common.refreshFromEms')}
+            </button>
+          )}
           {onEms && (
-            <button type="button" onClick={onEms} className={pageButton.primary}>
+            <button type="button" onClick={onEms} className={`${buttonClass.primary} whitespace-nowrap`}>
               <CloudDownload className="w-3.5 h-3.5" /> {t('common.addFromEms')}
             </button>
           )}
-          {onExcel && (
-            <button type="button" onClick={onExcel} className={pageButton.secondary}>
-              <FileUp className="w-3.5 h-3.5" /> {t('common.importExcel')}
-            </button>
-          )}
-          <button type="button" onClick={onExport} disabled={!people.rows.length} title={people.rows.length ? undefined : t('setup.exportEmpty')} className={pageButton.secondary}>
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('common.exportCsv')}
-          </button>
         </>
       }
     />
@@ -91,27 +113,26 @@ const PeopleResults: React.FC<{ people: People; canEdit: boolean }> = ({ people,
   );
 };
 
-/** The two imports of the old People screen, reused as they are. */
-const PeopleImports: React.FC<{ people: People; emsOpen: boolean; onEmsClose: () => void }> = ({ people, emsOpen, onEmsClose }) => {
+/** Add from EMS (the dialog of the old People screen, as it is) and the file / paste import. */
+const PeopleImports: React.FC<{ people: People; open: 'ems' | 'import' | null; onClose: () => void }> = ({ people, open, onClose }) => {
   const { t } = useLanguage();
   const notify = useToast();
   const { activeProcessCodes } = useMasterData();
-  const { excel } = people;
   return (
     <>
-      {emsOpen && (
+      {open === 'ems' && (
         <EmsEmployeeSearchModal
           open
           teamsList={people.teams}
           allProcesses={activeProcessCodes}
-          onClose={onEmsClose}
+          onClose={onClose}
           onImported={async (created, updated) => {
             await people.reload();
             notify(t('people.imported', { created, updated }));
           }}
         />
       )}
-      <PersonnelExcelImportModal isOpen={excel.open} rawText={excel.rawText} setRawText={excel.setRawText} parseError={excel.parseError} onClose={excel.close} onImport={() => void excel.submit()} />
+      {open === 'import' && <PeopleImportModal onClose={onClose} />}
     </>
   );
 };
@@ -127,8 +148,10 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const can = usePermissions();
   const people = usePeople();
   const { parts } = useMasterData();
-  const [emsOpen, setEmsOpen] = useState(false);
+  const [dialog, setDialog] = useState<'ems' | 'import' | null>(null);
   const canEdit = can.editPersonnel;
+  const refresh = usePeopleEmsRefresh(canEdit);
+  const download = useDownloadTable();
   const { selected } = people.selection;
   const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvLabels(t, parts)));
 
@@ -138,9 +161,13 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
       <PeopleToolbar
         people={people}
         sections={sections}
-        onEms={canEdit && session ? () => setEmsOpen(true) : undefined}
-        onExcel={canEdit ? people.excel.show : undefined}
-        onExport={() => exportRows(people.rows)}
+        actions={{
+          onEms: canEdit && session ? () => setDialog('ems') : undefined,
+          refresh,
+          onImport: canEdit ? () => setDialog('import') : undefined,
+          onTemplate: canEdit ? () => download(PEOPLE_TEMPLATE_FILE.fileName, PEOPLE_TEMPLATE_FILE.rows, t('setup.people.import.title')) : undefined,
+          onExport: () => exportRows(people.rows),
+        }}
       />
       <Panel className="p-3">
         <FindInput value={people.find} onChange={people.setFind} placeholder={t('setup.people.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
@@ -148,8 +175,8 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
       <PeopleResults people={people} canEdit={canEdit} />
       {canEdit && selected.size > 0 && (
         <SelectionBar count={selected.size} onClear={people.selection.clear}>
-          <button type="button" onClick={() => exportRows(people.rows.filter((p) => selected.has(p.id)))} className={selectionButton.primary}>
-            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('common.exportCsv')}
+          <button type="button" onClick={() => exportRows(people.rows.filter((p) => selected.has(p.id)))} className={selectionButton.secondary}>
+            <Download className="w-3.5 h-3.5" /> {t('common.export')}
           </button>
           <button type="button" onClick={() => void people.removeSelected()} className={selectionButton.danger}>
             <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
@@ -159,7 +186,7 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
       {people.openPerson && (
         <PersonDrawer key={people.openPerson.id} person={people.openPerson} teams={people.teams} canEdit={canEdit} onSave={people.save} onClose={people.close} />
       )}
-      <PeopleImports people={people} emsOpen={emsOpen} onEmsClose={() => setEmsOpen(false)} />
+      <PeopleImports people={people} open={dialog} onClose={() => setDialog(null)} />
     </div>
   );
 };
