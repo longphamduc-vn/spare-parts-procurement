@@ -10,6 +10,7 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - "Not used yet" is not "unused": ask before removing an API, screen or handler nobody calls.
 - "Can we …?" (often with screenshots) asks for a proposal; "chưa code" means no file edits at all,
   rules and docs included: show the draft in chat and wait.
+- A remark repeated after I said "it already works" is a request: look for the screen that does not show it.
 - Data reported blank or wrong: measure it (rows in the database, which source answers) before a fix.
 - Before saying something on a screenshot is not from the app, search its look in every component.
 
