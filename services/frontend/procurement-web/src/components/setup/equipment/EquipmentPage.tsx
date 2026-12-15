@@ -20,7 +20,7 @@ import { EquipmentTable } from './EquipmentTable';
 import { EquipmentTree } from './EquipmentTree';
 import { LineDrawer } from './LineDrawer';
 import { EmNoImportModal } from './EmNoImportModal';
-import { EM_NO_TEMPLATE, emNoTemplateFile } from './emNoImportFormat';
+import { emNoTemplate, emNoTemplateFile } from './emNoImportFormat';
 import { useEquipment } from './useEquipment';
 
 type Equipment = ReturnType<typeof useEquipment>;
@@ -28,6 +28,7 @@ const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
 
 const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImport?: () => void; onExport: () => void }> = ({ eq, sections, onImport, onExport }) => {
   const { t } = useLanguage();
+  const { master } = useMasterData();
   const download = useDownloadTable();
   return (
     <PageToolbar
@@ -45,7 +46,7 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
           </button>
           {onImport && (
             <>
-              <button type="button" onClick={() => download(emNoTemplateFile(), EM_NO_TEMPLATE, t('emNo.importTitle'))} className={SECONDARY}>
+              <button type="button" onClick={() => download(emNoTemplateFile(), emNoTemplate(master), t('emNo.importTitle'))} className={SECONDARY}>
                 <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
               </button>
               <button type="button" onClick={onImport} className={SECONDARY}>
@@ -149,7 +150,7 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
       )}
       {eq.emNoDraft && <EmNoDrawer key={eq.emNoDraft.id ?? 'new'} initial={eq.emNoDraft} canEdit={canEditEmNo} canEditBudget={can.editBudget} onClose={eq.close} />}
       <OpenLine eq={eq} canEdit={can.editLines} />
-      {importOpen && <EmNoImportModal canEditBudget={can.editBudget} onClose={() => setImportOpen(false)} />}
+      {importOpen && <EmNoImportModal canEditBudget={can.editBudget} canCreateLines={can.editLines} onClose={() => setImportOpen(false)} />}
     </div>
   );
 };

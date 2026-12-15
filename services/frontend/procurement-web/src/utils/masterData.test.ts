@@ -170,6 +170,27 @@ describe('EM No records', () => {
     expect(previewEmNoImport([['em_no', 'line']], master, index).missingColumns).toEqual(['process', 'machine', 'team']);
   });
 
+  it('creates a line that is not set up, with the processes of the rows that will be saved', () => {
+    const { rows, newLines } = previewEmNoImport(
+      [
+        ['em_no', 'process', 'machine', 'team'],
+        ['FABMTL29101101', 'PA', 'M', 'A'],
+        ['FABMTL29101102', 'PB', 'M', 'A'],
+        ['FABMTL29101103', 'PE', 'M', 'nobody'],
+        ['FABMTL29101104', 'Nothing', 'M', 'A'],
+      ],
+      master,
+      index,
+      { canCreateLines: true },
+    );
+    expect(rows.map((r) => r.errors.map((e) => e.code))).toEqual([[], [], ['TEAM_UNKNOWN'], ['PROCESS_UNKNOWN']]);
+    expect(rows[3].errors[0].params).toEqual({ process: 'Nothing' });
+    expect(newLines).toEqual([{ id: '#209', factoryId: 'FA', floor: '2', processes: ['PA', 'PB'], models: [], active: true }]);
+    // Without the right to save lines, the line stays unknown.
+    const plain = previewEmNoImport([['em_no', 'process', 'machine', 'team'], ['FABMTL29101101', 'PA', 'M', 'A']], master, index);
+    expect([plain.rows[0].errors[0].code, plain.newLines]).toEqual(['LINE_UNKNOWN', []]);
+  });
+
   it('reads a process by its name, since codes are not shown', () => {
     const name = master.processes.find((p) => p.code === 'PB')!.name;
     const { rows } = previewEmNoImport([['em_no', 'process', 'machine', 'team'], ['FABMTL21101199', name.toUpperCase(), 'M', 'A']], master, index);

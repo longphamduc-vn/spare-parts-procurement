@@ -58,6 +58,7 @@ export const setup = {
         intro: 'One row per EM No, with the header row. New EM Nos are added, existing ones updated; rows with errors are skipped.',
         note: 'Factory, shop, group line, floor and line are read from the EM No, so they are not in the template. The Budget Team columns count only for ADMIN and when filled; empty keeps the stored one.',
         status: '{{added}} new · {{updated}} update · {{errors}} with errors',
+        newLines: 'New lines, created on import: {{lines}}',
         applying: 'Importing…',
         failed: 'Not imported: {{error}}',
         col: {
@@ -220,6 +221,7 @@ export const setup = {
         intro: 'Mỗi dòng một EM No, kèm dòng tiêu đề. EM No mới được thêm, EM No đã có được cập nhật; dòng có lỗi bị bỏ qua.',
         note: 'Nhà máy, shop, group line, tầng và line đọc từ EM No nên không có trong template. Cột Budget Team chỉ được tính với ADMIN và khi có giá trị; để trống thì giữ giá trị đã lưu.',
         status: '{{added}} mới · {{updated}} cập nhật · {{errors}} có lỗi',
+        newLines: 'Line mới, tạo khi import: {{lines}}',
         applying: 'Đang nhập…',
         failed: 'Chưa nhập được: {{error}}',
         col: {

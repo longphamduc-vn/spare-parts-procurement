@@ -334,10 +334,10 @@ export function emNoRecord(fields: Omit<EmNoRecord, 'id' | 'factory' | 'shop' | 
   };
 }
 
-/** Process code from a pasted name or code (any case): codes are hidden, so a file gives the name. */
+/** Process code from a pasted name or code (any case): codes are hidden, so a file gives the name. The text as typed when none matches. */
 export function resolveProcess(processes: readonly { code: string; name: string }[], value: string): string {
   const v = value.trim().toUpperCase();
-  return (processes.find((p) => p.name.trim().toUpperCase() === v) ?? processes.find((p) => p.code === v))?.code ?? v;
+  return (processes.find((p) => p.name.trim().toUpperCase() === v) ?? processes.find((p) => p.code === v))?.code ?? value.trim();
 }
 
 /** Team id from a pasted id, code or name (any case); the text as typed when none matches. */
@@ -355,46 +355,71 @@ export interface EmNoImportRow {
   errors: EmNoCheck[];
 }
 
+type Cell = (column: string) => string;
+
+/** One file row as a record; an empty cell keeps the stored value of an existing EM No. */
+function emNoFromCells(get: Cell, master: Pick<MasterData, 'processes' | 'teams'>, prev: EmNoRecord | undefined, canEditBudget: boolean) {
+  // An empty budget cell keeps the stored Budget Team (left out of the save).
+  const budget = canEditBudget && get('budget_code') ? { budgetCode: get('budget_code'), budgetName: get('budget_name') } : {};
+  return emNoRecord({
+    emNo: normalizeEmNo(get('em_no')),
+    process: resolveProcess(master.processes, get('process')),
+    machine: get('machine'),
+    unit: get('unit') || prev?.unit || '',
+    assembly: get('assembly') || prev?.assembly || '',
+    element: get('element') || prev?.element || '',
+    maker: get('maker') || prev?.maker,
+    team: resolveTeam(master.teams, get('team')),
+    ...budget,
+  });
+}
+
+/** Lines the EM Nos name that are not set up: made from the code, running the processes of those EM Nos. */
+export function linesToCreate(records: readonly Omit<EmNoRecord, 'id'>[], master: Pick<MasterData, 'processes' | 'lines'>): LineConfig[] {
+  const known = new Set(master.lines.map((l) => l.id));
+  const codes = new Set(master.processes.map((p) => p.code));
+  const made = new Map<string, LineConfig>();
+  for (const r of records) {
+    if (!r.line || known.has(r.line)) continue;
+    const line = made.get(r.line) ?? { id: r.line, factoryId: r.factory, floor: r.floor, processes: [], models: [], active: true };
+    if (codes.has(r.process) && !line.processes.includes(r.process)) line.processes.push(r.process);
+    made.set(r.line, line);
+  }
+  return [...made.values()];
+}
+
 /**
  * Read pasted / CSV rows into EM No records. The header row names the columns (EM_NO_COLUMNS,
  * case-insensitive); factory to line are read from the code, so those columns are ignored. The
  * Budget Team columns count only with `canEditBudget` (ADMIN) and when filled; else it is left out.
+ * With `canCreateLines` (who may save lines), a line that is not set up is created (`newLines`, saved
+ * before the EM Nos) for the rows without errors; else those rows stay errors.
  */
 export function previewEmNoImport(
   table: string[][],
   master: Pick<MasterData, 'processes' | 'lines' | 'teams'>,
   existing: ReadonlyMap<string, EmNoRecord>,
-  { canEditBudget = false }: { canEditBudget?: boolean } = {},
-): { rows: EmNoImportRow[]; missingColumns: string[] } {
+  { canEditBudget = false, canCreateLines = false }: { canEditBudget?: boolean; canCreateLines?: boolean } = {},
+): { rows: EmNoImportRow[]; missingColumns: string[]; newLines: LineConfig[] } {
   const [header = [], ...body] = table;
   const col = new Map(header.map((h, i) => [h.trim().toLowerCase().replace(/\s+/g, '_'), i]));
-  const required = ['em_no', 'process', 'machine', 'team'];
-  const missingColumns = required.filter((c) => !col.has(c));
-  if (missingColumns.length) return { rows: [], missingColumns };
-  const seen = new Set<string>();
-  const rows: EmNoImportRow[] = [];
-  body.forEach((cells, i) => {
-    if (cells.every((c) => !c.trim())) return;
-    const get = (c: string) => (col.has(c) ? (cells[col.get(c)!] ?? '').trim() : '');
-    const emNo = normalizeEmNo(get('em_no'));
-    const prev = existing.get(emNo);
-    // An empty budget cell keeps the stored Budget Team (left out of the save).
-    const budget = canEditBudget && get('budget_code') ? { budgetCode: get('budget_code'), budgetName: get('budget_name') } : {};
-    const record = emNoRecord({
-      emNo,
-      process: resolveProcess(master.processes, get('process')),
-      machine: get('machine'),
-      unit: get('unit') || prev?.unit || '',
-      assembly: get('assembly') || prev?.assembly || '',
-      element: get('element') || prev?.element || '',
-      maker: get('maker') || prev?.maker,
-      team: resolveTeam(master.teams, get('team')),
-      ...budget,
-    });
-    const errors = validateEmNo(record, master, existing, prev?.id);
-    if (seen.has(emNo)) errors.push({ code: 'REPEATED_IN_FILE' });
-    seen.add(emNo);
-    rows.push({ row: i + 2, record, existingId: prev?.id, errors });
+  const missingColumns = ['em_no', 'process', 'machine', 'team'].filter((c) => !col.has(c));
+  if (missingColumns.length) return { rows: [], missingColumns, newLines: [] };
+  const read = body.flatMap((cells, i) => {
+    if (cells.every((c) => !c.trim())) return [];
+    const get: Cell = (c) => (col.has(c) ? (cells[col.get(c)!] ?? '').trim() : '');
+    const prev = existing.get(normalizeEmNo(get('em_no')));
+    return [{ row: i + 2, prev, record: emNoFromCells(get, master, prev, canEditBudget) }];
   });
-  return { rows, missingColumns };
+  const planned = canCreateLines ? { ...master, lines: [...master.lines, ...linesToCreate(read.map((r) => r.record), master)] } : master;
+  const seen = new Set<string>();
+  const rows: EmNoImportRow[] = read.map(({ row, prev, record }) => {
+    const errors = validateEmNo(record, planned, existing, prev?.id);
+    if (seen.has(record.emNo)) errors.push({ code: 'REPEATED_IN_FILE' });
+    seen.add(record.emNo);
+    return { row, record, existingId: prev?.id, errors };
+  });
+  // Only the rows that will be saved make a line, with only their processes.
+  const newLines = canCreateLines ? linesToCreate(rows.filter((r) => !r.errors.length).map((r) => r.record), master) : [];
+  return { rows, missingColumns, newLines };
 }

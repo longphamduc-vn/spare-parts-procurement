@@ -305,20 +305,21 @@ describe('purchase registration flow', () => {
       expect(lines.find((l) => l.id === '#201')?.processes).toContain('PE');
     });
 
-    // An EM No on a line that is not in Settings cannot be imported (LEC keeps EM Nos).
+    // LEC keeps EM Nos but not lines: a line that is not set up and an unknown process are errors.
     fireEvent.change(screen.getByDisplayValue('Admin'), { target: { value: 'APPROVER' } });
     fireEvent.click(screen.getByRole('button', { name: /^Equipment \/ EM No \(/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Import from Excel/ }));
     fireEvent.change(screen.getByLabelText('Pasted EM Nos'), {
       target: {
-        value: ['em_no\tprocess\tmachine\tteam', 'FABMTL21DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL99DB0001\tPE\tPROBER\tTEAM_1'].join(String.fromCharCode(10)),
+        value: ['em_no\tprocess\tmachine\tteam', 'FABMTL21DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL99DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL21DB0002\tNope\tPROBER\tTEAM_1'].join(String.fromCharCode(10)),
       },
     });
-    expect(await screen.findByText('1 with errors')).toBeTruthy();
-    // The line comes from the code: 99 is #909, not in Settings.
-    expect(screen.getByText(/Line "#909" is not in Settings > Lines/)).toBeTruthy();
+    expect(await screen.findByText('2 with errors')).toBeTruthy();
+    expect(screen.getByText(/Process "Nope" is not in Setup › Processes/)).toBeTruthy();
+    // The line comes from the code: 99 is #909.
+    expect(screen.getByText(/Line "#909" is not set up/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 rows' }));
-    await screen.findByText(/EM Nos: 1 added, 0 updated, 1 rows skipped/);
+    await screen.findByText(/EM Nos: 1 added, 0 updated, 2 rows skipped/);
     expect(screen.getByText('All links OK')).toBeTruthy();
   }, 20000);
 

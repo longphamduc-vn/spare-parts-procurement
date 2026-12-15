@@ -4,11 +4,11 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass } from '../../common/Drawer';
-import { emNoToApi } from '../../../services/masterApi';
 import { EM_NO_COLUMNS, emNoCsvRow, emNoRecord, previewEmNoImport } from '../../../utils/masterData';
 import { downloadCsv, parseDelimited } from '../../../utils/csv';
 import { FieldError } from './masterUi';
 import { emNoCheckText, emNoErrorText } from './EmNoUi';
+import { saveEmNoImport } from '../../setup/equipment/emNoImportFormat';
 
 /** Paste or load EM Nos: new ones are added, existing ones updated, rows with errors skipped. */
 export const EmNoImportDrawer: React.FC<{ canEditBudget: boolean; onClose: () => void }> = ({ canEditBudget, onClose }) => {
@@ -39,7 +39,7 @@ export const EmNoImportDrawer: React.FC<{ canEditBudget: boolean; onClose: () =>
   };
 
   const importRows = async () => {
-    const problems = await saveBatch('em-nos', ok.map((r) => emNoToApi(r.record)), []);
+    const problems = await saveEmNoImport(saveBatch, preview?.newLines ?? [], ok.map((r) => r.record));
     if (problems.length) {
       setServerErrors(problems.map((p) => (p.key ? `${p.key}: ${emNoErrorText(t, p)}` : emNoErrorText(t, p))));
       return;
