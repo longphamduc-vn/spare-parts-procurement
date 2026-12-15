@@ -1,6 +1,6 @@
 # Plan: requisitions for a quote only (no purchase yet)
 
-Status: in progress. Decisions come from the user (2026-12-14). Rule for the open points: "as for a purchase".
+Status: done (API 20fb2f6, web data e188c40, screens 81438e4); statistics later. Decisions come from the user (2026-12-14). Rule for the open points: "as for a purchase". The "new requisition form" is the purchase-prep cart: "Ask for a price only" beside Create.
 
 Read first: `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, `.claude/rules/frontend-ui.md`, `i18n.md`,
 `clean-code.md`, `sample-data.md`, `lessons.md`, `parallel-sessions.md`.

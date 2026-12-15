@@ -19,6 +19,8 @@ Lessons with no better topic file. See `self-learning.md` for how this file grow
 - Never put `git commit` in the same command as the tests (`vitest | grep`, `;`, `&&` after a grep): the
   pipe returns grep's status, so failing tests were committed twice. Run the tests, read the result, then commit.
   Likewise `npm run typecheck | tail; echo $?` prints tail's status: read the output, or skip the pipe.
+- No `Array.prototype.at()` in procurement-web, tests included: the TS lib is ES2020, so vitest passes
+  and only `tsc` fails; write `slice(-1)[0]`.
 - A component test that renders `LanguageProvider` crashes on `localStorage`: mock `useLanguage` with
   `translator('en')`, as `Sidebar.test.tsx` does.
 - A test mock of a hook must return the same function each render (`const getToken = () => 't'`
