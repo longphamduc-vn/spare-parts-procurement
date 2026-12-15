@@ -22,7 +22,6 @@ KEY_PERMISSION = {
     "demand-reasons": "config.reasons.edit",
     "sla-policy": "config.alerts.edit",
     "sg-targets": "config.sg.edit",
-    "sourcing-contacts": "config.sourcing.edit",
     "mail-templates": "config.sourcing.edit",
     "lec-reviewers": "config.lec.assign",
     "overdue-alerts": "config.alerts.edit",

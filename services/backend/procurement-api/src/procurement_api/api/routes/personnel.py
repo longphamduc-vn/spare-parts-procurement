@@ -291,6 +291,11 @@ async def delete(request: Request, employee_no: EmployeeNoPath, editor: Personne
     },
 )
 async def ems_search(request: Request, body: EmsSearchIn, _admin: PersonnelEditor, db: Db) -> EmsSearchOut:
+    return await ems_search_in(request, body, db)
+
+
+async def ems_search_in(request: Request, body: EmsSearchIn, db: AsyncSession) -> EmsSearchOut:
+    """The EMS directory search; ``in_list``: the person is in People already."""
     criteria = EmployeeSearch(**body.model_dump())
     if criteria.is_empty:
         raise AppError(

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from procurement_api.db import Base, TimestampMixin
 
 CONFIG_KEYS = (
-    "demand-reasons", "sla-policy", "sg-targets", "sourcing-contacts", "mail-templates", "lec-reviewers",
+    "demand-reasons", "sla-policy", "sg-targets", "mail-templates", "lec-reviewers",
     "overdue-alerts",
 )
 

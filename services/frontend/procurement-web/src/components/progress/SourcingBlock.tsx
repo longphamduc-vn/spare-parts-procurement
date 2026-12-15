@@ -8,9 +8,7 @@ import { priceLines } from './LecCheckView';
 import type { RequisitionItem, ReviewAction } from '../../types/requisition';
 import type { ReviewPayload } from '../../utils/review';
 import {
-  CONTACTS_KEY,
   DEFAULT_TEMPLATES,
-  DEFAULT_CONTACTS,
   TEMPLATES_KEY,
   contactsFor,
   emsFindings,
@@ -18,8 +16,8 @@ import {
   type MailKind,
   type MailTemplate,
   type SourcingContact,
-  type SourcingContacts,
 } from '../../utils/sourcing';
+import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
 
 const STATUS_TONE: Record<string, string> = {
   NEEDED: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
@@ -58,7 +56,7 @@ interface Props {
  */
 export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bare = false }) => {
   const { t } = useLanguage();
-  const [contacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+  const { contacts } = useSourcingContacts();
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const item = lookupQCode(req.itemCode ?? req.code);
   const masters = contactsFor(contacts, 'MASTER_CODE', item?.catalog_group);

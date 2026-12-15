@@ -3,6 +3,7 @@
 from procurement_api.db import Base
 from procurement_api.models.app_config import AppConfig
 from procurement_api.models.app_user import AppUser, RoleChange
+from procurement_api.models.contact import Contact
 from procurement_api.models.drawing import DrawingImage
 from procurement_api.models.ems_binding import EmsBinding
 from procurement_api.models.item import (
@@ -24,6 +25,7 @@ __all__ = [
     "AppUser",
     "Base",
     "CommonItem",
+    "Contact",
     "Department",
     "DrawingImage",
     "EmsBinding",

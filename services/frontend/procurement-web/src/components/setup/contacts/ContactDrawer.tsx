@@ -14,7 +14,7 @@ export interface ContactDrawerProps {
   canEdit: boolean;
   /** An error text, or null when saved. */
   onSave: (draft: ContactDraft) => Promise<string | null>;
-  onDelete: () => void;
+  onDelete: () => Promise<string | null>;
   onClose: () => void;
 }
 
@@ -75,7 +75,8 @@ export const ContactDrawer: React.FC<ContactDrawerProps> = ({ row, canEdit, onSa
   };
   const remove = async () => {
     if (!row || !(await confirm({ title: t('sourcing.setup.deleteTitle'), message: t('sourcing.setup.deleteMessage', { name: row.contact.name, role: ROLE_LABEL[row.role] }), danger: true }))) return;
-    onDelete();
+    const failed = await onDelete();
+    if (failed) return setError(failed);
     notify(t('sourcing.setup.deleted', { name: row.contact.name }));
     onClose();
   };

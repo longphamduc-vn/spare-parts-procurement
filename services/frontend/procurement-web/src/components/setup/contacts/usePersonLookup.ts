@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { useProcurement } from '../../../context/ProcurementContext';
-import { personnelApi, type EmsEmployee } from '../../../services/procurementApi';
+import { contactsApi } from '../../../services/contactsApi';
+import type { EmsEmployee } from '../../../services/procurementApi';
 import type { PersonnelMember } from '../../../types/personnel';
 
 export interface PersonFound {
@@ -23,7 +24,7 @@ export function usePersonLookup(): (employeeNo: string) => Promise<PersonFound> 
       let ems: EmsEmployee | undefined;
       if (token) {
         try {
-          const { employees } = await personnelApi.emsSearch(token, { employee_no: no });
+          const { employees } = await contactsApi.emsSearch(token, { employee_no: no });
           ems = employees.find((e) => e.employee_no.toUpperCase() === no);
         } catch {
           // No EMS answer: the caller says the EMS ID is missing.

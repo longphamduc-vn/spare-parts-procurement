@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { usePersistentState } from '../../../hooks/usePersistentState';
 import { useToast } from '../../common/Toast';
-import { CONTACTS_KEY, DEFAULT_CONTACTS, type ContactRole, type SourcingContact, type SourcingContacts } from '../../../utils/sourcing';
-import { chipCounts, contactRows, matchesChip, matchesFind, splitList, withContact, withoutContact, type ContactChip, type ContactRow } from './contactModel';
+import type { ContactRole, SourcingContact } from '../../../utils/sourcing';
+import { chipCounts, contactRows, matchesChip, matchesFind, splitList, type ContactChip, type ContactRow } from './contactModel';
+import { useSourcingContacts } from './useSourcingContacts';
 import { usePersonLookup } from './usePersonLookup';
 
 export interface ContactDraft {
@@ -36,7 +36,8 @@ export function useContacts() {
   const { t } = useLanguage();
   const notify = useToast();
   const lookup = usePersonLookup();
-  const [contacts, setContacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+  const store = useSourcingContacts();
+  const { contacts } = store;
   const [find, setFind] = useState('');
   const [chip, setChip] = useState<ContactChip>('all');
   // undefined: closed; null: a new contact; else the id of the row open.
@@ -62,12 +63,10 @@ export function useContacts() {
     const contact: SourcingContact = {
       employeeId: no, name, email, cc: splitList(d.cc).join(';') || undefined, scope: splitList(d.scope), active: d.active, emsPersonId: ems?.ems_person_id || kept,
     };
-    setContacts((stored) => withContact(stored, d.role, contact, current));
-    if (!contact.emsPersonId) notify(t('sourcing.noEmsId', { people: no }), { tone: 'warning' });
-    return null;
+    const failed = await store.save(d.role, contact, current);
+    if (!failed && !contact.emsPersonId) notify(t('sourcing.noEmsId', { people: no }), { tone: 'warning' });
+    return failed;
   };
-  const remove = () => {
-    if (current) setContacts((stored) => withoutContact(stored, current));
-  };
-  return { all, rows, counts: chipCounts(found), find, setFind, chip, setChip, open, setOpen, current, save, remove };
+  const remove = async () => (current ? store.remove(current) : null);
+  return { all, rows, counts: chipCounts(found), find, setFind, chip, setChip, open, setOpen, current, save, remove, loading: store.loading, loadError: store.error };
 }

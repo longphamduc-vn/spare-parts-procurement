@@ -103,7 +103,7 @@ export const ContactsPage: React.FC<{ sections?: SectionTabs }> = ({ sections })
   const canEdit = usePermissions().editSourcing;
   const c = useContacts();
   const [mailOpen, setMailOpen] = useState(false);
-  const emptyText = c.all.length ? t('sourcing.setup.noMatch') : t('sourcing.setup.empty');
+  const emptyText = c.loading ? t('common.loading') : c.all.length ? t('sourcing.setup.noMatch') : t('sourcing.setup.empty');
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
@@ -121,6 +121,7 @@ export const ContactsPage: React.FC<{ sections?: SectionTabs }> = ({ sections })
             ariaLabel={t('setup.filters')}
           />
         </div>
+        {c.loadError && <p role="alert" className="px-3 py-2 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">{t('setup.loadFailed', { error: c.loadError })}</p>}
         <ContactTable rows={c.rows} onOpen={c.setOpen} emptyText={emptyText} />
       </Panel>
       {c.open !== undefined && (

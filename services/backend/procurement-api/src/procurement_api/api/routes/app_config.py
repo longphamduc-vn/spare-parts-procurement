@@ -1,5 +1,5 @@
 """Shared settings of procurement-web (``procurement_api.app_config``): demand reasons, SLA policy,
-SG targets, Master Code and purchaser contacts, mail templates, LEC reviewers."""
+SG targets, mail templates, LEC reviewers (Master Code and Purchaser contacts: api/routes/contacts.py)."""
 
 from __future__ import annotations
 

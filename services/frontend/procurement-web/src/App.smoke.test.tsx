@@ -594,11 +594,13 @@ describe('purchase registration flow', () => {
     fireEvent.click(await nav('Settings'));
     fireEvent.click(await screen.findByRole('tab', { name: /Purchase policy/ }));
     fireEvent.click(await screen.findByRole('tab', { name: /Master Code & Purchaser/ }));
-    const tab = await screen.findByRole('region', { name: 'Master Code and Purchaser' });
-    const subject = within(tab).getAllByLabelText('Subject')[0] as HTMLInputElement;
+    // They moved to Setup › Contacts; the mail templates open from its toolbar.
+    fireEvent.click(await screen.findByRole('button', { name: /Open Setup › Contacts/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Mail templates/ }));
+    const subject = screen.getAllByLabelText('Subject')[0] as HTMLInputElement;
     expect(subject.value).toContain('{count}');
     fireEvent.change(subject, { target: { value: '[Active] {code}' } });
-    expect((within(tab).getAllByLabelText('Subject')[0] as HTMLInputElement).value).toBe('[Active] {code}');
+    expect((screen.getAllByLabelText('Subject')[0] as HTMLInputElement).value).toBe('[Active] {code}');
   }, 20000);
 
   it('gives the LEC the whole picture: processes, reasons, SG, and reclassifies selected requisitions', async () => {

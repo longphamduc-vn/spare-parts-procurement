@@ -11,9 +11,7 @@ import type { RequisitionItem, ReviewAction } from '../../types/requisition';
 import type { ReviewPayload } from '../../utils/review';
 import { codeGroups, type CodeGroup, type CodeIssue } from '../../utils/lecCheck';
 import {
-  CONTACTS_KEY,
   DEFAULT_TEMPLATES,
-  DEFAULT_CONTACTS,
   TEMPLATES_KEY,
   contactNamed,
   listMail,
@@ -25,6 +23,7 @@ import {
   type SourcingContact,
   type SourcingContacts,
 } from '../../utils/sourcing';
+import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
 
 export type ApplyToGroup = (reqs: readonly RequisitionItem[], action: ReviewAction, payload: ReviewPayload, done: (n: number) => string) => void;
 
@@ -90,7 +89,7 @@ export const RequestListDialog: React.FC<{ mode: RequestMode; reqs: readonly Req
   onClose,
 }) => {
   const navigate = useNavigate();
-  const [contacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+  const { contacts } = useSourcingContacts();
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const [sent, setSent] = useState<Set<string>>(new Set());
   // Real data: send through the company webmail; per recipient, sending / the error it answered.

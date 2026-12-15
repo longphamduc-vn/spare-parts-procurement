@@ -24,6 +24,7 @@ from procurement_api.api.routes import (
     app_config,
     auth,
     common_items,
+    contacts,
     drawings,
     health,
     items,
@@ -238,6 +239,7 @@ def create_app(
     app.include_router(replenishment.router)
     app.include_router(common_items.router)
     app.include_router(app_config.router)
+    app.include_router(contacts.router)
     app.include_router(ops.router)
     app.include_router(ops_actions.router)
     app.include_router(ops_data.router)

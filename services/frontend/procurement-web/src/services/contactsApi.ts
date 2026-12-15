@@ -1,0 +1,41 @@
+/** Master Code and Purchaser contacts on procurement-api (/api/v1/contacts): one table, as People. */
+import type { ContactRole, SourcingContact, SourcingContacts } from '../utils/sourcing';
+import { request, type EmsEmployee } from './procurementApi';
+
+export interface ApiContact {
+  role: ContactRole;
+  employee_no: string;
+  name: string;
+  email: string;
+  cc: string;
+  scope: string[];
+  active: boolean;
+  ems_person_id: string;
+  /** "ROLE/EMPLOYEE_NO" of the row as it was opened; empty for a new contact. */
+  replacing?: string;
+}
+
+export const contactsFromApi = (items: readonly ApiContact[]): SourcingContacts => {
+  const out: SourcingContacts = { MASTER_CODE: [], PURCHASER: [] };
+  for (const c of items) {
+    out[c.role]?.push({
+      employeeId: c.employee_no, name: c.name, email: c.email, cc: c.cc || undefined, scope: c.scope, active: c.active, emsPersonId: c.ems_person_id || undefined,
+    });
+  }
+  return out;
+};
+
+export const contactToApi = (role: ContactRole, c: SourcingContact, replacing?: { role: ContactRole; employeeId: string }): ApiContact => ({
+  role, employee_no: c.employeeId, name: c.name, email: c.email, cc: c.cc ?? '', scope: c.scope, active: c.active, ems_person_id: c.emsPersonId ?? '',
+  replacing: replacing ? `${replacing.role}/${replacing.employeeId}` : '',
+});
+
+export const contactsApi = {
+  list: (token: string) => request<{ items: ApiContact[] }>('/api/v1/contacts', { token }),
+  save: (token: string, contact: ApiContact) => request<ApiContact>('/api/v1/contacts', { method: 'PUT', token, body: contact }),
+  remove: (token: string, role: ContactRole, employeeNo: string) =>
+    request<void>(`/api/v1/contacts/${role}/${encodeURIComponent(employeeNo)}`, { method: 'DELETE', token }),
+  /** The EMS directory, for whoever may change the contacts. */
+  emsSearch: (token: string, search: { employee_no?: string; employee_name?: string }) =>
+    request<{ employees: EmsEmployee[] }>('/api/v1/contacts/ems-search', { method: 'POST', token, body: search }),
+};

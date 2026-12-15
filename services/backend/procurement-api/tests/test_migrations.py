@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 from procurement_api import schema_migrations
 from procurement_api.db import create_engine
@@ -179,3 +180,35 @@ def test_character_3_of_an_em_no_becomes_its_shop(database_url: str) -> None:
     schema_migrations.downgrade(database_url, "0032_requisition_purpose")
     assert asyncio.run(run("SELECT em_no, zone, shop FROM em_no ORDER BY em_no")) == [
         ("HWBMTL21EC0101", "B", ""), ("OLD-1", "", "S1")]
+
+
+
+def _sql(database_url: str, sql: str, params: dict | None = None) -> list[tuple]:
+    from sqlalchemy import text
+
+    async def run() -> list[tuple]:
+        engine = create_engine(database_url)
+        try:
+            async with engine.begin() as conn:
+                res = await conn.execute(text(sql), params or {})
+                return [tuple(r) for r in res] if res.returns_rows else []
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+def test_contacts_move_from_the_setting_to_their_table(database_url: str) -> None:
+    schema_migrations.upgrade(database_url, "0034_line_models")
+    stored = {"MASTER_CODE": [{"employeeId": "e1", "name": "Mo", "email": "mo@x.corp", "scope": [], "active": True}],
+              "PURCHASER": [{"employeeId": "E2", "name": "Pat", "email": "pat@x.corp", "cc": "a@x.corp", "scope": ["Q4"],
+                             "active": False, "emsPersonId": "77"}]}
+    _sql(database_url, "INSERT INTO app_config (key, value, version, updated_by, created_at, updated_at) "
+                       "VALUES ('sourcing-contacts', :v, 1, '', '2026-01-01', '2026-01-01')", {"v": json.dumps(stored)})
+    schema_migrations.upgrade(database_url)
+    rows = _sql(database_url, "SELECT role, employee_no, cc, scope, active, ems_person_id FROM contact ORDER BY role")
+    assert rows == [("MASTER_CODE", "E1", "", "[]", 1, ""), ("PURCHASER", "E2", "a@x.corp", '["Q4"]', 0, "77")]
+    assert _sql(database_url, "SELECT count(*) FROM app_config WHERE key = 'sourcing-contacts'") == [(0,)]
+    schema_migrations.downgrade(database_url, "0034_line_models")
+    back = json.loads(_sql(database_url, "SELECT value FROM app_config WHERE key = 'sourcing-contacts'")[0][0])
+    assert [c["employeeId"] for c in back["PURCHASER"]] == ["E2"]
