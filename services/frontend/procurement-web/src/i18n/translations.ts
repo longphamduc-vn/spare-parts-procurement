@@ -48,6 +48,7 @@ import { sgTargets } from './locales/sgTargets';
 import { sourcing } from './locales/sourcing';
 import { emNo } from './locales/emNo';
 import { mailTest } from './locales/mailTest';
+import { emsSync } from './locales/emsSync';
 
 export const translations = {
   en: {
@@ -97,6 +98,7 @@ export const translations = {
     sourcing: sourcing.en,
     emNo: emNo.en,
     mailTest: mailTest.en,
+    emsSync: emsSync.en,
   },
   vi: {
     ops: ops.vi,
@@ -145,5 +147,6 @@ export const translations = {
     sourcing: sourcing.vi,
     emNo: emNo.vi,
     mailTest: mailTest.vi,
+    emsSync: emsSync.vi,
   },
 };

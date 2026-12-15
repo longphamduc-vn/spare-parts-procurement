@@ -40,6 +40,16 @@ describe('permissions', () => {
     expect(readOnly(permissionsFor('ADMIN')).editBudget).toBe(false);
   });
 
+  it('gives the EMS PO sync and corrections to ADMIN, the reading and ignoring to LEC too', () => {
+    const admin = permissionsFor('ADMIN');
+    expect(admin.syncEmsPo && admin.correctEmsPo && admin.readEmsPo && admin.ignoreEmsPo).toBe(true);
+    const lec = permissionsFor('APPROVER');
+    expect(lec.readEmsPo && lec.ignoreEmsPo).toBe(true);
+    expect(lec.syncEmsPo || lec.correctEmsPo).toBe(false);
+    for (const role of ['REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).readEmsPo).toBe(false);
+    expect(readOnly(admin).syncEmsPo).toBe(false);
+  });
+
   it('lets only LEC (and super admins) import the organisation', () => {
     expect(permissionsFor('APPROVER').importOrg).toBe(true);
     for (const role of ['ADMIN', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).importOrg).toBe(false);

@@ -71,6 +71,10 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, 
   'drawings.upload': { [A]: 'ALL', [L]: 'ALL', [E]: 'ALL', [D]: 'ALL' },
   'drawings.manage': { [A]: 'ALL', [L]: 'ALL' },
   'audit.read': { [A]: 'ALL' },
+  'ems_po.read': { [A]: 'ALL', [L]: 'ALL' },
+  'ems_po.sync': { [A]: 'ALL' },
+  'ems_po.correct': { [A]: 'ALL' },
+  'ems_po.ignore': { [A]: 'ALL', [L]: 'ALL' },
   // Operations (ops-workflow console): no role, so only super admins (their session lists them).
   'ops.read': {},
   'ops.run': {},
@@ -144,6 +148,14 @@ export interface Permissions {
   uploadDrawings: boolean;
   /** Hide FDM drawings and remove anyone's pictures: ADMIN and LEC. */
   manageDrawings: boolean;
+  /** EMS PO tracking: read the lines (ADMIN, LEC). */
+  readEmsPo: boolean;
+  /** Run and schedule the EMS PO sync: ADMIN. */
+  syncEmsPo: boolean;
+  /** Correct EMS PO data (budget team, EM No, requestor, department): ADMIN. */
+  correctEmsPo: boolean;
+  /** Set aside a rejected PRV created by mistake: ADMIN and LEC. */
+  ignoreEmsPo: boolean;
   /** Operations area (runs, workflows, connectors): super admins. */
   readOps: boolean;
   /** Start, replay, cancel and delete runs, decide approvals, reload workflows: super admins. */
@@ -182,6 +194,10 @@ export function permissionsFor(role: UserRole, granted?: Record<string, string>)
     loadItems: has('items.load'),
     uploadDrawings: has('drawings.upload'),
     manageDrawings: has('drawings.manage'),
+    readEmsPo: has('ems_po.read'),
+    syncEmsPo: has('ems_po.sync'),
+    correctEmsPo: has('ems_po.correct'),
+    ignoreEmsPo: has('ems_po.ignore'),
     readOps: has('ops.read'),
     runOps: has('ops.run'),
     readOpsDatabase: has('ops.database'),

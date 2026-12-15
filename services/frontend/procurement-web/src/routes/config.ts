@@ -1,6 +1,6 @@
 import type { NavView } from '../types/navigation';
 
-export type SettingsTab = 'DEPARTMENTS' | 'ORG' | 'EQUIPMENT' | 'ITEMS' | 'PERSONNEL' | 'DEMAND_REASONS' | 'ALERTS' | 'SG_TARGETS' | 'SOURCING' | 'USERS' | 'SSO_LOGIN';
+export type SettingsTab = 'DEPARTMENTS' | 'ORG' | 'EQUIPMENT' | 'ITEMS' | 'PERSONNEL' | 'DEMAND_REASONS' | 'ALERTS' | 'SG_TARGETS' | 'SOURCING' | 'USERS' | 'SSO_LOGIN' | 'EMS_SYNC';
 
 export const ROUTES = {
   ROOT: '/',
@@ -39,6 +39,7 @@ export const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   SOURCING: 'sourcing',
   USERS: 'users',
   SSO_LOGIN: 'sso',
+  EMS_SYNC: 'ems-sync',
 };
 
 const SLUG_TO_SETTINGS_TAB: Record<string, SettingsTab> = Object.fromEntries(
