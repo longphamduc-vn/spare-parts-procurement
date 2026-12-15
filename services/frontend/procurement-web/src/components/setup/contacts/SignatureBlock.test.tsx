@@ -24,6 +24,8 @@ describe('SignatureBlock', () => {
     render(<SignatureBlock canEdit />);
     const preview = screen.getByTestId('signature-preview');
     expect(preview.innerHTML).toContain('0123');
+    expect(preview.innerHTML).toContain('<b><i>Warning</i></b>');
+    expect(preview.innerHTML).toContain('The above message and its attachments');
     const phone = screen.getAllByPlaceholderText('0123')[0];
     fireEvent.change(phone, { target: { value: '0999' } });
     fireEvent.change(screen.getByLabelText('Company'), { target: { value: 'Example Co' } });
