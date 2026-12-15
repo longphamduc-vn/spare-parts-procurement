@@ -56,16 +56,16 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
     for (const d of found) {
       if (d.level === 'team') {
         const tm = teamByCode.get(d.code);
-        Object.assign(d, tm ? { shortName: tm.name, processes: tm.assignedProcesses } : { shortName: '', processes: [] });
+        d.processes = tm?.assignedProcesses ?? [];
       } else if (d.level === 'part') {
         const part = partByCode.get(d.code);
-        Object.assign(d, part ? { shortName: part.name, processes: part.processes } : { shortName: '', processes: [] });
+        d.processes = part?.processes ?? [];
         const team = part?.team ? master.teams.find((x) => x.id === part.team) : undefined;
         const fallback = team ?? (d.parent ? undefined : onlyTeam);
         if (fallback) d.parent = fallback.departmentCode || fallback.code || fallback.id;
       } else {
         const unit = unitByCode.get(d.code);
-        Object.assign(d, unit ? { shortName: unit.name, parent: unit.part || d.parent, processes: [] } : { shortName: '', processes: [] });
+        Object.assign(d, { parent: unit?.part || d.parent, processes: [] });
       }
     }
     setRows(found);
@@ -118,14 +118,6 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         get: (d) => d.level.toUpperCase(),
       },
       { key: 'code', title: 'Department Code', type: 'text', width: 115, required: true, upper: true, get: (d) => d.code },
-      {
-        key: 'shortName',
-        title: 'Department Name',
-        type: 'text',
-        width: 190,
-        get: (d) => d.shortName,
-        validate: (v, d) => (d.selected === true && !text(v) ? 'Department Name is required.' : null),
-      },
       { key: 'department', title: 'Department Name - EMS', type: 'text', width: 260, readOnly: true, get: (d) => d.department },
       {
         key: 'parent',
@@ -176,6 +168,8 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
       const pickedParts = picked.filter((d) => d.level === 'PART');
       const pickedUnits = picked.filter((d) => d.level === 'UNIT');
       const emsName = (d: Record<string, unknown>) => rowByCode.get(upper(d.code))?.department || text(d.department) || undefined;
+      // The name shown everywhere is the EMS name; the code stands in when EMS gives none.
+      const nameOf = (d: Record<string, unknown>) => emsName(d) ?? upper(d.code);
 
       // Teams: an existing team (same EMS code, code or id) is updated, otherwise added.
       const teamIdOf = new Map<string, string>();
@@ -189,7 +183,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         return teamToApi({
           id,
           code: old?.code ?? id,
-          name: text(d.shortName),
+          name: nameOf(d),
           leadName: old?.leadName ?? '',
           leadEmployeeId: old?.leadEmployeeId ?? '',
           assignedProcesses: list(d.processes) as TeamConfig['assignedProcesses'],
@@ -221,7 +215,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         return partToApi({
           ...(partByCode.get(code) ?? { active: true }),
           code,
-          name: text(d.shortName),
+          name: nameOf(d),
           department: emsName(d),
           departmentId: rowByCode.get(code)?.departmentId,
           team: upper(d.parent) ? teamIdOf.get(upper(d.parent)) : undefined,
@@ -233,7 +227,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         return unitToApi({
           ...(unitByCode.get(code) ?? { active: true }),
           code,
-          name: text(d.shortName),
+          name: nameOf(d),
           part: upper(d.parent),
           department: emsName(d),
           departmentId: rowByCode.get(code)?.departmentId,
@@ -331,7 +325,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
               saveLabel={t('settings.loadToSystem', 'Load to system')}
               height={400}
               onSave={onImportSave}
-              hint="Enter Department Name and Process for each row to load. Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
+              hint="Enter the Process for each row to load. Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
             />
           )}
         </div>

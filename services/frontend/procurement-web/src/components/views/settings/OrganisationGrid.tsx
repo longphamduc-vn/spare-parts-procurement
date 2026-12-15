@@ -73,7 +73,8 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
         processes: [],
         lines: [],
         leadEmployeeId: '',
-        department: '',
+        // A process has no EMS department: its name sits in the one name column.
+        department: pr.name,
         active: pr.active,
         note: pr.note ?? '',
       });
@@ -205,19 +206,12 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
         },
       },
       {
-        key: 'name',
-        title: 'Department Name',
-        type: 'text',
-        width: 170,
-        required: true,
-        get: (r) => r.name,
-      },
-      {
         key: 'department',
         title: 'Department Name - EMS',
         type: 'text',
-        width: 240,
+        width: 260,
         get: (r) => r.department,
+        validate: (v, d) => (d.level === 'PROCESS' && !text(v) ? 'A process needs a name.' : null),
       },
       {
         key: 'parent',
@@ -348,7 +342,7 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
         processUpserts.push(
           processToApi({
             code,
-            name: text(draft.name),
+            name: text(draft.department),
             sortOrder,
             active: oldProcess?.active ?? true,
             note: oldProcess?.note,
@@ -363,7 +357,7 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
         const stored = isNew ? undefined : storedByCode.get(key);
         const id = stored ? stored.entityId : teamIdFromCode(code);
         const old = master.teams.find((x) => x.id === id);
-        const name = text(draft.name);
+        const name = text(draft.department) || old?.name || code;
         if (old && old.name !== name) renames.push({ from: old.name, to: name });
         const leadId = text(draft.leadEmployeeId);
         teamIdByCode.set(code, id);
@@ -403,7 +397,7 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
           partToApi({
             ...old,
             code,
-            name: text(draft.name),
+            name: text(draft.department) || old?.name || code,
             team: teamId,
             processes: list(draft.processes),
             leadEmployeeId: text(draft.leadEmployeeId) || undefined,
@@ -429,7 +423,7 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
           unitToApi({
             ...old,
             code,
-            name: text(draft.name),
+            name: text(draft.department) || old?.name || code,
             part: parentCode,
             leadEmployeeId: text(draft.leadEmployeeId) || undefined,
             department: text(draft.department) || undefined,
@@ -510,7 +504,7 @@ export const OrganisationGrid: React.FC<{ canEditProcesses: boolean; canEditOrg:
       canEdit={canEditProcesses || canEditOrg}
       height={500}
       onSave={onSave}
-      hint="Process › Team › Part › Unit spreadsheet. Edit cells directly or paste rows (Level: PROCESS / TEAM / PART / UNIT, Department Code, Department Name, Department Name - EMS, Parent Code, Process, Leader of Department, Order). Lines, Active and Note stay as they are."
+      hint="Process › Team › Part › Unit spreadsheet. Edit cells directly or paste rows (Level: PROCESS / TEAM / PART / UNIT, Department Code, Department Name - EMS, Parent Code, Process, Leader of Department, Order). Lines, Active and Note stay as they are."
     />
   );
 };
