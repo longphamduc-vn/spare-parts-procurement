@@ -54,18 +54,18 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
     const found = classifyDepartments(departments, processes.map((p) => p.code));
     const onlyTeam = master.teams.length === 1 ? master.teams[0] : undefined;
     for (const d of found) {
+      // A team's and a part's processes come from their units: they are loaded without their own.
       if (d.level === 'team') {
-        const tm = teamByCode.get(d.code);
-        d.processes = tm?.assignedProcesses ?? [];
+        d.processes = [];
       } else if (d.level === 'part') {
         const part = partByCode.get(d.code);
-        d.processes = part?.processes ?? [];
+        d.processes = [];
         const team = part?.team ? master.teams.find((x) => x.id === part.team) : undefined;
         const fallback = team ?? (d.parent ? undefined : onlyTeam);
         if (fallback) d.parent = fallback.departmentCode || fallback.code || fallback.id;
       } else {
         const unit = unitByCode.get(d.code);
-        Object.assign(d, { parent: unit?.part || d.parent, processes: [] });
+        Object.assign(d, { parent: unit?.part || d.parent, processes: unit?.processes ?? [] });
       }
     }
     setRows(found);
@@ -140,6 +140,8 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         width: 165,
         options: processes.map((p) => ({ value: p.code, label: p.name })),
         get: (d) => d.processes,
+        // The server makes a part's and a team's processes from their units' on every save.
+        validate: (v, d) => (d.level !== 'UNIT' && list(v).length ? 'Set processes on the units: a part or team takes its units\' processes.' : null),
       },
       {
         key: 'status',
@@ -229,6 +231,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
           code,
           name: nameOf(d),
           part: upper(d.parent),
+          processes: list(d.processes),
           department: emsName(d),
           departmentId: rowByCode.get(code)?.departmentId,
         });
@@ -325,7 +328,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
               saveLabel={t('settings.loadToSystem', 'Load to system')}
               height={400}
               onSave={onImportSave}
-              hint="Enter the Process for each row to load. Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
+              hint="Pick the processes of each unit (a part or team takes its units'). Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
             />
           )}
         </div>
