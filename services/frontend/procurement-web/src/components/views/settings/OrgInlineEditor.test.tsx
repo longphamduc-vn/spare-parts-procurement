@@ -3,6 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { InlineEditorRow, newPartDraft, partDraft } from './OrgInlineEditor';
 import type { PartConfig } from '../../../types/masterData';
 
+vi.mock('../../../context/LanguageContext', async () => {
+  const { translator } = await import('../../../i18n/translate');
+  const t = translator('en');
+  return { useLanguage: () => ({ language: 'en', t }) };
+});
 const saveBatch = vi.fn();
 const notify = vi.fn();
 vi.mock('../../../context/MasterDataContext', () => ({

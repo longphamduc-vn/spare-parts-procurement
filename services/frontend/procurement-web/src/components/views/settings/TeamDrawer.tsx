@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { useReplenishment } from '../../../context/ReplenishmentContext';
@@ -30,6 +31,7 @@ export const emptyTeam = (): TeamConfig => ({
 
 /** Settings › Organisation: add or edit a team (processes, lines, lead, department), or delete an empty one. */
 export const TeamDrawer: React.FC<{ editing: TeamEditing; onClose: () => void }> = ({ editing, onClose }) => {
+  const { t } = useLanguage();
   const { personnelList, updatePersonnel } = useProcurement();
   const { departments, master, parts, processes, lines, upsertTeam, removeTeam } = useMasterData();
   const { rules } = useReplenishment();
@@ -129,17 +131,17 @@ export const TeamDrawer: React.FC<{ editing: TeamEditing; onClose: () => void }>
                 onClick={deleteTeam}
                 className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-rose-600 disabled:text-slate-300"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Delete
+                <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
               </button>
             ) : (
               <span />
             )}
             <div className="flex gap-2">
               <button type="button" onClick={() => onClose()} className={buttonClass.secondary}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="button" disabled={teamErrors.length > 0} onClick={saveTeam} className={buttonClass.primary}>
-                Save team
+                {t('common.save')}
               </button>
             </div>
           </div>

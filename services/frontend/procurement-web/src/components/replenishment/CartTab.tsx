@@ -25,7 +25,6 @@ import { isSsoDataMode } from '../../data/dataMode';
 import { verdictOf } from '../../utils/qcodeVerdict';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { ConfirmSubmitDialog, SubmitBar } from './cart/SubmitBar';
-import type { RequisitionPurpose } from '../../types/requisition';
 
 /** (3) Purchase registration cart: compact rows that expand into the full registration form. */
 export const CartTab: React.FC = () => {
@@ -46,8 +45,7 @@ export const CartTab: React.FC = () => {
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [undoSnapshot, setUndoSnapshot] = useState<PurchasePrepItem[] | null>(null);
-  /** The purpose being confirmed, or null when no confirmation is open. */
-  const [confirming, setConfirming] = useState<RequisitionPurpose | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [sort, setSort] = useViewState<SortState<CartSortField>>('cart:sort', { field: null, direction: 'asc' });
   const [chip, setChip] = useState<CartChip>('ALL');
 
@@ -121,8 +119,8 @@ export const CartTab: React.FC = () => {
   };
 
   const submit = () => {
-    const { codes, batchId } = submitCart(submittable.map((l) => l.id), confirming ?? 'PURCHASE');
-    setConfirming(null);
+    const { codes, batchId } = submitCart(submittable.map((l) => l.id));
+    setConfirming(false);
     setUndoSnapshot(null);
     notify(codes.length === 1 ? t('purchasePrep.createdOne', { batch: batchId }) : t('purchasePrep.created', { count: codes.length, batch: batchId }), {
       action: { label: t('purchasePrep.track'), onClick: () => setActiveView('progress') },
@@ -160,10 +158,10 @@ export const CartTab: React.FC = () => {
         actions={
           <>
             <button type="button" onClick={() => setExpanded(new Set(orderedCart.map((l) => l.id)))} className={buttonClass.secondary}>
-              {t('purchasePrep.expandAll')}
+              {t('common.expandAll')}
             </button>
             <button type="button" onClick={() => setExpanded(new Set())} className={buttonClass.secondary}>
-              {t('purchasePrep.collapseAll')}
+              {t('common.collapseAll')}
             </button>
           </>
         }
@@ -260,17 +258,11 @@ export const CartTab: React.FC = () => {
         selectedCount={selected.size}
         onRemoveSelected={removeSelected}
         onClear={() => setExcluded(new Set(cart.map((l) => l.id)))}
-        onCreate={setConfirming}
+        onCreate={() => setConfirming(true)}
       />
       {opened && <ItemDetailHost open={opened} statusFor={(code) => statusByCode[code]} verdict={verdictFor} onOpen={setOpened} />}
       {confirming && (
-        <ConfirmSubmitDialog
-          submittable={submittable}
-          blockedCount={blockedCount}
-          purpose={confirming}
-          onCancel={() => setConfirming(null)}
-          onCreate={submit}
-        />
+        <ConfirmSubmitDialog submittable={submittable} blockedCount={blockedCount} onCancel={() => setConfirming(false)} onCreate={submit} />
       )}
     </div>
   );

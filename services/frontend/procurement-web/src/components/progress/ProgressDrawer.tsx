@@ -14,8 +14,6 @@ import { reviewPosition } from '../../utils/review';
 import type { EmsState } from './StageIcon';
 import { DeliveryRiskBanner, EmsStatusSection, RequisitionDetailsTab, StageTimeline } from './ProgressDrawerSections';
 import { DeliverySection, UsagePlanSection } from './ProgressPlanSections';
-import { QuoteOnlySection } from './QuoteOnlySection';
-import { isQuoteOnly } from '../../utils/requisitionPurpose';
 import { money } from './progressFormat';
 import { useDeliveryForm, useUsagePlanForm } from './progressPlanForms';
 
@@ -40,7 +38,6 @@ const DrawerTitle: React.FC<{ req: RequisitionItem; statusLabel: string }> = ({ 
         {t(statusKey(req.status))}
       </Badge>
       {statusLabel !== t(statusKey(req.status)) && <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">{statusLabel}</span>}
-      {isQuoteOnly(req) && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{t('reviewList.quoteOnly')}</span>}
       {req.overPurchase && (
         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Over · {req.overPurchaseReason}</span>
       )}
@@ -144,8 +141,7 @@ export const ProgressDrawer: React.FC<Props> = ({ req, ems, onRefreshEms, onClos
           {/* Usage Plan & LEC Delivery side-by-side */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <UsagePlanSection req={req} isOwner={isOwner} plan={plan} />
-            {/* A quote-only requisition is never delivered: its price takes the delivery's place. */}
-            {isQuoteOnly(req) ? <QuoteOnlySection req={req} /> : <DeliverySection req={req} isClosed={isClosed} delivery={delivery} />}
+            <DeliverySection req={req} isClosed={isClosed} delivery={delivery} />
           </div>
           <ReviewPanel req={req} />
         </div>

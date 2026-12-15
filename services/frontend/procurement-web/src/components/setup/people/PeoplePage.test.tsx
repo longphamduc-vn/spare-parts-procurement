@@ -36,7 +36,10 @@ const team: TeamConfig = {
 const people: PersonnelMember[] = [
   { id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'ENGINEER', process: 'BD', processes: ['BD'], team: 'Assembly Team 1', isActive: true, department: 'Bonding Unit A' },
   { id: 'EMP-S002', employeeId: 'EMP-S002', name: 'Le Thi Cuc', role: 'TECHNICIAN', process: '', processes: [], team: 'Assembly Team 1', isActive: true },
-  { id: 'EMP-S003', employeeId: 'EMP-S003', name: 'Pham Van Dung', role: 'LEC', process: 'MD', processes: ['MD'], team: 'Assembly Team 1', isActive: false },
+  {
+    id: 'EMP-S003', employeeId: 'EMP-S003', name: 'Pham Van Dung', role: 'LEC', process: 'MD', processes: ['BD', 'MD'], team: 'Assembly Team 1', isActive: false,
+    email: 'dung.pham@example.com', phone: '0901', ssoId: 'dung_ops', appRole: 'APPROVER', source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00',
+  },
 ];
 const updatePersonnel = vi.fn(async () => undefined);
 const deletePersonnel = vi.fn(async () => undefined);
@@ -80,6 +83,27 @@ describe('PeoplePage', () => {
     expect(screen.getByText('1 of 3 people')).toBeTruthy();
   });
 
+  it('shows contact, roles with login, the process now and the source on two lines per row', () => {
+    render(<PeoplePage />);
+    const dung = within(rowOf('Pham Van Dung'));
+    expect(dung.getByText('dung.pham@example.com')).toBeTruthy();
+    expect(dung.getByText('0901')).toBeTruthy();
+    expect(dung.getByText('LEC · dung_ops')).toBeTruthy();
+    expect(dung.getByText('Now: MD')).toBeTruthy();
+    expect(dung.getByText('EMS sync 2026-03-04')).toBeTruthy();
+    const cuc = within(rowOf('Le Thi Cuc'));
+    expect(cuc.getByText('No login')).toBeTruthy();
+    expect(cuc.queryByText(/^Now:/)).toBeNull();
+  });
+
+  it('finds by e-mail and by login name', () => {
+    render(<PeoplePage />);
+    fireEvent.change(screen.getByLabelText('Find in results'), { target: { value: 'dung.pham@' } });
+    expect(screen.getByText('1 of 3 people')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Find in results'), { target: { value: 'DUNG_OPS' } });
+    expect(screen.getByText('1 of 3 people')).toBeTruthy();
+  });
+
   it("edits a person: processes limited to their part's, role and team saved", async () => {
     render(<PeoplePage />);
     fireEvent.click(rowOf('Nguyen Van An'));
@@ -109,7 +133,7 @@ describe('PeoplePage', () => {
     confirm.mockResolvedValueOnce(true);
     render(<PeoplePage />);
     fireEvent.click(within(rowOf('Le Thi Cuc')).getByRole('checkbox'));
-    fireEvent.click(within(screen.getByRole('toolbar')).getByText('Remove'));
+    fireEvent.click(within(screen.getByRole('toolbar')).getByText('Delete'));
     await waitFor(() => expect(deletePersonnel).toHaveBeenCalledWith('EMP-S002'));
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
     expect(notify).toHaveBeenCalledWith('Removed 1 people');

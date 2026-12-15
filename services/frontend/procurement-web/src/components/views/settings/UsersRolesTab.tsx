@@ -136,7 +136,7 @@ export const UsersRolesTab: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-          {t('users.reload', 'Reload')}
+          {t('common.reload')}
         </button>
       </div>
 

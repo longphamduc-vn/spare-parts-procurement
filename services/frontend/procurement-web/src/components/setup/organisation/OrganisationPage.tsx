@@ -41,7 +41,7 @@ const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => 
         <>
           {onImport && (
             <button type="button" onClick={onImport} className={pageButton.primary}>
-              <ClipboardPaste className="w-3.5 h-3.5" /> {t('setup.org.import')}
+              <ClipboardPaste className="w-3.5 h-3.5" /> {t('common.importExcel')}
             </button>
           )}
           {onEms && (
@@ -50,7 +50,7 @@ const OrgToolbar: React.FC<{ org: Org; sections?: SectionTabs; onImport?: () => 
             </button>
           )}
           <button type="button" onClick={onExport} disabled={!org.rows.length} title={org.rows.length ? undefined : t('setup.exportEmpty')} className={pageButton.secondary}>
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('setup.exportCsv')}
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('common.exportCsv')}
           </button>
         </>
       }
@@ -124,7 +124,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
       {!readOnly && selected.size > 0 && (
         <SelectionBar count={selected.size} onClear={org.selection.clear}>
           <button type="button" onClick={() => exportRows(org.rows.filter((r) => selected.has(r.id)))} className={selectionButton.primary}>
-            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('setup.exportSelected')}
+            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('common.exportCsv')}
           </button>
         </SelectionBar>
       )}

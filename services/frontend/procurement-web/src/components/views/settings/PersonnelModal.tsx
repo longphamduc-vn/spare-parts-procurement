@@ -268,13 +268,13 @@ export const PersonnelModal: React.FC<PersonnelModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm"
             >
-              {isEditing ? 'Save Changes' : 'Add Employee'}
+              {isEditing ? t('common.save') : 'Add Employee'}
             </button>
           </div>
         </form>

@@ -79,7 +79,7 @@ export const EmNoTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   };
 
   const deleteSelected = async () => {
-    if (!(await confirm({ title: t('emNo.deleteConfirm', { count: selected.size }), danger: true, confirmLabel: t('emNo.delete') }))) return;
+    if (!(await confirm({ title: t('emNo.deleteConfirm', { count: selected.size }), danger: true, confirmLabel: t('common.delete') }))) return;
     removeEmNos([...selected]);
     notify(t('emNo.deleted', { count: selected.size }));
     setSelected(new Set());
@@ -103,15 +103,15 @@ export const EmNoTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
         toolbar={
           <>
             <button type="button" className={buttonClass.secondary} onClick={exportCsv}>
-              <Download className="w-3.5 h-3.5" /> {t('common.export')}{selected.size ? ` ${selected.size}` : ''}
+              <Download className="w-3.5 h-3.5" /> {t('common.exportCsv')}{selected.size ? ` ${selected.size}` : ''}
             </button>
             {canEdit && (
               <>
                 <button type="button" className={buttonClass.danger} disabled={!selected.size} title={selected.size ? undefined : t('emNo.selectToDelete')} onClick={() => void deleteSelected()}>
-                  <Trash2 className="w-3.5 h-3.5" /> {t('emNo.delete')}
+                  <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
                 </button>
                 <button type="button" className={buttonClass.secondary} onClick={() => setImportOpen(true)}>
-                  <Upload className="w-3.5 h-3.5" /> {t('emNo.importExcel')}
+                  <Upload className="w-3.5 h-3.5" /> {t('common.importExcel')}
                 </button>
                 <button type="button" className={buttonClass.primary} onClick={() => setDraft(newEmNoDraft(master.teams.find((x) => x.active)?.id))}>
                   <Plus className="w-3.5 h-3.5" /> {t('emNo.new')}

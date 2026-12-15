@@ -4,7 +4,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { usePermissions } from '../../../hooks/usePermissions';
-import type { PersonnelMember, PersonnelRole } from '../../../types/personnel';
+import type { PersonnelMember } from '../../../types/personnel';
 import type { Translate } from '../../../i18n/translate';
 import { downloadCsv } from '../../../utils/csv';
 import { personnelRoleLabel } from '../../../utils/permissions';
@@ -18,15 +18,18 @@ import { useToast } from '../../common/Toast';
 import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
 import { PersonnelExcelImportModal } from '../../views/settings/PersonnelExcelImportModal';
 import { pageButton } from '../organisation/pageButtons';
-import { PEOPLE_CHIPS, peopleCsvRows } from './peopleModel';
+import { PEOPLE_CHIPS, peopleCsvRows, type PeopleCsvLabels } from './peopleModel';
 import { PeopleTable } from './PeopleTable';
 import { PersonDrawer } from './PersonDrawer';
 import { usePeople } from './usePeople';
 import type { SectionTabs } from '../sectionTabs';
 
 type People = ReturnType<typeof usePeople>;
-const CSV_COLUMNS = ['employeeNo', 'name', 'role', 'title', 'processes', 'currentProcess', 'team', 'department', 'email', 'active'] as const;
-const csvHeaders = (t: Translate) => CSV_COLUMNS.map((c) => t(`setup.people.csv.${c}`));
+const csvLabels = (t: Translate): PeopleCsvLabels => ({
+  title: (c) => t(`setup.people.csv.${c}`),
+  role: (r) => t(`setup.people.role.${r}`, personnelRoleLabel(r)),
+  source: (s) => t(`setup.people.source.${s}`),
+});
 
 const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: () => void; onExcel?: () => void; onExport: () => void }> = ({ people, sections, onEms, onExcel, onExport }) => {
   const { t } = useLanguage();
@@ -42,16 +45,16 @@ const PeopleToolbar: React.FC<{ people: People; sections?: SectionTabs; onEms?: 
         <>
           {onEms && (
             <button type="button" onClick={onEms} className={pageButton.primary}>
-              <CloudDownload className="w-3.5 h-3.5" /> {t('setup.people.addFromEms')}
+              <CloudDownload className="w-3.5 h-3.5" /> {t('common.addFromEms')}
             </button>
           )}
           {onExcel && (
             <button type="button" onClick={onExcel} className={pageButton.secondary}>
-              <FileUp className="w-3.5 h-3.5" /> {t('people.importExcel')}
+              <FileUp className="w-3.5 h-3.5" /> {t('common.importExcel')}
             </button>
           )}
           <button type="button" onClick={onExport} disabled={!people.rows.length} title={people.rows.length ? undefined : t('setup.exportEmpty')} className={pageButton.secondary}>
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('setup.exportCsv')}
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> {t('common.exportCsv')}
           </button>
         </>
       }
@@ -124,8 +127,7 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const [emsOpen, setEmsOpen] = useState(false);
   const canEdit = can.editPersonnel;
   const { selected } = people.selection;
-  const roleLabel = (r: PersonnelRole) => t(`setup.people.role.${r}`, personnelRoleLabel(r));
-  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvHeaders(t), roleLabel));
+  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(`people_${new Date().toISOString().slice(0, 10)}.csv`, peopleCsvRows(rows, csvLabels(t)));
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
@@ -144,10 +146,10 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
       {canEdit && selected.size > 0 && (
         <SelectionBar count={selected.size} onClear={people.selection.clear}>
           <button type="button" onClick={() => exportRows(people.rows.filter((p) => selected.has(p.id)))} className={selectionButton.primary}>
-            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('setup.exportSelected')}
+            <FileSpreadsheet className="w-3.5 h-3.5" /> {t('common.exportCsv')}
           </button>
           <button type="button" onClick={() => void people.removeSelected()} className={selectionButton.danger}>
-            <Trash2 className="w-3.5 h-3.5" /> {t('setup.people.remove')}
+            <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
           </button>
         </SelectionBar>
       )}

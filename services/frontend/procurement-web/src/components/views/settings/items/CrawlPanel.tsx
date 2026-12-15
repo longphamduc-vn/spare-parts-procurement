@@ -206,7 +206,7 @@ export const CrawlPanel: React.FC<{ crawl: ItemCrawl }> = ({ crawl }) => {
               {t('items.crawl.selectedCount', '{{n}} ticked', { n: String(chosen.size) })}
               {' · '}
               <button type="button" onClick={() => setChosen(new Set())} className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                {t('items.crawl.clearSelection', 'Clear')}
+                {t('common.clearSelection')}
               </button>
             </span>
           )}

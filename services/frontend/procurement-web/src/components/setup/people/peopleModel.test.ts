@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonnelMember, TeamConfig } from '../../../types/personnel';
 import type { PartConfig, UnitConfig } from '../../../types/masterData';
-import { allowedProcesses, chipCounts, matchesFind, partOfPerson, peopleCsvRows, processesOf, teamOfPerson } from './peopleModel';
+import { allowedProcesses, chipCounts, currentProcessNote, matchesFind, partOfPerson, PEOPLE_CSV_COLUMNS, peopleCsvRows, processesOf, teamOfPerson } from './peopleModel';
 
 const person = (over: Partial<PersonnelMember>): PersonnelMember => ({
   id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'ENGINEER', process: 'BD', processes: ['BD'],
@@ -34,6 +34,18 @@ describe('peopleModel', () => {
     expect(matchesFind(person({}), 'md')).toBe(false);
   });
 
+  it('finds by e-mail and login name', () => {
+    expect(matchesFind(person({ email: 'an.nguyen@example.com' }), 'AN.NGUYEN@')).toBe(true);
+    expect(matchesFind(person({ ssoId: 'an_ops' }), 'an_ops')).toBe(true);
+    expect(matchesFind(person({}), 'example.com')).toBe(false);
+  });
+
+  it('notes the process now only when there is more than one', () => {
+    expect(currentProcessNote(person({ processes: ['BD', 'DB'], process: 'DB' }))).toBe('DB');
+    expect(currentProcessNote(person({ processes: ['BD'], process: 'BD' }))).toBeUndefined();
+    expect(currentProcessNote(person({ processes: ['BD', 'DB'], process: '' }))).toBeUndefined();
+  });
+
   it("finds a person's part through their EMS department (part or unit), and limits processes to it", () => {
     expect(partOfPerson(person({}), { parts, units })?.code).toBe('P1');
     expect(partOfPerson(person({ department: 'molding part' }), { parts, units })?.code).toBe('P2');
@@ -43,8 +55,19 @@ describe('peopleModel', () => {
     expect(teamOfPerson({ team: 'T1' }, [team])).toBe(team);
   });
 
-  it('exports people under the given titles', () => {
-    const csv = peopleCsvRows([person({ processes: ['BD', 'DB'] })], ['h'], (r) => r.toLowerCase());
-    expect(csv[1]).toEqual(['EMP-S001', 'Nguyen Van An', 'engineer', '', 'BD, DB', 'BD', 'Assembly Team 1', 'Bonding Unit A', '', 'Y']);
+  it('exports every column of the table under the given titles', () => {
+    const labels = { title: (c: string) => `T:${c}`, role: (r: string) => r.toLowerCase(), source: (x: string) => `src:${x}` };
+    const full = person({
+      processes: ['BD', 'DB'], email: 'an@example.com', phone: '0123', ssoId: 'an_ops', appRole: 'APPROVER', isSuperAdmin: true,
+      source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00', lastLoginAt: '2026-03-05T07:08:00', title: 'Engineer II',
+    });
+    const csv = peopleCsvRows([full, person({ processes: [], process: '' })], labels);
+    expect(csv[0]).toEqual(PEOPLE_CSV_COLUMNS.map((c) => `T:${c}`));
+    expect(Object.fromEntries(PEOPLE_CSV_COLUMNS.map((c, i) => [c, csv[1][i]]))).toEqual({
+      employeeNo: 'EMP-S001', name: 'Nguyen Van An', title: 'Engineer II', active: 'Y', email: 'an@example.com', phone: '0123', role: 'engineer',
+      appRole: 'LEC', login: 'an_ops', superAdmin: 'Y', team: 'Assembly Team 1', department: 'Bonding Unit A', processes: 'BD, DB',
+      currentProcess: 'BD', source: 'src:EMS', emsSyncedAt: '2026-03-04 05:06', lastLogin: '2026-03-05 07:08',
+    });
+    expect(csv[2]).toEqual(['EMP-S001', 'Nguyen Van An', '', 'Y', '', '', 'engineer', '', '', 'N', 'Assembly Team 1', 'Bonding Unit A', '', '', '', '', '']);
   });
 });

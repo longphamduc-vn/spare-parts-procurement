@@ -75,7 +75,7 @@ describe('OrganisationPage', () => {
 
   it('offers the import, EMS load, export and checkboxes to an editor', () => {
     render(<OrganisationPage />);
-    fireEvent.click(screen.getByText('Paste / import organisation'));
+    fireEvent.click(screen.getByText('Import from Excel'));
     expect(screen.getByText('Org import modal')).toBeTruthy();
     expect(screen.getByText('Load from EMS')).toBeTruthy();
     fireEvent.click(within(rowOf('Bonding')).getByRole('checkbox'));
@@ -86,7 +86,7 @@ describe('OrganisationPage', () => {
     perms = permissionsFor('VIEWER', {});
     render(<OrganisationPage />);
     expect(screen.getByText(/maintained by LEC/)).toBeTruthy();
-    expect(screen.queryByText('Paste / import organisation')).toBeNull();
+    expect(screen.queryByText('Import from Excel')).toBeNull();
     expect(screen.queryByText('Load from EMS')).toBeNull();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.getByText('Export CSV')).toBeTruthy();

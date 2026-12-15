@@ -25,7 +25,7 @@ export const MasterSyncBanner: React.FC = () => {
             {sync.error}
           </span>
           <button type="button" onClick={() => void reload()} className="flex items-center gap-1 font-bold hover:underline">
-            <RefreshCw className="w-3.5 h-3.5" /> {t('master.reload', 'Reload')}
+            <RefreshCw className="w-3.5 h-3.5" /> {t('common.reload')}
           </button>
         </div>
       )}

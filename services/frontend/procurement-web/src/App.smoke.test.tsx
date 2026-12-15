@@ -308,7 +308,7 @@ describe('purchase registration flow', () => {
     // An EM No on a line that is not in Settings cannot be imported (LEC keeps EM Nos).
     fireEvent.change(screen.getByDisplayValue('Admin'), { target: { value: 'APPROVER' } });
     fireEvent.click(screen.getByRole('button', { name: /^Equipment \/ EM No \(/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Import Excel/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Import from Excel/ }));
     fireEvent.change(screen.getByLabelText('Pasted EM Nos'), {
       target: {
         value: ['em_no\tprocess\tmachine\tteam', 'FABMTL21DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL99DB0001\tPE\tPROBER\tTEAM_1'].join(String.fromCharCode(10)),

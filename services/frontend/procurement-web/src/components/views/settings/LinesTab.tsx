@@ -106,12 +106,12 @@ export const LinesTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
                     setEditing(null);
                   }}
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                  <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
                 </button>
               )}
               <div className="ml-auto flex gap-2">
                 <button type="button" className={buttonClass.secondary} onClick={() => setEditing(null)}>
-                  {canEdit ? 'Cancel' : 'Close'}
+                  {canEdit ? t('common.cancel') : t('common.close')}
                 </button>
                 {canEdit && (
                   <button

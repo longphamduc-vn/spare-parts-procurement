@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { useToast } from '../../common/Toast';
 import { partToApi, unitToApi } from '../../../services/masterApi';
@@ -62,6 +63,7 @@ interface Props {
 
 /** The table row where a part or unit is typed in; saves through the master data batch API. */
 export const InlineEditorRow: React.FC<Props> = ({ draft, onChange, onClose, indentClass, badge, badgeClass }) => {
+  const { t } = useLanguage();
   const { parts, units, processes, saveBatch } = useMasterData();
   const notify = useToast();
   const [error, setError] = useState<string | null>(null);
@@ -207,13 +209,13 @@ export const InlineEditorRow: React.FC<Props> = ({ draft, onChange, onClose, ind
             onClick={() => void save()}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]"
           >
-            <Check className="w-3 h-3" /> Save
+            <Check className="w-3 h-3" /> {t('common.save')}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="p-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400"
-            aria-label="Cancel"
+            aria-label={t('common.cancel')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

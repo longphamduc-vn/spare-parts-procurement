@@ -13,7 +13,6 @@ import {
 } from '../components/requisitions/requisitionList';
 import type { ProcessType, RequisitionItem } from '../types';
 import type { RequisitionsLink } from '../utils/dashboard';
-import { matchesPurpose, type PurposeFilter } from '../utils/requisitionPurpose';
 
 const REVIEW_ONLY: Perspective[] = ['LEC_WORKBENCH', 'APPRAISAL_PREP', 'LEADER_SESSION'];
 
@@ -36,11 +35,7 @@ export function useRequisitionFilters(
   const [searchTerm, setSearchTerm] = useState('');
   // A dashboard link opens a given tab (and status chip) through the router state.
   const [statusFilter, setStatusFilter] = useState(link?.status ?? 'ALL');
-  // Demand reason and purpose selects: one state, so the hook does not grow another useState.
-  const [selects, setSelects] = useState<{ demand: string; purpose: PurposeFilter }>({ demand: 'ALL', purpose: 'ALL' });
-  const { demand: demandFilter, purpose: purposeFilter } = selects;
-  const setDemandFilter = (demand: string) => setSelects((s) => ({ ...s, demand }));
-  const setPurposeFilter = (purpose: PurposeFilter) => setSelects((s) => ({ ...s, purpose }));
+  const [demandFilter, setDemandFilter] = useState('ALL');
   // Appraisal preparation: LEC's reason group (NO_GROUP = not grouped yet).
   const [groupFilter, setGroupFilter] = useState('ALL');
   // LEC workbench: process picked in the overview ('ALL' = every process).
@@ -67,10 +62,9 @@ export function useRequisitionFilters(
       if (perspective === 'MONTHLY_APPRAISAL' && !r.monthlyAppraisal) return false;
       const hay = [r.title, r.code, r.itemCode, r.customName, r.department, r.requestedBy, r.machineName, r.assignedReviewer, r.systemRequestId, r.ebomEmNo];
       if (q && !hay.some((v) => v?.toLowerCase().includes(q))) return false;
-      if (!matchesPurpose(r, purposeFilter)) return false;
       return demandFilter === 'ALL' || (demandFilter === 'Other' ? !r.demandType : r.demandType === demandFilter);
     });
-  }, [requisitions, perspective, engineerProcess, searchTerm, demandFilter, purposeFilter, lecProcess, groupFilter, appraisalIds]);
+  }, [requisitions, perspective, engineerProcess, searchTerm, demandFilter, lecProcess, groupFilter, appraisalIds]);
 
   // LEC check: filtered by readiness and ordered urgent, ready, longest waiting.
   const isCheck = perspective === 'LEC_WORKBENCH';
@@ -99,7 +93,7 @@ export function useRequisitionFilters(
 
   return {
     perspective, setPerspective, searchTerm, setSearchTerm, statusFilter, setStatusFilter,
-    demandFilter, setDemandFilter, purposeFilter, setPurposeFilter, groupFilter, setGroupFilter, lecProcess, setLecProcess,
+    demandFilter, setDemandFilter, groupFilter, setGroupFilter, lecProcess, setLecProcess,
     engineerProcess, setEngineerProcess, readiness, setReadiness, priceSubFilter, setPriceSubFilter,
     prepView, setPrepView,
     scopedItems, quoteScoped, filteredItems, isCheck, isPrep, groupIssue,

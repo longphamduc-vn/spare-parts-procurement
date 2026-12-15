@@ -12,7 +12,6 @@ import { stageOf } from '../../utils/review';
 import type { RequisitionFilters } from '../../hooks/useRequisitionFilters';
 import type { useOverdueByRequisition } from '../../hooks/useOverdue';
 import type { ProcessType } from '../../types';
-import { PURPOSE_FILTERS, type PurposeFilter } from '../../utils/requisitionPurpose';
 
 const selectClass = 'py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold outline-none';
 
@@ -137,21 +136,6 @@ export const RequisitionsFilterCard: React.FC<{
           {demandReasons.map((r) => (
             <option key={r.code} value={r.code} title={r.label}>
               {r.code} · {r.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t('reviewList.purposeFilter')}
-          value={f.purposeFilter}
-          onChange={(e) => {
-            f.setPurposeFilter(e.target.value as PurposeFilter);
-            onClear();
-          }}
-          className={selectClass}
-        >
-          {PURPOSE_FILTERS.map((p) => (
-            <option key={p} value={p}>
-              {t(`reviewList.purpose.${p}`)}
             </option>
           ))}
         </select>

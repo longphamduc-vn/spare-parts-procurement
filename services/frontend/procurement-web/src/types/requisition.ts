@@ -69,11 +69,7 @@ export type ReviewAction =
   /** LEC asks a purchaser for a price, or records the quoted price. */
   | 'QUOTE'
   /** Requestor or LEC buys another code (a substitute) instead; possible until the PO request. */
-  | 'CHANGE_CODE'
-  /** LEC closes an approved quote-only requisition with its price (QUOTED). */
-  | 'CLOSE_QUOTED'
-  /** A purchase requisition was made from a quote-only one (note: the other code). */
-  | 'LINK_PURCHASE';
+  | 'CHANGE_CODE';
 
 /**
  * Review steps every requisition goes through:
@@ -286,7 +282,7 @@ export interface RequisitionItem {
   /** Quote only, closed as quoted: when, and the unit price it ended with. */
   quotedAt?: string;
   quotedUnitPrice?: number;
-  /** Quote only: the purchase requisition made from it (its code). */
+  /** Quote only: the purchase requisition made from it. */
   purchaseRequisitionId?: string;
   /** Purchase: the quote-only requisition it was made from. */
   fromQuoteRequisitionId?: string;

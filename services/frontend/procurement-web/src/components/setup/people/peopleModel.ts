@@ -2,7 +2,8 @@
 import type { PartConfig, UnitConfig } from '../../../types/masterData';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types/personnel';
 import { normDept } from '../../../utils/orgMap';
-import { PERSONNEL_ROLE_ORDER } from '../../../utils/permissions';
+import { formatSyncTime } from '../../../utils/itemSync';
+import { PERSONNEL_ROLE_ORDER, roleLabel } from '../../../utils/permissions';
 
 export type PeopleChip = 'all' | PersonnelRole | 'noProcess';
 export const PEOPLE_CHIPS: readonly PeopleChip[] = ['all', ...PERSONNEL_ROLE_ORDER, 'noProcess'];
@@ -19,7 +20,7 @@ export function matchesChip(p: PersonnelMember, chip: PeopleChip): boolean {
 export function matchesFind(p: PersonnelMember, find: string): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
-  return [p.employeeId, p.name, p.title, p.team, p.department, p.ssoId, ...processesOf(p)].some((v) => !!v && v.toLowerCase().includes(q));
+  return [p.employeeId, p.name, p.title, p.team, p.department, p.ssoId, p.email, ...processesOf(p)].some((v) => !!v && v.toLowerCase().includes(q));
 }
 
 export function chipCounts(people: readonly PersonnelMember[]): Record<PeopleChip, number> {
@@ -46,12 +47,49 @@ export const teamOfPerson = (p: { team: string }, teams: readonly TeamConfig[]):
 export const allowedProcesses = (part: PartConfig | undefined, team: TeamConfig | undefined): string[] =>
   part ? [...part.processes] : team ? [...team.assignedProcesses] : [];
 
-/** The CSV of some people, under the given (translated) column titles. */
-export function peopleCsvRows(people: readonly PersonnelMember[], headers: readonly string[], roleLabel: (r: PersonnelRole) => string): string[][] {
-  return [
-    [...headers],
-    ...people.map((p) => [
-      p.employeeId, p.name, roleLabel(p.role), p.title ?? '', processesOf(p).join(', '), p.process ?? '', p.team, p.department ?? '', p.email ?? '', p.isActive ? 'Y' : 'N',
-    ]),
-  ];
+/** The process worked on now, shown only when the person has more than one to choose from. */
+export const currentProcessNote = (p: PersonnelMember): string | undefined => (processesOf(p).length > 1 && p.process ? p.process : undefined);
+
+/** `yyyy-MM-dd` of a stored time; empty when there is none. */
+export const dayOf = (iso: string | null | undefined): string => (iso ? formatSyncTime(iso).slice(0, 10) : '');
+
+/** Columns of the people CSV, in order; their titles are `setup.people.csv.<key>`. */
+export const PEOPLE_CSV_COLUMNS = [
+  'employeeNo', 'name', 'title', 'active', 'email', 'phone', 'role', 'appRole', 'login', 'superAdmin',
+  'team', 'department', 'processes', 'currentProcess', 'source', 'emsSyncedAt', 'lastLogin',
+] as const;
+export type PeopleCsvColumn = (typeof PEOPLE_CSV_COLUMNS)[number];
+
+/** Shown names the CSV needs (translated by the caller). */
+export interface PeopleCsvLabels {
+  title: (column: PeopleCsvColumn) => string;
+  role: (r: PersonnelRole) => string;
+  source: (s: NonNullable<PersonnelMember['source']>) => string;
+}
+
+const csvValue = (p: PersonnelMember, c: PeopleCsvColumn, l: PeopleCsvLabels): string => {
+  switch (c) {
+    case 'employeeNo': return p.employeeId;
+    case 'name': return p.name;
+    case 'title': return p.title ?? '';
+    case 'active': return p.isActive ? 'Y' : 'N';
+    case 'email': return p.email ?? '';
+    case 'phone': return p.phone ?? '';
+    case 'role': return l.role(p.role);
+    case 'appRole': return p.appRole ? roleLabel(p.appRole) : '';
+    case 'login': return p.ssoId ?? '';
+    case 'superAdmin': return p.isSuperAdmin ? 'Y' : 'N';
+    case 'team': return p.team;
+    case 'department': return p.department ?? '';
+    case 'processes': return processesOf(p).join(', ');
+    case 'currentProcess': return p.process ?? '';
+    case 'source': return p.source ? l.source(p.source) : '';
+    case 'emsSyncedAt': return p.emsSyncedAt ? formatSyncTime(p.emsSyncedAt) : '';
+    case 'lastLogin': return p.lastLoginAt ? formatSyncTime(p.lastLoginAt) : '';
+  }
+};
+
+/** The CSV of some people: a title row, then one row per person. */
+export function peopleCsvRows(people: readonly PersonnelMember[], labels: PeopleCsvLabels): string[][] {
+  return [PEOPLE_CSV_COLUMNS.map(labels.title), ...people.map((p) => PEOPLE_CSV_COLUMNS.map((c) => csvValue(p, c, labels)))];
 }

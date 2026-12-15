@@ -276,7 +276,7 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
             className="flex items-center justify-center gap-1.5 px-3 py-1.5 font-bold rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-            {t('people.search', 'Search EMS')}
+            {t('common.searchEms')}
           </button>
         </form>
 

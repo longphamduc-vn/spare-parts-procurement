@@ -74,7 +74,7 @@ Tran Van Lam	VH900001	Tech Team 2	lam@example.corp	0900000001	Engineer	PE	ENGINE
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"

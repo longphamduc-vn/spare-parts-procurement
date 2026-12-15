@@ -75,7 +75,7 @@ export function usePeople() {
       title: t('setup.people.removeTitle', { n: people.length }),
       message: t('setup.people.removeMessage'),
       details: people.slice(0, 8).map((p) => `${p.name} (${p.employeeId})`),
-      confirmLabel: t('setup.people.remove'),
+      confirmLabel: t('common.delete'),
       danger: true,
     });
     if (!ok) return;

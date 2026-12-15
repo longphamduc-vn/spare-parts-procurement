@@ -64,13 +64,13 @@ describe('PersonnelSection', () => {
     updatePersonnel.mockRejectedValueOnce(new ApiError(422, 'PROCESSES_NOT_IN_PART', 'Not a process of part P1: PF.'));
     render(<PersonnelSection />);
     fireEvent.click(screen.getByText('edit first'));
-    fireEvent.click(screen.getByText('Save Changes'));
+    fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(notify).toHaveBeenCalled());
     expect(updatePersonnel).toHaveBeenCalledWith('EMP-S001', expect.objectContaining({ processes: ['PE', 'PF'], process: 'PE' }));
     expect(notify).toHaveBeenCalledWith(
       "Not saved: A process is not one of the person's part: Not a process of part P1: PF.",
       { tone: 'warning' },
     );
-    expect(screen.getByText('Save Changes')).toBeTruthy();
+    expect(screen.getByText('Save')).toBeTruthy();
   });
 });
