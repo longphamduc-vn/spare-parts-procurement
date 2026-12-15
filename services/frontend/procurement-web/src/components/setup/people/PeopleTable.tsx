@@ -3,7 +3,7 @@ import { Users } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { EmptyState } from '../../common/EmptyState';
-import { CodeTags } from '../../views/settings/masterUi';
+import { ProcessTags } from '../processNames';
 import type { Translate } from '../../../i18n/translate';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember } from '../../../types/personnel';
@@ -98,7 +98,7 @@ const PersonRow: React.FC<PersonRowProps> = ({ person: p, parts, onOpen, selecti
       </td>
       <TwoLines main={p.team || '—'} mainTitle={p.team} note={partNote(p, parts, t)} />
       <td className="py-2 px-3">
-        <CodeTags codes={processesOf(p)} max={3} empty={t('setup.people.chip.noProcess')} />
+        <ProcessTags codes={processesOf(p)} max={3} empty={t('setup.people.chip.noProcess')} />
         {now && <div className={`${MUTED} mt-0.5`}>{t('setup.people.now', { process: now })}</div>}
       </td>
       <TwoLines main={sourceLabel(p.source, t)} note={activityNote(p, t)} />

@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import type { EmNoRecord } from '../../../types/equipment';
 import { EmptyState } from '../../common/EmptyState';
 import { buttonClass } from '../../common/Drawer';
-import { CodeTags } from '../../views/settings/masterUi';
+import { ProcessTags } from '../processNames';
 import { EmNoBudgetText } from '../../views/settings/EmNoUi';
 import type { EquipmentRow, LineNode, ProcessNode } from './equipmentModel';
 import { EquipmentKindBadge, LinksCell, TeamCell, type EquipmentKind } from './equipmentUi';
@@ -114,7 +114,7 @@ const LineRows: React.FC<{ node: LineNode; folding: Folding; onOpenLine?: (id: s
         className={`${clickable ? 'cursor-pointer' : ''} bg-slate-50/70 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/40`}
       >
         <NameCell kind="line" name={node.id} note={note} open={open} onToggle={node.processes.length ? () => folding.toggle(node.id) : undefined} />
-        <td className="py-1.5 px-3">{node.line && <CodeTags codes={node.line.processes} max={6} />}</td>
+        <td className="py-1.5 px-3">{node.line && <ProcessTags codes={node.line.processes} max={6} />}</td>
         <td className={MUTED} colSpan={COLUMNS - 2}>{t('setup.equipment.emNos', { n: node.count })}</td>
       </tr>
       {open && node.processes.map((p) => <ProcessRows key={p.code} line={node.id} process={p} folding={folding} onOpenEmNo={onOpenEmNo} />)}

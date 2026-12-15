@@ -13,7 +13,7 @@ vi.mock('../../../context/LanguageContext', async () => {
 const getToken = () => 'token';
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
 const reload = vi.fn(async () => undefined);
-vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => ({ reload }) }));
+vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => ({ reload, processes: [] }) }));
 const confirm = vi.fn();
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
 const notify = vi.fn();

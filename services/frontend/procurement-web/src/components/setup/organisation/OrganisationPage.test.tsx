@@ -141,7 +141,7 @@ describe('OrganisationPage', () => {
     parts = [part, { code: 'P2', name: 'Packing', team: 'T1', processes: [], active: true }];
     render(<OrganisationPage />);
     fireEvent.click(rowOf('Packing'));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Processes' })).getByText('DB'));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Processes' })).getByText('Die bond'));
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
       expect(saveBatch).toHaveBeenCalledWith('parts', [expect.objectContaining({ code: 'P2', processes: ['DB'], budget_code: null })], []),
@@ -154,11 +154,17 @@ describe('OrganisationPage', () => {
     expect(screen.getByText('Derived from the processes of its units: edit them on the units.')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Close'));
     fireEvent.click(rowOf('Bonding A'));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Processes' })).getByText('DB'));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Processes' })).getByText('Die bond'));
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() =>
       expect(saveBatch).toHaveBeenCalledWith('units', [expect.objectContaining({ code: 'U1', processes: ['BD', 'DB'], budget_code: null, budget_name: null })], []),
     );
+  });
+
+  it('shows process names, not their codes', () => {
+    render(<OrganisationPage />);
+    expect(within(rowOf('Bonding')).getByText('Bond')).toBeTruthy();
+    expect(within(rowOf('Bonding')).queryByText('BD')).toBeNull();
   });
 
   it('switches to the tree', () => {

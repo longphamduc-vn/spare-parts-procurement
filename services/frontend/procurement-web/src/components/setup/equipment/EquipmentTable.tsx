@@ -7,6 +7,7 @@ import { EmNoBudgetText } from '../../views/settings/EmNoUi';
 import type { RowSelection } from '../organisation/useRowSelection';
 import type { EquipmentRow } from './equipmentModel';
 import { LinksCell, TeamCell } from './equipmentUi';
+import { useProcessName } from '../processNames';
 
 interface EquipmentTableProps {
   rows: readonly EquipmentRow[];
@@ -25,6 +26,7 @@ const COLUMNS = [
 
 const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; selection?: RowSelection }> = ({ row, onOpen, selection }) => {
   const { t } = useLanguage();
+  const nameOf = useProcessName();
   const r = row.record;
   const checked = !!selection?.selected.has(row.id);
   return (
@@ -36,7 +38,7 @@ const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; s
       )}
       <td className={`${CELL} font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100`}>{r.emNo}</td>
       <td className={`${MUTED} font-mono tabular-nums`}>{r.line || '—'}</td>
-      <td className={`${MUTED} font-mono`}>{r.process || '—'}</td>
+      <td className={MUTED} title={r.process ? nameOf(r.process) : undefined}>{r.process ? nameOf(r.process) : '—'}</td>
       <td className={MUTED} title={r.machine}>{r.machine || '—'}</td>
       <td className={MUTED} title={r.unit}>{r.unit || '—'}</td>
       <td className={MUTED} title={r.assembly}>{r.assembly || '—'}</td>

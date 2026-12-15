@@ -44,7 +44,7 @@ interface LineFieldsProps {
   line: LineConfig;
   emNos: number;
   teams: readonly string[];
-  options: readonly { value: string; hint: string }[];
+  options: readonly { value: string; label: string }[];
   draft: { processes: string[]; active: boolean };
   onChange: (draft: { processes: string[]; active: boolean }) => void;
   canEdit: boolean;
@@ -92,7 +92,7 @@ export const LineDrawer: React.FC<LineDrawerProps> = ({ line, emNos, teams, proc
   const checks = lineChecks(t, processes, emNos);
   const changed = !sameList(processes, line.processes) || active !== line.active;
   // Active processes, plus inactive ones the line still has, so they can be taken off.
-  const options = processOptions.filter((p) => p.active || processes.includes(p.code)).map((p) => ({ value: p.code, hint: p.name }));
+  const options = processOptions.filter((p) => p.active || processes.includes(p.code)).map((p) => ({ value: p.code, label: p.name }));
 
   const save = async () => {
     setSaving(true);

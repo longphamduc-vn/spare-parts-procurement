@@ -3,7 +3,8 @@ import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
-import { ChipMultiSelect, CodeTags } from '../../views/settings/masterUi';
+import { ChipMultiSelect } from '../../views/settings/masterUi';
+import { ProcessTags } from '../processNames';
 import type { BudgetChange } from '../../../services/masterApi';
 import type { ProcessConfig } from '../../../types/masterData';
 import { KindBadge } from './orgUi';
@@ -131,14 +132,14 @@ const ProcessSection: React.FC<{
       {own ? (
         <ChipMultiSelect
           label={t('setup.org.col.processes')}
-          options={options.filter((p) => p.active || value.includes(p.code)).map((p) => ({ value: p.code, hint: p.name }))}
+          options={options.filter((p) => p.active || value.includes(p.code)).map((p) => ({ value: p.code, label: p.name }))}
           value={value}
           onChange={onChange}
           disabled={!canEdit}
         />
       ) : (
         <>
-          <CodeTags codes={node.processes} max={20} />
+          <ProcessTags codes={node.processes} max={20} />
           <p className={NOTE}>{t('setup.org.processesDerived')}</p>
         </>
       )}

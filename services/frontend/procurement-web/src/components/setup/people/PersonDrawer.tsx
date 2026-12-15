@@ -4,6 +4,7 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { ChipMultiSelect } from '../../views/settings/masterUi';
+import { useProcessName } from '../processNames';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types/personnel';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
@@ -65,6 +66,7 @@ const TeamRoleFields: React.FC<FieldsProps & { teams: readonly TeamConfig[] }> =
 /** Processes within the part's (the team's without a part), then the current one. */
 const ProcessFields: React.FC<FieldsProps & { part?: PartConfig; options: readonly string[] }> = ({ draft, onChange, disabled, part, options }) => {
   const { t } = useLanguage();
+  const nameOf = useProcessName();
   // A process kept from before stays offered, so it can be taken off.
   const offered = [...options, ...draft.processes.filter((p) => !options.includes(p))];
   const setProcesses = (processes: string[]) =>
@@ -72,13 +74,13 @@ const ProcessFields: React.FC<FieldsProps & { part?: PartConfig; options: readon
   return (
     <section className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
       <span className={labelClass}>{t('setup.people.col.processes')}</span>
-      <ChipMultiSelect label={t('setup.people.col.processes')} options={offered.map((value) => ({ value }))} value={draft.processes} onChange={setProcesses} disabled={disabled} />
+      <ChipMultiSelect label={t('setup.people.col.processes')} options={offered.map((value) => ({ value, label: nameOf(value) }))} value={draft.processes} onChange={setProcesses} disabled={disabled} />
       <p className="text-[11px] text-slate-500 dark:text-slate-400">{part ? t('setup.people.processesOfPart', { part: part.name }) : t('setup.people.processesOfTeam')}</p>
       {draft.processes.length > 1 && (
         <label className="block">
           <span className={labelClass}>{t('setup.people.currentProcess')}</span>
           <select value={draft.process} onChange={(e) => onChange({ process: e.target.value })} disabled={disabled} className={inputClass}>
-            {draft.processes.map((p) => <option key={p} value={p}>{p}</option>)}
+            {draft.processes.map((p) => <option key={p} value={p}>{nameOf(p)}</option>)}
           </select>
         </label>
       )}

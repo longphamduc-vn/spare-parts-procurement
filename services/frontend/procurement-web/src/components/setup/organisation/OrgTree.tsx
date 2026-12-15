@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Network } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { EmptyState } from '../../common/EmptyState';
-import { CodeTags } from '../../views/settings/masterUi';
+import { ProcessTags } from '../processNames';
 import { BudgetCell, KindBadge } from './orgUi';
 import { nodeId, type OrgNode } from './orgModel';
 
@@ -61,7 +61,7 @@ const TreeRow: React.FC<RowProps> = ({ node, depth, collapsed, onToggle, onOpen 
           </div>
         </td>
         <td className="py-1.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-300 truncate">{node.code || '—'}</td>
-        <td className="py-1.5 px-3">{node.kind !== 'department' && <CodeTags codes={node.processes} max={5} />}</td>
+        <td className="py-1.5 px-3">{node.kind !== 'department' && <ProcessTags codes={node.processes} max={5} />}</td>
         <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300">
           <BudgetCell node={node} />
         </td>

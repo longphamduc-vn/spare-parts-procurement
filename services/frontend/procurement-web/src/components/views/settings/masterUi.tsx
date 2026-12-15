@@ -51,14 +51,18 @@ export const ChipMultiSelect: React.FC<{
 );
 
 /** Small grey tags for a list of codes in a table cell. */
-export const CodeTags: React.FC<{ codes: readonly string[]; max?: number; empty?: string }> = ({ codes, max = 6, empty = '—' }) => {
+/** Grey tags; `labelOf` shows a name in place of each code (then not in monospace). */
+export const CodeTags: React.FC<{ codes: readonly string[]; max?: number; empty?: string; labelOf?: (code: string) => string }> = ({
+  codes, max = 6, empty = '—', labelOf,
+}) => {
   if (!codes.length) return <span className="text-slate-500 dark:text-slate-400">{empty}</span>;
   const shown = codes.slice(0, max);
+  const label = labelOf ?? ((c: string) => c);
   return (
-    <div className="flex flex-wrap gap-1" title={codes.join(', ')}>
+    <div className="flex flex-wrap gap-1" title={codes.map(label).join(', ')}>
       {shown.map((c) => (
-        <span key={c} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
-          {c}
+        <span key={c} className={`px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300${labelOf ? '' : ' font-mono'}`}>
+          {label(c)}
         </span>
       ))}
       {codes.length > max && <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">+{codes.length - max}</span>}

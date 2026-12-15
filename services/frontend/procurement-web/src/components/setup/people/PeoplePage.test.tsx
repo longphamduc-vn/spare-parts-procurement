@@ -56,6 +56,7 @@ vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
     parts: [{ code: 'P1', name: 'Bonding', team: 'T1', processes: ['BD', 'DB'], active: true, department: 'Bonding Part' }],
     activeProcessCodes: ['BD', 'DB', 'MD'],
+    processes: [],
   }),
 }));
 

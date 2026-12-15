@@ -2,7 +2,7 @@ import React from 'react';
 import { Network } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { EmptyState } from '../../common/EmptyState';
-import { CodeTags } from '../../views/settings/masterUi';
+import { ProcessTags } from '../processNames';
 import { BudgetCell, KindBadge } from './orgUi';
 import type { OrgNode, OrgRow } from './orgModel';
 import type { RowSelection } from './useRowSelection';
@@ -42,7 +42,7 @@ const OrgTableRow: React.FC<{ row: OrgRow; onOpen: (node: OrgNode) => void; sele
         {parent || '—'}
       </td>
       <td className="py-2 px-3">
-        <CodeTags codes={node.processes} max={4} />
+        <ProcessTags codes={node.processes} max={4} />
       </td>
       <td className="py-2 px-3 text-slate-600 dark:text-slate-300">
         <BudgetCell node={node} />
