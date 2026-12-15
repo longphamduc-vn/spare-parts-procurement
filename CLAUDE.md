@@ -13,7 +13,8 @@ Topic rules live in `.claude/rules/` and load when you touch matching files:
   code you write or touch, and fix old code only when it is the task.
 - Chat with the user in Vietnamese. Code, identifiers, comments, commit messages and docs in English.
 - After each exchange, record what was learned in the rules (`.claude/rules/self-learning.md`).
-- After a verified change: commit (conventional style `feat(scope): …`, `fix(scope): …`) and push main.
+- After a verified change: commit (conventional style `feat(scope): …`, `fix(scope): …`). Push `main`
+  to `origin` (private GitHub repo) only when the user asks.
 
 ## Clean code
 - Measurable limits (function and file size, parameters, state, errors) and how to check them:

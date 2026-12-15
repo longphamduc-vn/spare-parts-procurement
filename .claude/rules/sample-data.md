@@ -55,3 +55,5 @@ paths:
 ## Tests
 - A test creates or loads exactly the data it needs; no test depends on another test's data.
 - Never point tests at the real EMS/SSO or at the developer's `*.db` files.
+- Anonymising: inventory every integration and scan by shape (paths, form fields, Korean text),
+  not by a word list: a list misses what nobody listed (webmail form fields slipped through).

@@ -28,3 +28,5 @@ paths:
   URLs (`ems_auth.config.simulator_hosts`). A database is bound to the EMS it first ran with
   (`ems_binding`): point a new EMS at a new database, never at the old one.
 - The real setup must fail loudly on missing config; it never falls back to the simulator.
+- Env files take no comment at the end of a line: `run.ps1` reads `KEY=   # note` as the value
+  `# note`. Put notes on their own line above the key.
