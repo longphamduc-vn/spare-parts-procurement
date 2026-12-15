@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { SectionTabs } from '../setup/sectionTabs';
+import { permissionsFor } from '../../utils/permissions';
+import type { UserRole } from '../../types/navigation';
+
+const who = vi.hoisted(() => ({ role: 'APPROVER' as UserRole }));
+vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permissionsFor(who.role) }));
 
 vi.mock('../../context/LanguageContext', async () => {
   const { translator } = await import('../../i18n/translate');
@@ -30,6 +35,9 @@ vi.mock('../setup/people/PeoplePage', () => ({
 vi.mock('../setup/equipment/EquipmentPage', () => ({
   EquipmentPage: (p: { sections?: SectionTabs }) => <SectionLine name="equipment page" sections={p.sections} />,
 }));
+vi.mock('../setup/emsSync/EmsSyncPage', () => ({
+  EmsSyncPage: (p: { sections?: SectionTabs }) => <SectionLine name="ems sync page" sections={p.sections} />,
+}));
 
 import { SetupView } from './SetupView';
 
@@ -45,7 +53,10 @@ const renderAt = (path: string) =>
   );
 
 describe('SetupView', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    who.role = 'APPROVER';
+  });
 
   it('renders each section with the section tabs on one line', () => {
     renderAt('/setup/organisation');
@@ -67,6 +78,16 @@ describe('SetupView', () => {
   it('opens a section by its URL', () => {
     renderAt('/setup/People');
     expect(screen.getByText('people page')).toBeTruthy();
+  });
+
+  it('shows EMS sync to ADMIN only', () => {
+    renderAt('/setup/ems-sync');
+    expect(screen.getByTestId('path').textContent).toBe('/setup/organisation');
+    cleanup();
+    who.role = 'ADMIN';
+    renderAt('/setup/ems-sync');
+    expect(screen.getByText('ems sync page')).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe('OrganisationPeopleEM NoProcessesContactsEMS sync');
   });
 
   it('sends an unknown section to Organisation', () => {

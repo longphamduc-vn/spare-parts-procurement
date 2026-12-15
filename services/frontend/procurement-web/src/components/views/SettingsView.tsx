@@ -20,7 +20,6 @@ const OrganisationTab = React.lazy(() => import('./settings/OrganisationTab').th
 const LinesEquipmentTab = React.lazy(() => import('./settings/LinesEquipmentTab').then((m) => ({ default: m.LinesEquipmentTab })));
 const UsersRolesTab = React.lazy(() => import('./settings/UsersRolesTab').then((m) => ({ default: m.UsersRolesTab })));
 const DepartmentsTab = React.lazy(() => import('./settings/DepartmentsTab').then((m) => ({ default: m.DepartmentsTab })));
-const EmsSyncTab = React.lazy(() => import('./settings/emsSync/EmsSyncTab').then((m) => ({ default: m.EmsSyncTab })));
 const SsoDiagnosticPanel = React.lazy(() => import('../auth/SsoDiagnosticPanel').then((m) => ({ default: m.SsoDiagnosticPanel })));
 import {
   Users,
@@ -35,7 +34,6 @@ import {
   Mail,
   Building2,
   Lock,
-  CloudDownload,
 } from 'lucide-react';
 
 /** Settings tabs in groups: linked master data, people, purchase policy, system. */
@@ -43,7 +41,7 @@ const TAB_GROUPS: { id: string; label: string; tabs: SettingsTab[] }[] = [
   { id: 'MASTER', label: 'Master data', tabs: ['DEPARTMENTS', 'ORG', 'EQUIPMENT', 'ITEMS'] },
   { id: 'PEOPLE', label: 'People', tabs: ['PERSONNEL'] },
   { id: 'POLICY', label: 'Purchase policy', tabs: ['DEMAND_REASONS', 'ALERTS', 'SG_TARGETS', 'SOURCING'] },
-  { id: 'SYSTEM', label: 'System', tabs: ['USERS', 'EMS_SYNC', 'SSO_LOGIN'] },
+  { id: 'SYSTEM', label: 'System', tabs: ['USERS', 'SSO_LOGIN'] },
 ];
 
 export const SettingsView: React.FC = () => {
@@ -71,7 +69,6 @@ export const SettingsView: React.FC = () => {
     SOURCING: { label: t('settings.tabSourcing', 'Master Code & Purchaser'), icon: <Mail className="w-4 h-4" /> },
     USERS: { label: t('users.title', 'Users & roles'), icon: <UserCog className="w-4 h-4" /> },
     SSO_LOGIN: { label: t('ssoDiag.title', 'SSO diagnostic'), icon: <KeyRound className="w-4 h-4" /> },
-    EMS_SYNC: { label: t('emsSync.tab', 'EMS sync'), icon: <CloudDownload className="w-4 h-4" /> },
   };
   const groupLabel = (id: string, fallback: string) =>
     t(
@@ -100,13 +97,11 @@ export const SettingsView: React.FC = () => {
     SOURCING: perms.editSourcing,
     USERS: canManageUsers,
     SSO_LOGIN: true,
-    EMS_SYNC: perms.syncEmsPo,
   };
 
   const tabGroups = TAB_GROUPS.map((g) => ({
     ...g,
-    // Users & roles and EMS sync are hidden from those who cannot use them (the server refuses too).
-    tabs: g.tabs.filter((tab) => (tab !== 'USERS' || canManageUsers) && (tab !== 'EMS_SYNC' || perms.syncEmsPo)),
+    tabs: g.tabs.filter((tab) => tab !== 'USERS' || canManageUsers),
   }));
   const group = tabGroups.find((g) => g.tabs.includes(activeTab)) ?? tabGroups[0];
 
@@ -160,7 +155,6 @@ export const SettingsView: React.FC = () => {
         {activeTab === 'DEMAND_REASONS' && <ReasonsSection />}
         {activeTab === 'ALERTS' && <OverdueAlertsTab canEdit={perms.editAlerts} />}
         {activeTab === 'USERS' && canManageUsers && <UsersRolesTab />}
-        {activeTab === 'EMS_SYNC' && perms.syncEmsPo && <EmsSyncTab />}
         {activeTab === 'SSO_LOGIN' && (
           <section className="max-w-3xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 p-5">
             <SsoDiagnosticPanel />

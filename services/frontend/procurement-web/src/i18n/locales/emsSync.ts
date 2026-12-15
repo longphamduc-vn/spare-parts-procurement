@@ -1,4 +1,4 @@
-/** Settings > System > EMS sync (EMS PO tracking, docs/plans/ems-po-tracking-plan.md). */
+/** Settings › EMS sync (EMS PO tracking, docs/plans/ems-po-tracking-plan.md). */
 export const emsSync = {
   en: {
     tab: 'EMS sync',

@@ -1,6 +1,6 @@
 import type { NavView } from '../types/navigation';
 
-export type SettingsTab = 'DEPARTMENTS' | 'ORG' | 'EQUIPMENT' | 'ITEMS' | 'PERSONNEL' | 'DEMAND_REASONS' | 'ALERTS' | 'SG_TARGETS' | 'SOURCING' | 'USERS' | 'SSO_LOGIN' | 'EMS_SYNC';
+export type SettingsTab = 'DEPARTMENTS' | 'ORG' | 'EQUIPMENT' | 'ITEMS' | 'PERSONNEL' | 'DEMAND_REASONS' | 'ALERTS' | 'SG_TARGETS' | 'SOURCING' | 'USERS' | 'SSO_LOGIN';
 
 export const ROUTES = {
   ROOT: '/',
@@ -39,7 +39,6 @@ export const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   SOURCING: 'sourcing',
   USERS: 'users',
   SSO_LOGIN: 'sso',
-  EMS_SYNC: 'ems-sync',
 };
 
 const SLUG_TO_SETTINGS_TAB: Record<string, SettingsTab> = Object.fromEntries(
@@ -76,7 +75,7 @@ export function settingsPathForTab(tab: SettingsTab): string {
 }
 
 /** Sections of the new Settings moved so far, in tab order. */
-export const SETUP_SECTIONS = ['organisation', 'people', 'equipment', 'processes', 'contacts'] as const;
+export const SETUP_SECTIONS = ['organisation', 'people', 'equipment', 'processes', 'contacts', 'ems-sync'] as const;
 export type SetupSection = (typeof SETUP_SECTIONS)[number];
 
 export function setupSectionFromSlug(slug?: string): SetupSection | undefined {

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Contact, Cpu, Network, Users, Workflow } from 'lucide-react';
+import { CloudDownload, Contact, Cpu, Network, Users, Workflow } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { usePermissions } from '../../hooks/usePermissions';
 import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } from '../../routes/config';
 import type { SectionTabs } from '../setup/sectionTabs';
 import { OrganisationPage } from '../setup/organisation/OrganisationPage';
@@ -9,6 +10,7 @@ import { PeoplePage } from '../setup/people/PeoplePage';
 import { EquipmentPage } from '../setup/equipment/EquipmentPage';
 import { ProcessesPage } from '../setup/processes/ProcessesPage';
 import { ContactsPage } from '../setup/contacts/ContactsPage';
+import { EmsSyncPage } from '../setup/emsSync/EmsSyncPage';
 
 const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   organisation: <Network className="w-4 h-4" />,
@@ -16,6 +18,7 @@ const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   equipment: <Cpu className="w-4 h-4" />,
   processes: <Workflow className="w-4 h-4" />,
   contacts: <Contact className="w-4 h-4" />,
+  'ems-sync': <CloudDownload className="w-4 h-4" />,
 };
 
 const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
@@ -24,6 +27,7 @@ const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
   equipment: 'setup.equipment.tab',
   processes: 'setup.processes.tab',
   contacts: 'sourcing.setup.tab',
+  'ems-sync': 'emsSync.tab',
 };
 
 /**
@@ -33,11 +37,13 @@ const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
 export const SetupView: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const canSync = usePermissions().syncEmsPo;
   const section = setupSectionFromSlug(useParams<{ section?: string }>().section);
-  if (!section) return <Navigate to={setupPath('organisation')} replace />;
+  // EMS sync is ADMIN's: hidden from the others (the server refuses them too).
+  if (!section || (section === 'ems-sync' && !canSync)) return <Navigate to={setupPath('organisation')} replace />;
 
   const sections: SectionTabs = {
-    tabs: SETUP_SECTIONS.map((id) => ({ id, label: t(SECTION_LABEL_KEYS[id]), icon: SECTION_ICONS[id] })),
+    tabs: SETUP_SECTIONS.filter((id) => id !== 'ems-sync' || canSync).map((id) => ({ id, label: t(SECTION_LABEL_KEYS[id]), icon: SECTION_ICONS[id] })),
     active: section,
     onChange: (id) => {
       const next = setupSectionFromSlug(id);
@@ -52,6 +58,7 @@ export const SetupView: React.FC = () => {
       {section === 'equipment' && <EquipmentPage sections={sections} />}
       {section === 'processes' && <ProcessesPage sections={sections} />}
       {section === 'contacts' && <ContactsPage sections={sections} />}
+      {section === 'ems-sync' && <EmsSyncPage sections={sections} />}
     </div>
   );
 };
