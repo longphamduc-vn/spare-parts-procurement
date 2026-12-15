@@ -32,7 +32,7 @@ describe('listMail', () => {
     expect(mail.to).toEqual(['m@x']);
     expect(mail.cc).toEqual(['c@x', 'd@x']);
     expect(mail.subject).toBe('[Request price] 2 code(s) - T1');
-    expect(mail.html).toContain('Dear <b>Mai</b>,');
+    expect(mail.html).toContain('Dear <b>Mai,</b>');
     expect(mail.html).toContain('<td style="border: 1px solid rgb(200, 200, 200); padding: 2px 6px; font-family: \'Segoe UI\', sans-serif; font-size: 10pt;">5 EA</td>');
     expect(mail.html).not.toContain('<p><table');
     expect(mail.text).toContain('REQ-1, REQ-2 (An, Binh)');
@@ -43,7 +43,7 @@ describe('listMail', () => {
   it('adds the list to a saved template without {items} and reads an old plain-text body', () => {
     const mail = listMail({ subject: '{code}', body: 'Hi {contact} <x>' }, [grp('Q1', [r('REQ-1', 2, 'An')])], mai, 'Lec');
     expect(mail.subject).toBe('Q1');
-    expect(mail.html).toContain('<p>Hi Mai &lt;x&gt;</p><table');
+    expect(mail.html).toContain('Hi Mai &lt;x&gt;</span></p><table');
   });
 });
 

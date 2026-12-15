@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillHtml, htmlToText, itemsTable, mailDocument, signatureHtml, textToHtml } from './mailHtml';
+import { fillHtml, htmlToText, itemsTable, mailDocument, signatureHtml, styleBody, textToHtml } from './mailHtml';
 
 const person = { name: 'Pat Lee', team: 'Team 2', phone: '0123', email: 'pat@example.corp' };
 const company = { company: 'Example Co', address: 'Lot 1, Park', notice: 'Private.\n\nOnly for you.' };
@@ -17,18 +17,31 @@ describe('mailHtml', () => {
     expect(table).toContain('Q&lt;1&gt;');
   });
 
-  it('builds the signature: bold name, team | company, phone, mail, address and the notice paragraphs', () => {
+  it('builds the signature in the company mail format', () => {
     const sig = signatureHtml(person, company);
-    expect(sig).toContain('<b>Pat Lee</b>');
-    expect(sig).toContain('Team 2 | Example Co');
-    expect(sig).toContain('📱 0123<br>✉ pat@example.corp<br>Lot 1, Park');
-    expect(sig.match(/<i>/g)).toHaveLength(2);
-    expect(signatureHtml({ ...person, phone: '' }, { company: '', address: '', notice: '' })).not.toContain('📱');
+    expect(sig).toContain('<br><b>Pat Lee</b>');
+    expect(sig).toContain('Team 2 |&nbsp;Example Co<br>&nbsp;&nbsp;');
+    expect(sig).toContain(`<span style="font-family: 'Segoe UI Symbol', sans-serif; font-size: 10pt;">📱</span><span style="font-family: 'Segoe UI', sans-serif; font-size: 10pt;">&nbsp;0123</span>`);
+    expect(sig).toContain('✉</span>');
+    expect(sig).toContain('&nbsp;<b><i>Warning</i></b><br>');
+    expect(sig).toMatch(/font-size: 10pt;">Private\.<\/span><\/sub><\/i>/);
+    expect(sig).toMatch(/font-size: 9pt;">Only for you\.<\/span><\/sub><\/i>/);
+    const bare = signatureHtml({ ...person, phone: '' }, { company: '', address: '', notice: '' });
+    expect(bare).not.toContain('📱');
+    expect(bare).not.toContain('Warning');
+  });
+
+  it('gives editor paragraphs the mail look and keeps empty ones as a blank line', () => {
+    expect(styleBody('<p>Hi</p><p></p><ul><li>x</li></ul>')).toBe(
+      `<p style="margin: 0 0 0 2.25pt; line-height: 1.2;"><span style="font-family: 'Segoe UI', sans-serif; font-size: 10pt;">Hi</span></p>` +
+        `<p style="margin: 0 0 0 2.25pt; line-height: 1.2;"><span style="font-family: 'Segoe UI', sans-serif; font-size: 10pt;">&nbsp;</span></p>` +
+        `<ul style="margin: 0 0 0 2.25pt; font-family: 'Segoe UI', sans-serif; font-size: 10pt;"><li>x</li></ul>`,
+    );
   });
 
   it('drops scripts and handlers from the whole mail and reads its text', () => {
     const html = mailDocument('<p onclick="x()">Hi<script>alert(1)</script></p>', '<p><b>Pat</b></p>');
     expect(html).not.toMatch(/script|onclick/);
-    expect(htmlToText(html)).toBe('Hi\n\nPat');
+    expect(htmlToText(html)).toBe('Hi\nPat');
   });
 });

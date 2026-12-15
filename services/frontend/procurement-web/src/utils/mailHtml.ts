@@ -21,8 +21,13 @@ export interface CompanySignature {
   notice: string;
 }
 
+// The look of the company's own mails: Segoe UI 10pt, paragraphs 2.25pt in, no space between
+// them (an empty paragraph makes the gap), symbols in Segoe UI Symbol, the notice in grey.
 export const MAIL_FONT = "font-family: 'Segoe UI', sans-serif; font-size: 10pt;";
-const NOTICE_FONT = "font-family: 'Segoe UI', sans-serif; font-size: 9pt; color: rgb(140, 140, 140);";
+const P_STYLE = 'margin: 0 0 0 2.25pt; line-height: 1.2;';
+const SYMBOL_FONT = "font-family: 'Segoe UI Symbol', sans-serif; font-size: 10pt;";
+const GREY = 'color: rgb(140, 140, 140);';
+const NOTICE_SIZES = ['10pt', '9pt'];
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -32,20 +37,40 @@ const lines = (s: string) => escapeHtml(s).replace(/\n/g, '<br>');
 /** A body saved before the editor (plain text): one paragraph per line. */
 export const textToHtml = (text: string) => (/<(p|div|br|b|strong|i|em|u|span|ul|ol|li|table|h[1-3])\b[^>]*>/i.test(text) ? text : text.split('\n').map((l) => `<p>${l ? escapeHtml(l) : '<br>'}</p>`).join(''));
 
+const span = (inner: string, style = MAIL_FONT) => `<span style="${style}">${inner}</span>`;
+const para = (inner: string, style = P_STYLE) => `<p style="${style}">${inner}</p>`;
+const blank = para(span('&nbsp;'));
+
+/** The notice box: grey lines above and below, "⚠️ Warning", then each paragraph small and italic. */
+function noticeHtml(notice: string): string {
+  const paras = notice.trim().split(/\n\s*\n/);
+  const body = paras
+    .map((text, i) => {
+      const size = NOTICE_SIZES[Math.min(i, NOTICE_SIZES.length - 1)];
+      return `<i><sub>${span(lines(text), `${GREY} font-family: 'Segoe UI', sans-serif; font-size: ${size};`)}</sub></i>`;
+    })
+    .join(`</p><p style="padding: 0;"><i><sub>${span('&nbsp;', `${GREY} ${MAIL_FONT}`)}</sub></i></p><p style="padding: 0;">`);
+  return `<div style="border-top: 1pt solid rgb(200, 200, 200); border-bottom: 1pt solid rgb(200, 200, 200); padding: 1pt 0; margin: 0 0 0 2.25pt;"><p style="padding: 0;">${span('⚠️', `${GREY} ${SYMBOL_FONT}`)}${span('&nbsp;<b><i>Warning</i></b><br>', `${GREY} ${MAIL_FONT}`)}${body}</p></div>`;
+}
+
+/** The signature as in the company's mails: bold name, "team | company", 📱 phone, ✉ e-mail, address, notice. */
 export function signatureHtml(person: PersonSignature, company: CompanySignature): string {
-  const p = (inner: string) => `<p style="margin-left: 2.25pt; ${MAIL_FONT}">${inner}</p>`;
-  const teamLine = [person.team, company.company].filter(Boolean).map(escapeHtml).join(' | ');
-  const contact = [person.phone && `📱 ${escapeHtml(person.phone)}`, person.email && `✉ ${escapeHtml(person.email)}`, company.address && lines(company.address)]
+  const teamLine = [person.team, company.company].filter(Boolean).map(escapeHtml).join(' |&nbsp;');
+  const contact = [
+    person.phone && `${span('📱', SYMBOL_FONT)}${span(`&nbsp;${escapeHtml(person.phone)}`)}`,
+    person.email && `${span('✉', SYMBOL_FONT)}${span(`&nbsp;${escapeHtml(person.email)}`)}`,
+    company.address && span(lines(company.address)),
+  ]
     .filter(Boolean)
-    .join('<br>');
-  const notice = company.notice.trim()
-    ? `<div style="border-top: 1pt solid rgb(200, 200, 200); border-bottom: 1pt solid rgb(200, 200, 200); padding: 1pt 0; margin-left: 2.25pt;">${company.notice
-        .trim()
-        .split(/\n\s*\n/)
-        .map((para) => `<p style="${NOTICE_FONT}"><i>${lines(para)}</i></p>`)
-        .join('')}</div>`
-    : '';
-  return [p(`<b>${escapeHtml(person.name)}</b>`), teamLine && p(teamLine), contact && p(contact), notice].filter(Boolean).join('');
+    .join(span('<br>'));
+  return [
+    para(span(`<br><b>${escapeHtml(person.name)}</b>`)),
+    teamLine && para(span(`${teamLine}<br>&nbsp;&nbsp;`)),
+    contact && para(contact),
+    company.notice.trim() && `${blank}${noticeHtml(company.notice)}`,
+  ]
+    .filter(Boolean)
+    .join('');
 }
 
 /** The codes of a mail as a table: no, code, description, maker / model, quantity, needed by, requisitions. */
@@ -69,7 +94,16 @@ export function fillHtml(html: string, vars: Record<string, string | number | un
 
 /** The whole mail: body in the mail font, then the signature, cleaned of anything but formatting. */
 export function mailDocument(bodyHtml: string, signature: string): string {
-  return DOMPurify.sanitize(`<div style="${MAIL_FONT}">${bodyHtml}${signature ? `<br>${signature}` : ''}</div>`, { USE_PROFILES: { html: true } });
+  return DOMPurify.sanitize(`<div style="${MAIL_FONT}">${styleBody(bodyHtml)}${signature}</div>`, { USE_PROFILES: { html: true } });
+}
+
+/** Editor paragraphs in the mail look: no gaps, 2.25pt in, Segoe UI; an empty one keeps its line. */
+export function styleBody(html: string): string {
+  return html
+    .replace(/<p>\s*<\/p>/g, '<p>&nbsp;</p>')
+    .replace(/<p>([\s\S]*?)<\/p>/g, (_, inner: string) => para(span(inner)))
+    .replace(/<(ul|ol)>/g, `<$1 style="margin: 0 0 0 2.25pt; ${MAIL_FONT}">`)
+    .replace(/<table style="/g, '<table style="margin-left: 2.25pt; ');
 }
 
 /** The plain text of a mail (sent with the HTML, for mail programs that show text only). */

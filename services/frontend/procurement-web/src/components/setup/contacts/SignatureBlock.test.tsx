@@ -28,7 +28,7 @@ describe('SignatureBlock', () => {
     fireEvent.change(phone, { target: { value: '0999' } });
     fireEvent.change(screen.getByLabelText('Company'), { target: { value: 'Example Co' } });
     expect(preview.innerHTML).toContain('0999');
-    expect(preview.innerHTML).toContain('Team 2 | Example Co');
+    expect(preview.innerHTML).toContain('Team 2 |&nbsp;Example Co');
   });
 
   it('keeps the company part read only without the right to edit', () => {

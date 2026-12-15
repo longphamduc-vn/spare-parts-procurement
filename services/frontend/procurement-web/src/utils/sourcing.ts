@@ -69,15 +69,15 @@ export type MailVars = Partial<Record<(typeof MAIL_VARS)[number], string | numbe
 export const DEFAULT_TEMPLATES: Record<MailKind, MailTemplate> = {
   ACTIVE_CODE: {
     subject: '[Active Code] {count} code(s) - {team}',
-    body: '<p>Dear <b>{contact}</b>,</p><p>Please activate again the codes below (Stop PO in EMS) so that they can be purchased.</p><p>{items}</p><p>Thanks and best regards,</p>',
+    body: '<p>Dear <b>{contact},</b></p><p></p><p>Please activate again the codes below (Stop PO in EMS) so that they can be purchased.</p><p></p><p>{items}</p><p></p><p>Thanks and best regards,</p>',
   },
   QUOTE: {
     subject: '[Request price] {count} code(s) - {team}',
-    body: '<p>Dear <b>{contact}</b>,</p><p>The RFQ for the codes below is requested in EMS. Please register their unit price in EMS.</p><p>{items}</p><p>Thanks and best regards,</p>',
+    body: '<p>Dear <b>{contact},</b></p><p></p><p>The RFQ for the codes below is requested in EMS. Please register their unit price in EMS.</p><p></p><p>{items}</p><p></p><p>Thanks and best regards,</p>',
   },
   ASSIGN: {
     subject: '[Assign purchaser] {count} code(s) - {team}',
-    body: '<p>Dear <b>{contact}</b>,</p><p>The codes below have no price and no purchaser. Please assign a purchaser to them.</p><p>{items}</p><p>Thanks and best regards,</p>',
+    body: '<p>Dear <b>{contact},</b></p><p></p><p>The codes below have no price and no purchaser. Please assign a purchaser to them.</p><p></p><p>{items}</p><p></p><p>Thanks and best regards,</p>',
   },
 };
 

@@ -53,7 +53,7 @@ export const SignatureBlock: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       </div>
       <div className={labelClass}>{t('sourcing.setup.signaturePreview')}</div>
       {/* mailDocument cleans the HTML (DOMPurify) before it is shown. */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-black dark:bg-slate-100 dark:text-black p-3" data-testid="signature-preview" dangerouslySetInnerHTML={{ __html: mailDocument('<p>Dear <b>…</b>,</p><p>Thanks and best regards,</p>', sig.html) }} />
+      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-black dark:bg-slate-100 dark:text-black p-3" data-testid="signature-preview" dangerouslySetInnerHTML={{ __html: mailDocument('<p>Dear <b>…,</b></p><p></p><p>Thanks and best regards,</p>', sig.html) }} />
     </section>
   );
 };
