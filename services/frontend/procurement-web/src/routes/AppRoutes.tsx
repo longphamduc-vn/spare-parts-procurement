@@ -11,6 +11,7 @@ const DashboardView = React.lazy(() => import('../components/views/DashboardView
 const RequisitionsView = React.lazy(() => import('../components/views/RequisitionsView').then((m) => ({ default: m.RequisitionsView })));
 const SettingsView = React.lazy(() => import('../components/views/SettingsView').then((m) => ({ default: m.SettingsView })));
 const SetupView = React.lazy(() => import('../components/views/SetupView').then((m) => ({ default: m.SetupView })));
+const PoTrackingPage = React.lazy(() => import('../components/poTracking/PoTrackingPage').then((m) => ({ default: m.PoTrackingPage })));
 const OpsView = React.lazy(() => import('../components/views/ops/OpsView').then((m) => ({ default: m.OpsView })));
 
 const ViewSkeleton: React.FC = () => (
@@ -45,6 +46,7 @@ export const AppRoutes: React.FC = () => (
         <Route path={ROUTES.SUGGESTIONS} element={<SuggestionsView />} />
         <Route path={ROUTES.PURCHASE_PREP} element={<PurchasePrepView />} />
         <Route path={ROUTES.PROGRESS} element={<ProgressView />} />
+        <Route path={ROUTES.PO_TRACKING} element={<PoTrackingPage />} />
         <Route path={ROUTES.DASHBOARD} element={<DashboardView />} />
         <Route path={ROUTES.REQUISITIONS} element={<RequisitionsView />} />
         <Route path={ROUTES.SETTINGS} element={<Navigate to={`${ROUTES.SETTINGS}/organisation`} replace />} />

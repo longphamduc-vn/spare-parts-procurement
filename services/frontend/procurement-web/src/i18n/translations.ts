@@ -49,6 +49,7 @@ import { sourcing } from './locales/sourcing';
 import { emNo } from './locales/emNo';
 import { mailTest } from './locales/mailTest';
 import { emsSync } from './locales/emsSync';
+import { poTracking } from './locales/poTracking';
 
 export const translations = {
   en: {
@@ -99,6 +100,7 @@ export const translations = {
     emNo: emNo.en,
     mailTest: mailTest.en,
     emsSync: emsSync.en,
+    poTracking: poTracking.en,
   },
   vi: {
     ops: ops.vi,
@@ -148,5 +150,6 @@ export const translations = {
     emNo: emNo.vi,
     mailTest: mailTest.vi,
     emsSync: emsSync.vi,
+    poTracking: poTracking.vi,
   },
 };

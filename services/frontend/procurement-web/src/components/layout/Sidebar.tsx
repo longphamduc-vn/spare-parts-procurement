@@ -17,6 +17,7 @@ import {
   ShoppingCart,
   Lightbulb,
   Truck,
+  PackageSearch,
   Activity,
   SlidersHorizontal
 } from 'lucide-react';
@@ -93,7 +94,11 @@ export const Sidebar: React.FC = () => {
     ...(can.registerPurchases ? [register] : []),
   ];
   const overviewItems: NavItem[] = can.readRequisitions ? [dashboard] : [];
-  const trackingItems: NavItem[] = can.readRequisitions ? [...(isReviewerRole ? [review] : []), progress] : [];
+  const poTracking: NavItem = { id: 'po-tracking', label: t('nav.poTracking', 'PO tracking'), icon: <PackageSearch className="w-4 h-4" /> };
+  const trackingItems: NavItem[] = [
+    ...(can.readRequisitions ? [...(isReviewerRole ? [review] : []), progress] : []),
+    ...(can.readEmsPo ? [poTracking] : []),
+  ];
   // The new Settings goes to the same users as the old one while both exist.
   const canOpenSettings = can.editMasterData || can.editEmNo || can.editLines || can.grantRoles || can.editPersonnel ||
     can.editReasons || can.editSg || can.editSourcing;

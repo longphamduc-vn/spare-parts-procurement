@@ -78,6 +78,79 @@ export interface EmsSyncOverview {
   runs: EmsSyncRun[];
 }
 
+export type EmsPoStatus = 'WAITING_PO' | 'ORDERED' | 'PARTLY_RECEIVED' | 'RECEIVED' | 'PO_CANCEL' | 'REJECTED';
+export type EmsPoLabel = 'CANCELLED_BUT_RECEIVED' | 'LATE' | 'ISSUED';
+/** Fields an Admin may correct (procurement-api ems_po_read.CORRECTABLE). */
+export const CORRECTABLE_FIELDS = ['budget_dept', 'budget_dept_code', 'em_no', 'requestor_name', 'requestor_dept'] as const;
+export type CorrectableField = (typeof CORRECTABLE_FIELDS)[number];
+
+/** One WO line as stored from EMS, the Admin's corrections applied. */
+export interface EmsPoLine {
+  wo_no: string;
+  is_emergency: boolean;
+  block_month: string;
+  prv_no: string;
+  po_request_no: string;
+  po_no: string;
+  item: string;
+  item_desc: string;
+  request_qty: number;
+  po_qty: number;
+  receiving_qty: number;
+  issue_qty: number | null;
+  po_cancel: boolean;
+  prv_status: string;
+  request_date: string;
+  po_date: string;
+  receiving_date: string;
+  delivery_confirm_date: string;
+  vendor_name: string;
+  budget_dept: string;
+  budget_dept_code: string;
+  em_no: string;
+  requestor_name: string;
+  requestor_dept: string;
+  status: EmsPoStatus;
+  is_open: boolean;
+  labels: EmsPoLabel[];
+  unit_price: number | null;
+  /** ISSUE: the price of the PO's issues; PO: the PO's current price (provisional). */
+  price_source: string;
+  price_provisional: boolean;
+  ignored: boolean;
+  ignore_note: string;
+  ignored_by: string;
+  corrected: CorrectableField[];
+  /** Corrected fields EMS changed since the correction. */
+  ems_changed: CorrectableField[];
+  ems_values: Record<CorrectableField, string>;
+  synced_at: string;
+}
+
+export interface EmsPoLineQuery {
+  open_only?: boolean;
+  emergency?: boolean;
+  status?: string;
+  month?: string;
+  q?: string;
+  ignored?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CorrectionRow {
+  wo_no: string;
+  field: CorrectableField;
+  value: string;
+}
+
+const query = (params: EmsPoLineQuery) =>
+  new URLSearchParams(
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== '')
+      .map(([k, v]) => [k, String(v)]),
+  ).toString();
+
 /** schedule: what a scheduled run reads; backfill: blocks not loaded yet, newest first; months: the given blocks. */
 export type EmsSyncTrigger = 'schedule' | 'backfill' | 'months';
 
@@ -88,4 +161,14 @@ export const emsPoApi = {
   start: (token: string, trigger: EmsSyncTrigger, blocks: { source: EmsSource; month: string }[] = []) =>
     request<EmsSyncStatus>('/api/v1/ems-po/sync/start', { method: 'POST', token, body: { trigger, blocks } }),
   stop: (token: string) => request<EmsSyncStatus>('/api/v1/ems-po/sync/stop', { method: 'POST', token }),
+  lines: (token: string, params: EmsPoLineQuery) =>
+    request<{ total: number; lines: EmsPoLine[] }>(`/api/v1/ems-po/lines?${query(params)}`, { token }),
+  /** An empty value gives the EMS value back. */
+  correct: (token: string, woNo: string, values: Partial<Record<CorrectableField, string>>) =>
+    request<EmsPoLine>(`/api/v1/ems-po/lines/${encodeURIComponent(woNo)}/corrections`, { method: 'PUT', token, body: { values } }),
+  /** All rows or none: CORRECTIONS_INVALID lists the bad rows in `errors`. */
+  importCorrections: (token: string, corrections: CorrectionRow[]) =>
+    request<{ set: number; cleared: number; unchanged: number }>('/api/v1/ems-po/corrections/import', { method: 'POST', token, body: { corrections } }),
+  ignore: (token: string, woNo: string, ignored: boolean, note = '') =>
+    request<EmsPoLine>(`/api/v1/ems-po/lines/${encodeURIComponent(woNo)}/ignore`, { method: 'PUT', token, body: { ignored, note } }),
 };
