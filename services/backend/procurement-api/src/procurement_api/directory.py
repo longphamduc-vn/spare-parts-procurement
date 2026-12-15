@@ -43,6 +43,12 @@ ITEM_TARGET_WORKFLOW = "item-target"
 ITEM_TARGET_DATASET = "ems_item_target"
 ITEM_BUYER_WORKFLOW = "item-buyer"
 ITEM_BUYER_DATASET = "ems_item_buyer"
+#: EMS PO tracking: source -> (month workflow, its dataset) (docs/plans/ems-po-tracking-plan.md).
+MONTH_WORKFLOWS = {
+    "po": ("ems-po-month", "ems_po_lines"),
+    "emergency": ("ems-emergency-po-month", "ems_emergency_po_lines"),
+    "issue": ("ems-issue-month", "ems_issue_history"),
+}
 SEARCH_WAIT_SECONDS = 60
 LONG_RUN_POLL_SECONDS = 5.0
 LONG_RUN_MAX_SECONDS = 700.0
@@ -325,6 +331,12 @@ class OpsflowDirectory:
     async def fetch_item_buyers(self, item_codes: list[str]) -> list[dict[str, Any]]:
         """Run item-buyer (item-popup, one EMS call per code) for up to 50 Q-codes."""
         rows = await self._run(ITEM_BUYER_WORKFLOW, {"item_codes": item_codes}, ITEM_BUYER_DATASET)
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    async def fetch_month_block(self, source: str, date_from: str, date_to: str) -> list[dict[str, Any]]:
+        """Run the month workflow of ``source`` for request/issue dates ``yyyyMMdd`` to ``yyyyMMdd``."""
+        workflow, dataset = MONTH_WORKFLOWS[source]
+        rows = await self._run_long(workflow, {"date_from": date_from, "date_to": date_to}, dataset)
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
     async def _run_long(

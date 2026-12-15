@@ -26,6 +26,7 @@ from procurement_api.api.routes import (
     common_items,
     contacts,
     drawings,
+    ems_po,
     health,
     items,
     mail,
@@ -43,6 +44,7 @@ from procurement_api.auth.authenticator import Authenticator
 from procurement_api.db import create_engine, create_sessionmaker
 from procurement_api.directory import OpsflowDirectory
 from procurement_api.drawings import DrawingStore, OpsflowFdm
+from procurement_api.ems_po_sync import EmsPoScheduler, EmsPoSyncManager, resolve_tz
 from procurement_api.errors import AppError
 from procurement_api.item_daily import DailyItemRefreshScheduler, DailySchedule
 from procurement_api.item_status import DailyRefreshInfo, ItemStatusRefreshManager
@@ -116,9 +118,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     app.state.item_daily_scheduler = daily_scheduler
     daily_scheduler.start()
+    # EMS PO tracking: one sync run at a time, started by hand or by its schedule (off by default).
+    app.state.ems_po_sync = EmsPoSyncManager(
+        app.state.sessionmaker, app.state.directory, resolve_tz(settings.platform_timezone)
+    )
+    ems_po_scheduler = EmsPoScheduler(app.state.ems_po_sync, app.state.sessionmaker)
+    ems_po_scheduler.start()
     try:
         yield
     finally:
+        await ems_po_scheduler.shutdown()
+        await app.state.ems_po_sync.shutdown()
         await daily_scheduler.shutdown()
         await app.state.item_sync.shutdown()
         await app.state.item_status_refresh.shutdown()
@@ -235,6 +245,7 @@ def create_app(
     app.include_router(drawings.router)
     app.include_router(mail.router)
     app.include_router(items.router)
+    app.include_router(ems_po.router)
     app.include_router(requisitions.router)
     app.include_router(replenishment.router)
     app.include_router(common_items.router)

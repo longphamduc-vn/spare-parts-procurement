@@ -1445,7 +1445,7 @@ paths:
           application/json:
             schema:
               anyOf:
-              - $ref: '#/components/schemas/SyncStartIn'
+              - $ref: '#/components/schemas/procurement_api__api__routes__items__SyncStartIn'
               - type: 'null'
               title: Body
       responses:
@@ -1791,6 +1791,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ems-po/lines:
+    get:
+      tags:
+      - EMS PO tracking
+      summary: EMS PO lines (stored, corrections applied)
+      operationId: list_lines_api_v1_ems_po_lines_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: open_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Open Only
+      - name: emergency
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Emergency
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 30
+          default: ''
+          title: Status
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(\d{4}-\d{2})?$
+          default: ''
+          title: Month
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 60
+          default: ''
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinePageOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ems-po/sync:
+    get:
+      tags:
+      - EMS PO tracking
+      summary: 'EMS sync: month grid, runs, settings, progress'
+      operationId: get_sync_api_v1_ems_po_sync_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncOverviewOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/ems-po/sync/settings:
+    put:
+      tags:
+      - EMS PO tracking
+      summary: Save the EMS sync settings
+      operationId: save_sync_settings_api_v1_ems_po_sync_settings_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncConfigIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConfigOut'
+        '409':
+          description: CONFIG_CHANGED
+        '422':
+          description: CONFIG_INVALID
+      security:
+      - HTTPBearer: []
+  /api/v1/ems-po/sync/start:
+    post:
+      tags:
+      - EMS PO tracking
+      summary: Start an EMS sync run
+      operationId: start_sync_api_v1_ems_po_sync_start_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/procurement_api__api__routes__ems_po__SyncStartIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunStatusOut'
+        '409':
+          description: SYNC_ALREADY_RUNNING
+        '422':
+          description: NO_BLOCK_CHOSEN
+      security:
+      - HTTPBearer: []
+  /api/v1/ems-po/sync/stop:
+    post:
+      tags:
+      - EMS PO tracking
+      summary: Stop the EMS sync run after its current block
+      operationId: stop_sync_api_v1_ems_po_sync_stop_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunStatusOut'
+      security:
+      - HTTPBearer: []
   /api/v1/requisitions:
     get:
       tags:
@@ -3290,6 +3448,57 @@ components:
       - updated
       - deleted
       title: BatchOut
+    BlockIn:
+      properties:
+        source:
+          type: string
+          title: Source
+        month:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          title: Month
+      type: object
+      required:
+      - source
+      - month
+      title: BlockIn
+    BlockOut:
+      properties:
+        source:
+          type: string
+          title: Source
+        month:
+          type: string
+          title: Month
+        ok:
+          type: boolean
+          title: Ok
+        rows:
+          type: integer
+          title: Rows
+        open_lines:
+          type: integer
+          title: Open Lines
+        error:
+          type: string
+          title: Error
+        seconds:
+          type: number
+          title: Seconds
+        loaded_at:
+          type: string
+          title: Loaded At
+      type: object
+      required:
+      - source
+      - month
+      - ok
+      - rows
+      - open_lines
+      - error
+      - seconds
+      - loaded_at
+      title: BlockOut
     BudgetIn:
       properties:
         budget_code:
@@ -5081,6 +5290,181 @@ components:
       required:
       - id
       title: LineIn
+    LineOut:
+      properties:
+        wo_no:
+          type: string
+          title: Wo No
+        is_emergency:
+          type: boolean
+          title: Is Emergency
+        block_month:
+          type: string
+          title: Block Month
+        prv_no:
+          type: string
+          title: Prv No
+        po_request_no:
+          type: string
+          title: Po Request No
+        po_no:
+          type: string
+          title: Po No
+        item:
+          type: string
+          title: Item
+        item_desc:
+          type: string
+          title: Item Desc
+        request_qty:
+          type: number
+          title: Request Qty
+        po_qty:
+          type: number
+          title: Po Qty
+        receiving_qty:
+          type: number
+          title: Receiving Qty
+        issue_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Issue Qty
+        po_cancel:
+          type: boolean
+          title: Po Cancel
+        prv_status:
+          type: string
+          title: Prv Status
+        request_date:
+          type: string
+          title: Request Date
+        po_date:
+          type: string
+          title: Po Date
+        receiving_date:
+          type: string
+          title: Receiving Date
+        delivery_confirm_date:
+          type: string
+          title: Delivery Confirm Date
+        vendor_name:
+          type: string
+          title: Vendor Name
+        budget_dept:
+          type: string
+          title: Budget Dept
+        budget_dept_code:
+          type: string
+          title: Budget Dept Code
+        em_no:
+          type: string
+          title: Em No
+        requestor_name:
+          type: string
+          title: Requestor Name
+        requestor_dept:
+          type: string
+          title: Requestor Dept
+        status:
+          type: string
+          title: Status
+        is_open:
+          type: boolean
+          title: Is Open
+        labels:
+          items:
+            type: string
+          type: array
+          title: Labels
+        unit_price:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Unit Price
+        price_source:
+          type: string
+          title: Price Source
+        price_provisional:
+          type: boolean
+          title: Price Provisional
+        ignored:
+          type: boolean
+          title: Ignored
+        ignore_note:
+          type: string
+          title: Ignore Note
+        corrected:
+          items:
+            type: string
+          type: array
+          title: Corrected
+        ems_changed:
+          items:
+            type: string
+          type: array
+          title: Ems Changed
+        ems_values:
+          additionalProperties: true
+          type: object
+          title: Ems Values
+        synced_at:
+          type: string
+          title: Synced At
+      type: object
+      required:
+      - wo_no
+      - is_emergency
+      - block_month
+      - prv_no
+      - po_request_no
+      - po_no
+      - item
+      - item_desc
+      - request_qty
+      - po_qty
+      - receiving_qty
+      - issue_qty
+      - po_cancel
+      - prv_status
+      - request_date
+      - po_date
+      - receiving_date
+      - delivery_confirm_date
+      - vendor_name
+      - budget_dept
+      - budget_dept_code
+      - em_no
+      - requestor_name
+      - requestor_dept
+      - status
+      - is_open
+      - labels
+      - unit_price
+      - price_source
+      - price_provisional
+      - ignored
+      - ignore_note
+      - corrected
+      - ems_changed
+      - ems_values
+      - synced_at
+      title: LineOut
+    LinePageOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        lines:
+          items:
+            $ref: '#/components/schemas/LineOut'
+          type: array
+          title: Lines
+      type: object
+      required:
+      - total
+      - lines
+      title: LinePageOut
     LoginResponse:
       properties:
         user:
@@ -6510,6 +6894,120 @@ components:
       required:
       - run_id
       title: RunLogs
+    RunOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        trigger:
+          type: string
+          title: Trigger
+        started_by:
+          type: string
+          title: Started By
+        started_at:
+          type: string
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        blocks_done:
+          type: integer
+          title: Blocks Done
+        blocks_failed:
+          type: integer
+          title: Blocks Failed
+        lines_new:
+          type: integer
+          title: Lines New
+        lines_changed:
+          type: integer
+          title: Lines Changed
+        lines_closed:
+          type: integer
+          title: Lines Closed
+        error:
+          type: string
+          title: Error
+      type: object
+      required:
+      - id
+      - trigger
+      - started_by
+      - started_at
+      - finished_at
+      - blocks_done
+      - blocks_failed
+      - lines_new
+      - lines_changed
+      - lines_closed
+      - error
+      title: RunOut
+    RunStatusOut:
+      properties:
+        running:
+          type: boolean
+          title: Running
+        trigger:
+          type: string
+          title: Trigger
+        run_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Run Id
+        blocks_total:
+          type: integer
+          title: Blocks Total
+        blocks_done:
+          type: integer
+          title: Blocks Done
+        blocks_failed:
+          type: integer
+          title: Blocks Failed
+        current:
+          type: string
+          title: Current
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        last_error:
+          type: string
+          title: Last Error
+        lines_new:
+          type: integer
+          title: Lines New
+        lines_changed:
+          type: integer
+          title: Lines Changed
+        lines_closed:
+          type: integer
+          title: Lines Closed
+      type: object
+      required:
+      - running
+      - trigger
+      - run_id
+      - blocks_total
+      - blocks_done
+      - blocks_failed
+      - current
+      - started_at
+      - finished_at
+      - last_error
+      - lines_new
+      - lines_changed
+      - lines_closed
+      title: RunStatusOut
     SaveIn:
       properties:
         version:
@@ -6696,29 +7194,99 @@ components:
       - attempt
       - latency_ms
       title: StepRun
-    SyncStartIn:
+    SyncConfigIn:
       properties:
-        mode:
+        version:
           anyOf:
-          - type: string
-            enum:
-            - selected
-            - stale
-            - all
+          - type: integer
           - type: 'null'
-          title: Mode
-        category_codes:
+          title: Version
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+      type: object
+      required:
+      - settings
+      title: SyncConfigIn
+    SyncConfigOut:
+      properties:
+        settings:
+          $ref: '#/components/schemas/SyncSettingsOut'
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - settings
+      - version
+      - updated_by
+      title: SyncConfigOut
+    SyncOverviewOut:
+      properties:
+        status:
+          $ref: '#/components/schemas/RunStatusOut'
+        config:
+          $ref: '#/components/schemas/SyncConfigOut'
+        blocks:
+          items:
+            $ref: '#/components/schemas/BlockOut'
+          type: array
+          title: Blocks
+        runs:
+          items:
+            $ref: '#/components/schemas/RunOut'
+          type: array
+          title: Runs
+      type: object
+      required:
+      - status
+      - config
+      - blocks
+      - runs
+      title: SyncOverviewOut
+    SyncSettingsOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+        weekdays:
+          items:
+            type: integer
+          type: array
+          title: Weekdays
+        times:
           items:
             type: string
           type: array
-          maxItems: 5000
-          title: Category Codes
-        only_stale:
-          type: boolean
-          title: Only Stale
-          default: false
+          title: Times
+        reload_months:
+          type: integer
+          title: Reload Months
+        first_month:
+          type: string
+          title: First Month
+        interval_seconds:
+          type: number
+          title: Interval Seconds
+        max_consecutive_errors:
+          type: integer
+          title: Max Consecutive Errors
       type: object
-      title: SyncStartIn
+      required:
+      - enabled
+      - weekdays
+      - times
+      - reload_months
+      - first_month
+      - interval_seconds
+      - max_consecutive_errors
+      title: SyncSettingsOut
     SyncStatusOut:
       properties:
         running:
@@ -7247,6 +7815,47 @@ components:
       - version
       - trigger_type
       title: WorkflowSummary
+    procurement_api__api__routes__ems_po__SyncStartIn:
+      properties:
+        trigger:
+          type: string
+          enum:
+          - schedule
+          - backfill
+          - months
+          title: Trigger
+          default: schedule
+        blocks:
+          items:
+            $ref: '#/components/schemas/BlockIn'
+          type: array
+          maxItems: 2000
+          title: Blocks
+      type: object
+      title: SyncStartIn
+    procurement_api__api__routes__items__SyncStartIn:
+      properties:
+        mode:
+          anyOf:
+          - type: string
+            enum:
+            - selected
+            - stale
+            - all
+          - type: 'null'
+          title: Mode
+        category_codes:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Category Codes
+        only_stale:
+          type: boolean
+          title: Only Stale
+          default: false
+      type: object
+      title: SyncStartIn
   securitySchemes:
     APIKeyHeader:
       type: apiKey

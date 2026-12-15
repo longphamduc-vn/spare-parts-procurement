@@ -69,6 +69,12 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
     "drawings.upload": {ADMIN: ALL, LEC: ALL, ENGINEER: ALL, LEAD: ALL},
     "drawings.manage": {ADMIN: ALL, LEC: ALL},
     "audit.read": {ADMIN: ALL},
+    # EMS PO tracking (docs/plans/ems-po-tracking-plan.md): the sync and corrections are ADMIN's;
+    # an LEC sets aside rejected PRVs created by mistake.
+    "ems_po.read": {ADMIN: ALL, LEC: ALL},
+    "ems_po.sync": {ADMIN: ALL},
+    "ems_po.correct": {ADMIN: ALL},
+    "ems_po.ignore": {ADMIN: ALL, LEC: ALL},
     # Operations (ops-workflow console): no role, so only super admins. Giving ADMIN read access
     # later is one entry here ("ops.read": {ADMIN: ALL}).
     "ops.read": {},
