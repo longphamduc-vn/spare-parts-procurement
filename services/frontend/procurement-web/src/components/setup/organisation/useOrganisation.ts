@@ -4,7 +4,6 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { useViewState } from '../../../hooks/useViewState';
 import { departmentsApi, masterApi, partToApi, teamToApi, unitToApi, type BudgetChange } from '../../../services/masterApi';
 import { ApiError } from '../../../services/procurementApi';
-import type { UnitConfig } from '../../../types/masterData';
 import {
   chipCounts, entryRows, filterTree, matchesChip, matchesFind, orgTreeFromMaster,
   type OrgChip, type OrgEntryKind, type OrgNode,
@@ -18,6 +17,10 @@ export interface OrgTarget {
   key: string;
 }
 
+/** Sent for the Budget Team when saving something else: null keeps the stored one (only ADMIN changes it). */
+const KEEP_BUDGET = { budget_code: null, budget_name: null };
+/** The save errors as one text, or null when there were none. */
+const failure = (errors: readonly { message: string }[]) => (errors.length ? errors.map((e) => e.message).join(' · ') : null);
 const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
 
 /** Saving one entry: an error text, or null when it was saved. */
@@ -42,8 +45,7 @@ function useOrgSaving() {
             : target.kind === 'part'
               ? parts.filter((x) => x.code === target.key).map((x) => partToApi({ ...x, ...budget }))
               : units.filter((x) => x.code === target.key).map((x) => unitToApi({ ...x, ...budget }));
-        const errors = await saveBatch(`${target.kind}s`, row, []);
-        return errors.length ? errors.map((e) => e.message).join(' · ') : null;
+        return failure(await saveBatch(`${target.kind}s`, row, []));
       } catch (err) {
         return describe(err);
       }
@@ -51,32 +53,33 @@ function useOrgSaving() {
     [getToken, reload, saveBatch, master.teams, parts, units],
   );
 
-  /** A unit's processes; its Budget Team is sent as null, which keeps the stored one. */
-  const saveUnitProcesses = useCallback(
-    async (unit: UnitConfig, processes: string[]): Promise<string | null> => {
-      const errors = await saveBatch('units', [{ ...unitToApi({ ...unit, processes }), budget_code: null, budget_name: null }], []);
-      return errors.length ? errors.map((e) => e.message).join(' · ') : null;
+  /** A unit's processes, or a part's when it has no unit; its Budget Team is sent as null, which keeps the stored one. */
+  const saveProcesses = useCallback(
+    async (target: OrgTarget, processes: string[]): Promise<string | null> => {
+      return failure(
+        target.kind === 'part'
+          ? await saveBatch('parts', parts.filter((x) => x.code === target.key).map((x) => ({ ...partToApi({ ...x, processes }), ...KEEP_BUDGET })), [])
+          : await saveBatch('units', units.filter((x) => x.code === target.key).map((x) => ({ ...unitToApi({ ...x, processes }), ...KEEP_BUDGET })), []),
+      );
     },
-    [saveBatch],
+    [saveBatch, parts, units],
   );
 
   /** Where an entry belongs (team: department, part: team, unit: part); its Budget Team is kept. */
   const saveParent = useCallback(
     async (target: OrgTarget, parent: string): Promise<string | null> => {
-      const keep = { budget_code: null, budget_name: null };
       const row =
         target.kind === 'team'
-          ? master.teams.filter((x) => x.id === target.key).map((x) => ({ ...teamToApi({ ...x, deptCode: parent }), ...keep }))
+          ? master.teams.filter((x) => x.id === target.key).map((x) => ({ ...teamToApi({ ...x, deptCode: parent }), ...KEEP_BUDGET }))
           : target.kind === 'part'
-            ? parts.filter((x) => x.code === target.key).map((x) => ({ ...partToApi({ ...x, team: parent }), ...keep }))
-            : units.filter((x) => x.code === target.key).map((x) => ({ ...unitToApi({ ...x, part: parent }), ...keep }));
-      const errors = await saveBatch(`${target.kind}s`, row, []);
-      return errors.length ? errors.map((e) => e.message).join(' · ') : null;
+            ? parts.filter((x) => x.code === target.key).map((x) => ({ ...partToApi({ ...x, team: parent }), ...KEEP_BUDGET }))
+            : units.filter((x) => x.code === target.key).map((x) => ({ ...unitToApi({ ...x, part: parent }), ...KEEP_BUDGET }));
+      return failure(await saveBatch(`${target.kind}s`, row, []));
     },
     [saveBatch, master.teams, parts, units],
   );
 
-  return { saveBudget, saveUnitProcesses, saveParent };
+  return { saveBudget, saveProcesses, saveParent };
 }
 
 /** The name of a department code: the stored organisation first, then the EMS department list. */
@@ -101,6 +104,26 @@ function useDepartmentName() {
     },
     [getToken, departments, master.teams, parts, units],
   );
+}
+
+/** For the entry open in the drawer: its own processes and what it may belong to. */
+function useOpenEntry(target: OrgTarget | null) {
+  const { departments, master, parts, units } = useMasterData();
+  // Its own processes, edited in the drawer: a unit's, or a part's that has no unit (else they come from its units).
+  const ownProcesses =
+    target?.kind === 'unit'
+      ? units.find((u) => u.code === target.key)?.processes ?? []
+      : target?.kind === 'part' && !units.some((u) => u.part === target.key)
+        ? parts.find((p) => p.code === target.key)?.processes
+        : undefined;
+  /** What the open entry may belong to: departments for a team, teams for a part, parts for a unit. */
+  const parentOptions = useMemo(() => {
+    if (target?.kind === 'team') return departments.map((d) => ({ value: d.code, label: d.name }));
+    if (target?.kind === 'part') return master.teams.map((x) => ({ value: x.id, label: x.name }));
+    if (target?.kind === 'unit') return parts.map((x) => ({ value: x.code, label: x.name }));
+    return [];
+  }, [target?.kind, departments, master.teams, parts]);
+  return { ownProcesses, parentOptions };
 }
 
 /** Settings › Organisation: the rows, chips, find, view, selection, the open entry and saving. */
@@ -128,7 +151,6 @@ export function useOrganisation() {
     if (node.kind !== 'department') setTarget({ kind: node.kind, key: node.key });
   }, []);
   const openNode = target ? allRows.find((r) => r.node.kind === target.kind && r.node.key === target.key) : undefined;
-  const openUnit = target?.kind === 'unit' ? units.find((u) => u.code === target.key) : undefined;
 
   const filtered = chip !== 'all' || find.trim() !== '';
   const reset = () => {
@@ -136,24 +158,19 @@ export function useOrganisation() {
     setFind('');
   };
 
-  const { saveBudget, saveUnitProcesses, saveParent } = useOrgSaving();
+  const { saveBudget, saveProcesses, saveParent } = useOrgSaving();
+  const saveOpenProcesses = (processes: string[]) => (target ? saveProcesses(target, processes) : Promise.resolve(null));
   const saveOpenBudget = (change: BudgetChange) => (target ? saveBudget(target, change) : Promise.resolve(null));
   const saveOpenParent = (parent: string) => (target ? saveParent(target, parent) : Promise.resolve(null));
   const departmentName = useDepartmentName();
-  /** What the open entry may belong to: departments for a team, teams for a part, parts for a unit. */
-  const parentOptions = useMemo(() => {
-    if (target?.kind === 'team') return departments.map((d) => ({ value: d.code, label: d.name }));
-    if (target?.kind === 'part') return master.teams.map((x) => ({ value: x.id, label: x.name }));
-    if (target?.kind === 'unit') return parts.map((x) => ({ value: x.code, label: x.name }));
-    return [];
-  }, [target?.kind, departments, master.teams, parts]);
+  const { ownProcesses, parentOptions } = useOpenEntry(target);
 
   return {
-    saveOpenBudget, saveUnitProcesses,
+    saveOpenBudget, saveOpenProcesses,
     lookups: { parentOptions, saveParent: saveOpenParent, departmentName },
     chip, setChip, find, setFind, view, setView, counts, rows, shownTree, selection,
     total: allRows.length,
-    target, open, close: () => setTarget(null), openNode, openUnit,
+    target, open, close: () => setTarget(null), openNode, ownProcesses,
     processes,
     reset: filtered ? reset : undefined,
     loading: sync.mode === 'loading',

@@ -40,10 +40,11 @@ const units: UnitConfig[] = [
 const reload = vi.fn(async () => undefined);
 const saveBatch = vi.fn(async () => []);
 let departments: { code: string; name: string }[] = [];
+let parts: PartConfig[] = [part];
 let sync = { mode: 'server', error: null as string | null, problems: [], saving: false };
 vi.mock('../../../context/MasterDataContext', () => ({
   useMasterData: () => ({
-    departments, master: { teams: [team] }, parts: [part], units,
+    departments, master: { teams: [team] }, parts, units,
     processes: [{ code: 'BD', name: 'Bond', sortOrder: 1, active: true }, { code: 'DB', name: 'Die bond', sortOrder: 2, active: true }],
     sync, reload, saveBatch,
   }),
@@ -56,6 +57,7 @@ describe('OrganisationPage', () => {
     perms = permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.org.import': 'ALL', 'master.budget.edit': 'ALL' });
     sync = { mode: 'server', error: null, problems: [], saving: false };
     departments = [];
+    parts = [part];
   });
   afterEach(() => {
     cleanup();
@@ -133,6 +135,17 @@ describe('OrganisationPage', () => {
       expect(saveBatch).toHaveBeenCalledWith('teams', [expect.objectContaining({ id: 'T1', dept_code: 'D1', budget_code: null })], []),
     );
     expect(masterApi.setBudget).toHaveBeenCalledWith('token', 'teams', 'T1', { budget_code: 'u1', budget_name: 'Bonding Unit A' });
+  });
+
+  it('edits the processes of a part that has no unit', async () => {
+    parts = [part, { code: 'P2', name: 'Packing', team: 'T1', processes: [], active: true }];
+    render(<OrganisationPage />);
+    fireEvent.click(rowOf('Packing'));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Processes' })).getByText('DB'));
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() =>
+      expect(saveBatch).toHaveBeenCalledWith('parts', [expect.objectContaining({ code: 'P2', processes: ['DB'], budget_code: null })], []),
+    );
   });
 
   it("edits a unit's processes and shows a part's as derived", async () => {

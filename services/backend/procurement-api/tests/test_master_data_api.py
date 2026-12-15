@@ -183,13 +183,15 @@ def test_team_part_unit(client: TestClient) -> None:
         {"code": "70001", "name": "Alpha", "team": "T1", "processes": "PA"},
         {"code": "70009", "name": "alpha", "team": "T9", "processes": ["PC"]},
     ], status=422)
-    # Part processes are derived from the units: what is sent is ignored, not checked.
-    assert codes(body) == {("70009", "team", "UNKNOWN_REFERENCE"), ("70009", "name", "DUPLICATE")}
+    # A part's own processes are checked like a unit's.
+    assert codes(body) == {("70009", "team", "UNKNOWN_REFERENCE"), ("70009", "name", "DUPLICATE"),
+                           ("70009", "processes", "UNKNOWN_REFERENCE")}
     save(client, boss, "parts", [{"code": "70001", "name": "Alpha", "team": "T1", "processes": "PA",
                                   "lead_employee_id": "vh900004"}])
     assert items(client, boss, "parts")[0]["lead_employee_id"] == "VH900004"
 
-    assert items(client, boss, "parts")[0]["processes"] == []
+    # No unit yet: the part keeps the processes it was given.
+    assert items(client, boss, "parts")[0]["processes"] == ["PA"]
 
     body = save(client, boss, "units", [{"code": "70002", "name": "Alpha A1", "part": "79999"},
                                         {"code": "70003", "name": "Alpha A2", "processes": ["PZ"]}], status=422)
@@ -207,14 +209,15 @@ def test_team_part_unit(client: TestClient) -> None:
 
 
 def test_part_and_team_processes_are_derived_from_units(client: TestClient) -> None:
+    """A part with units takes theirs; a part with none keeps its own; a team takes its parts'."""
     boss = login(client, "boss01")
     seed(client, boss)
     save(client, boss, "processes", [{"code": "PC", "name": "Process C"}])
     save(client, boss, "teams", [{"code": "T1", "name": "Team 1", "processes": ["PC"]}])
     save(client, boss, "parts", [{"code": "P1", "name": "Part 1", "team": "T1", "processes": ["PC"]},
                                  {"code": "P2", "name": "Part 2", "team": "T1"}])
-    assert [p["processes"] for p in items(client, boss, "parts")] == [[], []]
-    assert items(client, boss, "teams")[0]["processes"] == []
+    assert [p["processes"] for p in items(client, boss, "parts")] == [["PC"], []]
+    assert items(client, boss, "teams")[0]["processes"] == ["PC"]
     save(client, boss, "units", [{"code": "U1", "name": "Unit 1", "part": "P1", "processes": ["PB", "PA"]},
                                  {"code": "U2", "name": "Unit 2", "part": "P1", "processes": ["PA"]},
                                  {"code": "U3", "name": "Unit 3", "part": "P2", "processes": ["PC"]}])
@@ -223,7 +226,8 @@ def test_part_and_team_processes_are_derived_from_units(client: TestClient) -> N
     # A unit moves or goes: the part and the team follow on the same save.
     save(client, boss, "units", deletes=["U1"])
     save(client, boss, "units", [{"code": "U3", "name": "Unit 3", "part": "P1", "processes": ["PC"]}])
-    assert [p["processes"] for p in items(client, boss, "parts")] == [["PA", "PC"], []]
+    # P2 has no unit left: it keeps what it had.
+    assert [p["processes"] for p in items(client, boss, "parts")] == [["PA", "PC"], ["PC"]]
     assert items(client, boss, "teams")[0]["processes"] == ["PA", "PC"]
 
 

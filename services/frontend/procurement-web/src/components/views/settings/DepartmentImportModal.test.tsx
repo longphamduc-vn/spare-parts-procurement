@@ -8,10 +8,11 @@ vi.mock('../../../context/LanguageContext', async () => {
 });
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ session: null, getToken: () => 'token' }) }));
 const saveBatch = vi.fn(async () => []);
+let parts: { code: string; name: string; processes: string[]; active: boolean }[] = [];
 let units: { code: string; name: string; part: string; processes: string[]; active: boolean }[] = [];
 const processes = [{ code: 'POL', name: 'Polish', sortOrder: 1, active: true }];
 vi.mock('../../../context/MasterDataContext', () => ({
-  useMasterData: () => ({ processes, parts: [], units, master: { teams: [] }, saveBatch }),
+  useMasterData: () => ({ processes, parts, units, master: { teams: [] }, saveBatch }),
 }));
 let found: Record<string, string>[] = [];
 vi.mock('../../../services/masterApi', async (orig) => {
@@ -32,6 +33,7 @@ const search = async (code: string) => {
 describe('DepartmentImportModal', () => {
   beforeEach(() => {
     units = [];
+    parts = [];
     found = [dept('70001', 'Assembly Technology Team 1')];
   });
   afterEach(() => {
@@ -57,5 +59,13 @@ describe('DepartmentImportModal', () => {
     await search('62328');
     fireEvent.click(screen.getByRole('button', { name: /Load to system/ }));
     await waitFor(() => expect(saveBatch).toHaveBeenCalledWith('units', [expect.objectContaining({ code: '62328', processes: ['POL'] })], []));
+  });
+
+  it('keeps the processes of a part that has no unit', async () => {
+    parts = [{ code: '62729', name: 'Part', processes: ['POL'], active: true }];
+    found = [dept('62729', 'SITE-A Assy PE Part')];
+    await search('62729');
+    fireEvent.click(screen.getByRole('button', { name: /Load to system/ }));
+    await waitFor(() => expect(saveBatch).toHaveBeenCalledWith('parts', [expect.objectContaining({ code: '62729', processes: ['POL'] })], []));
   });
 });

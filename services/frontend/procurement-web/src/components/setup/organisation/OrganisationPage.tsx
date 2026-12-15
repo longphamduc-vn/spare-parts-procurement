@@ -146,12 +146,12 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         <OrgDrawer
           key={org.openNode.id}
           row={org.openNode}
-          unit={org.openUnit}
+          ownProcesses={org.ownProcesses}
           processOptions={org.processes}
           canEditBudget={can.editBudget}
           canEditProcesses={can.editMasterData}
           onSaveBudget={org.saveOpenBudget}
-          onSaveProcesses={org.saveUnitProcesses}
+          onSaveProcesses={org.saveOpenProcesses}
           lookups={org.lookups}
           onClose={org.close}
         />

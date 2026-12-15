@@ -13,8 +13,8 @@ An EM No's factory, zone, group line, floor and line are derived from its code (
 its Budget Team, line-runs-process and scope rules are in ``em_no_rules``.
 
 The processes of a part and of a team are derived (``recompute_processes``): the union of their
-units' processes, recomputed on every save of the organisation; what a batch sends for them is
-ignored. Budget Team (``budget_code``, ``budget_name``) changes need ``master.budget.edit``.
+units' processes, recomputed on every save of the organisation. A part with no unit keeps the
+processes it is given (some departments have parts only); a team's are always derived. Budget Team (``budget_code``, ``budget_name``) changes need ``master.budget.edit``.
 """
 
 from __future__ import annotations
@@ -103,6 +103,7 @@ def _clean_part(r: Row) -> Row:
             "department": _text(r.get("department")),
             "department_id": _text(r.get("department_id")),
             "team": _text(r.get("team")).upper(),
+            "processes": _codes(r.get("processes")),
             "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
             "active": bool(r.get("active", True)), "note": _text(r.get("note")), **_budget(r)}
 
@@ -373,11 +374,15 @@ def _union(lists: Iterable[list[str]]) -> list[str]:
 
 
 async def recompute_processes(db: AsyncSession) -> None:
-    """Part processes = union of its units'; team processes = union of its parts'. No commit."""
+    """Part processes = union of its units' (a part with no unit keeps its own); team processes =
+    union of its parts'. No commit."""
     units = sorted(await _all(db, Unit), key=lambda u: u.code)
     parts = sorted(await _all(db, Part), key=lambda p: p.code)
     for part in parts:
-        derived = _union(u.processes or [] for u in units if u.part == part.code)
+        own = [u for u in units if u.part == part.code]
+        if not own:
+            continue
+        derived = _union(u.processes or [] for u in own)
         if part.processes != derived:
             part.processes = derived
     for team in await _all(db, Team):
@@ -475,7 +480,7 @@ _TABLES: dict[str, tuple[type[Any], str]] = {
 # References a row makes: (field, table it points to, its name in the message, many values).
 _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
     "lines": (("processes", "processes", "process", True),),
-    "parts": (("team", "teams", "team", False),),
+    "parts": (("team", "teams", "team", False), ("processes", "processes", "process", True)),
     "units": (("part", "parts", "part", False), ("processes", "processes", "process", True)),
     "teams": (
         ("dept_code", "departments", "department", False),
@@ -549,6 +554,7 @@ async def _used_by(db: AsyncSession, kind_name: str, key: str,
     elif kind_name == "processes":
         used += [f"line {i}" for i, r in lines.items() if key in r["processes"]]
         used += [f"unit {r['name']}" for r in units.values() if key in (r.get("processes") or [])]
+        used += [f"part {r['name']}" for r in parts.values() if key in (r.get("processes") or [])]
         used += await counted(db, (EmNo.process, key, "EM No"))
         used += await _people_with_process(db, key)
     elif kind_name == "lines":

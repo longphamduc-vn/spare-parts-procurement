@@ -5,20 +5,20 @@ import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { ChipMultiSelect, CodeTags } from '../../views/settings/masterUi';
 import type { BudgetChange } from '../../../services/masterApi';
-import type { ProcessConfig, UnitConfig } from '../../../types/masterData';
+import type { ProcessConfig } from '../../../types/masterData';
 import { KindBadge } from './orgUi';
 import type { OrgNode, OrgRow } from './orgModel';
 
 export interface OrgDrawerProps {
   row: OrgRow;
-  /** The stored unit when the entry is one (its processes are edited here). */
-  unit?: UnitConfig;
+  /** The entry's own processes, edited here: a unit's, or a part's with no unit. Undefined when they come from below. */
+  ownProcesses?: readonly string[];
   processOptions: readonly ProcessConfig[];
   canEditBudget: boolean;
   canEditProcesses: boolean;
   /** Each returns an error text, or null when saved. */
   onSaveBudget: (change: BudgetChange) => Promise<string | null>;
-  onSaveProcesses: (unit: UnitConfig, processes: string[]) => Promise<string | null>;
+  onSaveProcesses: (processes: string[]) => Promise<string | null>;
   lookups: OrgLookups;
   onClose: () => void;
 }
@@ -118,17 +118,17 @@ const BudgetSection: React.FC<{
 
 const ProcessSection: React.FC<{
   node: OrgNode;
-  unit?: UnitConfig;
+  own: boolean;
   value: string[];
   onChange: (next: string[]) => void;
   options: readonly ProcessConfig[];
   canEdit: boolean;
-}> = ({ node, unit, value, onChange, options, canEdit }) => {
+}> = ({ node, own, value, onChange, options, canEdit }) => {
   const { t } = useLanguage();
   return (
     <section className={SECTION}>
       <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('setup.org.col.processes')}</h4>
-      {unit ? (
+      {own ? (
         <ChipMultiSelect
           label={t('setup.org.col.processes')}
           options={options.filter((p) => p.active || value.includes(p.code)).map((p) => ({ value: p.code, hint: p.name }))}
@@ -148,21 +148,21 @@ const ProcessSection: React.FC<{
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v) => b.includes(v));
 
-/** A team, part or unit: where it sits, its Budget Team (ADMIN) and, for a unit, its processes. */
+/** A team, part or unit: where it sits, its Budget Team (ADMIN) and its own processes (a unit, a part with no unit). */
 export const OrgDrawer: React.FC<OrgDrawerProps> = (props) => {
-  const { row, unit, processOptions, canEditBudget, canEditProcesses, onSaveBudget, onSaveProcesses, lookups, onClose } = props;
+  const { row, ownProcesses, processOptions, canEditBudget, canEditProcesses, onSaveBudget, onSaveProcesses, lookups, onClose } = props;
   const { t } = useLanguage();
   const notify = useToast();
   const { node, parent } = row;
   const [budget, setBudget] = useState({ code: node.budgetCode, name: node.budgetName });
-  const [processes, setProcesses] = useState<string[]>(unit?.processes ?? []);
+  const [processes, setProcesses] = useState<string[]>([...(ownProcesses ?? [])]);
   const [newParent, setNewParent] = useState('');
   const canPickParent = !parent && canEditProcesses && lookups.parentOptions.length > 0;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const budgetChanged = budget.code.trim() !== node.budgetCode || budget.name.trim() !== node.budgetName;
-  const processesChanged = !!unit && !sameList(processes, unit.processes ?? []);
+  const processesChanged = !!ownProcesses && !sameList(processes, ownProcesses);
 
   const save = async () => {
     setSaving(true);
@@ -170,14 +170,14 @@ export const OrgDrawer: React.FC<OrgDrawerProps> = (props) => {
     let failed: string | null = null;
     if (newParent) failed = await lookups.saveParent(newParent);
     if (!failed && budgetChanged && canEditBudget) failed = await onSaveBudget({ budget_code: budget.code.trim(), budget_name: budget.name.trim() });
-    if (!failed && processesChanged && unit) failed = await onSaveProcesses(unit, processes);
+    if (!failed && processesChanged) failed = await onSaveProcesses(processes);
     setSaving(false);
     if (failed) return setError(failed);
     notify(t('setup.org.saved', { name: node.name }));
     onClose();
   };
 
-  const footer = (canEditBudget || canPickParent || (unit && canEditProcesses)) && (
+  const footer = (canEditBudget || canPickParent || (ownProcesses && canEditProcesses)) && (
     <div className="flex justify-end gap-2">
       <button type="button" onClick={onClose} className={buttonClass.secondary}>
         {t('common.cancel')}
@@ -197,7 +197,7 @@ export const OrgDrawer: React.FC<OrgDrawerProps> = (props) => {
           <Field label={t('setup.org.emsDepartment')}>{node.emsName || t('setup.org.chip.notInEms')}</Field>
         </div>
         <BudgetSection node={node} draft={budget} onChange={setBudget} canEdit={canEditBudget} departmentName={lookups.departmentName} />
-        <ProcessSection node={node} unit={unit} value={processes} onChange={setProcesses} options={processOptions} canEdit={canEditProcesses} />
+        <ProcessSection node={node} own={!!ownProcesses} value={processes} onChange={setProcesses} options={processOptions} canEdit={canEditProcesses} />
       </div>
     </Drawer>
   );

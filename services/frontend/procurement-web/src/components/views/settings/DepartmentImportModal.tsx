@@ -54,12 +54,12 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
     const found = classifyDepartments(departments, processes.map((p) => p.code));
     const onlyTeam = master.teams.length === 1 ? master.teams[0] : undefined;
     for (const d of found) {
-      // A team's and a part's processes come from their units: they are loaded without their own.
+      // A team's processes come from its parts, a part's from its units; a part with no unit keeps its own.
       if (d.level === 'team') {
         d.processes = [];
       } else if (d.level === 'part') {
         const part = partByCode.get(d.code);
-        d.processes = [];
+        d.processes = part && !units.some((u) => u.part === part.code) ? part.processes : [];
         const team = part?.team ? master.teams.find((x) => x.id === part.team) : undefined;
         const fallback = team ?? (d.parent ? undefined : onlyTeam);
         if (fallback) d.parent = fallback.departmentCode || fallback.code || fallback.id;
@@ -140,8 +140,8 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
         width: 165,
         options: processes.map((p) => ({ value: p.code, label: p.name })),
         get: (d) => d.processes,
-        // The server makes a part's and a team's processes from their units' on every save.
-        validate: (v, d) => (d.level !== 'UNIT' && list(v).length ? 'Set processes on the units: a part or team takes its units\' processes.' : null),
+        // The server makes a team's processes from its parts', and a part's from its units' when it has some.
+        validate: (v, d) => (d.level === 'TEAM' && list(v).length ? 'Set processes on its parts or units: a team takes theirs.' : null),
       },
       {
         key: 'status',
@@ -328,7 +328,7 @@ export const DepartmentImportModal: React.FC<{ onClose: () => void; onDone: (mes
               saveLabel={t('settings.loadToSystem', 'Load to system')}
               height={400}
               onSave={onImportSave}
-              hint="Pick the processes of each unit (a part or team takes its units'). Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
+              hint="Pick the processes of each unit, or of a part that has no unit. Parent Code: the team of a part (optional), the part of a unit. Uncheck Load or delete rows you do not want, then click Load to system."
             />
           )}
         </div>
