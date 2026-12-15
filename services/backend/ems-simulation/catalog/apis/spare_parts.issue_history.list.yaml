@@ -1,0 +1,28 @@
+id: spare_parts.issue_history.list
+name: Retrieve Issue History (XMI)
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/issue_history/list.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_Search
+    schema: spare_parts.issue_history.ds_Search.schema
+  - name: ds_ItemInfo
+    schema: spare_parts.issue_history.ds_ItemInfo.schema
+execution:
+  type: fixture
+  fixture_id: fixture.spare_parts.issue_history.list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_List
+    schema: spare_parts.issue_history.ds_List.schema

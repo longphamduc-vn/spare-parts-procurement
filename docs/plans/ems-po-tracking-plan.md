@@ -1,0 +1,72 @@
+# EMS PO tracking: monthly sync, status, actual price, corrections
+
+Status: agreed with the user, step 1 in progress.
+
+## Goal
+Follow every EMS purchase (normal and emergency PO) of the organisation until it is closed, with the
+status kept up to date by a scheduled sync, the actual price taken from the issue history, and the
+wrong EMS data (budget team, EM No, requestor, department) corrected by an Admin.
+
+## Facts about the EMS data (measured on a capture)
+- One PRV gives one PO and one Q-code. Many requests are grouped into one PO request (`WOP-…`),
+  each line keeps its own WO and PO No.
+- Emergency POs often have no PRV (42 of 72 in the capture). Every line has a **WO number**, unique
+  and paired with one PO No: the WO number is the tracking key; PRV, PO request and PO No may be empty.
+- PRVs are never deleted, only rejected or cancelled.
+- `poCancelFlag` is not the truth: a cancelled PO may be received in full.
+- The PO price follows the current item price; the actual price is the unit price of the issue
+  transactions (173 of 181 issue rows carry the PO No; one price per PO).
+- Budget team, EM No, requestor and department on EMS are often wrong: they cannot filter the sync.
+
+## Sources (logical service names)
+| Data | Services | Block |
+|---|---|---|
+| Normal PO lines | `spare_parts.buy_review.list` then `spare_parts.prv_detail.list`, same filter and session, merged by PRV | month of request date |
+| Emergency PO lines | `spare_parts.emergency_po.list` | month of request date |
+| Issue history (price) | `spare_parts.issue_history.list` | month of issue date (split when too big) |
+
+Always send a date range: without it EMS answers the whole history.
+
+## Status rules (per WO line)
+| Case | Status | Open |
+|---|---|---|
+| received >= PO qty | Received (label "cancelled but received" when the cancel flag is set) | no |
+| cancel flag, received < PO qty | PO Cancel (partial cancel included) | no |
+| PRV rejected | Needs action; LEC may "Ignore" with a note | no |
+| otherwise | Waiting / Partly received / Late (past the confirmed delivery date) | yes |
+
+## Price
+Issued: unit price of the issue rows joined by PO No. Received but not issued: the PO's current
+price, labelled "provisional".
+
+## Sync
+- Monthly blocks for the whole organisation (no scope filter). First load from the latest month
+  back to 2016-01: about 130 months, a few minutes each, run in SSO hours over 2-3 days, with
+  progress, pause and resume; a block that times out is split (half month, then weeks).
+- Scheduled run (settings: on/off, weekdays, times): reload the current month, re-read open PRVs by
+  PRV number, re-read months holding open emergency lines. Closed months are not reloaded unless
+  asked ("Reload month").
+- Every run keeps a change log per line (status, quantities, dates) and a run history.
+- procurement-api owns the schedule and the data; ops-workflow makes the EMS calls.
+
+## Corrections
+Admin only, per line or in bulk (Excel export with EMS value, corrected value; import through
+ImportDialog with preview and validation). A correction keeps the EMS value it replaced: when EMS
+changes that field, the line shows "EMS changed". A reload never removes corrections.
+
+## Requests of this app
+A request links to a WO line (PRV number, or a confirmed suggestion: same Q-code, quantity, dates).
+Grouped requests (same Q-code, same budget team, grouped after the leader review) share one line;
+the received quantity goes first to the earliest usage date (replanned date when set).
+"Create PO bundle" is only a disabled button for now.
+
+## Steps (one commit each)
+1. Endpoint map and ems-simulation catalog for `spare_parts.prv_detail.list` and
+   `spare_parts.issue_history.list`.
+2. Storage (WO lines, issue rows, corrections, change log, sync blocks), sync jobs, status and price
+   rules, scheduler, first load. Needs a stack restart: ask first.
+3. Sync management screen (month grid per source, progress, schedule settings, run now).
+4. PO tracking screen: labels, Admin corrections, Excel export/import, LEC ignore.
+5. Progress screen reads the stored lines; received quantity split; disabled "Create PO bundle".
+
+Later: PO bundle creation, `woDesc` parsing (building, line, process, reason).

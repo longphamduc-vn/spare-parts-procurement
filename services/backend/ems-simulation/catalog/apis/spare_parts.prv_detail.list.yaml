@@ -1,0 +1,30 @@
+id: spare_parts.prv_detail.list
+name: Retrieve PRV No Data (detail list)
+domain: spare_parts
+version: 1.0.0
+enabled: true
+endpoint:
+  method: POST
+  path: /ems/spare_parts/prv_detail/list.do
+request:
+  params:
+  - _ems_userId
+  - _ems_organizationId
+  - _ems_language
+  datasets:
+  - name: ds_search
+    schema: spare_parts.prv_detail.ds_search.schema
+  - name: ds_ItemInfo
+    schema: spare_parts.prv_detail.ds_ItemInfo.schema
+  - name: ds_PoRvNo
+    schema: spare_parts.prv_detail.ds_PoRvNo.schema
+execution:
+  type: fixture
+  fixture_id: fixture.spare_parts.prv_detail.list
+response:
+  params:
+  - errorCode
+  - errorMsg
+  datasets:
+  - name: ds_prvNoInfo
+    schema: spare_parts.prv_detail.ds_prvNoInfo.schema

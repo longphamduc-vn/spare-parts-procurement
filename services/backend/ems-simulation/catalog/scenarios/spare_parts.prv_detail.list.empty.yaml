@@ -1,0 +1,105 @@
+id: spare_parts.prv_detail.list.empty
+api_id: spare_parts.prv_detail.list
+enabled: true
+priority: 10
+match:
+  params:
+    _scenario: empty
+response:
+  params:
+    errorCode: '1'
+    errorMsg: No records found
+  datasets:
+    ds_prvNoInfo:
+      cols:
+      - checked
+      - prvNo
+      - prvNoFlag
+      - reviewerFlag
+      - confirmFlag
+      - prvStatus
+      - itemType
+      - item
+      - itemDesc
+      - itemStatus
+      - requestQty
+      - overShortageQty
+      - unitPrice
+      - reqAmount
+      - requestorName
+      - requestorDept
+      - requestDate
+      - reviewerName
+      - emNo
+      - emNoDesc
+      - budgetDept
+      - requestComment
+      - reviewComment
+      - emNoBudget
+      - scheduledUseDate
+      - orderTypeDesc
+      - owningDept
+      - bufferZone
+      - wacCode
+      - wacDesc
+      - vendorName
+      - realLeadTime
+      - makerOnHand
+      - supplierStatus
+      - deliveryConfirmDate
+      - unitPriceStatus
+      - poRequestNo
+      - approvalInfo
+      - workOrder
+      - woDesc
+      - poNo
+      - poDate
+      - poQty
+      - poPrice
+      - poAmount
+      - receivingQty
+      - receivingDate
+      - poCancelFlag
+      - confirmDate
+      - confirmName
+      - attachment
+      - sscsAttachment
+      - prvStatusCode
+      - itemTypeCode
+      - unitPriceStatusCode
+      - reviewerId
+      - instanceId
+      - requestorId
+      - requestorDeptCode
+      - inventoryItemId
+      - organizationId
+      - wipEntityId
+      - requisitionLineId
+      - txnGroupId
+      - lineLocationId
+      - poRequestMasterId
+      - budgetDeptCode
+      - orderType
+      - vendorId
+      - approverId
+      - owningDepartmentId
+      - owningDeptCode
+      - reviewItemQty
+      - delayReasonName
+      - reqPoChgFlag
+      - buyer
+      - poOwner
+      - stopPo
+      - plannerCode
+      - fullLeadTime
+      - addPoReason
+      - publicFlag
+      - periodicFlag
+      - alterItem
+      - useDate
+      - reasonDesc
+      - minOrderQty
+      - waitRepairQty
+      - buyItemTypeCode
+      count: 0
+      rows: []

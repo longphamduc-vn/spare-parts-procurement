@@ -30,10 +30,12 @@ connectors:
     - spare_parts.buy_review.list
     - spare_parts.emergency_po.list
     - spare_parts.estimate_request.list
+    - spare_parts.issue_history.list
     - spare_parts.item_detail.retrieve
     - spare_parts.other_site_po_review.list
     - spare_parts.po_price_by_site.list
     - spare_parts.po_request.retrieve
+    - spare_parts.prv_detail.list
     - spare_parts.stock_status.search
     - spare_parts.transfer_request.list
     - stock_management.target_stock.detail_search
@@ -300,6 +302,19 @@ steps:
     in_datasets: ${inputs.in_datasets}
     out_datasets:
     - ds_list
+- id: call_spare_parts_issue_history_list
+  type: call
+  if: inputs['api'] == 'spare_parts.issue_history.list'
+  with:
+    connector: ems
+    operation: spare_parts.issue_history.list
+    params:
+      _ems_userId: '@session.user_id'
+      _ems_organizationId: '@session.organization_id'
+      _ems_language: ${inputs.language}
+    in_datasets: ${inputs.in_datasets}
+    out_datasets:
+    - ds_List
 - id: call_spare_parts_item_detail_retrieve
   type: call
   if: inputs['api'] == 'spare_parts.item_detail.retrieve'
@@ -354,6 +369,19 @@ steps:
     in_datasets: ${inputs.in_datasets}
     out_datasets:
     - ds_param
+- id: call_spare_parts_prv_detail_list
+  type: call
+  if: inputs['api'] == 'spare_parts.prv_detail.list'
+  with:
+    connector: ems
+    operation: spare_parts.prv_detail.list
+    params:
+      _ems_userId: '@session.user_id'
+      _ems_organizationId: '@session.organization_id'
+      _ems_language: ${inputs.language}
+    in_datasets: ${inputs.in_datasets}
+    out_datasets:
+    - ds_prvNoInfo
 - id: call_spare_parts_stock_status_search
   type: call
   if: inputs['api'] == 'spare_parts.stock_status.search'

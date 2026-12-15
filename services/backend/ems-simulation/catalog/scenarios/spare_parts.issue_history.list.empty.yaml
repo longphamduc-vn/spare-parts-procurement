@@ -1,0 +1,54 @@
+id: spare_parts.issue_history.list.empty
+api_id: spare_parts.issue_history.list
+enabled: true
+priority: 10
+match:
+  params:
+    _scenario: empty
+response:
+  params:
+    errorCode: '1'
+    errorMsg: No records found
+  datasets:
+    ds_List:
+      cols:
+      - partNo
+      - itemDesc
+      - issueQty
+      - transactionType
+      - unitPrice
+      - amount
+      - emNo
+      - issueDate
+      - requestorName
+      - requestorTeam
+      - wo
+      - woType
+      - failureTypeCode
+      - problemContent
+      - categoryCode
+      - issueReasonContent
+      - itemSpec
+      - catalogGroup
+      - model
+      - maker
+      - woOwningDeptCode
+      - woBudgetDeptCode
+      - emOwningDeptCode
+      - emBudgetDeptCode
+      - woOwningDeptName
+      - woBudgetDeptName
+      - woBudgetDeptTeam
+      - emOwningDeptName
+      - emBudgetDeptName
+      - lpnNo
+      - poNo
+      - poReceivingDate
+      - partsUseTypeCode
+      - subInventoryCode
+      - transactionId
+      - woDesc
+      - damdang
+      - center
+      count: 0
+      rows: []

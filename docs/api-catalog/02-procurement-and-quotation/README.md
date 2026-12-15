@@ -55,3 +55,11 @@ Nhóm API quản lý vòng đời yêu cầu báo giá linh kiện (RFQ), mua h�
 - **Response Dataset**:
   - `ds_list`: Danh sách phiếu luân chuyển vật tư nội bộ (`requestNo`, `item`, `requestQty`, `currencyCode`)
 - **Nghiệp vụ**: Quản lý việc chuyển kho linh kiện giữa các đơn vị/nhà máy mà không cần mua mới từ bên ngoài.
+
+#### 8. `spare_parts.prv_detail.list`
+- **Đường dẫn**: `/ems/spare_parts/prv_detail/list.do`
+- **Method**: `POST`
+- **Request Datasets**: `ds_search` (cùng bộ lọc với `spare_parts.buy_review.list`, thêm `excelExportFlag=Y`), `ds_ItemInfo`, `ds_PoRvNo`
+- **Response Dataset**:
+  - `ds_prvNoInfo`: Chi tiết PRV kèm PO (`prvNo`, `workOrder`, `poRequestNo`, `poNo`, `poQty`, `poPrice`, `receivingQty`, `receivingDate`, `deliveryConfirmDate`, `poCancelFlag`, `budgetDept`, `budgetDeptCode`, `vendorName`, `buyer`, `woDesc`)
+- **Nghiệp vụ**: Bản đầy đủ của danh sách buy-review (bản xuất Excel). Gọi sau `spare_parts.buy_review.list` với cùng bộ lọc; nguồn trạng thái PO cho việc theo dõi PO (`docs/plans/ems-po-tracking-plan.md`).

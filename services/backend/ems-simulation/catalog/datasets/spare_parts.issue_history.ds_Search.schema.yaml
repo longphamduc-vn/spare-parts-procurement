@@ -1,0 +1,44 @@
+id: spare_parts.issue_history.ds_Search.schema
+name: ds_Search Dataset Schema
+version: 1.0.0
+columns:
+- name: organizationId
+  type: string
+- name: budgetDeptCode
+  type: string
+- name: budgetDeptName
+  type: string
+- name: buyItemType
+  type: string
+- name: requestorId
+  type: string
+- name: requestorName
+  type: string
+- name: requestorTeam
+  type: string
+- name: requestorTeamName
+  type: string
+- name: reviewerId
+  type: string
+- name: reviewerName
+  type: string
+- name: emNo
+  type: string
+- name: itemCond
+  type: string
+- name: fromValue
+  type: string
+- name: toValue
+  type: string
+- name: subinventory
+  type: string
+- name: subinventoryDesc
+  type: string
+- name: chkHistory
+  type: string
+- name: chkStock
+  type: string
+- name: instanceId
+  type: string
+- name: userId
+  type: string

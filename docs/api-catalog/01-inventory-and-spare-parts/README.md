@@ -44,3 +44,11 @@ Nhóm API phục vụ tra cứu thông tin tồn kho, số lượng khả dụng
 - **Response Datasets**:
   - `ds_Rtn`: `item`, `disuseInventoryFlag`, `agingInterlockFlag`, `unitPriceStatusCode`, `buyerId`
 - **Nghiệp vụ**: Popup cảnh báo trạng thái mua hàng, kiểm tra vật tư bị khóa liên kết (Interlock), vật tư tồn đọng lâu năm (Aging).
+
+#### 5. `spare_parts.issue_history.list`
+- **Đường dẫn**: `/ems/spare_parts/issue_history/list.do`
+- **Method**: `POST`
+- **Request Datasets**: `ds_Search` (`organizationId`, `itemCond`, `fromValue`, `toValue` dạng `yyyyMMdd`), `ds_ItemInfo`
+- **Response Dataset**:
+  - `ds_List`: Từng giao dịch xuất kho (`transactionId`, `partNo`, `issueQty`, `unitPrice`, `amount`, `issueDate`, `emNo`, `wo`, `woType`, `categoryCode`, `woBudgetDeptCode`, `poNo`, `lpnNo`, `woDesc`)
+- **Nghiệp vụ**: Lịch sử xuất kho. Đơn giá trên giao dịch là giá thực của PO (nối qua `poNo`); `woDesc` chứa tòa nhà, line, công đoạn, lý do thay thế dạng text tự do.
