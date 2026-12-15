@@ -10,6 +10,7 @@ paths:
 - procurement-web: check with `npm run check:changed [-- <my files>]` while working and
   `-- --full` once before the commit. It runs eslint (warnings too), the clean-code limits against
   the base, tsc and the related tests plus the i18n/conventions guards, with 2 workers.
+  New untracked test files are not among the related tests: run them with `npx vitest run <files>`.
 - Python services: `python scripts/check_py_changed.py [<my files>] [--full]` from the repo root.
 - No `Array.prototype.at()` in procurement-web, tests included: the TS lib is ES2020, so vitest
   passes and only tsc fails; write `slice(-1)[0]`.
