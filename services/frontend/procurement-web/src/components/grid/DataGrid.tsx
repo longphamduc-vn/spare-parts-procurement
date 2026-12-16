@@ -27,6 +27,10 @@ export interface DataGridProps<T> {
   saveLabel?: string;
   /** The rows are given: no add or delete buttons (e.g. requisitions in the appraisal). */
   fixedRows?: boolean;
+  /** Called live whenever unsaved cell edits change (for real-time summaries). */
+  onDraftChange?: (changes: GridChanges) => void;
+  /** Called when the user double-clicks a read-only cell in a row (e.g. to open a detail drawer). */
+  onRowOpen?: (key: string) => void;
 }
 
 const btn =
@@ -46,7 +50,7 @@ function engineColumn<T>(c: GridColumn<T>): EngineColumn {
  * reason shows on hover). Nothing is saved while a cell is wrong. The spreadsheet library is
  * loaded on first use and stays inside engine/.
  */
-export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, height = 420, onSave, hint, allNew = false, saveLabel, fixedRows = false }: DataGridProps<T>) {
+export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, height = 420, onSave, hint, allNew = false, saveLabel, fixedRows = false, onDraftChange, onRowOpen }: DataGridProps<T>) {
   const { t } = useLanguage();
   const host = useRef<HTMLDivElement>(null);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -85,6 +89,20 @@ export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, 
     changed: state.rows.filter((r) => r.status === 'changed').length,
     deleted: state.deletes.length,
   };
+
+  const draftCbRef = useRef(onDraftChange);
+  draftCbRef.current = onDraftChange;
+  const lastDraftSig = useRef('');
+  useEffect(() => {
+    if (!draftCbRef.current) return;
+    const upserts = state.rows
+      .filter((r) => r.status === 'new' || r.status === 'changed')
+      .map((r) => ({ key: r.key, draft: r.draft, isNew: r.status === 'new' }));
+    const sig = JSON.stringify({ upserts, deletes: state.deletes });
+    if (sig === lastDraftSig.current) return;
+    lastDraftSig.current = sig;
+    draftCbRef.current({ upserts, deletes: state.deletes });
+  }, [state]);
 
   // The engine is rebuilt only when the columns (titles, types, options) or the rights change.
   const signature = JSON.stringify(columns.map((c) => [c.key, c.title, c.type, c.required, c.readOnly, c.options])) + canEdit;
@@ -147,7 +165,17 @@ export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, 
       columns.forEach((c, x) => next.set(`${x}:${r.index}`, { className: r.status === 'new' ? 'dg-new' : 'dg-changed' }));
     }
     columns.forEach((c, x) => {
-      if (c.readOnly) for (const r of state.rows) next.set(`${x}:${r.index}`, { ...next.get(`${x}:${r.index}`), className: `${next.get(`${x}:${r.index}`)?.className ?? ''} dg-readonly`.trim() });
+      if (c.readOnly) {
+        for (const r of state.rows) {
+          const val = String(r.draft[c.key] ?? '');
+          const title = val.length > 24 ? val : undefined;
+          next.set(`${x}:${r.index}`, {
+            ...next.get(`${x}:${r.index}`),
+            className: `${next.get(`${x}:${r.index}`)?.className ?? ''} dg-readonly`.trim(),
+            ...(title ? { title } : {}),
+          });
+        }
+      }
     });
     for (const [k, message] of state.errors) {
       const [y, key] = k.split(':');
@@ -157,6 +185,27 @@ export function DataGrid<T>({ columns, rows, rowKey, keyColumn, canEdit, label, 
     marks.current = next;
     engine.current?.repaint([...next.keys()].map((k) => k.split(':').map(Number) as [number, number]));
   }, [state, columns]);
+
+  const rowOpenRef = useRef(onRowOpen);
+  rowOpenRef.current = onRowOpen;
+  const rowsRef = useRef(state.rows);
+  rowsRef.current = state.rows;
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const onDblClick = (ev: MouseEvent) => {
+      if (!rowOpenRef.current) return;
+      const td = (ev.target as HTMLElement | null)?.closest('td');
+      if (!td || !td.classList.contains('dg-readonly')) return;
+      const yAttr = td.getAttribute('data-y');
+      const y = yAttr !== null ? Number(yAttr) : NaN;
+      if (Number.isNaN(y)) return;
+      const row = rowsRef.current.find((r) => r.index === y);
+      if (row && row.key) rowOpenRef.current(row.key);
+    };
+    el.addEventListener('dblclick', onDblClick);
+    return () => el.removeEventListener('dblclick', onDblClick);
+  }, [status]);
 
   const save = useCallback(async () => {
     if (!canEdit || saving || state.dirty === 0 || state.errors.size > 0) return;

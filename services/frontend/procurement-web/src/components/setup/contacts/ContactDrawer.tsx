@@ -51,6 +51,20 @@ const ContactFields: React.FC<{ draft: ContactDraft; onChange: (d: ContactDraft)
         <input type="checkbox" checked={draft.active} onChange={(e) => set({ active: e.target.checked })} disabled={disabled} />
         {t('sourcing.active')}
       </label>
+      {draft.role === 'PURCHASER' && (
+        <div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={draft.handlesQuote}
+              onChange={(e) => set({ handlesQuote: e.target.checked })}
+              disabled={disabled}
+            />
+            {t('sourcing.handlesQuote')}
+          </label>
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{t('sourcing.handlesQuoteHint')}</p>
+        </div>
+      )}
     </>
   );
 };

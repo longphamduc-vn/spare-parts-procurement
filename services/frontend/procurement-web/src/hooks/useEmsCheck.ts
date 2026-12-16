@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useProcurement } from '../context/ProcurementContext';
 import { lookupQCode } from '../data/nexacroItems';
 import { itemsApi, type ItemStatus } from '../services/itemsApi';
@@ -19,6 +20,7 @@ const CONCURRENCY = 4;
  */
 export function useEmsCheck(contacts: SourcingContacts, report: (doneMsg: string, errors: string[]) => void) {
   const { session, getToken } = useAuth();
+  const { t } = useLanguage();
   const { reviewRequisition } = useProcurement();
   const [checkingEms, setCheckingEms] = useState(false);
 
@@ -54,7 +56,7 @@ export function useEmsCheck(contacts: SourcingContacts, report: (doneMsg: string
       const res = await itemsApi.check(token, codes);
       for (const row of res.items) if (row.status) out.set(row.item.trim().toUpperCase(), row.status);
     } catch (err) {
-      errors.push(`EMS status check: ${err instanceof Error ? err.message : String(err)}`);
+      errors.push(t('reviewList.emsStatusCheckError', { error: err instanceof Error ? err.message : String(err) }));
     }
     return out;
   };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
+import { Eye, KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { lookupQCode } from '../../data/nexacroItems';
 import { setupPath } from '../../routes/config';
@@ -11,6 +12,7 @@ import {
   DEFAULT_TEMPLATES,
   TEMPLATES_KEY,
   contactNamed,
+  listMail,
   planMails,
   purchaseTeam,
   type MailGroup,
@@ -21,6 +23,8 @@ import {
 } from '../../utils/sourcing';
 import { useSourcingContacts } from '../setup/contacts/useSourcingContacts';
 import { useListMail } from '../setup/contacts/useListMail';
+import { useMailSignature } from '../setup/contacts/useMailSignature';
+import { MailPreview } from '../setup/contacts/MailPreview';
 import { isUnusedStopReason } from '../../utils/qcodeVerdict';
 
 export type ApplyToGroup = (reqs: readonly RequisitionItem[], action: ReviewAction, payload: ReviewPayload, done: (n: number) => string) => void;
@@ -46,22 +50,24 @@ export const CodeGroupHeader: React.FC<{ g: CodeGroup; issue: CodeIssue; stopRea
         <span className="font-semibold whitespace-nowrap">
           {g.reqs.length} req. · {g.quantity} {g.unit}
         </span>
-        <span className="text-[11px] whitespace-nowrap">
-          {g.toRequest > 0 && <span className="text-rose-600 font-semibold">{g.toRequest} to request </span>}
-          {g.waiting > 0 && <span className="text-amber-700 dark:text-amber-300">{g.waiting} waiting ({g.askedFrom.join(', ')})</span>}
+        <span className="text-[11px] whitespace-nowrap inline-flex items-center gap-1.5">
+          {g.toRequest > 0 && <span className="text-rose-600 font-semibold">{g.toRequest} not sent</span>}
+          {g.toRequest > 0 && g.waiting > 0 && <span className="text-slate-500">·</span>}
+          {g.waiting > 0 && <span className="text-amber-700 dark:text-amber-300">{g.waiting} sent ({g.askedFrom.join(', ')})</span>}
         </span>
       </div>
     </td>
   </tr>
 );
 
-export type RequestMode = 'ACTIVE_CODE' | 'ASSIGN' | 'QUOTE';
+export type RequestMode = 'ACTIVE_CODE' | 'ASSIGN' | 'QUOTE' | 'ACTIVE_PRICE';
 type Mail = { to: SourcingContact; groups: MailGroup[] };
 
 const MODES: Record<RequestMode, { title: string; who: string }> = {
   ACTIVE_CODE: { title: 'Active Code (Stop PO)', who: 'Master Code' },
   ASSIGN: { title: 'Assign a purchaser', who: 'Purchase team' },
   QUOTE: { title: 'Price request', who: 'Purchaser' },
+  ACTIVE_PRICE: { title: 'Active price', who: 'Purchaser' },
 };
 
 const toGroups = (reqs: readonly RequisitionItem[], issue: CodeIssue, stopReasonOf?: (code?: string) => string): MailGroup[] =>
@@ -72,6 +78,13 @@ const toGroups = (reqs: readonly RequisitionItem[], issue: CodeIssue, stopReason
         ? stopReasonOf?.(g.itemCode) || item?.stop_po_detail_reason || item?.stop_po_reason_category || 'Stop PO'
         : undefined;
     return { itemCode: g.itemCode, title: g.title, unit: g.unit, reqs: g.reqs, item, stopReason };
+  });
+
+/** Approved requisitions by code, for the active price mail (the LEC check groups only rows still in review). */
+const approvedGroups = (reqs: readonly RequisitionItem[]): MailGroup[] =>
+  [...new Set(reqs.map((r) => r.itemCode ?? r.code))].map((itemCode) => {
+    const list = reqs.filter((r) => (r.itemCode ?? r.code) === itemCode);
+    return { itemCode, title: list[0].customName || list[0].title, unit: list[0].unit, reqs: list, item: lookupQCode(itemCode) };
   });
 
 /** Who gets which codes: Master Code by catalog group, the purchase team for assignments, the assigned purchaser for prices. */
@@ -90,7 +103,8 @@ function plan(
   const mails: Mail[] = [];
   const missing: MailGroup[] = [];
   for (const name of [...new Set(reqs.map((r) => r.quote?.purchaser ?? ''))]) {
-    const groups = toGroups(reqs.filter((r) => (r.quote?.purchaser ?? '') === name), 'QUOTE');
+    const own = reqs.filter((r) => (r.quote?.purchaser ?? '') === name);
+    const groups = mode === 'ACTIVE_PRICE' ? approvedGroups(own) : toGroups(own, 'QUOTE');
     const to = contactNamed(contacts, 'PURCHASER', name);
     if (to) mails.push({ to, groups });
     else missing.push(...groups);
@@ -118,12 +132,15 @@ export const RequestListDialog: React.FC<{
   onClose,
 }) => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const { contacts } = useSourcingContacts();
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
   const [sent, setSent] = useState<Set<string>>(new Set());
   // Real data: send through the company webmail; per recipient, sending / the error it answered.
   const { canSend, send } = useListMail();
+  const signature = useMailSignature();
   const [sending, setSending] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [sendError, setSendError] = useState<Record<string, string>>({});
   const { title, who } = MODES[mode];
   const { mails, missing } = plan(mode, reqs, contacts, stopReasonOf);
@@ -133,7 +150,8 @@ export const RequestListDialog: React.FC<{
     const codes = `${m.groups.length} code(s)`;
     if (mode === 'ACTIVE_CODE') apply(list, 'ACTIVE_CODE', { activeStatus: 'REQUESTED', contact: m.to.name }, (k) => `Active Code asked from ${m.to.name}: ${codes}, ${k} requisition(s)`);
     else if (mode === 'ASSIGN') apply(list, 'QUOTE', { quoteStep: 'ASK_ASSIGN', contact: m.to.name }, (k) => `Asked ${m.to.name} to assign a purchaser: ${codes}, ${k} requisition(s)`);
-    else apply(list, 'QUOTE', { quoteStatus: 'REQUESTED', contact: m.to.name }, (k) => `Price asked from ${m.to.name}: ${codes}, ${k} requisition(s)`);
+    // Approved requisitions take no more review actions: the active price mail is only sent.
+    else if (mode === 'QUOTE') apply(list, 'QUOTE', { quoteStatus: 'REQUESTED', contact: m.to.name }, (k) => `Price asked from ${m.to.name}: ${codes}, ${k} requisition(s)`);
     setSent((prev) => new Set(prev).add(m.to.employeeId));
   };
 
@@ -167,6 +185,14 @@ export const RequestListDialog: React.FC<{
                 {m.groups.length} code(s) · {m.groups.reduce((n, g) => n + g.reqs.length, 0)} req.
               </span>
               <div className="ml-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewId((cur) => (cur === m.to.employeeId ? null : m.to.employeeId))}
+                  aria-expanded={previewId === m.to.employeeId}
+                  className="h-7 px-2.5 rounded-md text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                >
+                  <Eye className="w-3 h-3" /> {t('reviewList.previewMail')}
+                </button>
                 {/* Signed out (sample data) no mail is sent: the button only records the request. */}
                 <button
                   type="button"
@@ -190,11 +216,16 @@ export const RequestListDialog: React.FC<{
                 </li>
               ))}
             </ul>
+            {previewId === m.to.employeeId && (
+              <div className="pt-2">
+                <MailPreview mail={listMail(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName, signature.html)} />
+              </div>
+            )}
           </div>
         ))}
         {missing.length > 0 && (
           <div className="text-rose-600">
-            {mode === 'QUOTE' ? 'Purchaser without a mail address in Settings' : `No ${who} in Settings`}: {missing.map((g) => g.itemCode).join(', ')}{' '}
+            {MODES[mode].who === 'Purchaser' ? 'Purchaser without a mail address in Settings' : `No ${who} in Settings`}: {missing.map((g) => g.itemCode).join(', ')}{' '}
             <button type="button" onClick={() => navigate(setupPath('contacts'))} className="text-indigo-600 hover:underline">
               Open Settings
             </button>

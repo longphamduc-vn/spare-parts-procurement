@@ -260,10 +260,11 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
   const clearInfoRequest = () => {
     next.infoRequestedFields = undefined;
   };
-  const checkQty = (qty: number): string | null => {
+  const checkQty = (qty: number, allowMore = false): string | null => {
     if (!Number.isInteger(qty) || qty <= 0) return 'Approved quantity must be a whole number above 0';
-    if (qty > req.quantity) return `Cannot approve more than the requested ${req.quantity}`;
-    if (qty < req.quantity && !note) return 'Give a reason for approving a lower quantity';
+    if (!allowMore && qty > req.quantity) return `Cannot approve more than the requested ${req.quantity}`;
+    if (allowMore && qty !== req.quantity && !note) return 'Give a reason for changing the quantity';
+    if (!allowMore && qty < req.quantity && !note) return 'Give a reason for approving a lower quantity';
     return null;
   };
 
@@ -365,7 +366,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       if (action === 'LEADER_DECISION') {
         const qty = payload.approvedQty ?? req.approvedQuantity ?? req.quantity;
         if (outcome === 'APPROVE') {
-          const err = qty === (req.approvedQuantity ?? req.quantity) ? null : checkQty(qty);
+          const err = qty === (req.approvedQuantity ?? req.quantity) ? null : checkQty(qty, true);
           if (err) return fail(err);
           next.approvedQuantity = qty;
           event.quantity = qty;
@@ -547,12 +548,13 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
     case 'RECLASSIFY': {
       // LEC's reason group (the requestor's demand reason stays as entered).
       if (payload.changes && 'reasonGroup' in payload.changes) {
-        const group = payload.changes.reasonGroup?.trim();
-        if (!group) return fail('Choose the reason group');
-        if (group === req.reasonGroup) return fail(`${req.code} is already in this reason group`);
-        next.reasonGroup = group;
-        next.changeLog = [...(req.changeLog ?? []), { revision, field: 'reasonGroup', from: show(req.reasonGroup), to: group, by: actor.name, at: nowIso }];
-        event.note = [`Reason group ${show(req.reasonGroup)} → ${group}`, note].filter(Boolean).join(' · ');
+        // An empty group clears the one set (the appraisal grid's empty cell); with none set there is nothing to do.
+        const group = payload.changes.reasonGroup?.trim() ?? '';
+        if (!group && !req.reasonGroup) return fail('Choose the reason group');
+        if (group && group === req.reasonGroup) return fail(`${req.code} is already in this reason group`);
+        next.reasonGroup = group || undefined;
+        next.changeLog = [...(req.changeLog ?? []), { revision, field: 'reasonGroup', from: show(req.reasonGroup), to: show(group), by: actor.name, at: nowIso }];
+        event.note = [`Reason group ${show(req.reasonGroup)} → ${show(group)}`, note].filter(Boolean).join(' · ');
         feedback = null;
         break;
       }

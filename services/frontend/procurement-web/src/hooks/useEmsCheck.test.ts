@@ -4,9 +4,13 @@ import { useEmsCheck } from './useEmsCheck';
 import { itemsApi } from '../services/itemsApi';
 import type { RequisitionItem } from '../types/requisition';
 import type { SourcingContacts } from '../utils/sourcing';
+import { translator } from '../i18n/translate';
+
+const t = translator('en');
 
 const reviewRequisition = vi.fn((): string | null => null);
 let session: object | null = null;
+vi.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ t }) }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ session, getToken: () => 't' }) }));
 vi.mock('../context/ProcurementContext', () => ({ useProcurement: () => ({ reviewRequisition }) }));
 vi.mock('../data/nexacroItems', () => ({

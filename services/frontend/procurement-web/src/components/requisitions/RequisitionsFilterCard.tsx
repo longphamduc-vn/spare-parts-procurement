@@ -1,4 +1,5 @@
 import React from 'react';
+import { CornerDownRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useMasterData } from '../../context/MasterDataContext';
@@ -6,20 +7,25 @@ import { FindInput } from '../common/FindInput';
 import { FilterChips } from '../common/FilterChips';
 import { Figure } from './RequisitionBadges';
 import {
+  ACTIVE_CODE_STATE_FILTERS,
   ACTIVE_CODE_SUB_FILTERS,
   DONE_STATUSES,
-  PRICE_SUB_FILTERS,
+  PRICE_STAGES,
+  matchesActiveCodeState,
   matchesActiveCodeSub,
+  matchesPriceStage,
   matchesPriceSub,
   matchesStatusFilter,
   statusFiltersFor,
+  type ActiveCodeStateFilter,
   type ActiveCodeSubFilter,
+  type PriceStage,
   type PriceSubFilter,
 } from './requisitionList';
 import { ANY_PROCESS, isAnyProcess } from '../../utils/masterData';
 import { codeGroups, lecCheck, matchesReadiness, type ReadinessFilter } from '../../utils/lecCheck';
 import { stageOf } from '../../utils/review';
-import type { RequisitionFilters } from '../../hooks/useRequisitionFilters';
+import type { GroupBy, RequisitionFilters } from '../../hooks/useRequisitionFilters';
 import type { useOverdueByRequisition } from '../../hooks/useOverdue';
 import type { ProcessType } from '../../types';
 import { PURPOSE_FILTERS, type PurposeFilter } from '../../utils/requisitionPurpose';
@@ -48,76 +54,172 @@ const ScopeFigures: React.FC<{ f: RequisitionFilters; overdue: ReturnType<typeof
 };
 
 /** Quick filter chips: readiness (LEC check) or status, then the price steps of the price group. */
-export const ScopeChips: React.FC<{ f: RequisitionFilters; onClear: () => void }> = ({ f, onClear }) => {
+export const ScopeChips: React.FC<{
+  f: RequisitionFilters;
+  onClear: () => void;
+  /** On Request PO: single-row EMS flags merged into the top level alongside Active Code / Price / Ready. */
+  poExtra?: {
+    active: 'NONE' | 'DISUSE' | 'TRANSFER' | 'PO_OPT' | 'UNCHECKED';
+    counts: { DISUSE: number; TRANSFER: number; PO_OPT: number; UNCHECKED: number };
+    onChange: (id: 'NONE' | 'DISUSE' | 'TRANSFER' | 'PO_OPT' | 'UNCHECKED') => void;
+  };
+}> = ({ f, onClear, poExtra }) => {
   const { t } = useLanguage();
-  const readinessCount = (r: ReadinessFilter) => f.scopedItems.filter((x) => matchesReadiness(lecCheck(x), r) && (r === 'REQUESTOR' || stageOf(x) === 'LEC')).length;
-  const reqsByCode = (issue: 'ACTIVE_CODE' | 'QUOTE') => codeGroups(f.scopedItems, issue).reduce((k, g) => k + g.reqs.length, 0);
+  const isPoRequest = f.perspective === 'PO_REQUEST';
+  const readinessCount = (r: ReadinessFilter) =>
+    f.scopedItems.filter((x) => {
+      const c = lecCheck(x);
+      if (isPoRequest && r === 'READY') return !matchesReadiness(c, 'ACTIVE_CODE') && !matchesReadiness(c, 'QUOTE');
+      return matchesReadiness(c, r) && (isPoRequest || r === 'REQUESTOR' || stageOf(x) === 'LEC');
+    }).length;
+  const reqsByCode = (issue: 'ACTIVE_CODE' | 'QUOTE') =>
+    isPoRequest
+      ? f.scopedItems.filter((x) => matchesReadiness(lecCheck(x), issue)).length
+      : codeGroups(f.scopedItems, issue).reduce((k, g) => k + g.reqs.length, 0);
   const codesTitle = (issue: 'ACTIVE_CODE' | 'QUOTE') => {
-    const n = codeGroups(f.scopedItems, issue).length;
+    const n = isPoRequest
+      ? new Set(f.scopedItems.filter((x) => matchesReadiness(lecCheck(x), issue)).map((x) => x.itemCode ?? x.code)).size
+      : codeGroups(f.scopedItems, issue).length;
     return n === 1 ? t('reviewList.codesTitleOne') : t('reviewList.codesTitle', { count: n });
   };
   const statusCount = (filter: string) => f.scopedItems.filter((r) => matchesStatusFilter(r.status, filter)).length;
   return (
-    <>
-      {f.isCheck ? (
-        <FilterChips<ReadinessFilter>
-          ariaLabel={t('reviewList.readiness')}
-          active={f.readiness}
-          onChange={(r) => {
-            f.setReadiness(r);
-            if (r !== 'QUOTE') f.setPriceSubFilter('ALL');
-            if (r !== 'ACTIVE_CODE') f.setActiveCodeSubFilter('ALL');
-            onClear();
-          }}
-          chips={[
-            { id: 'ALL', label: t('reviewList.chip.ALL'), count: f.scopedItems.length },
-            { id: 'ACTIVE_CODE', label: t('reviewList.chip.ACTIVE_CODE'), count: reqsByCode('ACTIVE_CODE'), title: codesTitle('ACTIVE_CODE') },
-            { id: 'QUOTE', label: t('reviewList.chip.QUOTE'), count: reqsByCode('QUOTE'), title: codesTitle('QUOTE') },
-            { id: 'REQUESTOR', label: t('reviewList.chip.REQUESTOR'), count: readinessCount('REQUESTOR') },
-            { id: 'READY', label: t('reviewList.chip.READY'), count: readinessCount('READY') },
-          ]}
-        />
-      ) : (
-        <FilterChips
-          ariaLabel={t('reviewList.statusChips')}
-          active={f.statusFilter}
-          onChange={f.setStatusFilter}
-          chips={statusFiltersFor(f.perspective).map((st) => ({ id: st.id, label: t(`reviewList.status.${st.id}`), count: statusCount(st.id) }))}
-        />
-      )}
-      {f.groupIssue === 'ACTIVE_CODE' && (
-        <>
-          <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
-          <FilterChips<ActiveCodeSubFilter>
-            ariaLabel={t('reviewList.stopReasonSteps')}
-            active={f.activeCodeSubFilter}
-            onChange={(sub) => {
-              f.setActiveCodeSubFilter(sub);
+    <div className="space-y-1.5 w-full">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {f.isCheck ? (
+          <FilterChips<string>
+            ariaLabel={t('reviewList.readiness')}
+            active={poExtra && poExtra.active !== 'NONE' ? poExtra.active : f.readiness}
+            onChange={(r) => {
+              if (r === 'DISUSE' || r === 'TRANSFER' || r === 'PO_OPT' || r === 'UNCHECKED') {
+                f.setReadiness('ALL');
+                f.setPriceStage('ALL');
+                f.setPriceSubFilter('ALL');
+                f.setActiveCodeSubFilter('ALL');
+                f.setActiveCodeStateFilter('ALL');
+                poExtra?.onChange(r);
+                onClear();
+                return;
+              }
+              poExtra?.onChange('NONE');
+              f.setReadiness(r as ReadinessFilter);
+              if (r !== 'QUOTE') {
+                f.setPriceStage('ALL');
+                f.setPriceSubFilter('ALL');
+              }
+              if (r !== 'ACTIVE_CODE') {
+                f.setActiveCodeSubFilter('ALL');
+                f.setActiveCodeStateFilter('ALL');
+              }
               onClear();
             }}
-            chips={ACTIVE_CODE_SUB_FILTERS.map((s) => ({
-              id: s.id,
-              label: t(`reviewList.activeCodeStep.${s.id}`),
-              count: f.activeCodeScoped.filter((r) => matchesActiveCodeSub(f.stopReasonOf?.(r.itemCode), s.id)).length,
-            }))}
+            chips={[
+              { id: 'ALL', label: t('reviewList.chip.ALL'), count: f.scopedItems.length },
+              { id: 'ACTIVE_CODE', label: t('reviewList.chip.ACTIVE_CODE'), count: reqsByCode('ACTIVE_CODE'), title: codesTitle('ACTIVE_CODE') },
+              { id: 'QUOTE', label: t('reviewList.chip.QUOTE'), count: reqsByCode('QUOTE'), title: codesTitle('QUOTE') },
+              ...(poExtra
+                ? [
+                    { id: 'DISUSE', label: t('reviewList.chip.DISUSE'), count: poExtra.counts.DISUSE },
+                    { id: 'TRANSFER', label: t('reviewList.chip.TRANSFER'), count: poExtra.counts.TRANSFER },
+                    { id: 'PO_OPT', label: t('reviewList.chip.PO_OPT'), count: poExtra.counts.PO_OPT },
+                    { id: 'UNCHECKED', label: t('reviewList.chip.UNCHECKED'), count: poExtra.counts.UNCHECKED },
+                  ]
+                : []),
+              ...(!isPoRequest ? [{ id: 'REQUESTOR', label: t('reviewList.chip.REQUESTOR'), count: readinessCount('REQUESTOR') }] : []),
+              { id: 'READY', label: t('reviewList.chip.READY'), count: readinessCount('READY') },
+            ]}
           />
-        </>
+        ) : (
+          <FilterChips
+            ariaLabel={t('reviewList.statusChips')}
+            active={f.statusFilter}
+            onChange={f.setStatusFilter}
+            chips={statusFiltersFor(f.perspective).map((st) => ({ id: st.id, label: t(`reviewList.status.${st.id}`), count: statusCount(st.id) }))}
+          />
+        )}
+      </div>
+      {f.groupIssue === 'ACTIVE_CODE' && (
+        <div className="space-y-1.5 pl-3 ml-1 border-l-2 border-blue-200 dark:border-blue-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{t('reviewList.stopReasonSteps')}:</span>
+            <FilterChips<ActiveCodeSubFilter>
+              ariaLabel={t('reviewList.stopReasonSteps')}
+              active={f.activeCodeSubFilter}
+              onChange={(sub) => {
+                f.setActiveCodeSubFilter(sub);
+                onClear();
+              }}
+              chips={ACTIVE_CODE_SUB_FILTERS.map((s) => ({
+                id: s.id,
+                label: t(`reviewList.activeCodeStep.${s.id}`),
+                count: f.activeCodeScoped.filter((r) => matchesActiveCodeSub(f.stopReasonOf?.(r.itemCode), s.id)).length,
+              }))}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 pl-3 ml-1.5 border-l-2 border-slate-200 dark:border-slate-700">
+            <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{t('reviewList.activeCodeStateSteps')}:</span>
+            <FilterChips<ActiveCodeStateFilter>
+              ariaLabel={t('reviewList.activeCodeStateSteps')}
+              active={f.activeCodeStateFilter}
+              onChange={(st) => {
+                f.setActiveCodeStateFilter(st === f.activeCodeStateFilter ? 'ALL' : st);
+                onClear();
+              }}
+              chips={ACTIVE_CODE_STATE_FILTERS.map((s) => ({
+                id: s.id,
+                label: t(`reviewList.activeCodeState.${s.id}`),
+                count: f.activeCodeScoped.filter(
+                  (r) => matchesActiveCodeSub(f.stopReasonOf?.(r.itemCode), f.activeCodeSubFilter) && matchesActiveCodeState(r, s.id),
+                ).length,
+              }))}
+            />
+          </div>
+        </div>
       )}
       {f.groupIssue === 'QUOTE' && (
-        <>
-          <span className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1" />
-          <FilterChips<PriceSubFilter>
-            ariaLabel={t('reviewList.priceSteps')}
-            active={f.priceSubFilter}
-            onChange={(p) => {
-              f.setPriceSubFilter(p);
-              onClear();
-            }}
-            chips={PRICE_SUB_FILTERS.map((p) => ({ id: p.id, label: t(`reviewList.priceStep.${p.id}`), count: f.quoteScoped.filter((r) => matchesPriceSub(r, p.id)).length }))}
-          />
-        </>
+        <div className="space-y-1.5 pl-3 ml-1 border-l-2 border-blue-200 dark:border-blue-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{t('reviewList.priceStageLabel')}:</span>
+            <FilterChips<PriceStage>
+              ariaLabel={t('reviewList.priceStageLabel')}
+              active={f.priceStage}
+              onChange={(stage) => {
+                f.setPriceStage(stage);
+                f.setPriceSubFilter('ALL');
+                onClear();
+              }}
+              chips={PRICE_STAGES.map((st) => ({
+                id: st.id,
+                label: t(`reviewList.priceStage.${st.id}`),
+                count: f.quoteScoped.filter((r) => matchesPriceStage(r, st.id)).length,
+              }))}
+            />
+          </div>
+          {f.priceStage !== 'ALL' && (
+            <div className="flex flex-wrap items-center gap-1.5 pl-3 ml-1.5 border-l-2 border-slate-200 dark:border-slate-700">
+              <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">{t('reviewList.priceStatusLabel')}:</span>
+              <FilterChips<PriceSubFilter>
+                ariaLabel={t('reviewList.priceSteps')}
+                active={f.priceSubFilter}
+                onChange={(p) => {
+                  f.setPriceSubFilter(p === f.priceSubFilter ? 'ALL' : p);
+                  onClear();
+                }}
+                chips={(PRICE_STAGES.find((st) => st.id === f.priceStage)?.subs ?? []).map((id) => ({
+                  id,
+                  label: t(`reviewList.priceStep.${id}`),
+                  count: f.quoteScoped.filter((r) => matchesPriceSub(r, id)).length,
+                }))}
+              />
+            </div>
+          )}
+        </div>
       )}
-    </>
+    </div>
   );
 };
 
@@ -184,6 +286,19 @@ export const RequisitionsFilterCard: React.FC<{
             </option>
           ))}
         </select>
+        {!(prepGrid && f.prepView === 'GRID') && (
+          <select
+            aria-label={t('reviewList.groupBy')}
+            value={f.groupBy}
+            onChange={(e) => f.setGroupBy(e.target.value as GroupBy)}
+            className={selectClass}
+          >
+            <option value="DEFAULT">{t('reviewList.groupBy')}: {t('reviewList.groupDefault')}</option>
+            <option value="TEAM">{t('reviewList.groupBy')}: {t('reviewList.groupTeam')}</option>
+            <option value="PROCESS">{t('reviewList.groupBy')}: {t('reviewList.groupProcess')}</option>
+            <option value="TEAM_PROCESS">{t('reviewList.groupBy')}: {t('reviewList.groupTeamProcess')}</option>
+          </select>
+        )}
         {prepGrid && (
           <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden font-semibold" role="group" aria-label={t('reviewList.prepView')}>
             {(['GRID', 'LIST'] as const).map((v) => (

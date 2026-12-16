@@ -16,6 +16,7 @@ export interface ContactDraft {
   /** Catalog groups, "a; b"; blank: every group. */
   scope: string;
   active: boolean;
+  handlesQuote: boolean;
 }
 
 export const ROLE_LABEL: Record<ContactRole, string> = { MASTER_CODE: 'Master Code', PURCHASER: 'Purchaser' };
@@ -29,6 +30,7 @@ export const draftOf = (row?: ContactRow, role: ContactRole = 'PURCHASER'): Cont
   cc: row?.contact.cc ?? '',
   scope: row?.contact.scope.join('; ') ?? '',
   active: row?.contact.active ?? true,
+  handlesQuote: row?.contact.handlesQuote ?? false,
 });
 
 /** The contacts, the find and chip filters, the row open in the drawer, and saving one. */
@@ -61,7 +63,14 @@ export function useContacts() {
     // No EMS answer (signed out): keep the EMS ID the same person had.
     const kept = current?.contact.employeeId === no ? current.contact.emsPersonId : undefined;
     const contact: SourcingContact = {
-      employeeId: no, name, email, cc: splitList(d.cc).join(';') || undefined, scope: splitList(d.scope), active: d.active, emsPersonId: ems?.ems_person_id || kept,
+      employeeId: no,
+      name,
+      email,
+      cc: splitList(d.cc).join(';') || undefined,
+      scope: splitList(d.scope),
+      active: d.active,
+      emsPersonId: ems?.ems_person_id || kept,
+      handlesQuote: d.role === 'PURCHASER' ? d.handlesQuote : undefined,
     };
     const failed = await store.save(d.role, contact, current);
     if (!failed && !contact.emsPersonId) notify(t('sourcing.noEmsId', { people: no }), { tone: 'warning' });

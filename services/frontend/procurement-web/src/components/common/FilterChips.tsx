@@ -32,7 +32,9 @@ export function FilterChips<T extends string>({
           className={`px-2.5 py-1 rounded-full font-semibold transition-colors ${
             active === c.id
               ? 'bg-blue-600 text-white'
-              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+              : `bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 ${
+                  c.count === 0 ? 'opacity-45' : ''
+                }`
           }`}
         >
           {c.label} <span className="tabular-nums opacity-80">{c.count}</span>

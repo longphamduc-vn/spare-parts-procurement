@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileCheck } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileCheck } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { SortHeader, type SortState } from '../common/SortHeader';
 import { CodeGroupHeader } from '../progress/CodeIssuePanel';
@@ -10,8 +10,11 @@ import type { RequisitionSortField } from './requisitionList';
 import type { RequisitionItem } from '../../types';
 import type { useOverdueByRequisition } from '../../hooks/useOverdue';
 
-/** A row of the list: a requisition, or (LEC check by code) the header of a Q-code's group. */
-export type TableEntry = { kind: 'req'; req: RequisitionItem } | { kind: 'group'; group: CodeGroup; issue: CodeIssue };
+/** A row of the list: a requisition, a Q-code group header, or a Team/Process section header. */
+export type TableEntry =
+  | { kind: 'req'; req: RequisitionItem }
+  | { kind: 'group'; group: CodeGroup; issue: CodeIssue }
+  | { kind: 'section'; key: string; label: string; count: number; amount: number; level?: 0 | 1; expanded?: boolean };
 
 /** Which tab the table is in: the columns follow it. */
 export interface TableMode {
@@ -43,10 +46,11 @@ export const RequisitionsTable: React.FC<{
   overdue: ReturnType<typeof useOverdueByRequisition>;
   chips?: React.ReactNode;
   stopReasonOf?: (itemCode?: string) => string;
-  emsBadge: (req: RequisitionItem) => React.ReactNode;
+  hideTeam?: boolean;
+  onToggleSection?: (key: string) => void;
   onOpen: (req: RequisitionItem) => void;
   onOpenItem: (open: ItemOpen | null) => void;
-}> = ({ entries, mode, sort, onSort, selection, openId, overdue, chips, stopReasonOf, emsBadge, onOpen, onOpenItem }) => {
+}> = ({ entries, mode, sort, onSort, selection, openId, overdue, chips, stopReasonOf, hideTeam, onToggleSection, onOpen, onOpenItem }) => {
   const { t } = useLanguage();
   const { canReview, isCheck, isPrep, groupIssue } = mode;
   const colSpan = (canReview ? 10 : 9) + (isCheck ? 1 : 0);
@@ -73,7 +77,7 @@ export const RequisitionsTable: React.FC<{
               <th className="py-2.5 px-3 w-40">{t('reviewList.col.whereUsed')}</th>
               <th className="py-2.5 px-3 w-36">{isCheck ? t('reviewList.col.overdueUsage') : isPrep ? t('reviewList.col.reason') : t('reviewList.col.demandOverdue')}</th>
               <SortHeader field="qty" label={t('reviewList.col.qty')} sort={sort} onSort={onSort} align="right" className="w-24" />
-              <SortHeader field="amount" label={t('reviewList.col.amount')} sort={sort} onSort={onSort} align="right" className="w-28" />
+              <SortHeader field="amount" label={t('reviewList.col.amount')} sort={sort} onSort={onSort} align="right" className="w-32" />
               {isCheck && <th className="py-2.5 px-3 w-28">{t('reviewList.col.holder')}</th>}
               <th className="py-2.5 px-3 w-52">{t(progressTitle(mode))}</th>
             </tr>
@@ -88,7 +92,39 @@ export const RequisitionsTable: React.FC<{
               </tr>
             ) : (
               entries.map((entry) =>
-                entry.kind === 'group' ? (
+                entry.kind === 'section' ? (
+                  <tr
+                    key={`s-${entry.key}`}
+                    data-section-group={entry.key}
+                    onClick={() => onToggleSection?.(entry.key)}
+                    className={`${
+                      entry.level === 1
+                        ? 'bg-slate-50/90 dark:bg-slate-800/40'
+                        : 'bg-slate-100/80 dark:bg-slate-800/70'
+                    } border-t border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-200/60 dark:hover:bg-slate-700/60 select-none`}
+                  >
+                    <td colSpan={colSpan} className={`py-1.5 ${entry.level === 1 ? 'pl-8 pr-3' : 'px-3'}`}>
+                      <div className="flex items-center gap-2 text-xs">
+                        {entry.expanded === false ? (
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                        )}
+                        <span className={entry.level === 1 ? 'font-semibold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-800 dark:text-slate-100'}>
+                          {entry.label}
+                        </span>
+                        <span className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                          {t('reviewList.groupReqs', { count: entry.count })}
+                        </span>
+                        {entry.amount > 0 && (
+                          <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+                            ${entry.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : entry.kind === 'group' ? (
                   <CodeGroupHeader
                     key={`g-${entry.group.itemCode}`}
                     g={entry.group}
@@ -108,7 +144,7 @@ export const RequisitionsTable: React.FC<{
                     groupIssue={groupIssue}
                     overdue={overdue.get(entry.req.id)}
                     stopReason={stopReasonOf?.(entry.req.itemCode)}
-                    emsBadge={emsBadge(entry.req)}
+                    hideTeam={hideTeam}
                     onOpen={() => onOpen(entry.req)}
                     onToggle={() => selection.toggle(entry.req.id)}
                     onOpenItem={onOpenItem}

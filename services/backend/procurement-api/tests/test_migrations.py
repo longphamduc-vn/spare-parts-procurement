@@ -212,3 +212,13 @@ def test_contacts_move_from_the_setting_to_their_table(database_url: str) -> Non
     schema_migrations.downgrade(database_url, "0034_line_models")
     back = json.loads(_sql(database_url, "SELECT value FROM app_config WHERE key = 'sourcing-contacts'")[0][0])
     assert [c["employeeId"] for c in back["PURCHASER"]] == ["E2"]
+
+
+def test_purchasers_stored_before_the_quote_flag_keep_counting_as_buyers(database_url: str) -> None:
+    schema_migrations.upgrade(database_url, "0036_ems_po_tracking")
+    for role, emp, active in [("PURCHASER", "E1", True), ("PURCHASER", "E2", False), ("MASTER_CODE", "E3", True)]:
+        _sql(database_url, "INSERT INTO contact (role, employee_no, name, email, cc, scope, active, ems_person_id, updated_by, created_at, updated_at) "
+                           "VALUES (:r, :e, 'x', 'x@x.corp', '', '[]', :a, '', '', '2026-01-01', '2026-01-01')", {"r": role, "e": emp, "a": active})
+    schema_migrations.upgrade(database_url)
+    rows = _sql(database_url, "SELECT employee_no, handles_quote FROM contact ORDER BY employee_no")
+    assert rows == [("E1", 1), ("E2", 0), ("E3", 0)]

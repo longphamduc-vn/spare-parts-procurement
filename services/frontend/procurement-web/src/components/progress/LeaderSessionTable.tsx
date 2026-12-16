@@ -154,15 +154,16 @@ const AgendaItemRows: React.FC<{
 /** The leader's decision on one request: outcome, approved quantity and feedback. */
 const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean; rows: SessionRows }> = ({ r, qty, enabled, rows }) => {
   const d = rows.decisions[r.id] ?? { outcome: 'APPROVE' as const };
-  const needsNote = d.outcome !== 'APPROVE' || (d.approvedQty !== undefined && d.approvedQty < qty);
+  const needsNote = d.outcome !== 'APPROVE' || (d.approvedQty !== undefined && d.approvedQty !== qty);
+  const qtyDiff = d.outcome === 'APPROVE' && d.approvedQty !== undefined ? d.approvedQty - qty : 0;
   return (
     <td className="p-2">
-      <div className="flex flex-wrap items-center gap-1.5 min-w-[16rem]">
+      <div className="flex items-center gap-1.5 whitespace-nowrap">
         <select
           aria-label={`Leader decision for ${r.code}`}
           value={d.outcome}
           onChange={(e) => rows.onDecision(r.id, { outcome: e.target.value as StageOutcome })}
-          className={`${inputClass} w-24`}
+          className={`${inputClass} w-24 py-1 text-xs`}
           disabled={!enabled}
         >
           {OUTCOMES.map((o) => (
@@ -176,19 +177,27 @@ const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean
             type="number"
             aria-label={`Approved quantity for ${r.code}`}
             min={1}
-            max={qty}
             value={d.approvedQty ?? qty}
             onChange={(e) => rows.onDecision(r.id, { approvedQty: Number(e.target.value) })}
-            className={`${inputClass} w-16 font-mono`}
+            className={`${inputClass} w-14 py-1 text-xs font-mono ${qtyDiff !== 0 ? 'border-indigo-400 bg-indigo-50/40 dark:bg-indigo-950/30' : ''}`}
             disabled={!enabled}
           />
+        )}
+        {qtyDiff !== 0 && (
+          <span
+            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+              qtyDiff > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+            }`}
+          >
+            {qtyDiff > 0 ? `+${qtyDiff}` : qtyDiff}
+          </span>
         )}
         <input
           aria-label={`Leader feedback for ${r.code}`}
           value={d.note ?? ''}
           onChange={(e) => rows.onDecision(r.id, { note: e.target.value })}
           placeholder={needsNote ? 'Feedback (required)' : 'Feedback'}
-          className={`${inputClass} min-w-[8rem] flex-1 ${needsNote && !d.note?.trim() ? 'border-amber-400' : ''}`}
+          className={`${inputClass} w-32 py-1 text-xs ${needsNote && !d.note?.trim() ? 'border-amber-400' : ''}`}
           disabled={!enabled}
         />
       </div>
@@ -201,8 +210,10 @@ const ProblemCell: React.FC<{ r: RequisitionItem; open: boolean }> = ({ r, open 
   const status = r.lineRunningStatus ? LINE_STATUS[r.lineRunningStatus] : null;
   return (
     <td className="p-2">
-      <div className={`text-slate-800 dark:text-slate-200 ${open ? '' : 'line-clamp-2'}`}>{r.problemDescription || '—'}</div>
-      <div className={`${muted} mt-0.5 ${open ? '' : 'line-clamp-1'}`}>
+      <div className={`text-slate-800 dark:text-slate-200 ${open ? '' : 'line-clamp-2'}`} title={r.problemDescription || undefined}>
+        {r.problemDescription || '—'}
+      </div>
+      <div className={`${muted} mt-0.5 ${open ? '' : 'line-clamp-1'}`} title={r.currentSituation || undefined}>
         {status && <span className={`mr-1 px-1 rounded text-[10px] font-semibold ${status.cls}`}>{status.label}</span>}
         {r.currentSituation}
         {r.bufferQuantityOnLine !== undefined && (

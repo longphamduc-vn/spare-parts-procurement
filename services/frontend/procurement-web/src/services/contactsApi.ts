@@ -11,6 +11,7 @@ export interface ApiContact {
   scope: string[];
   active: boolean;
   ems_person_id: string;
+  handles_quote?: boolean;
   /** "ROLE/EMPLOYEE_NO" of the row as it was opened; empty for a new contact. */
   replacing?: string;
 }
@@ -19,14 +20,29 @@ export const contactsFromApi = (items: readonly ApiContact[]): SourcingContacts 
   const out: SourcingContacts = { MASTER_CODE: [], PURCHASER: [] };
   for (const c of items) {
     out[c.role]?.push({
-      employeeId: c.employee_no, name: c.name, email: c.email, cc: c.cc || undefined, scope: c.scope, active: c.active, emsPersonId: c.ems_person_id || undefined,
+      employeeId: c.employee_no,
+      name: c.name,
+      email: c.email,
+      cc: c.cc || undefined,
+      scope: c.scope,
+      active: c.active,
+      emsPersonId: c.ems_person_id || undefined,
+      handlesQuote: c.handles_quote ?? false,
     });
   }
   return out;
 };
 
 export const contactToApi = (role: ContactRole, c: SourcingContact, replacing?: { role: ContactRole; employeeId: string }): ApiContact => ({
-  role, employee_no: c.employeeId, name: c.name, email: c.email, cc: c.cc ?? '', scope: c.scope, active: c.active, ems_person_id: c.emsPersonId ?? '',
+  role,
+  employee_no: c.employeeId,
+  name: c.name,
+  email: c.email,
+  cc: c.cc ?? '',
+  scope: c.scope,
+  active: c.active,
+  ems_person_id: c.emsPersonId ?? '',
+  handles_quote: role === 'PURCHASER' ? Boolean(c.handlesQuote) : false,
   replacing: replacing ? `${replacing.role}/${replacing.employeeId}` : '',
 });
 

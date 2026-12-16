@@ -8,8 +8,18 @@ import { useConfirm } from '../../common/Confirm';
 import { SavedBy } from '../SavedBy';
 import { RichTextEditor } from '../../common/RichTextEditor';
 import { textToHtml } from '../../../utils/mailHtml';
-import { DEFAULT_TEMPLATES, TEMPLATES_KEY, listMail, type MailKind, type MailTemplate, unknownMailVars } from '../../../utils/sourcing';
-import { MAIL_KINDS, MAIN_VARS, ONE_CODE_VARS, SAMPLE_CONTACT, SAMPLE_GROUPS } from './mailSample';
+import {
+  DEFAULT_ITEM_COLUMNS,
+  DEFAULT_TEMPLATES,
+  ITEM_COLUMN_DEFS,
+  TEMPLATES_KEY,
+  listMail,
+  type ItemColumnId,
+  type MailKind,
+  type MailTemplate,
+  unknownMailVars,
+} from '../../../utils/sourcing';
+import { MAIL_KINDS, MAIN_VARS, ONE_CODE_VARS, SAMPLE_CONTACT, sampleGroupsFor } from './mailSample';
 import { MailPreview } from './MailPreview';
 import { useMailSignature } from './useMailSignature';
 
@@ -58,8 +68,17 @@ const TemplateEditor: React.FC<EditorProps> = ({ kind, title, tpl, canEdit, onCh
   const confirm = useConfirm();
   const p = usePlaceholders();
   const unknown = unknownMailVars(`${tpl.subject} ${tpl.body}`);
+  const selectedCols = tpl.columns?.length ? tpl.columns : DEFAULT_ITEM_COLUMNS[kind];
+  const toggleCol = (id: ItemColumnId) => {
+    const next = selectedCols.includes(id)
+      ? selectedCols.filter((c) => c !== id)
+      : ITEM_COLUMN_DEFS.map((c) => c.id).filter((c) => c === id || selectedCols.includes(c));
+    if (next.length > 0) onChange({ columns: next });
+  };
   const reset = async () => {
-    if (await confirm({ title: t('sourcing.setup.resetTitle'), message: t('sourcing.setup.resetMessage', { name: title }) })) onChange(DEFAULT_TEMPLATES[kind]);
+    if (await confirm({ title: t('sourcing.setup.resetTitle'), message: t('sourcing.setup.resetMessage', { name: title }) })) {
+      onChange({ ...DEFAULT_TEMPLATES[kind], columns: DEFAULT_ITEM_COLUMNS[kind] });
+    }
   };
   return (
     <div className="space-y-2" aria-label={title}>
@@ -75,6 +94,27 @@ const TemplateEditor: React.FC<EditorProps> = ({ kind, title, tpl, canEdit, onCh
       <SubjectInput id={`tpl-${kind}-subject`} value={tpl.subject} vars={p.vars} canEdit={canEdit} onChange={(subject) => onChange({ subject })} />
       <div className={labelClass}>{t('sourcing.body')}</div>
       <RichTextEditor id={`tpl-${kind}-body`} label={`${title} ${t('sourcing.body')}`} value={textToHtml(tpl.body)} onChange={(body) => onChange({ body })} disabled={!canEdit} inserts={p.vars} insertsLabel={t('sourcing.insertPlaceholder')} />
+      <div className="space-y-1 pt-1">
+        <div className={labelClass}>{t('sourcing.itemsColumns')}</div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+          {ITEM_COLUMN_DEFS.map((col) => {
+            const checked = selectedCols.includes(col.id);
+            const lastOne = checked && selectedCols.length === 1;
+            return (
+              <label key={col.id} className={`inline-flex items-center gap-1.5 text-[11px] ${lastOne || !canEdit ? 'opacity-60' : 'cursor-pointer'}`}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={!canEdit || lastOne}
+                  onChange={() => toggleCol(col.id)}
+                />
+                <span>{t(`sourcing.itemCol.${col.id}`, col.label)}</span>
+              </label>
+            );
+          })}
+        </div>
+        <p className="text-[10px] text-slate-500 dark:text-slate-400">{t('sourcing.itemsColumnsHint')}</p>
+      </div>
       {canEdit && (
         <button type="button" onClick={p.toggle} aria-expanded={p.more} className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">
           {t(p.more ? 'sourcing.setup.lessVars' : 'sourcing.setup.moreVars')}
@@ -112,7 +152,7 @@ export const MailTemplates: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
       <Tabs variant="segmented" ariaLabel={t('sourcing.setup.templatesTab')} tabs={MAIL_KINDS.map((m) => ({ id: m.kind, label: t(m.title) }))} active={kind} onChange={setKind} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TemplateEditor key={kind} kind={kind} title={title} tpl={tpl} canEdit={canEdit} onChange={(patch) => templates.set(kind, patch)} />
-        <MailPreview mail={listMail(tpl, SAMPLE_GROUPS, SAMPLE_CONTACT, signature.person.name, signature.html)} />
+        <MailPreview mail={listMail(tpl, sampleGroupsFor(kind), SAMPLE_CONTACT, signature.person.name, signature.html)} />
       </div>
     </div>
   );

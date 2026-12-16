@@ -3848,6 +3848,10 @@ components:
           maxLength: 50
           title: Ems Person Id
           default: ''
+        handles_quote:
+          type: boolean
+          title: Handles Quote
+          default: false
         replacing:
           type: string
           maxLength: 80
@@ -3912,6 +3916,10 @@ components:
           maxLength: 50
           title: Ems Person Id
           default: ''
+        handles_quote:
+          type: boolean
+          title: Handles Quote
+          default: false
         replacing:
           type: string
           maxLength: 80

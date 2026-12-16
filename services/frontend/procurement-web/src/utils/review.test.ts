@@ -128,6 +128,10 @@ describe('rules', () => {
     expect(out).toMatchObject({ demandType: 'PM', reasonGroup: 'WEAR' });
     expect(out.changeLog?.[out.changeLog.length - 1]).toMatchObject({ field: 'reasonGroup', to: 'WEAR' });
     expect(applyReview(out, 'RECLASSIFY', { changes: { reasonGroup: 'WEAR' } }, lec, env())).toMatchObject({ ok: false });
+    // An empty group clears the one set, logged too.
+    const cleared = ok(applyReview(out, 'RECLASSIFY', { changes: { reasonGroup: '' } }, lec, env()));
+    expect(cleared.reasonGroup).toBeUndefined();
+    expect(cleared.changeLog?.[cleared.changeLog.length - 1]).toMatchObject({ field: 'reasonGroup', from: 'WEAR' });
   });
 
   it('waits for the requestor and goes back to the LEC on resubmit', () => {

@@ -49,13 +49,14 @@ export const RequisitionRow: React.FC<{
   overdue?: OverdueAlert;
   /** Stop PO reason (Active Code view). */
   stopReason?: string;
+  /** Hide duplicate team name under requestor when already grouped by Team. */
+  hideTeam?: boolean;
   /** EMS purchaser badge of a code without a price. */
-  emsBadge?: React.ReactNode;
   onOpen: () => void;
   onToggle: () => void;
   /** Open the item's drawing or rename box (the same ones as Part lookup). */
   onOpenItem: (open: ItemOpen | null) => void;
-}> = ({ req, isOpen, checked, canReview, isCheck, isPrep, groupIssue, overdue, stopReason, emsBadge, onOpen, onToggle, onOpenItem }) => {
+}> = ({ req, isOpen, checked, canReview, isCheck, isPrep, groupIssue, overdue, stopReason, hideTeam, onOpen, onToggle, onOpenItem }) => {
   const { t } = useLanguage();
   const lines = linesOfReq(req);
   const qty = req.approvedQuantity ?? req.quantity;
@@ -81,7 +82,6 @@ export const RequisitionRow: React.FC<{
       {item ? (
         <CodeCell item={item} hasDrawing={Boolean(item.image_url || item.fdm_url)} onPreview={() => onOpenItem({ kind: 'preview', item })}>
           {replaced && <div className={muted}>{replaced}</div>}
-          {emsBadge}
         </CodeCell>
       ) : (
         <td className={td}>
@@ -100,7 +100,7 @@ export const RequisitionRow: React.FC<{
       )}
       <td className={td} title={`${req.requestorEmployeeId ?? ''} ${requestor}`.trim()}>
         <div className="truncate">{requestor}</div>
-        <div className={muted}>{req.department}</div>
+        {!hideTeam && <div className={muted}>{req.department}</div>}
       </td>
       <td className={td}>
         <div className="font-semibold truncate" title={lines.join(', ')}>
@@ -119,7 +119,7 @@ export const RequisitionRow: React.FC<{
             </span>
           )}
           {isQuoteOnly(req) && <span className={GREY_CHIP}>{t('reviewList.quoteOnly')}</span>}
-          {!isPrep && <OverdueBadge alert={overdue} />}
+          {!isCheck && !isPrep && <OverdueBadge alert={overdue} />}
           {!isCheck && !isPrep && req.activeCode && req.activeCode.status !== 'ACTIVE' && <SourcingStatus status={req.activeCode.status} label={t('reviewList.activeCode')} />}
           {!isCheck && !isPrep && req.quote && req.quote.status !== 'RECEIVED' && <SourcingStatus status={req.quote.status} label={t('reviewList.price')} />}
           {isCheck && !req.urgent && !isQuoteOnly(req) && !isOpenForReview(req.status) && !req.usageStart && <span className="text-slate-500 dark:text-slate-400">—</span>}
@@ -129,7 +129,11 @@ export const RequisitionRow: React.FC<{
             {requestorText(req)}
           </div>
         )}
-        {isCheck && req.usageStart && <div className={`${muted} tabular-nums`}>{t('reviewList.useFrom', { date: req.usageStart })}</div>}
+        {isCheck && req.usageStart && (
+          <div className={`${req.urgent || isQuoteOnly(req) ? `${muted} mt-0.5` : 'text-slate-700 dark:text-slate-300 font-medium'} tabular-nums`}>
+            {req.usageStart}
+          </div>
+        )}
       </td>
       <td className={`${td} text-right font-mono tabular-nums`}>
         {req.approvedQuantity !== undefined && req.approvedQuantity !== req.quantity ? (
@@ -149,8 +153,8 @@ export const RequisitionRow: React.FC<{
         {req.estimatedPrice > 0 ? (
           <>
             <div className="font-bold">{money(req.estimatedPrice * qty)}</div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400">
-              @ ${req.estimatedPrice.toFixed(2)}
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              @ {money(req.estimatedPrice)}
               {req.quote?.status === 'RECEIVED' ? ` · ${t('reviewList.quoted')}` : req.quote ? '' : ` · ${t('reviewList.refPrice')}`}
             </div>
           </>
@@ -160,7 +164,7 @@ export const RequisitionRow: React.FC<{
       </td>
       {isCheck && (
         <td className={td}>
-          <HolderCell req={req} />
+          <HolderCell req={req} overdue={overdue} />
         </td>
       )}
       {isCheck ? (

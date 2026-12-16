@@ -27,6 +27,7 @@ class ContactData:
     scope: list[str] = field(default_factory=list)
     active: bool = True
     ems_person_id: str = ""
+    handles_quote: bool = False
 
 
 def _addresses(text: str) -> list[str]:

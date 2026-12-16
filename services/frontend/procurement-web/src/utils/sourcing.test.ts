@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEMPLATES, assignedPurchaser, assignVerdict, contactsFor, emsFindings, fillTemplate, listMail, planMails, type MailGroup, type SourcingContacts } from './sourcing';
+import { DEFAULT_TEMPLATES, assignedPurchaser, contactsFor, emsFindings, fillTemplate, listMail, planMails, type MailGroup, type SourcingContacts } from './sourcing';
 
 describe('sourcing mails', () => {
   it('fills known placeholders, marks empty ones and keeps unknown ones', () => {
@@ -80,8 +80,9 @@ describe('assignedPurchaser', () => {
   const contacts = {
     MASTER_CODE: [],
     PURCHASER: [
-      { employeeId: 'EMP001', name: 'Purchaser One', email: 'purchaser1@example.corp', scope: [], active: true, emsPersonId: '7000002' },
-      { employeeId: 'EMP002', name: 'Purchaser Two', email: 'purchaser2@example.corp', scope: [], active: false, emsPersonId: '7000001' },
+      { employeeId: 'EMP001', name: 'Purchaser One', email: 'purchaser1@example.corp', scope: [], active: true, emsPersonId: '7000002', handlesQuote: true },
+      { employeeId: 'EMP002', name: 'Purchaser Two', email: 'purchaser2@example.corp', scope: [], active: false, emsPersonId: '7000001', handlesQuote: true },
+      { employeeId: 'EMP003', name: 'Purchaser Three', email: 'purchaser3@example.corp', scope: [], active: true, emsPersonId: '7000003', handlesQuote: false },
     ],
   };
   const buyer = (buyer_id: string, po_ownership = '') => ({ item: 'QCAC91119', buyer_id, buyer_name: '', po_ownership });
@@ -93,28 +94,8 @@ describe('assignedPurchaser', () => {
     expect(assignedPurchaser(buyer('7000002', 'SUPPLYONE'), contacts)).toBeUndefined();
     expect(assignedPurchaser(buyer('2390615'), contacts)).toBeUndefined();
     expect(assignedPurchaser(buyer('7000001'), contacts)).toBeUndefined();
+    expect(assignedPurchaser(buyer('7000003'), contacts)).toBeUndefined();
     expect(assignedPurchaser(buyer(''), contacts)).toBeUndefined();
     expect(assignedPurchaser(undefined, contacts)).toBeUndefined();
-  });
-});
-
-describe('assignVerdict', () => {
-  const contacts = {
-    MASTER_CODE: [],
-    PURCHASER: [{ employeeId: 'EMP001', name: 'Purchaser One', email: 'purchaser1@example.corp', scope: [], active: true, emsPersonId: '7000002' }],
-  };
-  it('tells assigned, bought outside, another buyer and no buyer apart', () => {
-    expect(assignVerdict({ item: 'QCAD20056', buyer_id: '7000002', buyer_name: '', po_ownership: '' }, contacts)).toMatchObject({ state: 'ASSIGNED' });
-    // Sample item-popup row of QCAC91119.
-    expect(assignVerdict({ item: 'QCAC91119', buyer_id: '7000001', buyer_name: 'Buyer Two', po_ownership: 'SUPPLYONE' }, contacts)).toEqual({
-      state: 'OUTSIDE',
-      owner: 'SUPPLYONE',
-      buyer: 'Buyer Two',
-    });
-    expect(assignVerdict({ item: 'QCAC91119', buyer_id: '7000001', buyer_name: 'Buyer Two', po_ownership: '' }, contacts)).toEqual({
-      state: 'OTHER_BUYER',
-      buyer: 'Buyer Two',
-    });
-    expect(assignVerdict(undefined, contacts)).toEqual({ state: 'NO_BUYER' });
   });
 });

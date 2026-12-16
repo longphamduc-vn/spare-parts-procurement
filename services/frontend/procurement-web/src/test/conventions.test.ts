@@ -37,7 +37,8 @@ const CHECKS: Record<string, Check> = {
   redInsteadOfRose: count(/\b(?:bg|text|border|ring|from|to|fill|stroke|divide)-red-\d/g),
   offPaletteColour: count(/\b(?:bg|text|border|ring|from|to)-(?:gray|zinc|neutral|stone|green|teal|yellow|orange)-\d/g),
   text9px: count(/\btext-\[9px\]/g),
-  inlineStyle: count(/style=\{\{/g),
+  // Computed geometry (bar widths, chart positions) is allowed inline (frontend-ui.md).
+  inlineStyle: count(/style=\{\{(?!\s*(?:width|height|left|right|top|bottom|flex)\s*:)/g),
   colouredShadow: count(/\bshadow-[a-z]+-\d+\/\d+/g),
   handWrittenTablist: (text, file) => (!file.endsWith('.tsx') || file.endsWith('common/Tabs.tsx') ? 0 : text.match(/role="tablist"/g)?.length ?? 0),
   // Text below WCAG AA on white: slate-400 (2.6:1) outside icons, amber-500/600, emerald-600.

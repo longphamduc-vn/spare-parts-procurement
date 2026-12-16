@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Calendar, FileText, ShieldCheck, UserCheck, Workflow, ClipboardList } from 'lucide-react';
+import { Calendar, ClipboardList, Download, FileText, ShieldCheck, Upload, UserCheck, Workflow, Zap } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useMasterData } from '../../context/MasterDataContext';
@@ -9,7 +9,6 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { useOverdueByRequisition } from '../../hooks/useOverdue';
 import { useViewState } from '../../hooks/useViewState';
 import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';
-import { useEmsAssignment } from '../../hooks/useEmsAssignment';
 import { useRequisitionFilters } from '../../hooks/useRequisitionFilters';
 import { useReviewBatch } from '../../hooks/useReviewBatch';
 import { Tabs } from '../common/Tabs';
@@ -20,13 +19,16 @@ import { RequisitionsFilterCard, ScopeChips } from '../requisitions/Requisitions
 import { RequisitionsTable, type TableEntry } from '../requisitions/RequisitionsTable';
 import { ReassignDialog } from '../requisitions/ReassignDialog';
 import { ReviewBatchBar } from '../requisitions/ReviewBatchBar';
+import { CostFeedbackImportDialog } from '../requisitions/CostFeedbackImportDialog';
+import { matchesPoCheck, type PoCheckFilter } from '../requisitions/poCheck';
+import { useDownloadTable } from '../../hooks/useDownloadTable';
+import { buildCostExportRows } from '../../utils/costFeedback';
 import { money, sortRequisitions, type Perspective, type RequisitionSortField } from '../requisitions/requisitionList';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { LeaderSessionPanel } from '../progress/LeaderSessionPanel';
 import { LecOverview } from '../progress/LecOverview';
-import { AppraisalGrid } from '../progress/AppraisalGrid';
+import { AppraisalGrid, type AppraisalDraftPatch } from '../progress/AppraisalGrid';
 import { RequestListDialog } from '../progress/CodeIssuePanel';
-import { EmsAssignBadge } from '../progress/EmsAssignBadge';
 import { isSsoDataMode } from '../../data/dataMode';
 import { lookupQCode, type NexacroItemInfo } from '../../data/nexacroItems';
 import { verdictOf } from '../../utils/qcodeVerdict';
@@ -57,6 +59,17 @@ export const RequisitionsView: React.FC = () => {
   // In the monthly appraisal list: passed the LEC check, waiting for the leader review.
   const appraisalQueue = useMemo(() => leaderQueue(requisitions), [requisitions]);
   const appraisalIds = useMemo(() => new Set(appraisalQueue.map((r) => r.id)), [appraisalQueue]);
+  // Live unsaved edits from AppraisalGrid so the matrix & SG overview update in real time.
+  const [prepDrafts, setPrepDrafts] = useState<Record<string, AppraisalDraftPatch>>({});
+  const handlePrepDrafts = (next: Record<string, AppraisalDraftPatch>) =>
+    setPrepDrafts((prev) => (Object.keys(prev).length === 0 && Object.keys(next).length === 0 ? prev : next));
+  const liveAppraisalQueue = useMemo(
+    () =>
+      Object.keys(prepDrafts).length === 0
+        ? appraisalQueue
+        : appraisalQueue.map((r) => (prepDrafts[r.code] ? { ...r, ...prepDrafts[r.code] } : r)),
+    [appraisalQueue, prepDrafts],
+  );
   // LEC's groups have no list beforehand: the ones in use on the requisitions, offered for reuse.
   const reasonGroups = useMemo(() => usedGroups(requisitions), [requisitions]);
 
@@ -78,24 +91,13 @@ export const RequisitionsView: React.FC = () => {
     stopReasonOf,
   });
   const { perspective, filteredItems, scopedItems, isCheck, isPrep, groupIssue, engineerProcess } = f;
-  const b = useReviewBatch(filteredItems, groupIssue, actor, reasonGroups);
-  const { clearSelection } = b.selection;
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
+  const [costImportOpen, setCostImportOpen] = useState(false);
+  const [poCheckFilter, setPoCheckFilter] = useState<PoCheckFilter>('ALL');
+  const downloadTable = useDownloadTable();
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('REVIEW');
   const [openedItem, setOpenedItem] = useState<ItemOpen | null>(null);
 
-  const setPerspective = (p: Perspective) => {
-    f.setPerspective(p);
-    clearSelection();
-  };
-
-  // Codes without a price (UP005) in the list: EMS tells at once whether a purchaser is assigned.
-  const up005Code = (r: RequisitionItem) => {
-    const code = (r.itemCode ?? r.code).trim().toUpperCase();
-    return lookupQCode(code)?.unit_price_status_code === 'UP005' ? code : '';
-  };
-  const up005Codes = useMemo(() => [...new Set(filteredItems.map(up005Code).filter(Boolean))], [filteredItems]);
-  const emsAssign = useEmsAssignment(up005Codes);
   const verdictFor = (item: NexacroItemInfo) => verdictOf(item, statusByCode[item.item_code], ssoMode);
   const overdue = useOverdueByRequisition();
 
@@ -103,24 +105,108 @@ export const RequisitionsView: React.FC = () => {
   const processItemsCount = requisitions.filter((r) => isAnyProcess(engineerProcess) || r.processStep === engineerProcess || isAnyProcess(r.processStep)).length;
   const openCount = requisitions.filter((r) => isOpenForReview(r.status) && !appraisalIds.has(r.id)).length;
   const monthlyAppraisalCount = requisitions.filter((r) => r.monthlyAppraisal).length;
+  const poRequestCount = requisitions.filter((r) => r.status === 'APPROVED' && !r.systemRequested).length;
   const leaderQueueCount = appraisalQueue.length;
 
   // Sorting by a column title; the LEC groups by code keep their own order.
   const [sort, setSort] = useViewState<SortState<RequisitionSortField>>('review:sort', { field: null, direction: 'asc' });
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const toggleSection = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const onSort = (field: RequisitionSortField) => setSort((cur) => nextSort(cur, field, field === 'qty' || field === 'amount'));
-  const shownItems = groupIssue ? filteredItems : sortRequisitions(filteredItems, sort);
+  const poFiltered =
+    perspective === 'PO_REQUEST' && poCheckFilter !== 'ALL'
+      ? filteredItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], poCheckFilter))
+      : filteredItems;
+  const shownItems = groupIssue ? poFiltered : sortRequisitions(poFiltered, sort);
+  const sumAmount = (items: readonly RequisitionItem[]) =>
+    items.reduce((sum, r) => sum + (r.estimatedPrice > 0 ? r.estimatedPrice * (r.approvedQuantity ?? r.quantity) : 0), 0);
   // A code with one requisition has no header. Requests go out by list mail from the batch bar.
-  const tableEntries: TableEntry[] = groupIssue
-    ? codeGroups(filteredItems, groupIssue).flatMap((group): TableEntry[] =>
-        group.reqs.length > 1
-          ? [{ kind: 'group', group, issue: groupIssue }, ...filteredItems.filter((r) => group.reqs.includes(r)).map((req) => ({ kind: 'req' as const, req }))]
-          : [{ kind: 'req', req: group.reqs[0] }],
-      )
-    : shownItems.map((req) => ({ kind: 'req' as const, req }));
+  const tableEntries: TableEntry[] =
+    f.groupBy === 'TEAM_PROCESS'
+      ? (() => {
+          const teams = new Map<string, RequisitionItem[]>();
+          for (const r of shownItems) {
+            const tk = r.department?.trim() || '—';
+            const list = teams.get(tk);
+            if (list) list.push(r);
+            else teams.set(tk, [r]);
+          }
+          return [...teams.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .flatMap(([team, teamItems]): TableEntry[] => {
+              const tKey = `team:${team}`;
+              const tOpen = !collapsed.has(tKey);
+              const header: TableEntry = { kind: 'section', key: tKey, label: team, count: teamItems.length, amount: sumAmount(teamItems), level: 0, expanded: tOpen };
+              if (!tOpen) return [header];
+              const procs = new Map<string, RequisitionItem[]>();
+              for (const r of teamItems) {
+                const pk = r.processStep?.trim() || '—';
+                const list = procs.get(pk);
+                if (list) list.push(r);
+                else procs.set(pk, [r]);
+              }
+              return [
+                header,
+                ...[...procs.entries()]
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .flatMap(([proc, procItems]): TableEntry[] => {
+                    const pKey = `tp:${team}|${proc}`;
+                    const pOpen = !collapsed.has(pKey);
+                    const pHeader: TableEntry = { kind: 'section', key: pKey, label: proc, count: procItems.length, amount: sumAmount(procItems), level: 1, expanded: pOpen };
+                    return pOpen ? [pHeader, ...procItems.map((req) => ({ kind: 'req' as const, req }))] : [pHeader];
+                  }),
+              ];
+            });
+        })()
+      : f.groupBy === 'TEAM' || f.groupBy === 'PROCESS'
+        ? (() => {
+            const buckets = new Map<string, RequisitionItem[]>();
+            for (const r of shownItems) {
+              const k = (f.groupBy === 'TEAM' ? r.department : r.processStep)?.trim() || '—';
+              const list = buckets.get(k);
+              if (list) list.push(r);
+              else buckets.set(k, [r]);
+            }
+            return [...buckets.entries()]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .flatMap(([key, items]): TableEntry[] => {
+                const sKey = `${f.groupBy.toLowerCase()}:${key}`;
+                const open = !collapsed.has(sKey);
+                const header: TableEntry = { kind: 'section', key: sKey, label: key, count: items.length, amount: sumAmount(items), level: 0, expanded: open };
+                return open ? [header, ...items.map((req) => ({ kind: 'req' as const, req }))] : [header];
+              });
+          })()
+        : groupIssue
+          ? codeGroups(filteredItems, groupIssue).flatMap((group): TableEntry[] =>
+              group.reqs.length > 1
+                ? [{ kind: 'group', group, issue: groupIssue }, ...filteredItems.filter((r) => group.reqs.includes(r)).map((req) => ({ kind: 'req' as const, req }))]
+                : [{ kind: 'req', req: group.reqs[0] }],
+            )
+          : shownItems.map((req) => ({ kind: 'req' as const, req }));
 
+  const orderedItems = useMemo(
+    () => tableEntries.filter((e): e is { kind: 'req'; req: RequisitionItem } => e.kind === 'req').map((e) => e.req),
+    [tableEntries],
+  );
+  // Selection and batch actions cover only the rows the table shows (PO check chip, open sections).
+  const b = useReviewBatch(orderedItems, groupIssue, actor, reasonGroups);
+  const { clearSelection } = b.selection;
+  const setPerspective = (p: Perspective) => {
+    f.setPerspective(p);
+    clearSelection();
+  };
+  // Request PO: a PO request goes out only for the selected rows whose EMS check is OK.
+  const poCheckOk = (r: RequisitionItem) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'OK');
+  const poReady = perspective === 'PO_REQUEST' ? b.batch.forPoRequest.filter(poCheckOk) : b.batch.forPoRequest;
   const selectedReq = requisitions.find((r) => r.id === selectedReqId) ?? null;
   const selectedItem = selectedReq?.itemCode ? lookupQCode(selectedReq.itemCode) : null;
-  const selectedIndex = selectedReq ? shownItems.findIndex((r) => r.id === selectedReq.id) : -1;
+  const selectedIndex = selectedReq ? orderedItems.findIndex((r) => r.id === selectedReq.id) : -1;
   const { selectedVisible } = b.selection;
 
   return (
@@ -132,9 +218,32 @@ export const RequisitionsView: React.FC = () => {
         showZeroCount
         actions={
           perspective !== 'LEADER_SESSION' && (
-            <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
-              {t('reviewList.shown', { shown: filteredItems.length, total: scopedItems.length })}
-            </span>
+            <div className="flex items-center gap-2">
+              {perspective === 'APPRAISAL' && (
+                <>
+                  <button
+                    type="button"
+                    disabled={filteredItems.length === 0}
+                    onClick={() => downloadTable(`appraisal-for-cost-${new Date().toISOString().slice(0, 10)}.xlsx`, buildCostExportRows(filteredItems), 'CostAppraisal')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
+                  >
+                    <Download className="w-3.5 h-3.5" /> {t('reviewList.costExchange.exportBtn')}
+                  </button>
+                  {canReview && (
+                    <button
+                      type="button"
+                      onClick={() => setCostImportOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-xs font-semibold text-white whitespace-nowrap"
+                    >
+                      <Upload className="w-3.5 h-3.5" /> {t('reviewList.costExchange.importBtn')}
+                    </button>
+                  )}
+                </>
+              )}
+              <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                {t('reviewList.shown', { shown: filteredItems.length, total: scopedItems.length })}
+              </span>
+            </div>
           )
         }
         tabs={[
@@ -143,6 +252,7 @@ export const RequisitionsView: React.FC = () => {
           { id: 'APPRAISAL_PREP', label: t('requisitions.tabAppraisalPrep'), count: leaderQueueCount, icon: <ClipboardList className="w-3.5 h-3.5" /> },
           { id: 'LEADER_SESSION', label: t('requisitions.tabLeaderReview'), count: leaderQueueCount, icon: <UserCheck className="w-3.5 h-3.5" /> },
           { id: 'APPRAISAL', label: t('requisitions.tabMonthly'), count: monthlyAppraisalCount, icon: <Calendar className="w-3.5 h-3.5" /> },
+          { id: 'PO_REQUEST', label: t('requisitions.tabPoRequest'), count: poRequestCount, icon: <Zap className="w-3.5 h-3.5" /> },
           { id: 'ALL', label: t('requisitions.tabAll'), count: requisitions.length, icon: <FileText className="w-3.5 h-3.5" /> },
         ]}
       />
@@ -152,7 +262,7 @@ export const RequisitionsView: React.FC = () => {
         <div className="space-y-3">
           {perspective === 'APPRAISAL_PREP' && canReview && (
             <LecOverview
-              queue={appraisalQueue}
+              queue={liveAppraisalQueue}
               process={f.lecProcess}
               onProcess={(p) => {
                 f.setLecProcess(p);
@@ -164,16 +274,41 @@ export const RequisitionsView: React.FC = () => {
                 f.setGroupFilter(r);
                 clearSelection();
               }}
+              viewToggle={
+                f.prepView === 'GRID' ? (
+                  <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px] font-semibold" role="group" aria-label={t('reviewList.prepView')}>
+                    {(['GRID', 'LIST'] as const).map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={f.prepView === v}
+                        onClick={() => f.setPrepView(v)}
+                        className={`px-2.5 py-1 ${f.prepView === v ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+                      >
+                        {v === 'GRID' ? t('reviewList.viewGrid') : t('reviewList.viewList')}
+                      </button>
+                    ))}
+                  </div>
+                ) : undefined
+              }
             />
           )}
-          <RequisitionsFilterCard f={f} canReview={canReview} overdue={overdue} onClear={clearSelection} />
+          {!(perspective === 'APPRAISAL_PREP' && canReview && f.prepView === 'GRID') && (
+            <RequisitionsFilterCard f={f} canReview={canReview} overdue={overdue} onClear={clearSelection} />
+          )}
           {perspective === 'APPRAISAL_PREP' && canReview && f.prepView === 'GRID' ? (
-            <>
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm flex flex-wrap items-center gap-1.5 px-3 py-2 text-xs">
-                <ScopeChips f={f} onClear={clearSelection} />
-              </div>
-              <AppraisalGrid reqs={filteredItems} reasons={demandReasons} groups={reasonGroups} review={reviewRequisition} canEdit={canReview} />
-            </>
+            <AppraisalGrid
+              reqs={f.prepGridItems}
+              reasons={demandReasons}
+              groups={reasonGroups}
+              review={reviewRequisition}
+              canEdit={canReview}
+              onDraftChange={handlePrepDrafts}
+              onOpen={(req) => {
+                setSelectedReqId(selectedReqId === req.id ? null : req.id);
+                setDrawerTab('REVIEW');
+              }}
+            />
           ) : (
             <RequisitionsTable
               entries={tableEntries}
@@ -183,9 +318,32 @@ export const RequisitionsView: React.FC = () => {
               selection={{ ids: b.selection.selectedReqIds, allVisible: b.selection.allVisibleSelected, toggleAll: b.selection.toggleAll, toggle: b.selection.toggleOne }}
               openId={selectedReqId}
               overdue={overdue}
-              chips={<ScopeChips f={f} onClear={clearSelection} />}
+              chips={
+                perspective === 'PO_REQUEST' ? (
+                  <ScopeChips
+                    f={f}
+                    onClear={clearSelection}
+                    poExtra={{
+                      active:
+                        poCheckFilter === 'DISUSE' || poCheckFilter === 'TRANSFER' || poCheckFilter === 'PO_OPT' || poCheckFilter === 'UNCHECKED'
+                          ? poCheckFilter
+                          : 'NONE',
+                      counts: {
+                        DISUSE: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'DISUSE')).length,
+                        TRANSFER: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'TRANSFER')).length,
+                        PO_OPT: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'PO_OPT')).length,
+                        UNCHECKED: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'UNCHECKED')).length,
+                      },
+                      onChange: (id) => setPoCheckFilter(id === 'NONE' ? 'ALL' : id),
+                    }}
+                  />
+                ) : (
+                  <ScopeChips f={f} onClear={clearSelection} />
+                )
+              }
               stopReasonOf={stopReasonOf}
-              emsBadge={(req) => up005Code(req) && <EmsAssignBadge buyer={emsAssign.buyers.get(up005Code(req))} contacts={b.contacts} loading={emsAssign.loading} />}
+              hideTeam={f.groupBy === 'TEAM' || f.groupBy === 'TEAM_PROCESS'}
+              onToggleSection={toggleSection}
               onOpen={(req) => {
                 setSelectedReqId(selectedReqId === req.id ? null : req.id);
                 setDrawerTab('REVIEW');
@@ -203,9 +361,9 @@ export const RequisitionsView: React.FC = () => {
           tab={drawerTab}
           onTab={setDrawerTab}
           onClose={() => setSelectedReqId(null)}
-          position={selectedIndex < 0 ? undefined : { index: selectedIndex, total: shownItems.length }}
+          position={selectedIndex < 0 ? undefined : { index: selectedIndex, total: orderedItems.length }}
           onStep={(delta) => {
-            const next = shownItems[selectedIndex + delta];
+            const next = orderedItems[selectedIndex + delta];
             if (next) setSelectedReqId(next.id);
           }}
           canChooseOption={canReview && (isOpenForReview(selectedReq.status) || selectedReq.status === 'APPROVED') && !selectedReq.systemRequested}
@@ -229,19 +387,23 @@ export const RequisitionsView: React.FC = () => {
           batch={b.batch}
           groupIssue={groupIssue}
           isCheck={isCheck}
+          isPrep={isPrep}
+          isAppraisal={perspective === 'APPRAISAL'}
+          isPoRequest={perspective === 'PO_REQUEST'}
+          poCheckFilter={poCheckFilter}
+          poReadyCount={perspective === 'PO_REQUEST' ? poReady.length : undefined}
+          onExportSelectedCost={() =>
+            downloadTable(`appraisal-for-cost-${new Date().toISOString().slice(0, 10)}.xlsx`, buildCostExportRows(selectedVisible), 'CostAppraisal')
+          }
           confirmApprove={b.confirmApprove}
           onConfirmApprove={b.setConfirmApprove}
           onApprove={b.handlers.handleApprove}
           onRequest={b.setRequestMode}
-          assignWho={b.assignWho}
-          onAssignWho={b.setAssignWho}
-          contacts={b.contacts}
-          onAssign={b.handlers.handleAssign}
           onEmsRequest={b.handlers.handleEmsRequest}
           onCheckEms={() => void b.handlers.handleCheckEms()}
           checkingEms={b.checkingEms}
           onReassign={() => b.reassign.setOpen(true)}
-          onPoRequest={b.handlers.handleSystemRequest}
+          onPoRequest={() => b.handlers.handleSystemRequest(poReady)}
           onNotify={b.handlers.handleSendEmail}
           overReason={b.batchOverReason}
           onOverReason={b.setBatchOverReason}
@@ -268,6 +430,13 @@ export const RequisitionsView: React.FC = () => {
           onReviewer={b.reassign.setReviewerId}
           onSubmit={b.reassign.submit}
           onClose={() => b.reassign.setOpen(false)}
+        />
+      )}
+      {costImportOpen && (
+        <CostFeedbackImportDialog
+          requisitions={requisitions}
+          onReview={reviewRequisition}
+          onClose={() => setCostImportOpen(false)}
         />
       )}
     </div>

@@ -314,16 +314,16 @@ describe('purchase registration flow', () => {
     localStorage.clear();
     window.history.pushState({}, '', '/dashboard');
     render(<App />);
-    for (const block of ['Workflow', 'My work', 'SG of the month', 'Spend by reason group', 'Monthly overview', 'Stock of requested codes', 'Purchase vs stock issue']) {
+    for (const block of ['Workflow', 'My work', /^SG /, /^Spend by reason group/, 'Monthly overview', 'Stock of requested codes', 'Purchase vs stock issue']) {
       expect(await screen.findByRole('region', { name: block }, { timeout: 5000 })).toBeTruthy();
     }
-    expect(screen.getByText('Sample issue data')).toBeTruthy();
+    expect(screen.getAllByText('Sample issue data').length).toBeGreaterThan(0);
     expect(within(screen.getByRole('group', { name: '12-month totals' })).getByText('Requisitions (12 months)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '12 months' }));
-    expect(within(screen.getByRole('region', { name: 'SG of the month' })).getByText(/ – /)).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: /^SG / })).getAllByText(/ – /)[0]).toBeTruthy();
     expect(screen.queryByText('Active Requisitions')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'By process' }));
-    expect(screen.getByRole('table', { name: 'Purchase vs issue by process' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'By process' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Open Received' }));
     expect((await screen.findByRole('tab', { name: /^All/ }, { timeout: 5000 })).getAttribute('aria-selected')).toBe('true');
     window.history.pushState({}, '', '/');
@@ -386,7 +386,7 @@ describe('purchase registration flow', () => {
     expect((within(review).getByLabelText('Leader') as HTMLInputElement).value).toBe('Trinh Thi Nga');
     fireEvent.change(within(review).getByLabelText(/^Quantity approved by the leader/), { target: { value: String(original) } });
     fireEvent.click(within(review).getByRole('button', { name: 'Save decision' }));
-    expect(await within(review).findByText('Give a reason for approving a lower quantity')).toBeTruthy();
+    expect(await within(review).findByText('Give a reason for changing the quantity')).toBeTruthy();
     fireEvent.change(within(review).getByLabelText('Decision feedback'), { target: { value: 'One spare is enough for now' } });
     fireEvent.click(within(review).getByRole('button', { name: 'Save decision' }));
     await screen.findByText('Leader decision saved for REQ-2026-101');
@@ -490,50 +490,39 @@ describe('purchase registration flow', () => {
     const section = await screen.findByRole('region', { name: 'Leader review session' });
     const all = within(section).getAllByLabelText(/^Leader decision for /).length;
 
-    // The same overview as the appraisal preparation: a cell filters, the blocks can be pinned.
-    const matrix = within(section).getByLabelText('Leader review overview');
-    fireEvent.click(within(matrix).getAllByRole('button', { name: /^Process / })[0]);
+    // Compact KPI strip starts collapsed; expanding "Details" reveals the Split Executive overview card.
+    expect(screen.queryByRole('region', { name: 'Meeting overview' })).toBeNull();
+    fireEvent.click(within(section).getByRole('button', { name: 'Details', expanded: false }));
+    const matrix = within(section).getByRole('region', { name: 'Meeting overview' });
+    const filterButtons = within(matrix).getAllByRole('button');
+    // Click a process badge to filter, then click it again to toggle back to all.
+    fireEvent.click(filterButtons[0]);
     expect(within(section).getAllByLabelText(/^Leader decision for /).length).toBeLessThanOrEqual(all);
-    fireEvent.click(within(matrix).getByRole('button', { name: 'All processes and reasons' }));
+    fireEvent.click(filterButtons[0]);
     expect(within(section).getAllByLabelText(/^Leader decision for /)).toHaveLength(all);
-    fireEvent.click(within(section).getByRole('button', { name: 'Pin overview', pressed: false }));
-    fireEvent.click(within(section).getByRole('button', { name: 'Unpin overview', pressed: true }));
-    // ⚑ in the overview opens the over purchases behind it, with their reason.
-    fireEvent.click(within(matrix).getByRole('button', { name: 'Over purchases all processes all groups' }));
-    const overDetail = within(section).getByRole('region', { name: 'Over purchase detail' });
-    expect(overDetail.textContent).toContain('Setup');
-    fireEvent.click(within(overDetail).getAllByRole('button', { name: /^REQ-/ })[0]);
-    expect(within(section).getAllByLabelText(/^Details of REQ-/).length).toBeGreaterThan(0);
+
     // Grouped by LEC's reason group by default: one header per group, one not grouped yet.
     const headers = section.querySelectorAll('[data-section]');
     expect(headers.length).toBeGreaterThan(0);
     expect(within(section).getAllByText('Not grouped').length).toBeGreaterThan(0);
 
-    // Picking one process keeps only its requisitions.
-    const filters = within(section).getByLabelText('Leader review filters');
-    const processChip = within(filters).getAllByRole('button', { pressed: false })[0];
-    fireEvent.click(processChip);
-    const onlyOne = within(section).getAllByLabelText(/^Leader decision for /).length;
-    expect(onlyOne).toBeLessThanOrEqual(all);
-    fireEvent.click(within(filters).getAllByRole('button', { name: /^All$/ })[0]);
-    expect(within(section).getAllByLabelText(/^Leader decision for /)).toHaveLength(all);
-
-    // Group by LEC's reason group (one not grouped yet), then by item.
-    fireEvent.click(within(filters).getByRole('button', { name: 'Reason group' }));
+    // Group by toggle is on the compact KPI bar: Reason group -> Item.
+    const groupBar = within(section).getByRole('group', { name: 'Group by' });
+    fireEvent.click(within(groupBar).getByRole('button', { name: 'Reason group' }));
     expect(section.querySelectorAll('[data-section]').length).toBeGreaterThan(0);
     expect(within(section).getAllByText('Not grouped').length).toBeGreaterThan(0);
-    fireEvent.click(within(filters).getByRole('button', { name: 'Item' }));
+    fireEvent.click(within(groupBar).getByRole('button', { name: 'Item' }));
     expect(section.querySelectorAll('[data-section]')).toHaveLength(0);
 
     // Targets are only shown here; the session needs the over reasons before it is recorded.
     const sg = within(section).getByLabelText('SG monthly cost target');
     expect(within(sg).queryByLabelText(/^SG target /)).toBeNull();
-    const teamSelect = within(sg).getByLabelText('SG team') as HTMLSelectElement;
-    const teams = [...teamSelect.options].map((o) => o.value);
+    const leaderSelect = within(section).getByLabelText('Leader') as HTMLSelectElement;
+    const leaders = [...leaderSelect.options].map((o) => o.value).filter(Boolean);
     fireEvent.click(within(section).getByRole('button', { name: /Record session/ }));
     expect((await within(section).findByRole('alert')).textContent).toMatch(/over the .* SG target/);
-    for (const team of teams) {
-      fireEvent.change(teamSelect, { target: { value: team } });
+    for (const leader of leaders) {
+      fireEvent.change(leaderSelect, { target: { value: leader } });
       for (const reason of within(sg).queryAllByLabelText(/^SG over reason /)) fireEvent.change(reason, { target: { value: 'Line 204 setup' } });
     }
     fireEvent.click(within(section).getByRole('button', { name: /Record session/ }));
@@ -558,25 +547,26 @@ describe('purchase registration flow', () => {
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Review'));
     fireEvent.click(await screen.findByRole('tab', { name: /Prep meeting/ }));
-    const overview = await screen.findByRole('table', { name: 'LEC overview' });
+    // Compact KPI strip starts collapsed; expanding "Details" reveals the Split Executive overview card.
+    expect(screen.queryByRole('region', { name: 'Prep meeting overview' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Details', expanded: false }));
+    await screen.findByRole('region', { name: 'Prep meeting overview' });
     expect(screen.getByLabelText('SG monthly cost target')).toBeTruthy();
-    // Both blocks fold to one line (and stay folded), and open again.
-    fireEvent.click(screen.getByRole('button', { name: /^SG [0-9]{4}-[0-9]{2}/, expanded: true }));
-    expect(screen.queryByLabelText('SG monthly cost target')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Process × reason/, expanded: true }));
-    expect(screen.queryByLabelText('LEC overview')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^SG [0-9]{4}-[0-9]{2}/, expanded: false }));
-    fireEvent.click(screen.getByRole('button', { name: /^Process × reason/, expanded: false }));
-    expect(screen.getByLabelText('SG monthly cost target')).toBeTruthy();
+    // Collapse and reopen the details panel.
+    fireEvent.click(screen.getByRole('button', { name: 'Hide details', expanded: true }));
+    expect(screen.queryByRole('region', { name: 'Prep meeting overview' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Details', expanded: false }));
+    const overviewOpen = screen.getByRole('region', { name: 'Prep meeting overview' });
     // The spreadsheet opens first (reason group, over); the list is one click away.
     expect(screen.getByRole('button', { name: 'Spreadsheet', pressed: true })).toBeTruthy();
     expect(screen.getByLabelText('Appraisal preparation')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     const all = screen.getAllByLabelText(/^Select REQ-/).length;
-    // A process row keeps only that process; "All" shows everything again.
-    fireEvent.click(within(overview).getAllByRole('button', { name: /^Process / })[0]);
+    // Click a process badge to filter, then click it again to toggle back to all.
+    const processBtns = within(overviewOpen).getAllByRole('button');
+    fireEvent.click(processBtns[0]);
     expect(screen.getAllByLabelText(/^Select REQ-/).length).toBeLessThanOrEqual(all);
-    fireEvent.click(within(overview).getByRole('button', { name: 'All processes and reasons' }));
+    fireEvent.click(processBtns[0]);
     expect(screen.getAllByLabelText(/^Select REQ-/)).toHaveLength(all);
 
     // No list beforehand: LEC names a main reason group for one selected requisition; the case of a name in use is kept.
@@ -608,22 +598,16 @@ describe('purchase registration flow', () => {
     expect(within(bar()).queryByRole('button', { name: /^Assign reviewer/ })).toBeNull();
     expect(within(bar()).getByRole('button', { name: /^Check EMS \(/ })).toBeTruthy();
     // 1. Ask the purchase team to assign a purchaser: one mail.
-    fireEvent.click(within(bar()).getByRole('button', { name: /^Ask to assign purchaser/ }));
-    let dialog = screen.getByRole('dialog', { name: 'Assign a purchaser' });
+    fireEvent.click(within(bar()).getByRole('button', { name: /^Request assign/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Assign a purchaser' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Record mail Purchase team Pat' }));
     expect(await screen.findByText(/Asked Pat to assign a purchaser: [0-9]+ code\(s\)/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-    // 2. The purchaser is assigned, 3. the RFQ requested in EMS, 4. the purchaser mailed by list.
-    fireEvent.change(within(bar()).getByLabelText('Purchaser to assign'), { target: { value: 'P1' } });
-    fireEvent.click(within(bar()).getByRole('button', { name: /^Assign \(/ }));
-    expect(await screen.findByText(/Purchaser assigned on [1-9][0-9]* requisition/)).toBeTruthy();
-    fireEvent.click(within(bar()).getByRole('button', { name: /^Request EMS \(/ }));
-    expect(await screen.findByText(/RFQ requested in EMS for [1-9][0-9]* requisition/)).toBeTruthy();
-    fireEvent.click(within(bar()).getByRole('button', { name: /^Mail purchaser \(/ }));
-    dialog = screen.getByRole('dialog', { name: 'Price request' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Record mail Purchaser Pat' }));
-    expect(await screen.findByText(/Price asked from Pat: [0-9]+ code\(s\), [0-9]+ requisition\(s\)/)).toBeTruthy();
-    expect(document.querySelector('[data-price-step="PRICE"]')).toBeTruthy();
+    // 2. Check EMS checks assignment automatically (no manual Assign dropdown).
+    expect(within(bar()).queryByRole('button', { name: /^Assign \(/ })).toBeNull();
+    expect(within(bar()).queryByLabelText('Purchaser to assign')).toBeNull();
+    fireEvent.click(within(bar()).getByRole('button', { name: /^Check EMS \(/ }));
+    expect(await screen.findByText(/^EMS:/)).toBeTruthy();
   }, 20000);
 
   it('runs the LEC workbench through the review rules: drawer review, real fulfilment options, honest batch results', async () => {
@@ -663,13 +647,13 @@ describe('purchase registration flow', () => {
     fireEvent.click(first);
     const bar = screen.getByRole('toolbar', { name: /selected$/ });
     expect(within(bar).queryByRole('button', { name: /PO request to EMS/ })).toBeNull();
-    expect(within(bar).getByRole('button', { name: /Assign reviewer \(1\)/ })).toBeTruthy();
+    expect(within(bar).getByRole('button', { name: /Assign \(1\)/ })).toBeTruthy();
     fireEvent.click(within(bar).getByRole('button', { name: 'Clear' }));
 
     // "Approve step" says what will happen before doing it (on a requisition ready for the appraisal).
     fireEvent.click(screen.getByRole('button', { name: /^Ready \d+$/ }));
     fireEvent.click(screen.getAllByLabelText(/^Select REQ-/)[0]);
-    fireEvent.click(screen.getByRole('button', { name: /Approve step/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^(To appraisal|Approve) \(/ }));
     expect(screen.getByText(/to leader review · \d+ final approval/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByText(/sent to the leader review, \d+ approved/)).toBeTruthy();

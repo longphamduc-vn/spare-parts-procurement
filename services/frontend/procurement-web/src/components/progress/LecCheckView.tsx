@@ -1,6 +1,8 @@
 import React from 'react';
-import { CheckCircle2, Circle, Clock, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, XCircle } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import type { RequisitionItem } from '../../types/requisition';
+import type { OverdueAlert } from '../../utils/overdue';
 import { daysSince, lecCheck, priceStep, type CheckState, type Holder, type PriceStep } from '../../utils/lecCheck';
 import { reviewPosition, stageOf } from '../../utils/review';
 import { upStatusLabel } from '../../utils/qcodeStatusLabels';
@@ -90,10 +92,10 @@ export function priceLines(req: RequisitionItem): { key: PriceStep; label: strin
       key: 'ASSIGN',
       label: 'Purchaser',
       state: state(0, Boolean(q?.assignAskedAt)),
-      text: q?.purchaser ?? (q?.assignAskedAt ? `asked ${q.assignAskedFrom ?? ''} to assign${when(q.assignAskedAt)}` : 'not assigned'),
+      text: q?.purchaser ?? (q?.assignAskedAt ? `sent · waiting${when(q.assignAskedAt)}` : 'not sent'),
     },
-    { key: 'EMS', label: 'EMS request', state: state(1), text: q?.emsRequestedAt ? `requested${when(q.emsRequestedAt)}` : 'not requested' },
-    { key: 'MAIL', label: 'Mail', state: state(2), text: q?.status === 'REQUESTED' || q?.status === 'RECEIVED' ? `sent${when(q.requestedAt)}` : 'not sent' },
+    { key: 'EMS', label: 'EMS RFQ', state: state(1), text: q?.emsRequestedAt ? `requested${when(q.emsRequestedAt)}` : 'not requested' },
+    { key: 'MAIL', label: 'Quote mail', state: state(2), text: q?.status === 'REQUESTED' || q?.status === 'RECEIVED' ? `sent${when(q.requestedAt)}` : 'not sent' },
     {
       key: 'PRICE',
       label: 'Price in EMS',
@@ -108,28 +110,47 @@ export function priceLines(req: RequisitionItem): { key: PriceStep; label: strin
   ];
 }
 
-/** Table cell for the Active Code view: Stop PO reason + request state. */
+/** Table cell for the Active Code view: compact 2 lines (reason text + sent/unsent status pill). */
 export const ActiveCodeCell: React.FC<{ req: RequisitionItem; stopReason?: string }> = ({ req, stopReason }) => {
+  const { t } = useLanguage();
   const { rows } = checkLines(req);
   const active = rows.find((r) => r.key === 'active')!;
   const unused = isUnusedStopReason(stopReason);
-  const reasonLabel = stopReason?.trim() || 'Stop PO (no reason)';
+  const reasonLabel = stopReason?.trim() || t('reviewList.stopPoNoReason');
+  const age = days(req.activeCode?.requestedAt ?? lecCheck(req).since);
+  const stateCls =
+    active.state === 'WAITING'
+      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+      : active.state === 'OK'
+        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+        : active.state === 'REFUSED'
+          ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+          : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800';
+  const stateLabel =
+    active.state === 'WAITING'
+      ? t('reviewList.activeCodeState.WAITING_AGE', { age })
+      : active.state === 'OK'
+        ? t('reviewList.activeCodeState.OK')
+        : active.state === 'REFUSED'
+          ? t('reviewList.activeCodeState.REFUSED')
+          : t('reviewList.activeCodeState.NEEDED');
   return (
     <div className="space-y-1 text-[10px]">
       <div
-        className={`inline-flex items-center px-1.5 py-0.5 rounded border font-semibold ${
-          unused
-            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-            : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+        className={`font-semibold truncate max-w-[180px] ${
+          unused ? 'text-amber-700 dark:text-amber-400' : 'text-rose-700 dark:text-rose-400'
         }`}
         title={reasonLabel}
       >
-        <span className="truncate max-w-[180px]">{reasonLabel}</span>
+        {reasonLabel}
       </div>
-      <div className="flex items-center gap-1 whitespace-nowrap" title={`${active.label}: ${active.text}`}>
+      <span
+        title={`${active.label}: ${active.text}`}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border font-semibold ${stateCls}`}
+      >
         {ICON[active.state]}
-        <span className="text-slate-600 dark:text-slate-300 truncate max-w-[160px]">{active.text}</span>
-      </div>
+        {stateLabel}
+      </span>
     </div>
   );
 };
@@ -148,14 +169,25 @@ export const PriceStepsCell: React.FC<{ req: RequisitionItem }> = ({ req }) => (
   </div>
 );
 
-/** Table cell: who holds the requisition and since when. */
-export const HolderCell: React.FC<{ req: RequisitionItem }> = ({ req }) => {
+/** Table cell: who holds the requisition, since when, and overdue warning. */
+export const HolderCell: React.FC<{ req: RequisitionItem; overdue?: OverdueAlert }> = ({ req, overdue }) => {
   const c = lecCheck(req);
   const d = daysSince(c.since);
+  const late = Boolean(overdue);
+  const age = overdue ? (overdue.hours >= 24 ? `${Math.floor(overdue.hours / 24)}d` : `${overdue.hours}h`) : days(c.since);
   return (
-    <div className="text-[11px]">
+    <div className="text-[11px]" title={overdue ? `${overdue.title} (${overdue.hours}h)` : undefined}>
       <div className="font-semibold">{HOLDER_LABEL[c.holder]}</div>
-      <div className={`font-mono ${d >= 3 && c.holder !== 'LEC' ? 'text-rose-600 font-bold' : 'text-slate-500'} dark:text-slate-400`}>{days(c.since)}</div>
+      <div
+        className={`inline-flex items-center gap-1 font-mono tabular-nums ${
+          late || (d >= 3 && c.holder !== 'LEC')
+            ? 'text-rose-600 dark:text-rose-400 font-bold'
+            : 'text-slate-500 dark:text-slate-400'
+        }`}
+      >
+        {late && <AlertTriangle className="w-3 h-3 shrink-0" />}
+        <span>{age}</span>
+      </div>
     </div>
   );
 };

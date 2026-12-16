@@ -26,4 +26,6 @@ class Contact(TimestampMixin, Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     # EMS personId: EMS names the buyer of a code by it (names repeat).
     ems_person_id: Mapped[str] = mapped_column(String(50), default="", nullable=False)
+    # Purchaser responsible for quotation (required for EMS buyer to count as assigned).
+    handles_quote: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)

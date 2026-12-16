@@ -3,14 +3,12 @@ import { useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useProcurement } from '../context/ProcurementContext';
 import { useToast } from '../components/common/Toast';
-import { lookupQCode } from '../data/nexacroItems';
 import { allowedActions, appraisalBlocker, stageOf, type Actor } from '../utils/review';
 import { normalizeGroup } from '../utils/reasonGroups';
 import { isRfqApprovedForMail, priceStep } from '../utils/lecCheck';
-import { CONTACTS_KEY, DEFAULT_CONTACTS, groupPurchaser, type SourcingContacts } from '../utils/sourcing';
 import type { ApplyToGroup, RequestMode } from '../components/progress/CodeIssuePanel';
+import { useSourcingContacts } from '../components/setup/contacts/useSourcingContacts';
 import { useEmsCheck } from './useEmsCheck';
-import { usePersistentState } from './usePersistentState';
 import type { RequisitionItem } from '../types';
 import type { ReviewAction } from '../types/requisition';
 
@@ -34,10 +32,9 @@ export function useReviewBatch(
   const [reassignOpen, setReassignOpen] = useState(false);
   const [reassignId, setReassignId] = useState(lecReviewers.find((r) => r.isActive)?.employeeId ?? '');
   const [requestMode, setRequestMode] = useState<RequestMode | null>(null);
-  const [assignWho, setAssignWho] = useState('GROUP');
   const [batchOverReason, setBatchOverReason] = useState('');
   const [batchReason, setBatchReason] = useState('');
-  const [contacts] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+  const { contacts } = useSourcingContacts();
 
   const selectedVisible = filteredItems.filter((r) => selectedReqIds.has(r.id));
   const selectedIds = selectedVisible.map((r) => r.id);
@@ -76,15 +73,18 @@ export function useReviewBatch(
   const forMarkOver = withAction('MARK_OVER');
   const forReclassify = withAction('RECLASSIFY');
   const forPoRequest = selectedVisible.filter((r) => r.status === 'APPROVED' && !r.systemRequested);
-  // LEC check: Active Code / price still to come. LEC asks by list mail and reads the answers from EMS.
-  const forActive = withAction('ACTIVE_CODE').filter((r) => r.activeCode?.status === 'NEEDED' || r.activeCode?.status === 'REQUESTED');
+  // LEC check: Active Code / price still to come. Exclude already-REQUESTED Active Code to prevent duplicate mails.
+  const forActive = withAction('ACTIVE_CODE').filter((r) => r.activeCode?.status === 'NEEDED');
+  const forActiveWaiting = withAction('ACTIVE_CODE').filter((r) => r.activeCode?.status === 'REQUESTED');
   const forPrice = withAction('QUOTE').filter((r) => r.quote && r.quote.status !== 'RECEIVED');
   const atStep = (...steps: string[]) => forPrice.filter((r) => steps.includes(priceStep(r.quote)));
   const needAssign = atStep('ASSIGN');
+  const needAskAssign = needAssign.filter((r) => !r.quote?.assignAskedAt);
+  const assignWaiting = needAssign.filter((r) => Boolean(r.quote?.assignAskedAt));
   const needEms = atStep('EMS');
   const needMail = forPrice.filter((r) => isRfqApprovedForMail(r.quote));
   const forEms = withAction('ACTIVE_CODE').filter((r) => (r.activeCode && r.activeCode.status !== 'ACTIVE') || (r.quote && r.quote.status !== 'RECEIVED'));
-  const requestReqs: Record<RequestMode, RequisitionItem[]> = { ACTIVE_CODE: forActive, ASSIGN: needAssign, QUOTE: needMail };
+  const requestReqs: Record<RequestMode, RequisitionItem[]> = { ACTIVE_CODE: forActive, ASSIGN: needAskAssign, QUOTE: needMail, ACTIVE_PRICE: forPoRequest };
 
   // LEC check by code: one action for every requisition of a Q-code with the same problem.
   const applyToGroup: ApplyToGroup = (reqs, action, payload, done) => {
@@ -92,15 +92,6 @@ export function useReviewBatch(
     report(done(n), errors);
   };
 
-  // Purchaser by catalog group (Settings) or one chosen for all selected codes without one.
-  const handleAssign = () => {
-    const chosen = contacts.PURCHASER.find((c) => c.employeeId === assignWho);
-    const { done, errors } = runEach((r) => {
-      const to = chosen ?? groupPurchaser(contacts, lookupQCode(r.itemCode ?? r.code)?.catalog_group);
-      return to ? reviewRequisition(r.id, 'QUOTE', { quoteStep: 'ASSIGN', contact: to.name }) : 'no purchaser for its catalog group in Settings';
-    }, needAssign);
-    report(t('reviewList.toast.assigned', { count: done }), errors);
-  };
   const handleEmsRequest = () => {
     const { done, errors } = runEach((r) => reviewRequisition(r.id, 'QUOTE', { quoteStep: 'EMS_REQUEST' }), needEms);
     report(t('reviewList.toast.emsRequested', { count: done }), errors);
@@ -124,10 +115,11 @@ export function useReviewBatch(
     clearSelection();
   };
 
-  const handleSystemRequest = () => {
-    // A PO request goes to EMS only after the final approval, and only once.
-    if (forPoRequest.length) batchSystemRequest(forPoRequest.map((r) => r.id));
-    notify(t('reviewList.toast.poSent', { count: forPoRequest.length }));
+  // A PO request goes to EMS only after the final approval, and only once; the caller may narrow
+  // the list (Request PO sends only the rows whose EMS check is OK).
+  const handleSystemRequest = (list: readonly RequisitionItem[] = forPoRequest) => {
+    if (list.length) batchSystemRequest(list.map((r) => r.id));
+    notify(t('reviewList.toast.poSent', { count: list.length }));
     clearSelection();
   };
 
@@ -185,22 +177,19 @@ export function useReviewBatch(
 
   return {
     selection: { selectedReqIds, selectedVisible, allVisibleSelected, toggleOne, toggleAll, clearSelection },
-    batch: { needAssign, needEms, needMail, forPrice, forActive, forEms, forReassign, forPoRequest, forMarkOver, forReclassify, approvePlan },
-    contacts,
+    batch: { needAskAssign, assignWaiting, needEms, needMail, forPrice, forActive, forActiveWaiting, forEms, forReassign, forPoRequest, forMarkOver, forReclassify, approvePlan },
     confirmApprove,
     setConfirmApprove,
     requestMode,
     setRequestMode,
     requestReqs,
     applyToGroup,
-    assignWho,
-    setAssignWho,
     batchOverReason,
     setBatchOverReason,
     batchReason,
     setBatchReason,
     reassign: { open: reassignOpen, setOpen: setReassignOpen, reviewerId: reassignId, setReviewerId: setReassignId, submit: handleReassign },
     checkingEms,
-    handlers: { handleAssign, handleEmsRequest, handleCheckEms, handleSystemRequest, handleSendEmail, handleMarkOver, handleReclassify, handleApprove },
+    handlers: { handleEmsRequest, handleCheckEms, handleSystemRequest, handleSendEmail, handleMarkOver, handleReclassify, handleApprove },
   };
 }

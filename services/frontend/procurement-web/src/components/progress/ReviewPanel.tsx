@@ -1,12 +1,12 @@
 import React, { useReducer, useState } from 'react';
 import { SourcingBlock } from './SourcingBlock';
 import { ReadinessChecklist } from './LecCheckView';
-import { ClipboardCheck, Undo2 } from 'lucide-react';
+import { Undo2 } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../common/Toast';
-import { buttonClass, inputClass, labelClass } from '../common/Drawer';
+import { buttonClass, inputClass } from '../common/Drawer';
 import { lookupQCode } from '../../data/nexacroItems';
 import type { RequisitionItem } from '../../types/requisition';
 import { allowedActions, editableFields, isOpenForReview, stageOf } from '../../utils/review';
@@ -67,21 +67,26 @@ export const ReviewPanel: React.FC<{ req: RequisitionItem }> = ({ req }) => {
   };
   const decision = { req, form, set: setForm, run };
   const lecCheck = stage === 'LEC' && isOpenForReview(req.status);
+  const waitingForRequestor = req.status === 'FEEDBACK_PENDING' || stage === 'REQUESTOR_CONFIRM';
+  // Show Over purchase / Reason group directly when in Prep meeting (LEADER stage), or when already set.
+  const hasPrep = (actions.includes('MARK_OVER') || actions.includes('RECLASSIFY')) && (!lecCheck || Boolean(req.overPurchase) || Boolean(req.reasonGroup));
+  const historyCount = req.reviewHistory?.length ?? 0;
 
   return (
     <section className="space-y-3" aria-label={t('progress.reviewTitle', 'Review')}>
-      <h4 className="font-bold flex items-center gap-1.5">
-        <ClipboardCheck className="w-3.5 h-3.5 text-blue-600" /> {t('progress.reviewTitle', 'Review')}
-      </h4>
-      <Stepper req={req} />
-      <div className="grid grid-cols-3 gap-2 text-[11px]">
-        <div>
-          <span className={labelClass}>{t('reviewPanel.reviewer')}</span>
-          {req.assignedReviewer ?? <span className="text-slate-500 dark:text-slate-400">{t('reviewPanel.notAssigned')}</span>}
-        </div>
-        <div>
-          <span className={labelClass}>{t('reviewPanel.revision')}</span>
-          {req.revision ?? 1}
+      <div className="space-y-1.5">
+        <Stepper req={req} />
+        <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>
+            {t('reviewPanel.reviewer')}:{' '}
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
+              {req.assignedReviewer ?? t('reviewPanel.notAssigned')}
+            </span>
+          </span>
+          <span aria-hidden>·</span>
+          <span>
+            {t('reviewPanel.revision')} <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{req.revision ?? 1}</span>
+          </span>
         </div>
       </div>
 
@@ -92,63 +97,89 @@ export const ReviewPanel: React.FC<{ req: RequisitionItem }> = ({ req }) => {
         </ReadinessChecklist>
       )}
 
-      <CostOverviewCard req={req} />
-      <MoqPoolNote req={req} />
       <ReviewStatusNotice req={req} />
 
       {actions.includes('CONFIRM') && <ConfirmBlock {...decision} onOpen={open} />}
       {actions.includes('RESUBMIT') && <ResubmitForm req={req} editable={editable} run={run} />}
 
-      {/* Requestor or LEC: buy a substitute instead, until the PO request. */}
-      {actions.includes('CHANGE_CODE') && (
-        <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2" open={Boolean(req.substituteCode)}>
-          <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">{t('reviewPanel.changeCode')}</summary>
-          <div className="pt-2">
-            <SubstitutePicker
-              idPrefix={`rv-${req.id}`}
-              code={req.itemCode ?? req.code}
-              replacedCode={req.substituteCode}
-              relation={req.substituteType}
-              reason={req.substituteReason}
-              onSwitch={(newCode, relation, reason) => run('CHANGE_CODE', { newCode, relation, note: reason }, t('reviewPanel.toast.nowBuys', { code: req.code, newCode }))}
-              onRevert={() =>
-                run(
-                  'CHANGE_CODE',
-                  { newCode: req.substituteCode, relation: 'CUSTOM', note: t('reviewPanel.toast.backNote', { code: req.substituteCode }) },
-                  t('reviewPanel.toast.backTo', { code: req.code, newCode: req.substituteCode }),
-                )
-              }
-            />
-          </div>
-        </details>
-      )}
-
-      {/* LEC: over purchase mark and common reason, prepared for the leader review. */}
-      {actions.includes('MARK_OVER') && (
-        <OverPurchaseMark
-          req={req}
-          onMark={(over, reason) =>
-            run('MARK_OVER', { overPurchase: over, note: reason }, over ? t('reviewPanel.toast.markedOver', { code: req.code }) : t('reviewPanel.toast.overCleared', { code: req.code }))
-          }
-        />
-      )}
-
-      {/* LEC: Active Code and quotation before the monthly appraisal. */}
-      {!lecCheck && <SourcingBlock req={req} actions={actions} lecName={currentUser.name} run={run} />}
-
-      {/* LEC: reason group for the monthly appraisal, from what the requestor wrote. */}
-      {actions.includes('RECLASSIFY') && (
-        <ReclassifyReason
-          req={req}
-          groups={usedGroups(requisitions)}
-          demandLabel={demandReasons.find((d) => d.code === req.demandType)?.label}
-          onReclassify={(to, note) => run('RECLASSIFY', { changes: { reasonGroup: to }, note }, t('reviewPanel.toast.grouped', { code: req.code, group: to }))}
-        />
-      )}
+      {/* LEC: Active Code and quotation when outside the initial check and not waiting on requestor. */}
+      {!lecCheck && !waitingForRequestor && <SourcingBlock req={req} actions={actions} lecName={currentUser.name} run={run} />}
 
       {actions.some((a) => LEC_DECISIONS.includes(a)) && <LecDecisions {...decision} actions={actions} stage={stage} onOpen={open} />}
 
       {error && <p className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-semibold">{error}</p>}
+
+      {/* Secondary details collapsed by default so the review decision stays front and center. */}
+      <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+        {hasPrep && (
+          <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2" open={!lecCheck}>
+            <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {t('lecOverview.reasonGroup')} / {t('lecOverview.overPurchase')}
+            </summary>
+            <div className="pt-2 space-y-2">
+              {actions.includes('MARK_OVER') && (
+                <OverPurchaseMark
+                  req={req}
+                  onMark={(over, reason) =>
+                    run('MARK_OVER', { overPurchase: over, note: reason }, over ? t('reviewPanel.toast.markedOver', { code: req.code }) : t('reviewPanel.toast.overCleared', { code: req.code }))
+                  }
+                />
+              )}
+              {actions.includes('RECLASSIFY') && (
+                <ReclassifyReason
+                  req={req}
+                  groups={usedGroups(requisitions)}
+                  demandLabel={demandReasons.find((d) => d.code === req.demandType)?.label}
+                  onReclassify={(to, note) => run('RECLASSIFY', { changes: { reasonGroup: to }, note }, t('reviewPanel.toast.grouped', { code: req.code, group: to }))}
+                />
+              )}
+            </div>
+          </details>
+        )}
+
+        <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2" open={Boolean(req.costSavingUSD)}>
+          <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {t('reviewPanel.costMoq')}
+          </summary>
+          <div className="pt-2 space-y-2">
+            <CostOverviewCard req={req} />
+            <MoqPoolNote req={req} />
+          </div>
+        </details>
+
+        {/* Requestor or LEC: buy a substitute instead, until the PO request. */}
+        {actions.includes('CHANGE_CODE') && (
+          <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2" open={Boolean(req.substituteCode)}>
+            <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">{t('reviewPanel.changeCode')}</summary>
+            <div className="pt-2">
+              <SubstitutePicker
+                idPrefix={`rv-${req.id}`}
+                code={req.itemCode ?? req.code}
+                replacedCode={req.substituteCode}
+                relation={req.substituteType}
+                reason={req.substituteReason}
+                onSwitch={(newCode, relation, reason) => run('CHANGE_CODE', { newCode, relation, note: reason }, t('reviewPanel.toast.nowBuys', { code: req.code, newCode }))}
+                onRevert={() =>
+                  run(
+                    'CHANGE_CODE',
+                    { newCode: req.substituteCode, relation: 'CUSTOM', note: t('reviewPanel.toast.backNote', { code: req.substituteCode }) },
+                    t('reviewPanel.toast.backTo', { code: req.code, newCode: req.substituteCode }),
+                  )
+                }
+              />
+            </div>
+          </details>
+        )}
+
+        <details className="rounded-lg border border-slate-200 dark:border-slate-800 p-2">
+          <summary className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {t('reviewPanel.history')} {historyCount > 0 ? `(${historyCount})` : ''}
+          </summary>
+          <div className="pt-2">
+            <ReviewHistory req={req} />
+          </div>
+        </details>
+      </div>
 
       {/* Comments for everyone involved; they never change the status. */}
       {actions.includes('COMMENT') && (
@@ -167,18 +198,18 @@ export const ReviewPanel: React.FC<{ req: RequisitionItem }> = ({ req }) => {
         </div>
       )}
       {actions.includes('WITHDRAW') && (
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm(t('reviewPanel.withdrawConfirm', { code: req.code }))) run('WITHDRAW', {}, t('reviewPanel.toast.withdrawn', { code: req.code }));
-          }}
-          className={buttonClass.danger}
-        >
-          <Undo2 className="w-3.5 h-3.5" /> {t('reviewPanel.withdraw')}
-        </button>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(t('reviewPanel.withdrawConfirm', { code: req.code }))) run('WITHDRAW', {}, t('reviewPanel.toast.withdrawn', { code: req.code }));
+            }}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline dark:text-rose-400"
+          >
+            <Undo2 className="w-3 h-3" /> {t('reviewPanel.withdraw')}
+          </button>
+        </div>
       )}
-
-      <ReviewHistory req={req} />
     </section>
   );
 };

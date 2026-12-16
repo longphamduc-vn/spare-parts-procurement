@@ -26,13 +26,14 @@ interface Props {
 }
 
 const Bar: React.FC<{ row: Pick<SgRow, 'approved' | 'session' | 'target'> }> = ({ row }) => {
-  const max = Math.max(row.target ?? 0, row.approved + row.session, 1);
+  if (row.target === null) return null;
+  const max = Math.max(row.target, row.approved + row.session, 1);
   const w = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
   return (
     <div className="relative h-2 w-full rounded bg-slate-100 dark:bg-slate-800 overflow-hidden" aria-hidden>
       <div className="absolute inset-y-0 left-0 bg-indigo-500" style={{ width: w(row.approved) }} />
       <div className="absolute inset-y-0 bg-indigo-300 dark:bg-indigo-700" style={{ left: w(row.approved), width: w(row.session) }} />
-      {row.target !== null && <div className="absolute inset-y-0 w-0.5 bg-slate-900 dark:bg-white" style={{ left: `calc(${w(row.target)} - 1px)` }} />}
+      <div className="absolute inset-y-0 w-0.5 bg-slate-900 dark:bg-white" style={{ left: `calc(${w(row.target)} - 1px)` }} />
     </div>
   );
 };

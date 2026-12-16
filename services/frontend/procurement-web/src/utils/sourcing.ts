@@ -20,16 +20,42 @@ export interface SourcingContact {
   active: boolean;
   /** EMS personId: the buyerId EMS shows on a code assigned to this purchaser (item-popup). */
   emsPersonId?: string;
+  /** Marked as responsible for quotation (required for EMS buyer to count as assigned). */
+  handlesQuote?: boolean;
 }
 
 export type SourcingContacts = Record<ContactRole, SourcingContact[]>;
 
-/** ASSIGN: ask the purchase team to assign a purchaser to codes that have none. */
-export type MailKind = 'ACTIVE_CODE' | 'QUOTE' | 'ASSIGN';
+/**
+ * ASSIGN: ask the purchase team to assign a purchaser to codes that have none.
+ * ACTIVE_PRICE: ask the purchaser to activate the price of approved codes before the PO request.
+ */
+export type MailKind = 'ACTIVE_CODE' | 'QUOTE' | 'ASSIGN' | 'ACTIVE_PRICE';
+
+export const ITEM_COLUMN_DEFS = [
+  { id: 'no', label: 'No' },
+  { id: 'code', label: 'Code' },
+  { id: 'description', label: 'Description' },
+  { id: 'makerModel', label: 'Maker / model' },
+  { id: 'stopReason', label: 'Stop reason' },
+  { id: 'qty', label: 'Quantity' },
+  { id: 'neededBy', label: 'Needed by' },
+  { id: 'reqs', label: 'Requisitions' },
+] as const;
+export type ItemColumnId = (typeof ITEM_COLUMN_DEFS)[number]['id'];
+
+export const DEFAULT_ITEM_COLUMNS: Record<MailKind, ItemColumnId[]> = {
+  ACTIVE_CODE: ['no', 'code', 'description', 'makerModel', 'stopReason', 'qty', 'neededBy', 'reqs'],
+  ASSIGN: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
+  QUOTE: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
+  ACTIVE_PRICE: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
+};
 
 export interface MailTemplate {
   subject: string;
   body: string;
+  /** Which {items} columns to include in the generated table (defaults to DEFAULT_ITEM_COLUMNS[kind]). */
+  columns?: ItemColumnId[];
 }
 
 export const CONTACTS_KEY = 'ops_procurement_sourcing_contacts';
@@ -78,6 +104,10 @@ export const DEFAULT_TEMPLATES: Record<MailKind, MailTemplate> = {
   ASSIGN: {
     subject: '[Assign purchaser] {count} code(s) - {team}',
     body: '<p>Dear <b>{contact},</b></p><p></p><p>The codes below have no price and no purchaser. Please assign a purchaser to them.</p><p></p><p>{items}</p><p></p><p>Thanks and best regards,</p>',
+  },
+  ACTIVE_PRICE: {
+    subject: '[Active price] {count} code(s) - {team}',
+    body: '<p>Dear <b>{contact},</b></p><p></p><p>The codes below are approved for purchase. Please activate their unit price in EMS so that the PO can be requested.</p><p></p><p>{items}</p><p></p><p>Thanks and best regards,</p>',
   },
 };
 
@@ -147,10 +177,44 @@ export function itemRow(g: MailGroup, i: number): string[] {
   ];
 }
 
-function mailTable(groups: readonly MailGroup[]): string {
+function cellOf(col: ItemColumnId, g: MailGroup, i: number): string {
+  const qty = g.reqs.reduce((n, r) => n + (r.approvedQuantity ?? r.quantity), 0);
+  const who = joinUnique(g.reqs.map((r) => r.requestorName));
+  switch (col) {
+    case 'no':
+      return String(i + 1);
+    case 'code':
+      return g.itemCode;
+    case 'description':
+      return g.title;
+    case 'makerModel':
+      return [g.item?.maker, g.item?.model].filter(Boolean).join(' / ');
+    case 'stopReason':
+      return g.stopReason ?? '';
+    case 'qty':
+      return `${qty} ${g.unit}`;
+    case 'neededBy':
+      return earliest(g.reqs.map((r) => r.targetDeliveryDate)) ?? '';
+    case 'reqs':
+      return `${g.reqs.map((r) => r.code).join(', ')}${who ? ` (${who})` : ''}`;
+  }
+}
+
+function mailTable(groups: readonly MailGroup[], columns?: readonly ItemColumnId[]): string {
   const hasStopReason = groups.some((g) => Boolean(g.stopReason));
+  const noReqs = groups.every((g) => g.reqs.length === 0);
+  if (columns?.length) {
+    const active = ITEM_COLUMN_DEFS.filter(
+      (c) => columns.includes(c.id) && !(noReqs && (c.id === 'qty' || c.id === 'neededBy' || c.id === 'reqs')),
+    );
+    const chosen = active.length ? active : ITEM_COLUMN_DEFS.filter((c) => c.id === 'code' || c.id === 'description');
+    return itemsTable(
+      groups.map((g, i) => chosen.map((c) => cellOf(c.id, g, i))),
+      chosen.map((c) => (hasStopReason && c.id === 'code' ? 'Q-Code' : c.label)),
+    );
+  }
   if (!hasStopReason) return itemsTable(groups.map(itemRow), ITEM_COLUMNS);
-  if (groups.every((g) => g.reqs.length === 0)) {
+  if (noReqs) {
     return itemsTable(
       groups.map((g, i) => [String(i + 1), g.itemCode, g.title, g.stopReason ?? '']),
       STOP_PO_COLUMNS,
@@ -207,7 +271,7 @@ export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: So
   const vars = mailVars(groups, to, lecName);
   const body = textToHtml(tpl.body);
   const withItems = body.includes('{items}') ? body : `${body}<p>{items}</p>`;
-  const html = mailDocument(fillHtml(withItems, vars, mailTable(groups)), signature);
+  const html = mailDocument(fillHtml(withItems, vars, mailTable(groups, tpl.columns)), signature);
   return { to: addresses(to.email), cc: addresses(to.cc), subject: fillTemplate(tpl.subject, vars), html, text: htmlToText(html) };
 }
 
@@ -272,24 +336,9 @@ export interface ItemBuyer {
 
 /**
  * The Settings purchaser a code is assigned to in EMS: the company buys it itself (PO ownership empty)
- * and its buyer is one of our active purchasers, matched by EMS personId (names repeat in EMS).
+ * and its buyer is one of our active purchasers marked as responsible for quotation, matched by EMS personId.
  */
 export function assignedPurchaser(buyer: ItemBuyer | undefined, contacts: SourcingContacts): SourcingContact | undefined {
   if (!buyer || buyer.po_ownership.trim() || !buyer.buyer_id.trim()) return undefined;
-  return (contacts.PURCHASER ?? []).find((c) => c.active && c.emsPersonId === buyer.buyer_id.trim());
-}
-
-export type AssignVerdict =
-  | { state: 'ASSIGNED'; to: SourcingContact }
-  | { state: 'OUTSIDE'; owner: string; buyer: string }
-  | { state: 'OTHER_BUYER'; buyer: string }
-  | { state: 'NO_BUYER' };
-
-/** What EMS says about the purchaser of a code, in the words the LEC acts on. */
-export function assignVerdict(buyer: ItemBuyer | undefined, contacts: SourcingContacts): AssignVerdict {
-  if (!buyer || !buyer.buyer_id.trim()) return { state: 'NO_BUYER' };
-  const name = buyer.buyer_name || buyer.buyer_id;
-  if (buyer.po_ownership.trim()) return { state: 'OUTSIDE', owner: buyer.po_ownership.trim(), buyer: name };
-  const to = assignedPurchaser(buyer, contacts);
-  return to ? { state: 'ASSIGNED', to } : { state: 'OTHER_BUYER', buyer: name };
+  return (contacts.PURCHASER ?? []).find((c) => c.active && c.handlesQuote === true && c.emsPersonId === buyer.buyer_id.trim());
 }

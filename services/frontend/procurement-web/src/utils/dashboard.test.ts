@@ -4,11 +4,14 @@ import type { NexacroItemInfo } from '../data/nexacroItems';
 import {
   applyFilter,
   lastMonths,
+  latestMonthWithData,
   monthlyOverview,
   myWork,
   purchaseVsIssueBy,
   purchaseVsIssueByMonth,
+  sgTeamsInPeriod,
   spendByGroup,
+  splitTargetSegments,
   stockOfOpenCodes,
   totalOfMonths,
   workflowSteps,
@@ -113,5 +116,74 @@ describe('dashboard', () => {
       { key: 'PE', purchased: 10, issued: 0 },
       { key: 'PD', purchased: 10, issued: 4 },
     ]);
+  });
+
+  it('picks the latest month with requisition data inside the window or falls back', () => {
+    const months = lastMonths('2026-12', 12);
+    // Empty requisitions (e.g. before async load finishes) fall back.
+    expect(latestMonthWithData([], months, '2026-12')).toBe('2026-12');
+    // Requisitions outside the window are ignored.
+    expect(latestMonthWithData([req({ createdAt: '2025-06-01T00:00:00Z' })], months, '2026-12')).toBe('2026-12');
+    // After async load completes, picks the lexicographically greatest month in `months`.
+    const loaded = [
+      req({ createdAt: '2026-03-15T00:00:00Z' }),
+      req({ createdAt: '2026-09-02T00:00:00Z' }),
+      req({ createdAt: '2026-05-20T00:00:00Z' }),
+      req({ createdAt: '2027-01-01T00:00:00Z' }), // outside window
+    ];
+    expect(latestMonthWithData(loaded, months, '2026-12')).toBe('2026-09');
+  });
+
+  it('collects sorted unique SG teams across all months in the period', () => {
+    const months = ['2026-01', '2026-06', '2026-12'];
+    const sg = {
+      '2026-01': { T3: { teamTarget: 100, targets: {}, overReasons: {} } },
+      '2026-06': { T2: { teamTarget: 200, targets: {}, overReasons: {} } },
+      '2026-12': { T1: { teamTarget: 300, targets: {}, overReasons: {} } },
+      '2025-12': { T9: { teamTarget: 900, targets: {}, overReasons: {} } }, // outside months
+    };
+    expect(sgTeamsInPeriod(['T2', 'T1'], sg, months, 'ALL')).toEqual(['T1', 'T2', 'T3']);
+    // When filtered to a single team, returns only that team.
+    expect(sgTeamsInPeriod(['T2', 'T1'], sg, months, 'T2')).toEqual(['T2']);
+  });
+
+  it('splits chart target points into contiguous non-null segments', () => {
+    expect(splitTargetSegments([])).toEqual([]);
+    expect(
+      splitTargetSegments([
+        { x: 0, v: null },
+        { x: 1, v: null },
+      ]),
+    ).toEqual([]);
+    expect(
+      splitTargetSegments([
+        { x: 0, v: 10 },
+        { x: 1, v: 20 },
+        { x: 2, v: null },
+        { x: 3, v: 30 }, // isolated single non-null point
+        { x: 4, v: null },
+        { x: 5, v: null },
+        { x: 6, v: 40 },
+        { x: 7, v: 50 },
+      ]),
+    ).toEqual([
+      [
+        { x: 0, v: 10 },
+        { x: 1, v: 20 },
+      ],
+      [{ x: 3, v: 30 }],
+      [
+        { x: 6, v: 40 },
+        { x: 7, v: 50 },
+      ],
+    ]);
+    // Leading/trailing nulls with a single segment
+    expect(
+      splitTargetSegments([
+        { x: 0, v: null },
+        { x: 1, v: 0 }, // zero is non-null and must be kept
+        { x: 2, v: null },
+      ]),
+    ).toEqual([[{ x: 1, v: 0 }]]);
   });
 });

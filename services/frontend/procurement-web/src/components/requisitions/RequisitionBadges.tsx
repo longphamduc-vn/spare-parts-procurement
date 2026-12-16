@@ -6,14 +6,19 @@ import type { OverdueAlert } from '../../utils/overdue';
 /** Overdue at its current step (ADMIN's thresholds, Settings > Overdue alerts). */
 export const OverdueBadge: React.FC<{ alert?: OverdueAlert }> = ({ alert }) => {
   const { t } = useLanguage();
-  return alert ? (
+  if (!alert) return null;
+  const label =
+    alert.hours >= 24
+      ? t('reviewList.overdueDays', { days: Math.floor(alert.hours / 24) })
+      : t('reviewList.overdueHours', { hours: alert.hours });
+  return (
     <span
-      title={alert.title}
+      title={`${alert.title} (${alert.hours}h)`}
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
     >
-      <AlertTriangle className="w-3 h-3" /> {t('reviewList.overdueHours', { hours: alert.hours })}
+      <AlertTriangle className="w-3 h-3" /> {label}
     </span>
-  ) : null;
+  );
 };
 
 /** One figure of the summary row: label and value on one line, what it counts in the tooltip. */

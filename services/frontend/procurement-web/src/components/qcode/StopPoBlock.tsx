@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, CheckCircle2, Mail, Loader2, RefreshCw } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, Mail, Loader2, RefreshCw, Clock } from 'lucide-react';
 import { itemsApi, type ItemStatus } from '../../services/itemsApi';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { qcodeStatusLabels, type UiLang } from '../../utils/qcodeStatusLabels';
@@ -26,6 +26,19 @@ interface Props {
   onStatusUpdated?: (status: ItemStatus) => void;
 }
 
+const ACTIVE_CODE_REQUESTS_KEY = 'ops_procurement_active_code_requests';
+type ActiveCodeRequestRecord = { contact: string; at: string };
+/** An Active Code request waits this long for the Master Code contact before it may be sent again. */
+export const ACTIVE_CODE_RESEND_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+/** The day a request sent at `at` may be sent again; undefined when that day has come (or `at` is unknown). */
+export function resendFrom(at: string, now = Date.now()): string | undefined {
+  const sent = Date.parse(at);
+  if (Number.isNaN(sent) || now - sent >= ACTIVE_CODE_RESEND_DAYS * DAY_MS) return undefined;
+  return new Date(sent + ACTIVE_CODE_RESEND_DAYS * DAY_MS).toISOString().slice(0, 10);
+}
+
 const UnusedStopPoMailAction: React.FC<{
   status: ItemStatus;
   item: NonNullable<Props['item']>;
@@ -34,17 +47,27 @@ const UnusedStopPoMailAction: React.FC<{
 }> = ({ status, item, lang, onStatusUpdated }) => {
   const t = translator(lang);
   const { getToken } = useAuth();
-  const { currentUser } = useProcurement();
+  const { currentUser, requisitions } = useProcurement();
   const { contacts } = useSourcingContacts();
   const [templates] = usePersistentState<Record<MailKind, MailTemplate>>(TEMPLATES_KEY, DEFAULT_TEMPLATES);
+  const [requests, setRequests] = usePersistentState<Record<string, ActiveCodeRequestRecord>>(ACTIVE_CODE_REQUESTS_KEY, {});
   const { canSend, send } = useListMail();
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNote, setRefreshNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const to = contactsFor(contacts, 'MASTER_CODE', item.catalog_group)[0];
+  const reqPending = requisitions.find(
+    (r) => (r.itemCode ?? r.code).trim().toUpperCase() === item.item_code.trim().toUpperCase() && r.activeCode?.status === 'REQUESTED',
+  );
+  const pending =
+    requests[item.item_code] ??
+    (reqPending?.activeCode
+      ? { contact: reqPending.activeCode.contact || to?.name || 'Master Code', at: reqPending.activeCode.requestedAt || '' }
+      : undefined);
+  // A request still within its waiting days blocks a new one; after that it may be sent again.
+  const waitUntil = pending ? resendFrom(pending.at) : undefined;
 
   const handleRefreshEms = async () => {
     const token = getToken();
@@ -56,6 +79,13 @@ const UnusedStopPoMailAction: React.FC<{
       const res = await itemsApi.refreshDetail(token, item.item_code, true);
       if (res.status) {
         onStatusUpdated?.(res.status);
+        if (!res.status.stop_po && requests[item.item_code]) {
+          setRequests((prev) => {
+            const next = { ...prev };
+            delete next[item.item_code];
+            return next;
+          });
+        }
         setRefreshNote(t(res.status.stop_po ? 'qcodeBlocks.emsStillStopped' : 'qcodeBlocks.emsReactivated'));
       }
     } catch (err) {
@@ -66,7 +96,7 @@ const UnusedStopPoMailAction: React.FC<{
   };
 
   const handleSend = async () => {
-    if (!to || sending) return;
+    if (!to || sending || waitUntil) return;
     setSending(true);
     setError(null);
     const group: MailGroup = {
@@ -80,7 +110,12 @@ const UnusedStopPoMailAction: React.FC<{
     const err = await send(templates.ACTIVE_CODE ?? DEFAULT_TEMPLATES.ACTIVE_CODE, [group], to, currentUser.name);
     setSending(false);
     if (err) setError(err);
-    else setSent(true);
+    else {
+      setRequests((prev) => ({
+        ...prev,
+        [item.item_code]: { contact: to.name, at: new Date().toISOString() },
+      }));
+    }
   };
 
   return (
@@ -91,12 +126,13 @@ const UnusedStopPoMailAction: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={sending || !canSend}
+            disabled={sending || !canSend || Boolean(waitUntil)}
+            title={waitUntil ? t('qcodeBlocks.requestActiveMailWait', { date: waitUntil }) : undefined}
             onClick={() => void handleSend()}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold"
           >
-            {sending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3" />}
-            {sending ? t('qcodeBlocks.requestActiveMailSending') : t('qcodeBlocks.requestActiveMail')}
+            {sending ? <Loader2 className="w-3 h-3 animate-spin" /> : pending ? <Clock className="w-3 h-3" /> : <Mail className="w-3 h-3" />}
+            {sending ? t('qcodeBlocks.requestActiveMailSending') : pending && !waitUntil ? t('qcodeBlocks.requestActiveMailAgain') : t('qcodeBlocks.requestActiveMail')}
           </button>
           <button
             type="button"
@@ -113,9 +149,13 @@ const UnusedStopPoMailAction: React.FC<{
         </div>
       )}
       {to && !canSend && <p className="text-slate-500 dark:text-slate-400">{t('qcodeBlocks.requestActiveMailOffline')}</p>}
-      {sent && to && (
-        <p className="text-emerald-700 dark:text-emerald-400 font-medium">
-          {t('qcodeBlocks.requestActiveMailSent', { name: to.name })}
+      {pending && (
+        <p className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300 font-medium">
+          <Clock className="w-3 h-3 shrink-0" />
+          {t('qcodeBlocks.requestActiveMailInProgress', {
+            name: pending.contact,
+            date: pending.at ? pending.at.slice(0, 10) : '—',
+          })}
         </p>
       )}
       {refreshNote && <p className="text-slate-700 dark:text-slate-300 font-medium">{refreshNote}</p>}

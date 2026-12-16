@@ -33,6 +33,7 @@ class ContactIn(BaseModel):
     scope: list[str] = Field(default_factory=list, description="Catalog groups; empty: every group")
     active: bool = True
     ems_person_id: str = Field("", max_length=50)
+    handles_quote: bool = False
     #: The row as it was opened ("ROLE/EMPLOYEE_NO"), when it is changed; empty for a new contact.
     replacing: str = Field("", max_length=80)
 
@@ -48,7 +49,7 @@ class ContactList(BaseModel):
 
 def _out(c: Contact) -> ContactOut:
     return ContactOut(role=c.role, employee_no=c.employee_no, name=c.name, email=c.email, cc=c.cc, scope=list(c.scope or []),
-                      active=c.active, ems_person_id=c.ems_person_id, updated_at=c.updated_at, updated_by=c.updated_by)
+                      active=c.active, ems_person_id=c.ems_person_id, handles_quote=c.handles_quote, updated_at=c.updated_at, updated_by=c.updated_by)
 
 
 @router.get("", response_model=ContactList, summary="Read the contacts")

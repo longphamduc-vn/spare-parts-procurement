@@ -12,6 +12,7 @@ export const MAIL_KINDS: { kind: MailKind; title: string }[] = [
   { kind: 'ACTIVE_CODE', title: 'sourcing.mailActiveCode' },
   { kind: 'ASSIGN', title: 'sourcing.mailAssign' },
   { kind: 'QUOTE', title: 'sourcing.mailQuote' },
+  { kind: 'ACTIVE_PRICE', title: 'sourcing.mailActivePrice' },
 ];
 
 /** Made-up recipient and codes, only to show (and test-send) how a template reads. */
@@ -31,3 +32,8 @@ export const SAMPLE_GROUPS: MailGroup[] = [
   { itemCode: 'QC-S0001', title: 'Sample nozzle', unit: 'EA', reqs: [req('REQ-S001', 2, 'Tran B'), req('REQ-S002', 1, 'Le C')], item: { maker: 'MAKER-S', model: 'M-1' } },
   { itemCode: 'QC-S0002', title: 'Sample sensor', unit: 'EA', reqs: [req('REQ-S003', 4, 'Tran B')], item: { maker: 'MAKER-S', model: 'M-2' } },
 ];
+
+export const sampleGroupsFor = (kind: MailKind): MailGroup[] =>
+  kind === 'ACTIVE_CODE'
+    ? SAMPLE_GROUPS.map((g, i) => ({ ...g, stopReason: i === 0 ? 'Unused code for 2 years' : 'Stop Production' }))
+    : SAMPLE_GROUPS;

@@ -3,11 +3,26 @@ import { isAnyProcess } from '../../utils/masterData';
 import { isRfqApprovedForMail, priceStep } from '../../utils/lecCheck';
 import { isUnusedStopReason } from '../../utils/qcodeVerdict';
 
-/** LEC_WORKBENCH = LEC check (step 2); APPRAISAL_PREP = preparing the monthly appraisal (step 3); LEADER_SESSION = the appraisal (step 4). */
-export type Perspective = 'ALL' | 'MY_PROCESS' | 'LEC_WORKBENCH' | 'APPRAISAL_PREP' | 'LEADER_SESSION' | 'APPRAISAL';
+/** LEC_WORKBENCH = LEC check (step 2); APPRAISAL_PREP = preparing the monthly appraisal (step 3); LEADER_SESSION = the appraisal (step 4); APPRAISAL = Cost review; PO_REQUEST = approved, waiting for EMS PO request. */
+export type Perspective = 'ALL' | 'MY_PROCESS' | 'LEC_WORKBENCH' | 'APPRAISAL_PREP' | 'LEADER_SESSION' | 'APPRAISAL' | 'PO_REQUEST';
 
+export type PriceStage = 'ALL' | 'ASSIGN' | 'EMS' | 'MAIL';
 export type PriceSubFilter = 'ALL' | 'NOT_ASSIGNED' | 'ASK_ASSIGN' | 'EMS' | 'EMS_PENDING' | 'MAIL' | 'PRICE';
 export type ActiveCodeSubFilter = 'ALL' | 'UNUSED_2Y' | 'OTHER';
+export type ActiveCodeStateFilter = 'ALL' | 'NEEDED' | 'WAITING';
+
+export const PRICE_STAGES: { id: PriceStage; subs: Exclude<PriceSubFilter, 'ALL'>[] }[] = [
+  { id: 'ALL', subs: [] },
+  { id: 'ASSIGN', subs: ['NOT_ASSIGNED', 'ASK_ASSIGN'] },
+  { id: 'EMS', subs: ['EMS', 'EMS_PENDING'] },
+  { id: 'MAIL', subs: ['MAIL', 'PRICE'] },
+];
+
+export function matchesPriceStage(r: RequisitionItem, stage: PriceStage): boolean {
+  if (stage === 'ALL') return true;
+  const def = PRICE_STAGES.find((s) => s.id === stage);
+  return def ? def.subs.some((sub) => matchesPriceSub(r, sub)) : true;
+}
 
 /** Stop PO reason filter chips under the Active Code filter. */
 export const ACTIVE_CODE_SUB_FILTERS: { id: ActiveCodeSubFilter }[] = [
@@ -19,6 +34,16 @@ export function matchesActiveCodeSub(reason: string | undefined, sub: ActiveCode
   if (sub === 'ALL') return true;
   const unused = isUnusedStopReason(reason);
   return sub === 'UNUSED_2Y' ? unused : !unused;
+}
+
+/** Sent / unsent filter chips under the Active Code filter. */
+export const ACTIVE_CODE_STATE_FILTERS: { id: Exclude<ActiveCodeStateFilter, 'ALL'> }[] = [
+  { id: 'NEEDED' },
+  { id: 'WAITING' },
+];
+export function matchesActiveCodeState(r: RequisitionItem, sub: ActiveCodeStateFilter): boolean {
+  if (sub === 'ALL') return true;
+  return r.activeCode?.status === (sub === 'WAITING' ? 'REQUESTED' : 'NEEDED');
 }
 
 /** The steps of getting a price, as chips under the LEC check's Price filter. */
@@ -57,9 +82,15 @@ export const STATUS_FILTERS: { id: string }[] = [
   { id: 'WITHDRAWN' },
 ];
 
-/** The LEC workbench lists open requisitions only, so closed statuses would always filter to nothing. */
+/** Status chips scoped to each tab so irrelevant statuses never clutter the list. */
 const OPEN_STATUS_FILTERS = new Set(['ALL', 'REVIEW_PENDING', 'FEEDBACK_PENDING']);
-export const statusFiltersFor = (p: Perspective) => (p === 'LEC_WORKBENCH' || p === 'APPRAISAL_PREP' ? STATUS_FILTERS.filter((f) => OPEN_STATUS_FILTERS.has(f.id)) : STATUS_FILTERS);
+const APPRAISAL_STATUS_FILTERS = new Set(['ALL', 'REVIEW_PENDING', 'FEEDBACK_PENDING', 'APPROVED', 'REJECTED']);
+export const statusFiltersFor = (p: Perspective) => {
+  if (p === 'LEC_WORKBENCH' || p === 'APPRAISAL_PREP') return STATUS_FILTERS.filter((f) => OPEN_STATUS_FILTERS.has(f.id));
+  if (p === 'APPRAISAL') return STATUS_FILTERS.filter((f) => APPRAISAL_STATUS_FILTERS.has(f.id));
+  if (p === 'PO_REQUEST') return [];
+  return STATUS_FILTERS;
+};
 
 const isInReview = (s: RequisitionStatus) => s === 'SUBMITTED' || s === 'PENDING' || s === 'UNDER_REVIEW';
 export const matchesStatusFilter = (s: RequisitionStatus, filter: string) =>

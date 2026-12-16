@@ -287,3 +287,42 @@ export function purchaseVsIssueBy(
   for (const i of issues) if (inRange.has(i.month)) get(by === 'code' ? i.code : i.process).issued += i.qty;
   return [...rows.values()].sort((a, b) => b.purchased - b.issued - (a.purchased - a.issued));
 }
+
+// ---------- 12. Period & chart helpers ----------
+
+/** Returns the latest month (lexicographically greatest) in `months` that has at least one requisition, or `fallback` if none exist. */
+export function latestMonthWithData(reqs: readonly RequisitionItem[], months: readonly string[], fallback: string): string {
+  const allowed = new Set(months);
+  let latest = '';
+  for (const r of reqs) {
+    const m = monthOf(r.createdAt);
+    if (allowed.has(m) && m > latest) latest = m;
+  }
+  return latest || fallback;
+}
+
+/** Sorted unique team names from `teams` and `sg[m]` across all `months`, or `[teamFilter]` when filtered to one team. */
+export function sgTeamsInPeriod(teams: readonly string[], sg: SgStore, months: readonly string[], teamFilter: string): string[] {
+  if (teamFilter !== 'ALL') return [teamFilter];
+  const all = new Set<string>(teams);
+  for (const m of months) {
+    for (const t of Object.keys(sg[m] ?? {})) all.add(t);
+  }
+  return [...all].sort();
+}
+
+/** Splits target points into contiguous non-null segments so polylines break across missing (`null`) targets. */
+export function splitTargetSegments(points: readonly { x: number; v: number | null }[]): Array<Array<{ x: number; v: number }>> {
+  const segments: Array<Array<{ x: number; v: number }>> = [];
+  let current: Array<{ x: number; v: number }> = [];
+  for (const p of points) {
+    if (p.v !== null) {
+      current.push({ x: p.x, v: p.v });
+    } else if (current.length) {
+      segments.push(current);
+      current = [];
+    }
+  }
+  if (current.length) segments.push(current);
+  return segments;
+}
