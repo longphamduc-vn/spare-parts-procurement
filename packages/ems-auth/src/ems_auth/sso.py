@@ -11,7 +11,8 @@
    the EMS login service.
 
 Blocking (requests / websocket-client): call it from a worker thread.
-The agent listens on the user's own machine, so this works when the service runs there.
+The agent listens on the user's own machine: a service that logs users in from other machines
+takes the token their browser got from it (``login(token=...)``) instead of step 2.
 """
 
 from __future__ import annotations
@@ -125,6 +126,10 @@ class SsoClient:
         sso_host = self.s.sso_host.replace("http://", "").replace("https://", "")
         return str(section("sso")["agent_target"]).format(sso_host=sso_host)
 
+    def agent_request(self) -> str:
+        """The message the agent answers with a token (no secret)."""
+        return f"API?args={self.agent_target()}{section('sso')['agent_query']}"
+
     def placeholder_settings(self) -> list[str]:
         """Settings still holding the example hosts of .env.example."""
         values = {"EDMS_SSO_HOST": self.s.sso_host, "EMS_BASE_URL": self.s.ems_base_url}
@@ -164,7 +169,7 @@ class SsoClient:
             timeout=10,
         )
         try:
-            ws.send(f"API?args={self.agent_target()}{section('sso')['agent_query']}")
+            ws.send(self.agent_request())
             token = ws.recv()
         finally:
             ws.close()
@@ -336,12 +341,17 @@ class SsoClient:
 
     # -- public ------------------------------------------------------------------------------
 
-    def login(self, trace: list[StepTrace] | None = None) -> SsoResult:
+    def login(self, trace: list[StepTrace] | None = None, token: str | None = None) -> SsoResult:
+        """``token``: one the user's browser got from the agent on the user's machine; without
+        it the agent of this machine is asked."""
         trace = trace if trace is not None else []
         session = self._new_session()
         start = self.start_url()
         self._open_start(session, start, trace)
-        token = self._get_token(trace)
+        if token:
+            trace.append(StepTrace("sso_agent", True, "token from the browser"))
+        else:
+            token = self._get_token(trace)
         landed = self._exchange(session, token, start, trace)
         return SsoResult(session=session, sso_id=self._sso_id(session, landed, trace))
 

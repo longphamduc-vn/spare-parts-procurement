@@ -41,8 +41,13 @@ class SimSso(SsoClient):
     def __init__(self, user: str | None = None) -> None:
         super().__init__(AUTH)
         self.user = user
+        #: The token each login was given (the browser's), None when the agent was asked.
+        self.tokens: list[str | None] = []
 
-    def login(self, trace: list | None = None) -> SsoResult:  # type: ignore[type-arg]
+    def login(  # type: ignore[override]
+        self, trace: list | None = None, token: str | None = None,  # type: ignore[type-arg]
+    ) -> SsoResult:
+        self.tokens.append(token)
         if not self.user:
             raise LoginError("SSO_NOT_LOGGED_IN", "nobody logged in to SSO", status_code=401,
                              step="sso_agent")
@@ -50,9 +55,10 @@ class SimSso(SsoClient):
 
 
 def sso_login(client: TestClient, sso_id: str) -> Response:
-    """Log ``sso_id`` in to the (fake) SSO of the app's authenticator, then to procurement-api."""
+    """Log ``sso_id`` in to the (fake) SSO of the app's authenticator, then to procurement-api
+    with the token the browser got from the agent."""
     client.app.state.authenticator.sso.user = sso_id  # type: ignore[attr-defined]
-    return client.post("/api/v1/auth/login")
+    return client.post("/api/v1/auth/login", json={"sso_token": f"agent-token-{sso_id}"})
 
 
 class FakeItemDirectory:

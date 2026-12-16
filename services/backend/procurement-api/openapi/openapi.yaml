@@ -65,8 +65,16 @@ paths:
     post:
       tags:
       - Auth
-      summary: Log in through SSO (no body)
+      summary: Log in through SSO with the token of the user's SSO agent
       operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/LoginRequest'
+              - type: 'null'
+              title: Body
       responses:
         '200':
           description: Successful Response
@@ -74,12 +82,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: SSO_TOKEN_REQUIRED
         '401':
           description: SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND
         '502':
           description: SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)
         '503':
           description: SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/auth/session:
     get:
       tags:
@@ -3441,6 +3457,14 @@ components:
           - type: string
           - type: 'null'
           title: Sso Agent Url
+        token_from_browser:
+          type: boolean
+          title: Token From Browser
+          default: false
+        agent_request:
+          type: string
+          title: Agent Request
+          default: ''
         ssoid_source_configured:
           type: boolean
           title: Ssoid Source Configured
@@ -5716,6 +5740,16 @@ components:
       - total
       - lines
       title: LinePageOut
+    LoginRequest:
+      properties:
+        sso_token:
+          anyOf:
+          - type: string
+            maxLength: 4096
+          - type: 'null'
+          title: Sso Token
+      type: object
+      title: LoginRequest
     LoginResponse:
       properties:
         user:

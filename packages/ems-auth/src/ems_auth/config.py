@@ -48,3 +48,9 @@ def simulator_hosts(config: EmsAuthConfig) -> list[str]:
     if urlsplit(config.sso_agent_url).port == SIMULATED_AGENT_PORT:
         found.append("EDMS_WS_AGENT_URL")
     return found
+
+
+def agent_in_browser(config: EmsAuthConfig) -> bool:
+    """The real agent runs on each user's machine, so the user's browser must ask it; the
+    simulated agent runs beside ems-simulation, where the service asks it."""
+    return urlsplit(config.sso_agent_url).port != SIMULATED_AGENT_PORT

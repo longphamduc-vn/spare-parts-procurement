@@ -115,6 +115,38 @@ describe('LoginGate', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-1');
   });
 
+  it('sends the token of the SSO agent on this machine with the real SSO', async () => {
+    // The agent of this machine (stand-in): answers a token for the asked request.
+    class AgentSocket {
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: (() => void) | null = null;
+      constructor(readonly url: string) {
+        queueMicrotask(() => this.onopen?.());
+      }
+      send(request: string) {
+        queueMicrotask(() => this.onmessage?.({ data: `agent-token for ${this.url} ${request}` }));
+      }
+      close() {}
+    }
+    vi.stubGlobal('WebSocket', AgentSocket);
+    let body: unknown;
+    routes['GET /papi/api/v1/auth/config'] = () =>
+      json(200, {
+        mode: 'sso', session_hours: 12, sso_agent_url: 'ws://127.0.0.1:28083/', token_from_browser: true,
+        agent_request: 'API?args=GETTOKEN', ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
+      });
+    routes['POST /papi/api/v1/auth/login'] = (init) => {
+      body = JSON.parse(String(init?.body));
+      return json(200, { token: 'tok-1', ...session('sso') });
+    };
+
+    renderGate();
+    expect(await screen.findByText('APP CONTENT')).toBeTruthy();
+    expect(body).toEqual({ sso_token: 'agent-token for ws://127.0.0.1:28083/ API?args=GETTOKEN' });
+  });
+
   it('reuses a stored valid session without logging in again', async () => {
     localStorage.setItem(TOKEN_KEY, 'tok-old');
     routes['GET /papi/api/v1/auth/config'] = config('sso');

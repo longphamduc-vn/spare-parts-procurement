@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 import requests
+from ems_auth.config import agent_in_browser
 from ems_auth.ems import EmsUser, ems_login
 from ems_auth.errors import LoginError
 from ems_auth.sso import SsoClient, StepTrace
@@ -29,10 +30,25 @@ class Authenticator:
 
     mode = "sso"
 
-    def login(self) -> EmsUser:
-        """ssoId from SSO (the real one, or the simulated SSO of ems-simulation), then EMS."""
+    @property
+    def token_from_browser(self) -> bool:
+        """The real agent answers on the user's machine only: asking the one beside this service
+        would log every user in as whoever is logged in to SSO here."""
+        return agent_in_browser(self.settings)
+
+    def login(self, sso_token: str | None = None) -> EmsUser:
+        """ssoId from SSO (the real one, or the simulated SSO of ems-simulation), then EMS.
+        ``sso_token``: what the agent on the user's machine gave the browser."""
+        if self.token_from_browser and not sso_token:
+            raise LoginError(
+                "SSO_TOKEN_REQUIRED",
+                "Log in from procurement-web: the SSO token comes from the SSO agent on the "
+                "user's computer.",
+                status_code=400,
+                step="sso_agent",
+            )
         with call_log.purpose("user_login"):
-            result = self.sso.login()
+            result = self.sso.login(token=sso_token if self.token_from_browser else None)
             return self.ems(result.session, self.settings, result.sso_id)
 
     def diagnose(self) -> dict[str, Any]:

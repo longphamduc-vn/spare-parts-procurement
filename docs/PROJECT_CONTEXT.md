@@ -65,7 +65,7 @@ ops-platform/
 | `PROCUREMENT_API_PORT` | `8100` | `procurement-api` | Procurement REST API port |
 | `PROCUREMENT_API_DATABASE_URL` | `sqlite+aiosqlite:///procurement.db` | `procurement-api` | Procurement DB (migrated by Alembic on `serve`) |
 | `PROCUREMENT_API_KEY` / `PROCUREMENT_API_ADMIN_KEY` | dev: `procurement_dev_key` / `procurement_admin_key` | `procurement-api` | X-API-Key authentication |
-| `PROCUREMENT_API_AUTH_MODE` | `sso` (Docker: `dev`) | `procurement-api` | User login: SSO agent -> ssoId -> EMS `common.login.login`; `dev` = typed ssoId (no SSO), refused in production |
+| `PROCUREMENT_API_AUTH_MODE` | `sso` (Docker: `dev`) | `procurement-api` | User login: SSO agent on the user's machine (asked by the browser; the simulated agent by the service) -> ssoId -> EMS `common.login.login`; `dev` = typed ssoId (no SSO), refused in production |
 | `PROCUREMENT_API_SUPER_ADMINS` | empty | `procurement-api` | Login names that are always ADMIN and alone grant ADMIN (Settings > System > Users & roles) |
 | `PROCUREMENT_API_DEFAULT_ROLE` | `REQUESTOR` | `procurement-api` | Role of users nobody granted a role to |
 | `PROCUREMENT_API_SSO_SSOID_SOURCE` | empty = EMS `/ems/start` (`gv_SsoId`) | `procurement-api` | Override: `cookie:<NAME>` or `page:<URL>\|<REGEX>`; check with `POST /api/v1/auth/sso/diagnose` |

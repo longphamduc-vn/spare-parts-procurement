@@ -31,7 +31,9 @@ class FakeSso(SsoClient):
         super().__init__(AUTH)
         self.error = error
 
-    def login(self, trace: list | None = None) -> SsoResult:  # type: ignore[type-arg]
+    def login(  # type: ignore[override]
+        self, trace: list | None = None, token: str | None = None,  # type: ignore[type-arg]
+    ) -> SsoResult:
         if self.error:
             raise self.error
         return SsoResult(session=requests.Session(), sso_id="alice01")
@@ -48,6 +50,11 @@ def client(settings: Settings, migrated: str) -> Iterator[TestClient]:
         yield c
 
 
+# The agent beside ems-simulation: this service asks it, the browser sends no token.
+SIMULATED_AGENT = "ws://127.0.0.1:28084/"
+BROWSER_TOKEN = {"sso_token": "agent-token"}
+
+
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
@@ -58,6 +65,9 @@ def test_config_is_public(client: TestClient) -> None:
     assert "SSO_AGENT_UNAVAILABLE" in body["sso_login_required_codes"]
     # The default settings point at ems-simulation on this PC.
     assert body["ems_simulated"] is True
+    # The real agent: the browser asks it, with the request of the endpoint map.
+    assert body["token_from_browser"] is True
+    assert body["agent_request"].startswith("API?args=") and "GETTOKEN" in body["agent_request"]
 
 
 def test_config_with_the_real_ems_is_not_simulated(settings: Settings, migrated: str) -> None:
@@ -86,7 +96,7 @@ def test_login_session_and_logout(client: TestClient) -> None:
 
 def test_login_without_anyone_logged_in_to_sso(client: TestClient) -> None:
     client.app.state.authenticator.sso.user = None  # type: ignore[attr-defined]
-    res = client.post("/api/v1/auth/login")
+    res = client.post("/api/v1/auth/login", json=BROWSER_TOKEN)
     assert res.status_code == 401
     assert res.json()["code"] == "SSO_NOT_LOGGED_IN"
 
@@ -119,15 +129,38 @@ def test_expired_session_is_rejected(client: TestClient, migrated: str) -> None:
 
 def test_sso_login_ignores_typed_sso_id(settings: Settings, migrated: str) -> None:
     with make_client(settings) as c:
-        res = c.post("/api/v1/auth/login", json={"sso_id": "someone-else"})
+        res = c.post("/api/v1/auth/login", json={"sso_id": "someone-else", **BROWSER_TOKEN})
     assert res.status_code == 200
     assert res.json()["user"]["sso_id"] == "alice01"
     assert res.json()["auth_method"] == "sso"
 
 
+def test_login_uses_the_token_of_the_users_agent(client: TestClient) -> None:
+    # Each user's browser asks the agent on that user's machine, never the one of this server.
+    assert sso_login(client, "alice01").status_code == 200
+    assert client.app.state.authenticator.sso.tokens == ["agent-token-alice01"]  # type: ignore[attr-defined]
+
+
+def test_login_without_the_browser_token_is_refused(client: TestClient) -> None:
+    res = client.post("/api/v1/auth/login")
+    assert res.status_code == 400
+    assert res.json()["code"] == "SSO_TOKEN_REQUIRED"
+    assert client.app.state.authenticator.sso.tokens == []  # type: ignore[attr-defined]
+
+
+def test_simulated_agent_is_asked_by_the_service(settings: Settings, migrated: str) -> None:
+    sim = replace(settings, auth=replace(settings.auth, sso_agent_url=SIMULATED_AGENT))
+    sso = SimSso("alice01")
+    with make_client(sim, sso) as c:
+        assert c.get("/api/v1/auth/config").json()["token_from_browser"] is False
+        assert c.post("/api/v1/auth/login", json=BROWSER_TOKEN).status_code == 200
+    assert sso.tokens == [None]
+
+
 def test_sso_agent_down(settings: Settings, migrated: str) -> None:
     error = LoginError("SSO_AGENT_UNAVAILABLE", "agent down", status_code=503, step="sso_agent")
-    with make_client(settings, FakeSso(error)) as c:
+    sim = replace(settings, auth=replace(settings.auth, sso_agent_url=SIMULATED_AGENT))
+    with make_client(sim, FakeSso(error)) as c:
         res = c.post("/api/v1/auth/login")
     assert res.status_code == 503
     assert res.json()["code"] == "SSO_AGENT_UNAVAILABLE"

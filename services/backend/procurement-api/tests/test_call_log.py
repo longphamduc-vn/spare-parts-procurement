@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -37,9 +38,11 @@ def routes(login_xml: str = USER_INFO_XML) -> dict[str, Route]:
 
 def authenticator(token: str = TOKEN, login_xml: str = USER_INFO_XML) -> Authenticator:
     table = routes(login_xml)
-    sso = SsoClient(AUTH, token_fetcher=lambda: token,
+    # The simulated agent: this service asks it, so its call is logged too.
+    auth = replace(AUTH, sso_agent_url="ws://127.0.0.1:28084/")
+    sso = SsoClient(auth, token_fetcher=lambda: token,
                     session_factory=lambda: fake_session(table))
-    return Authenticator(AUTH, sso=sso)
+    return Authenticator(auth, sso=sso)
 
 
 def test_sso_login_logs_each_call_without_secrets(log_file: Path) -> None:

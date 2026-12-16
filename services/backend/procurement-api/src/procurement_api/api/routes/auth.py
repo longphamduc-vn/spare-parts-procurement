@@ -1,8 +1,8 @@
 """Login of procurement-web users.
 
 The web calls ``GET /auth/config`` and ``GET /auth/session`` on start; without a valid session
-it calls ``POST /auth/login``, which needs no input: the ssoId comes from the SSO agent on the
-user's machine (or the simulated SSO of ems-simulation, when the settings point at it).
+it calls ``POST /auth/login`` with the token the SSO agent on the user's machine gave the
+browser (``token_from_browser``); the simulated SSO of ems-simulation is asked by this service.
 """
 
 from __future__ import annotations
@@ -37,9 +37,18 @@ class AuthConfig(BaseModel):
     ems_simulated: bool = False
     session_hours: int
     sso_agent_url: str | None = None
+    #: The browser asks the agent on its machine (sso_agent_url) with agent_request, then sends
+    #: the token to POST /auth/login.
+    token_from_browser: bool = False
+    agent_request: str = ""
     ssoid_source_configured: bool = False
     #: Error codes after which the web should ask the user to log in to SSO and retry.
     sso_login_required_codes: list[str]
+
+
+class LoginRequest(BaseModel):
+    #: Token from the SSO agent on the user's machine; required when token_from_browser.
+    sso_token: str | None = Field(default=None, max_length=4096)
 
 
 class SessionUser(BaseModel):
@@ -121,8 +130,11 @@ async def _info(db: AsyncSession, settings: Settings, row: UserSession) -> dict[
 @router.get("/config", response_model=AuthConfig, summary="Login mode (public)")
 async def auth_config(request: Request) -> AuthConfig:
     settings: Settings = request.app.state.settings
+    authenticator: Authenticator = request.app.state.authenticator
     a = settings.auth
     return AuthConfig(
+        token_from_browser=authenticator.token_from_browser,
+        agent_request=authenticator.sso.agent_request(),
         ems_simulated=bool(simulator_hosts(a)),
         session_hours=a.session_hours,
         sso_agent_url=a.sso_agent_url,
@@ -134,8 +146,9 @@ async def auth_config(request: Request) -> AuthConfig:
 @router.post(
     "/login",
     response_model=LoginResponse,
-    summary="Log in through SSO (no body)",
+    summary="Log in through SSO with the token of the user's SSO agent",
     responses={
+        400: {"description": "SSO_TOKEN_REQUIRED"},
         401: {"description": "SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND"},
         502: {"description": "SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)"},
         503: {"description": "SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED"},
@@ -144,11 +157,12 @@ async def auth_config(request: Request) -> AuthConfig:
 async def login(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_session)],
+    body: LoginRequest | None = None,
 ) -> LoginResponse:
     authenticator: Authenticator = request.app.state.authenticator
     lock: asyncio.Lock = request.app.state.login_lock
-    async with lock:  # one SSO agent per machine: no concurrent handshakes
-        user = await asyncio.to_thread(authenticator.login)
+    async with lock:  # the simulated agent answers one handshake at a time
+        user = await asyncio.to_thread(authenticator.login, body.sso_token if body else None)
     settings: Settings = request.app.state.settings
     token, row = await create_session(
         db, user, method=authenticator.mode, hours=settings.auth.session_hours

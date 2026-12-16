@@ -102,7 +102,7 @@ def check_service(service: Path, files: list[Path], base: str, full: bool) -> No
     if (service / "scripts" / "export_openapi.py").exists() and any("/api/" in f"/{r}" or "/models/" in f"/{r}" for r in rels):
         probe = "import sys; sys.path.insert(0, 'scripts'); from export_openapi import render, TARGET; sys.exit(render() != TARGET.read_text(encoding='utf-8'))"
         out = run([py, "-c", probe], service)
-        report("openapi.yaml up to date", out.returncode == 0, "" if out.returncode == 0 else f"run: python scripts/export_openapi.py\n{out.stderr[-500:]}")
+        report("openapi.yaml up to date", out.returncode == 0, "" if out.returncode == 0 else f"run in {service.name}: {py} scripts/export_openapi.py\n{out.stderr[-500:]}")
 
 
 def related_tests(service: Path, files: list[Path], full: bool) -> list[str] | None:

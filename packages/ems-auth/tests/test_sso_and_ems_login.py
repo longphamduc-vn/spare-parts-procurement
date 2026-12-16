@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 import requests
 
-from ems_auth.config import default_ssoid_source
+from ems_auth.config import agent_in_browser, default_ssoid_source
 from ems_auth.ems import ems_login
 from ems_auth.errors import LoginError
 from ems_auth.sso import SsoClient, parse_ssoid_source
@@ -86,6 +86,19 @@ def test_session_not_accepted_is_reported() -> None:
     assert report["code"] == "SSOID_NOT_FOUND"
     assert report["steps"][0]["detail"] == "SSO login page (no session yet)"
     assert "not accepted" in report["steps"][-1]["detail"]
+
+
+def test_token_from_the_browser_skips_the_agent_of_this_machine() -> None:
+    def agent() -> str:
+        raise AssertionError("the agent of this machine must not be asked")
+
+    sso = SsoClient(AUTH, token_fetcher=agent, session_factory=lambda: fake_session(sso_routes()))
+    assert sso.login(token=TOKEN).sso_id == "alice01"
+
+
+def test_agent_in_browser_unless_simulated() -> None:
+    assert agent_in_browser(replace(AUTH, sso_agent_url="ws://127.0.0.1:28083/"))
+    assert not agent_in_browser(replace(AUTH, sso_agent_url="ws://ems-simulation:28084/"))
 
 
 def test_agent_down_asks_for_sso_login() -> None:

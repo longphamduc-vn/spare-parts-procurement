@@ -16,6 +16,10 @@ export interface AuthConfig {
   ems_simulated?: boolean;
   session_hours: number;
   sso_agent_url: string | null;
+  /** The browser asks the agent on its own machine (sso_agent_url) with agent_request and
+   *  sends the token to login; off for the simulated SSO, which the server asks. */
+  token_from_browser?: boolean;
+  agent_request?: string;
   ssoid_source_configured: boolean;
   /** Error codes after which the user must log in to SSO on this machine (the page retries). */
   sso_login_required_codes: string[];
@@ -193,8 +197,9 @@ export const authApi = {
   config: (signal?: AbortSignal) => request<AuthConfig>('/api/v1/auth/config', { signal }),
   session: (token: string, signal?: AbortSignal) =>
     request<SessionInfo>('/api/v1/auth/session', { token, signal }),
-  /** SSO mode: no ssoId (it comes from the SSO agent). Dev mode: the typed ssoId. */
-  login: () => request<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: {} }),
+  /** ssoToken: from the SSO agent on this machine (config.token_from_browser). */
+  login: (ssoToken?: string) =>
+    request<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: ssoToken ? { sso_token: ssoToken } : {} }),
   logout: (token: string) => request<void>('/api/v1/auth/logout', { method: 'POST', token }),
   /** Runs the SSO steps on the server. Open in development; otherwise needs the admin key (403). */
   diagnose: (adminKey?: string) =>

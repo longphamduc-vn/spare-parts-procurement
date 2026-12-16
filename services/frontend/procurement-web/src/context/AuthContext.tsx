@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearViewState } from '../hooks/useViewState';
 import { ApiError, AuthConfig, LoginResponse, SessionInfo, authApi, tokenStore } from '../services/procurementApi';
+import { tokenFromAgent } from '../services/ssoAgent';
 
 /**
  * Login state machine with automatic checks:
@@ -10,7 +11,8 @@ import { ApiError, AuthConfig, LoginResponse, SessionInfo, authApi, tokenStore }
  *  - while logged in: re-check the session periodically and when the window regains focus;
  *    an expired session logs in again (silently with SSO).
  * Login is always through SSO: machines without the real SSO point the EMS and SSO settings at
- * ems-simulation (simulated SSO).
+ * ems-simulation (simulated SSO). With the real SSO the browser gets the token from the agent on
+ * the user's machine; the server's own agent would name whoever is logged in there.
  */
 export type AuthStatus =
   | 'disabled' // auth switched off (tests)
@@ -59,6 +61,12 @@ const DISABLED: AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue>(DISABLED);
+
+/** Token from the agent on this machine when the server asks for it, else none. */
+const browserSsoToken = (cfg: AuthConfig | null): Promise<string | undefined> =>
+  cfg?.token_from_browser
+    ? tokenFromAgent(cfg.sso_agent_url ?? '', cfg.agent_request ?? '')
+    : Promise.resolve(undefined);
 
 /** The session part of a login response (everything but the token). */
 const sessionOf = ({ token: _token, ...info }: LoginResponse): SessionInfo => info;
@@ -119,7 +127,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     busyRef.current = true;
     setStatus('signing-in');
     try {
-      const res = await authApi.login();
+      const res = await authApi.login(await browserSsoToken(cfg));
       setToken(res.token);
       setSession(sessionOf(res));
       setError(null);
