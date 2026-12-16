@@ -11,7 +11,30 @@ export interface ContactKey {
   contact: SourcingContact;
 }
 
+/** One contact to save under `role`, in place of `replacing` (the row as it was, if any). */
+export interface ContactSave {
+  role: ContactRole;
+  contact: SourcingContact;
+  replacing?: ContactKey;
+}
+
+const toApi = ({ role, contact, replacing }: ContactSave) =>
+  contactToApi(role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId });
+
 const describe = (err: unknown) => (err instanceof ApiError ? err.detail : err instanceof Error ? err.message : String(err));
+
+/** Saves each contact; throws the failures together ("E7: why; E8: why"), the others stay saved. */
+async function saveAll(token: string, items: readonly ContactSave[]): Promise<void> {
+  const failed: string[] = [];
+  for (const item of items) {
+    try {
+      await contactsApi.save(token, toApi(item));
+    } catch (err) {
+      failed.push(`${item.contact.employeeId}: ${describe(err)}`);
+    }
+  }
+  if (failed.length) throw new Error(failed.join('; '));
+}
 
 /** The server's contact list, read again whenever the signed-in user changes. */
 function useServerContacts(signedInAs: string | null, getToken: () => string | null) {
@@ -79,7 +102,7 @@ export function useSourcingContacts() {
   const save = useCallback(
     (role: ContactRole, contact: SourcingContact, replacing?: ContactKey) =>
       write(
-        (token) => contactsApi.save(token, contactToApi(role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId })),
+        (token) => contactsApi.save(token, toApi({ role, contact, replacing })),
         () => setLocal((all) => withContact(all, role, contact, replacing)),
       ),
     [write, setLocal],
@@ -89,5 +112,11 @@ export function useSourcingContacts() {
       write((token) => contactsApi.remove(token, row.role, row.contact.employeeId), () => setLocal((all) => withoutContact(all, row))),
     [write, setLocal],
   );
-  return { contacts: server ? remote : local, loading, error, reload, save, remove };
+  /** Several contacts (Add from EMS, Import) and one reload; an error text, or null. */
+  const saveMany = useCallback(
+    (items: readonly ContactSave[]) =>
+      write((token) => saveAll(token, items), () => setLocal((all) => items.reduce((acc, i) => withContact(acc, i.role, i.contact, i.replacing), all))),
+    [write, setLocal],
+  );
+  return { contacts: server ? remote : local, loading, error, reload, save, saveMany, remove };
 }

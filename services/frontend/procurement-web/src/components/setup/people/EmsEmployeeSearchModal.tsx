@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { CloudDownload, Loader2, Search, X } from 'lucide-react';
+import { CloudDownload, X } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
-import { ApiError, EmsEmployee, EmsEmployeeSearch, personnelApi } from '../../../services/procurementApi';
+import { EmsEmployee, personnelApi } from '../../../services/procurementApi';
 import type { PersonnelRole, ProcessType, TeamConfig } from '../../../types';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { departmentTeamIndex, teamOfDepartment } from '../../../utils/orgMap';
@@ -10,6 +10,7 @@ import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permiss
 import { personnelErrorText } from '../../../utils/personnelImport';
 import { DataGrid } from '../../grid/DataGrid';
 import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
+import { EmsDirectorySearch } from '../emsDirectory/EmsDirectorySearch';
 
 interface Props {
   open: boolean;
@@ -35,10 +36,6 @@ interface EmsEmployeeRow {
 
 const text = (v: unknown) => String(v ?? '').trim();
 
-const input =
-  'w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none';
-const label = 'text-[10px] font-bold uppercase text-slate-500 block mb-1 dark:text-slate-400';
-
 /**
  * Load people from the EMS employee directory (the EMS employee popup) into Settings > People.
  * Search runs ops-workflow's employee-directory-search workflow; results are reviewed and edited
@@ -48,11 +45,8 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
   const { session, getToken } = useAuth();
   const { t } = useLanguage();
   const defaultDept = session?.user.department_name;
-  const [search, setSearch] = useState<EmsEmployeeSearch>({
-    department: defaultDept && defaultDept !== 'Simulated Department' ? defaultDept : '',
-  });
+  const initialSearch = { department: defaultDept && defaultDept !== 'Simulated Department' ? defaultDept : '' };
   const [results, setResults] = useState<EmsEmployee[] | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // The team comes from the EMS department (Settings tree Team > Part > Unit), never a guess;
@@ -212,29 +206,6 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
 
   if (!open) return null;
 
-  const fail = (err: unknown) => setError(err instanceof ApiError ? `${err.detail} (${err.code})` : String(err));
-
-  const runSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const token = getToken();
-    if (!token) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await personnelApi.emsSearch(token, search);
-      setResults(res.employees);
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const field = (key: keyof EmsEmployeeSearch) => ({
-    value: search[key] ?? '',
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearch({ ...search, [key]: e.target.value }),
-  });
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
       <div
@@ -257,28 +228,9 @@ export const EmsEmployeeSearchModal: React.FC<Props> = ({ open, teamsList, allPr
           </button>
         </div>
 
-        <form onSubmit={runSearch} className="p-5 pb-3 grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
-          <div className="sm:col-span-2">
-            <label className={label} htmlFor="ems-dept">{t('people.department', 'Department')}</label>
-            <input id="ems-dept" className={input} {...field('department')} placeholder="SITE-A Assy Technology" />
-          </div>
-          <div>
-            <label className={label} htmlFor="ems-name">{t('people.name', 'Name')}</label>
-            <input id="ems-name" className={input} {...field('employee_name')} />
-          </div>
-          <div>
-            <label className={label} htmlFor="ems-no">{t('people.employeeNo', 'Employee no.')}</label>
-            <input id="ems-no" className={`${input} font-mono`} {...field('employee_no')} />
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex items-center justify-center gap-1.5 px-3 py-1.5 font-bold rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white"
-          >
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-            {t('common.searchEms')}
-          </button>
-        </form>
+        <div className="p-5 pb-3">
+          <EmsDirectorySearch run={personnelApi.emsSearch} onResults={setResults} initial={initialSearch} />
+        </div>
 
         {error && (
           <div role="alert" className="mx-5 mb-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900">

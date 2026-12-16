@@ -1,6 +1,6 @@
 /** Master Code and Purchaser contacts on procurement-api (/api/v1/contacts): one table, as People. */
 import type { ContactRole, SourcingContact, SourcingContacts } from '../utils/sourcing';
-import { request, type EmsEmployee } from './procurementApi';
+import { request, type EmsEmployee, type EmsEmployeeSearch } from './procurementApi';
 
 export interface ApiContact {
   role: ContactRole;
@@ -14,6 +14,13 @@ export interface ApiContact {
   handles_quote?: boolean;
   /** "ROLE/EMPLOYEE_NO" of the row as it was opened; empty for a new contact. */
   replacing?: string;
+}
+
+export interface ContactsRefresh {
+  updated: string[];
+  /** Contacts the stored directory does not hold. */
+  not_found: string[];
+  directory_synced_at: string | null;
 }
 
 export const contactsFromApi = (items: readonly ApiContact[]): SourcingContacts => {
@@ -52,6 +59,9 @@ export const contactsApi = {
   remove: (token: string, role: ContactRole, employeeNo: string) =>
     request<void>(`/api/v1/contacts/${role}/${encodeURIComponent(employeeNo)}`, { method: 'DELETE', token }),
   /** The EMS directory, for whoever may change the contacts. */
-  emsSearch: (token: string, search: { employee_no?: string; employee_name?: string }) =>
+  emsSearch: (token: string, search: EmsEmployeeSearch) =>
     request<{ employees: EmsEmployee[] }>('/api/v1/contacts/ems-search', { method: 'POST', token, body: search }),
+  /** Name, e-mail and EMS ID of every contact from the stored EMS directory (no EMS call). */
+  emsRefresh: (token: string) =>
+    request<ContactsRefresh>('/api/v1/contacts/ems-refresh', { method: 'POST', token }),
 };

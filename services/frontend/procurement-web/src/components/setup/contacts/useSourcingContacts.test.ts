@@ -11,10 +11,11 @@ vi.mock('../../../hooks/usePersistentState', async () => {
   return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
 });
 const rows = [{ role: 'PURCHASER', employee_no: 'E7', name: 'Pat', email: 'pat@example.corp', cc: '', scope: [], active: true, ems_person_id: '7' }];
-const save = vi.fn(async () => rows[0]);
+const save = vi.fn(async (..._a: unknown[]) => rows[0]);
+const list = vi.fn(async () => ({ items: rows }));
 vi.mock('../../../services/contactsApi', async (orig) => ({
   ...(await orig<typeof import('../../../services/contactsApi')>()),
-  contactsApi: { list: vi.fn(async () => ({ items: rows })), save: (...a: unknown[]) => save(...(a as [])), remove: vi.fn() },
+  contactsApi: { list: () => list(), save: (...a: unknown[]) => save(...a), remove: vi.fn() },
 }));
 
 describe('useSourcingContacts', () => {
@@ -28,5 +29,24 @@ describe('useSourcingContacts', () => {
     });
     expect(failed).toBeNull();
     expect(save).toHaveBeenCalledWith('t', expect.objectContaining({ role: 'MASTER_CODE', employee_no: 'E7', replacing: 'PURCHASER/E7' }));
+  });
+
+  it('saves several contacts, names the ones refused and reads the list once after', async () => {
+    const { result } = renderHook(() => useSourcingContacts());
+    await waitFor(() => expect(result.current.contacts.PURCHASER).toHaveLength(1));
+    const pat = result.current.contacts.PURCHASER[0];
+    save.mockClear();
+    list.mockClear();
+    save.mockResolvedValueOnce(rows[0]).mockRejectedValueOnce(new Error('outside the company'));
+    let failed: string | null = null;
+    await act(async () => {
+      failed = await result.current.saveMany([
+        { role: 'MASTER_CODE', contact: pat },
+        { role: 'PURCHASER', contact: { ...pat, employeeId: 'E8' } },
+      ]);
+    });
+    expect(failed).toBe('E8: outside the company');
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });

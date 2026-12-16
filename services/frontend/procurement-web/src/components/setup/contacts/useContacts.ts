@@ -3,7 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import type { ContactRole, SourcingContact } from '../../../utils/sourcing';
 import { chipCounts, contactRows, matchesChip, matchesFind, splitList, type ContactChip, type ContactRow } from './contactModel';
-import { useSourcingContacts } from './useSourcingContacts';
+import { useSourcingContacts, type ContactSave } from './useSourcingContacts';
 import { usePersonLookup } from './usePersonLookup';
 
 export interface ContactDraft {
@@ -77,5 +77,14 @@ export function useContacts() {
     return failed;
   };
   const remove = async () => (current ? store.remove(current) : null);
-  return { all, rows, counts: chipCounts(found), find, setFind, chip, setChip, open, setOpen, current, save, remove, loading: store.loading, loadError: store.error, reload: store.reload };
+  const reset = () => (setFind(''), setChip('all'));
+  /** Add from EMS and Import: an error text, or null. A contact without an e-mail is refused first. */
+  const saveMany = async (items: readonly ContactSave[]): Promise<string | null> => {
+    const noMail = items.filter((i) => !i.contact.email).map((i) => i.contact.employeeId);
+    return noMail.length ? t('sourcing.setup.ems.noEmail', { people: noMail.join(', ') }) : store.saveMany(items);
+  };
+  return {
+    all, rows, counts: chipCounts(found), find, setFind, chip, setChip, reset, open, setOpen, current, save, saveMany, remove,
+    contacts, loading: store.loading, loadError: store.error, reload: store.reload,
+  };
 }

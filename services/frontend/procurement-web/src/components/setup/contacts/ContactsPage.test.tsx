@@ -15,6 +15,8 @@ vi.mock('../../../hooks/usePersistentState', async () => {
   const { useState } = await import('react');
   return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
 });
+const procurement = { personnelList: [] };
+vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => procurement }));
 vi.mock('../SavedBy', () => ({ SavedBy: () => null }));
 vi.mock('./MailSettingsDrawer', () => ({ MailSettingsDrawer: () => <p>mail settings</p> }));
 vi.mock('./usePersonLookup', () => ({
@@ -53,5 +55,14 @@ describe('ContactsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: /Mail templates/ }));
     expect(screen.getByText('mail settings')).toBeTruthy();
+  });
+
+  it('has the People toolbar: export, template, import, then the mail and new contact', () => {
+    render(<ContactsPage />);
+    const names = screen.getAllByRole('button').map((b) => b.textContent?.trim());
+    expect(names).toEqual(expect.arrayContaining(['Export', 'Template', 'Import', 'Mail templates', 'New contact']));
+    expect((screen.getByRole('button', { name: /Export/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    expect(screen.getByText('Import contacts')).toBeTruthy();
   });
 });
