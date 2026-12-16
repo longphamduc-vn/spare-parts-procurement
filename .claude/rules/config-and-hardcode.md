@@ -34,3 +34,5 @@ paths:
   `# note`. Put notes on their own line above the key.
 - The app runs on more than one machine (clones in other folders): a path in an env file is
   relative to the repository root, never an absolute path of one PC.
+- Users open the web from other PCs: what belongs to the user's PC (the SSO agent, local files) is
+  read by the browser, never by a service: a service-side agent call logged everyone in as the server's user.
