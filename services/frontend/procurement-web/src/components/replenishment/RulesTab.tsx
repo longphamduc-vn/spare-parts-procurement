@@ -22,7 +22,8 @@ import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { CodeCell, DescriptionCell } from '../qcode/table/QCodeCells';
 import { GREY_CHIP } from '../qcode/ItemBadges';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
-import { exportRulesTable, ruleTemplateTable } from '../../utils/ruleImport';
+import { exportRulesTable, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
+import { useMasterData } from '../../context/MasterDataContext';
 import { NewRuleDialog } from './NewRuleDialog';
 import { periodicSchedule } from '../../utils/replenishment';
 import { pooledStock } from '../../utils/substitutes';
@@ -52,7 +53,8 @@ const StockBar: React.FC<{ available: number; min: number }> = ({ available, min
 
 /** `actionsSlot`: where the screen's tab line takes this tab's actions (else they sit above the card). */
 export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actionsSlot }) => {
-  const { currentUser, teamsList } = useProcurement();
+  const { currentUser, teamsList, currentTeam } = useProcurement();
+  const { processes } = useMasterData();
   const canEdit = usePermissions().editRules;
   const { rules, groupByCode, customNames, setRulesPaused, removeRules, upsertRules, leadTimeFor, teamName } = useReplenishment();
   const notify = useToast();
@@ -145,7 +147,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       </button>
       {canEdit && (
         <>
-          <button type="button" onClick={() => download('replenishment_rules_template.xlsx', ruleTemplateTable(), 'Rules')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+          <button type="button" onClick={() => download('replenishment_rules_template.xlsx', ruleTemplateTable(templateExample(teamsList, processes, currentTeam)), 'Rules')} className={`${buttonClass.secondary} whitespace-nowrap`}>
             <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
           </button>
           <button type="button" onClick={() => setImportOpen(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>

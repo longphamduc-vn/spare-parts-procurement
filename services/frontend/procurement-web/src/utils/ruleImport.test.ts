@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEXACRO_ITEMS_DB, NexacroItemInfo } from '../data/nexacroItems';
 import type { ReplenishmentRule, SubstituteGroup } from '../types/replenishment';
 import { parseDelimited, toCsv } from './csv';
-import { ImportContext, RULE_TEMPLATE_LAYOUT, applyRuleImport, exportRulesTable, parseDate, previewRuleImport, ruleTemplateTable } from './ruleImport';
+import { ImportContext, RULE_TEMPLATE_LAYOUT, applyRuleImport, exportRulesTable, parseDate, previewRuleImport, ruleTemplateTable, templateExample } from './ruleImport';
 
 const NOW = new Date('2026-11-23T00:00:00Z');
 const BASE = NEXACRO_ITEMS_DB['QCAC06726'];
@@ -215,8 +215,12 @@ describe('export round trip', () => {
   });
 
   it('writes readable titles that import back, without the substitute group columns', () => {
-    const table = ruleTemplateTable();
+    const table = ruleTemplateTable(templateExample([{ id: 'T-A', active: true }, { id: 'T-B', active: true }, { id: 'T-OLD', active: false }], [{ code: 'PX', active: true }], 'T-B'));
     expect(table[0]).toEqual(RULE_TEMPLATE_LAYOUT.map((c) => c.title));
+    // Examples use the user's own teams and processes, the current team first; none written in code.
+    const teamCol = RULE_TEMPLATE_LAYOUT.findIndex((c) => c.key === 'team');
+    expect(table.slice(1).map((r) => r[teamCol])).toEqual(['T-B', 'T-A', 'T-B']);
+    expect(ruleTemplateTable(templateExample([], [], '')).length).toBe(3);
     expect(table[0]).not.toContain('substitute_group');
     const p = previewRuleImport(table, ctx());
     expect(p.missingColumns).not.toContain('qcode');

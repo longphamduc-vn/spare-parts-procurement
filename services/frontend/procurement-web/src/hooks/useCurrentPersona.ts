@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LecReviewerConfig, TeamType, UserProfile, UserRole } from '../types';
 import type { SessionInfo } from '../services/procurementApi';
 
-/** Sample persona of a role (signed out); signed in, the session's user replaces it. */
+/** Sample persona of a role (signed out); signed in, the session's user replaces it. The team is the current team. */
 function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Partial<UserProfile> {
   if (role === 'APPROVER') {
     return {
@@ -10,7 +10,7 @@ function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Par
       name: reviewer ? reviewer.name : 'Ha Van Son',
       role,
       title: reviewer ? reviewer.title : 'Technician / LEC Reviewer',
-      teamLabel: reviewer ? reviewer.team : 'Assembly Technology Team 2',
+      ...(reviewer?.team ? { teamLabel: reviewer.team } : {}),
     };
   }
   if (role === 'ADMIN') {
@@ -18,9 +18,7 @@ function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Par
       employeeId: 'VH900011',
       name: 'Trinh Thi Nga',
       role: 'ADMIN',
-      title: 'Team Leader - Assembly Technology Team 2',
-      team: 'TEAM_2',
-      teamLabel: 'Assembly Technology Team 2',
+      title: 'Team Leader',
     };
   }
   return {
@@ -28,17 +26,21 @@ function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Par
     name: 'Nguyen Van An',
     role,
     title: 'Equipment Engineer',
-    team: 'TEAM_2',
-    teamLabel: 'Assembly Technology Team 2',
   };
 }
 
-function initialUser(role: UserRole, lecReviewers: LecReviewerConfig[], team: TeamType): UserProfile {
+function initialUser(role: UserRole, lecReviewers: LecReviewerConfig[], team: CurrentTeam): UserProfile {
   const reviewer = lecReviewers.find((r) => r.id === 'lec-1') || lecReviewers[0];
   if (role === 'APPROVER' && reviewer) {
-    return { employeeId: reviewer.employeeId, name: reviewer.name, role, team, teamLabel: reviewer.team, title: reviewer.title };
+    return { employeeId: reviewer.employeeId, name: reviewer.name, role, team: team.id, teamLabel: reviewer.team || team.name, title: reviewer.title };
   }
-  return { team: 'TEAM_2', ...personaOf(role === 'ADMIN' ? 'ADMIN' : 'REQUESTOR', undefined) } as UserProfile;
+  return { team: team.id, teamLabel: team.name, ...personaOf(role === 'ADMIN' ? 'ADMIN' : 'REQUESTOR', undefined) } as UserProfile;
+}
+
+/** The current team (from Settings, see ProcurementContext): id and name. */
+export interface CurrentTeam {
+  id: TeamType;
+  name: string;
 }
 
 /**
@@ -49,7 +51,7 @@ export function useCurrentPersona(
   session: SessionInfo | null,
   lecReviewers: LecReviewerConfig[],
   activeLecReviewerId: string,
-  currentTeam: TeamType,
+  currentTeam: CurrentTeam,
 ) {
   const initialRole: UserRole = session?.role ?? 'REQUESTOR';
   const [currentRole, setCurrentRoleState] = useState<UserRole>(initialRole);
@@ -59,6 +61,11 @@ export function useCurrentPersona(
     const reviewer = lecReviewers.find((r) => r.id === activeLecReviewerId) || lecReviewers[0];
     setCurrentUser((prev) => ({ ...prev, ...personaOf(currentRole, reviewer) }));
   }, [currentRole, activeLecReviewerId, lecReviewers]);
+
+  // The user's team follows the current team; signed out, its name is the sample persona's team.
+  useEffect(() => {
+    setCurrentUser((prev) => ({ ...prev, team: currentTeam.id, teamLabel: session?.user?.department_name || currentTeam.name || prev.teamLabel }));
+  }, [currentTeam.id, currentTeam.name, session?.user?.department_name]);
 
   // Signed in: the identity is the real user, not a sample persona. Runs after the persona
   // effect above (same deps), so it always wins.

@@ -464,13 +464,37 @@ export function exportRulesTable(
   return [TEMPLATE_HEADER, ...rules.map((r) => RULE_TEMPLATE_LAYOUT.map((c) => value(r, c.key)))];
 }
 
-/** Template with example rows: a pooled minimum for two teams, and a periodic rule. */
-export function ruleTemplateTable(): string[][] {
+/**
+ * Template with example rows: a pooled minimum for two teams, and a periodic rule. The teams and
+ * processes are the user's own from Settings (none in code); the second team row is left out
+ * when Settings has a single team.
+ */
+export interface TemplateExample {
+  teams: readonly string[];
+  processes: readonly string[];
+}
+
+/** The template's example teams and processes: active ones from Settings, the current team first. */
+export function templateExample(
+  teams: readonly { id: string; active: boolean }[],
+  processes: readonly { code: string; active: boolean }[],
+  currentTeam: string,
+): TemplateExample {
+  const active = teams.filter((t) => t.active).map((t) => t.id);
+  return {
+    teams: [...new Set([currentTeam, ...active].filter((id) => active.includes(id)))],
+    processes: processes.filter((p) => p.active).map((p) => p.code),
+  };
+}
+
+export function ruleTemplateTable(example: TemplateExample): string[][] {
   const row = (v: Partial<Record<RuleColumn, string>>) => RULE_TEMPLATE_LAYOUT.map((c) => v[c.key] ?? '');
+  const [team = '', otherTeam] = example.teams;
+  const [process = '', otherProcess = process] = example.processes;
   return [
     TEMPLATE_HEADER,
-    row({ qcode: 'QCAC06726', team: 'TEAM_2', min_stock: '10', target_stock: '20', min_mode: 'POOLED', order_qty: '20', demand_type: 'PD', note: 'Min stock, pooled with other teams', custom_name: 'Air hose 6mm', lead_time_days: '14' }),
-    row({ qcode: 'QCAC06726', team: 'TEAM_BC', process: 'PB', min_stock: '6', min_mode: 'POOLED', demand_type: 'PD', note: 'Same code, another team' }),
-    row({ qcode: 'QCAD08935', team: 'TEAM_2', process: 'PE', cycle: 'MONTHLY', last_ordered: '2026-11-01', remind_days: '7', order_qty: '20', demand_type: 'MP', note: 'Periodic for one process', lead_time_days: '21' }),
+    row({ qcode: 'QCAC06726', team, min_stock: '10', target_stock: '20', min_mode: 'POOLED', order_qty: '20', demand_type: 'PD', note: 'Min stock, pooled with other teams', custom_name: 'Air hose 6mm', lead_time_days: '14' }),
+    ...(otherTeam ? [row({ qcode: 'QCAC06726', team: otherTeam, process: otherProcess, min_stock: '6', min_mode: 'POOLED', demand_type: 'PD', note: 'Same code, another team' })] : []),
+    row({ qcode: 'QCAD08935', team, process, cycle: 'MONTHLY', last_ordered: '2026-11-01', remind_days: '7', order_qty: '20', demand_type: 'MP', note: 'Periodic for one process', lead_time_days: '21' }),
   ];
 }

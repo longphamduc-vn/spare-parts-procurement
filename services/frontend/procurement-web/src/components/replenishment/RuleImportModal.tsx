@@ -10,7 +10,7 @@ import { lookupQCode } from '../../data/nexacroItems';
 import { useItemCheck } from '../../hooks/useItemCheck';
 import { parseDelimited } from '../../utils/csv';
 import { errorRowsTable } from '../../utils/importErrors';
-import { ImportMode, ImportPreview, RULE_TEMPLATE_LAYOUT, applyRuleImport, previewRuleImport, ruleTemplateTable } from '../../utils/ruleImport';
+import { ImportMode, ImportPreview, RULE_TEMPLATE_LAYOUT, applyRuleImport, previewRuleImport, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
 
 const MODES: ImportMode[] = ['MERGE', 'ADD_ONLY', 'REPLACE'];
 
@@ -170,7 +170,7 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
   return (
     <ImportDialog
       title={t('ruleImport.title')}
-      template={{ fileName: 'replenishment_rules_template.xlsx', rows: ruleTemplateTable() }}
+      template={{ fileName: 'replenishment_rules_template.xlsx', rows: ruleTemplateTable(templateExample(teamsList, processes, currentTeam)) }}
       columns={columns}
       notes={<p>{t('ruleImport.notes')}</p>}
       placeholder={RULE_TEMPLATE_LAYOUT.map((c) => c.title).join('\t')}

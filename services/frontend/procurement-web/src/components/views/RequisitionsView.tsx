@@ -87,7 +87,7 @@ export const RequisitionsView: React.FC = () => {
   const f = useRequisitionFilters(requisitions, appraisalIds, {
     link,
     canReview,
-    defaultProcess: currentProcess || allProcesses[0] || 'PE',
+    defaultProcess: currentProcess || allProcesses[0] || '',
     stopReasonOf,
   });
   const { perspective, filteredItems, scopedItems, isCheck, isPrep, groupIssue, engineerProcess } = f;

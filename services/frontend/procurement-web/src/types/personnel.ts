@@ -13,7 +13,7 @@ export interface PersonnelMember {
   process: ProcessType; // PA, PB, PC, PD, PE, PF
   /** Processes of the person (an Engineer's: within their part's); empty: none. Left out on a write: kept. */
   processes?: ProcessType[];
-  team: string; // e.g. Assembly Technology Team 2
+  team: string; // team name from Settings
   /** Part code within the team; "" = the whole team. Read only: set through the user's position. */
   part?: string;
   email?: string;

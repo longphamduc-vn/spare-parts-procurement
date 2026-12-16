@@ -21,7 +21,7 @@ export interface UserProfile {
   employeeId: string; // e.g. EMP-882104
   name: string;       // e.g. David Kim
   role: UserRole;
-  team: string;       // e.g. TEAM_2
+  team: string;       // team id from Settings
   teamLabel: string;
   title: string;
 }

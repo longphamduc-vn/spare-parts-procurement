@@ -10,6 +10,7 @@ import { usersApi } from '../../services/procurementApi';
 import { OverdueAlerts } from './OverdueAlerts';
 import { ANY_PROCESS, isAnyProcess, processLabel } from '../../utils/masterData';
 import { ROLE_ORDER, roleLabel } from '../../utils/permissions';
+import { resolveCurrentProcess } from '../../utils/currentScope';
 import { UserRole, TeamType, ProcessType } from '../../types';
 import { 
   ShieldCheck, 
@@ -57,22 +58,14 @@ export const Header: React.FC = () => {
   // The team LEC (and admin) look after every process: they may pick all of them at once.
   const canPickAll = currentRole === 'APPROVER' || currentRole === 'ADMIN';
   if (canPickAll) processes.unshift({ code: ANY_PROCESS, label: t('header.allProcesses') });
-  // Back to one process when the role can no longer pick all; default to All processes for LEC/Admin.
+  // All processes for LEC/Admin; otherwise an active process of Settings, starting from the user's
+  // position kept by procurement-api. (The team is resolved in ProcurementContext.)
+  const activeCodes = processes.filter((p) => !isAnyProcess(p.code)).map((p) => p.code).join(',');
+  const positionProcess = session?.position?.process;
   useEffect(() => {
-    if (canPickAll && !isAnyProcess(currentProcess)) {
-      setCurrentProcess(ANY_PROCESS);
-    } else if (!canPickAll && isAnyProcess(currentProcess) && processes[0]) {
-      setCurrentProcess(processes[0].code);
-    }
-  }, [canPickAll]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Signed in, start from the user's position kept by procurement-api (team and process).
-  const position = session?.position;
-  useEffect(() => {
-    if (!position) return;
-    if (position.team_id && teamsList.some((tm) => tm.id === position.team_id)) setCurrentTeam(position.team_id as TeamType);
-    if (position.process && !canPickAll) setCurrentProcess(position.process as ProcessType);
-  }, [position?.team_id, position?.process]); // eslint-disable-line react-hooks/exhaustive-deps
+    const next = resolveCurrentProcess(activeCodes ? activeCodes.split(',') : [], currentProcess, positionProcess, canPickAll);
+    if (next !== currentProcess) setCurrentProcess(next as ProcessType);
+  }, [canPickAll, activeCodes, positionProcess]); // eslint-disable-line react-hooks/exhaustive-deps -- not on currentProcess: an admin's own pick stays
 
   /** An engineer's process is their position: keep it in procurement-api too. */
   const changeProcess = (code: ProcessType) => {

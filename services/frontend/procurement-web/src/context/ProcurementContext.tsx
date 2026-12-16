@@ -19,6 +19,7 @@ import {
 } from '../types';
 import { offlineRequisitions } from '../data/offlineRequisitions';
 import { ReviewPayload, applyReview, isOpenForReview, pickReviewer } from '../utils/review';
+import { resolveCurrentTeam } from '../utils/currentScope';
 import type { ReviewAction } from '../types/requisition';
 import { closeAsQuoted, isQuoteOnly, linkedTo, quoteCloseBlock, type PurposeStep } from '../utils/requisitionPurpose';
 import { applyLeaderSession, type LeaderSession, type SessionResult } from '../utils/leaderReview';
@@ -140,8 +141,8 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const location = useLocation();
   const navigate = useNavigate();
   const activeView = viewFromPath(location.pathname);
-  const [currentProcess, setCurrentProcessState] = usePersistentState<ProcessType>('ops_procurement_current_process', 'PE', { raw: true });
-  const [currentTeam, setCurrentTeamState] = usePersistentState<TeamType>('ops_procurement_current_team', 'TEAM_2', { raw: true });
+  const [currentProcess, setCurrentProcessState] = usePersistentState<ProcessType>('ops_procurement_current_process', '', { raw: true });
+  const [currentTeam, setCurrentTeamState] = usePersistentState<TeamType>('ops_procurement_current_team', '', { raw: true });
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [requisitions, setRequisitions] = useState<RequisitionItem[]>(() => offlineRequisitions());
 
@@ -151,7 +152,18 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     activeLecReviewerId, setActiveLecReviewerId, policySettings, updatePolicySettings, resetToDefaultSettings,
   } = useProcurementSettings();
 
-  const { currentRole, setCurrentRole, currentUser, setCurrentUser } = useCurrentPersona(session, lecReviewers, activeLecReviewerId, currentTeam);
+  const currentTeamName = teamsList.find((tm) => tm.id === currentTeam)?.name ?? '';
+  const currentTeamInfo = useMemo(() => ({ id: currentTeam, name: currentTeamName }), [currentTeam, currentTeamName]);
+  const { currentRole, setCurrentRole, currentUser, setCurrentUser } = useCurrentPersona(session, lecReviewers, activeLecReviewerId, currentTeamInfo);
+
+  // The current team is always one Settings has (a stored id may be gone after an org change);
+  // signed in as a non-admin it is the user's own position team.
+  const positionTeam = session?.position?.team_id;
+  const teamLocked = Boolean(session) && session?.role !== 'ADMIN';
+  useEffect(() => {
+    const next = resolveCurrentTeam(teamsList, currentTeam, positionTeam, teamLocked);
+    if (next !== currentTeam) setCurrentTeamState(next as TeamType);
+  }, [teamsList, currentTeam, positionTeam, teamLocked, setCurrentTeamState]);
 
   const setActiveView = useCallback((view: NavView) => {
     navigate(pathForView(view));
@@ -189,7 +201,7 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
       requestorEmployeeId: item.requestorEmployeeId || currentUser.employeeId,
       requestorName: item.requestorName || currentUser.name,
       requestedBy: item.requestedBy || `${currentUser.employeeId} (${currentUser.name})`,
-      department: item.department || (currentUser.teamLabel || 'Assembly Technology Team 2'),
+      department: item.department || currentUser.teamLabel || teamsList.find((tm) => tm.id === currentTeam)?.name || '',
       processStep: item.processStep || currentProcess,
       revision: 1,
       ...autoAssign(item),
