@@ -68,6 +68,21 @@ async function lint(files) {
   report(`eslint (${files.length} files)`, errors === 0, text.trim() ? head(text) : '');
 }
 
+/**
+ * The base version of a file: its own path, or for a file moved without git (new path, no base) the
+ * one deleted file of the same name, so a move does not count its old debt as new violations.
+ */
+function baseText(f) {
+  try {
+    return git('show', `${base}:./${f}`);
+  } catch {
+    const name = f.split('/').pop();
+    const moved = git('diff', '--name-only', '--relative', '--diff-filter=D', base).split('\n').filter((d) => d.split('/').pop() === name);
+    if (moved.length !== 1) throw new Error(`${f}: new file`);
+    return git('show', `${base}:./${moved[0]}`);
+  }
+}
+
 /** Counts of each limit's violations per file, now and at the base: only a count that grows fails. */
 async function cleanCode(files) {
   const eslint = new ESLint({ cwd: APP, overrideConfigFile: true, overrideConfig: [
@@ -84,7 +99,7 @@ async function cleanCode(files) {
     const now = await count(readFileSync(resolve(APP, f), 'utf8'), f);
     let before = {};
     try {
-      before = await count(git('show', `${base}:./${f}`), f);
+      before = await count(baseText(f), f);
     } catch {
       // A new file has no base version: every violation in it is new.
     }
