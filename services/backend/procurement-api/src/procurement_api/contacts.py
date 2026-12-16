@@ -47,8 +47,11 @@ def _check(actor: Actor, data: ContactData, domains: tuple[str, ...]) -> None:
         raise AppError(f"Unknown role '{data.role}'.", code="CONTACT_ROLE", status_code=422)
     if not data.employee_no or not data.name or not _addresses(data.email):
         raise AppError("Employee number, name and e-mail are required.", code="CONTACT_REQUIRED", status_code=422)
+    if not domains:
+        raise AppError("MAIL_ALLOWED_DOMAINS is not set on procurement-api: no address can be checked",
+                       code="MAIL_DOMAINS_NOT_SET", status_code=503)
     if outside := outside_company(_addresses(data.email) + _addresses(data.cc), domains):
-        raise AppError(f"Only addresses of {', '.join(domains) or '(no domain set)'}: {', '.join(outside)} is outside the company",
+        raise AppError(f"Only addresses of {', '.join(domains)}: {', '.join(outside)} is outside the company",
                        code="MAIL_OUTSIDE_COMPANY", status_code=422, extra={"emails": outside})
 
 

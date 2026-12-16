@@ -95,3 +95,14 @@ def test_refresh_from_ems_reads_the_directory_dataset(client: TestClient, direct
     assert items[("PURCHASER", "E7")]["email"] == "pat.tran@example.corp"
     # A list of addresses kept by hand stays; the EMS person id follows EMS.
     assert (items[("PURCHASER", "E8")]["email"], items[("PURCHASER", "E8")]["ems_person_id"]) == ("kim@example.corp;desk@example.corp", "801")
+
+
+def test_says_the_mail_domains_are_not_set(settings: Settings, migrated: str) -> None:
+    def fake_ems(_s: requests.Session, _a: AuthSettings, sso_id: str) -> EmsUser:
+        return USERS[sso_id]
+
+    app = create_app(replace(settings, super_admins=("boss01",), mail_domains=()),
+                     Authenticator(settings.auth, sso=SimSso(), ems=fake_ems), directory=Directory())
+    with TestClient(app) as c:
+        res = c.put(C, json=PAT, headers=signed_in(c, "boss01"))
+    assert (res.status_code, res.json()["code"]) == (503, "MAIL_DOMAINS_NOT_SET")

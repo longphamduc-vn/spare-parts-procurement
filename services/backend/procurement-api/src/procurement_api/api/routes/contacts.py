@@ -60,7 +60,8 @@ async def list_contacts(_user: CurrentUser, db: Db) -> ContactList:
 
 @router.put("", response_model=ContactOut, summary="Add or change a contact",
             responses={403: {"description": "CONTACT_FORBIDDEN"}, 409: {"description": "CONTACT_EXISTS"},
-                       422: {"description": "CONTACT_REQUIRED, MAIL_OUTSIDE_COMPANY"}})
+                       422: {"description": "CONTACT_REQUIRED, MAIL_OUTSIDE_COMPANY"},
+                       503: {"description": "MAIL_DOMAINS_NOT_SET"}})
 async def save_contact(body: ContactIn, request: Request, user: CurrentUser, db: Db) -> ContactOut:
     settings: Settings = request.app.state.settings
     replacing = tuple(body.replacing.split("/", 1)) if "/" in body.replacing else None

@@ -2638,6 +2638,8 @@ paths:
           description: CONTACT_EXISTS
         '422':
           description: CONTACT_REQUIRED, MAIL_OUTSIDE_COMPANY
+        '503':
+          description: MAIL_DOMAINS_NOT_SET
       security:
       - HTTPBearer: []
   /api/v1/contacts/{role}/{employee_no}:
