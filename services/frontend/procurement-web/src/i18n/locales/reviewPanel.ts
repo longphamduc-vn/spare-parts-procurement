@@ -144,6 +144,9 @@ export const reviewPanel = {
     send: 'Send',
     withdrawConfirm: 'Withdraw {{code}}? LEC will stop reviewing it.',
     withdraw: 'Withdraw requisition',
+    backToRegistrationConfirm: 'Return {{code}} to Registration? It will be withdrawn from review and copied into your Registration cart for editing.',
+    backToRegistration: 'Back to Registration',
+    backToRegistrationDone: '{{code}} returned to Registration',
     hist: {
       rev: 'rev {{n}}',
       fields: 'fields: {{fields}}',
@@ -336,6 +339,9 @@ export const reviewPanel = {
     send: 'Gửi',
     withdrawConfirm: 'Rút {{code}}? LEC sẽ dừng duyệt yêu cầu này.',
     withdraw: 'Rút yêu cầu mua',
+    backToRegistrationConfirm: 'Đưa {{code}} về màn Đăng ký? Yêu cầu sẽ được rút khỏi Review và chép vào giỏ Đăng ký để bạn sửa lại.',
+    backToRegistration: 'Đưa về Đăng ký',
+    backToRegistrationDone: 'Đã đưa {{code}} về màn Đăng ký',
     hist: {
       rev: 'lần {{n}}',
       fields: 'mục: {{fields}}',

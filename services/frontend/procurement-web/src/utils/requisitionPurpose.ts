@@ -95,3 +95,35 @@ export function purchaseEntryFrom(r: RequisitionItem): CartEntry {
     },
   };
 }
+
+/** Copy a submitted/open requisition back into the Registration cart so the requestor can edit and resubmit it. */
+export function cartEntryFromRequisition(r: RequisitionItem): CartEntry {
+  return {
+    itemCode: r.itemCode ?? r.code,
+    quantity: r.quantity,
+    team: r.team,
+    source: 'MANUAL',
+    ruleId: r.ruleId,
+    fields: {
+      demandType: r.demandType,
+      priority: r.priority,
+      urgent: r.urgent,
+      urgentReason: r.urgentReason,
+      processStep: r.processStep,
+      machineLines: r.machineLines,
+      machineName: r.machineName,
+      ebomUnit: r.ebomUnitCode,
+      ebomAssembly: r.ebomAssemblyCode,
+      emNo: r.ebomEmNo,
+      usageStart: r.usageStart,
+      usageEnd: r.usageEnd,
+      problemDescription: r.problemDescription,
+      currentSituation: r.currentSituation,
+      lineRunningStatus: r.lineRunningStatus,
+      bufferQuantityOnLine: r.bufferQuantityOnLine,
+      substituteType: r.substituteType,
+      substituteCode: r.substituteCode,
+      substituteReason: r.substituteReason,
+    },
+  };
+}

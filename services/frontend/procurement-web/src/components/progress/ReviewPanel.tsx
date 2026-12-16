@@ -3,6 +3,7 @@ import { SourcingBlock } from './SourcingBlock';
 import { ReadinessChecklist } from './LecCheckView';
 import { Undo2 } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
+import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../common/Toast';
@@ -12,6 +13,7 @@ import type { RequisitionItem } from '../../types/requisition';
 import { allowedActions, editableFields, isOpenForReview, stageOf } from '../../utils/review';
 import { SubstitutePicker } from '../qcode/SubstitutePicker';
 import { usedGroups } from '../../utils/reasonGroups';
+import { cartEntryFromRequisition } from '../../utils/requisitionPurpose';
 import { CostOverviewCard } from './CostOverviewCard';
 import { OverPurchaseMark, ReclassifyReason, Stepper } from './ReviewPanelParts';
 import { AFTER_RUN, LEC_DECISIONS, decisionReducer, fieldIssuesOf, initialDecision, type DecisionMode, type RunReview } from './reviewDecision';
@@ -25,7 +27,8 @@ import { ResubmitForm } from './ResubmitForm';
  * form), decisions, comments and the full history.
  */
 export const ReviewPanel: React.FC<{ req: RequisitionItem }> = ({ req }) => {
-  const { currentUser, currentRole, reviewRequisition, demandReasons, teamsList, requisitions } = useProcurement();
+  const { currentUser, currentRole, reviewRequisition, demandReasons, teamsList, requisitions, setActiveView } = useProcurement();
+  const { cart, addToCart } = useReplenishment();
   const { linkProblems } = useMasterData();
   const { t } = useLanguage();
   const notify = useToast();
@@ -198,7 +201,21 @@ export const ReviewPanel: React.FC<{ req: RequisitionItem }> = ({ req }) => {
         </div>
       )}
       {actions.includes('WITHDRAW') && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              if (!window.confirm(t('reviewPanel.backToRegistrationConfirm', { code: req.code }))) return;
+              const entry = cartEntryFromRequisition(req);
+              if (entry.ruleId && cart.some((l) => l.ruleId === entry.ruleId)) entry.ruleId = undefined;
+              if (!run('WITHDRAW', { note: 'Returned to Registration for editing' }, t('reviewPanel.backToRegistrationDone', { code: req.code }))) return;
+              addToCart([entry]);
+              setActiveView('purchase-prep');
+            }}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            <Undo2 className="w-3 h-3" /> {t('reviewPanel.backToRegistration')}
+          </button>
           <button
             type="button"
             onClick={() => {

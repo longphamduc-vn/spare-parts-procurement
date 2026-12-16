@@ -405,6 +405,7 @@ export const RequisitionsView: React.FC = () => {
           onReassign={() => b.reassign.setOpen(true)}
           onPoRequest={() => b.handlers.handleSystemRequest(poReady)}
           onNotify={b.handlers.handleSendEmail}
+          onBackToRegistration={b.handlers.handleBackToRegistration}
           overReason={b.batchOverReason}
           onOverReason={b.setBatchOverReason}
           overReasons={overReasonOptions(requisitions)}

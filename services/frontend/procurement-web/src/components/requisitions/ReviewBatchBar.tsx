@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Mail, RefreshCw, UserCheck, Zap } from 'lucide-react';
+import { Check, Mail, RefreshCw, Undo2, UserCheck, Zap } from 'lucide-react';
 import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { useLanguage } from '../../context/LanguageContext';
 import type { RequisitionItem } from '../../types';
@@ -20,6 +20,7 @@ export interface ReviewBatch {
   forActiveWaiting: RequisitionItem[];
   forEms: RequisitionItem[];
   forReassign: RequisitionItem[];
+  forWithdraw: RequisitionItem[];
   forPoRequest: RequisitionItem[];
   forMarkOver: RequisitionItem[];
   forReclassify: RequisitionItem[];
@@ -51,6 +52,7 @@ export const ReviewBatchBar: React.FC<{
   onReassign: () => void;
   onPoRequest: () => void;
   onNotify: () => void;
+  onBackToRegistration: () => void;
   overReason: string;
   onOverReason: (v: string) => void;
   overReasons: string[];
@@ -213,6 +215,11 @@ export const ReviewBatchBar: React.FC<{
             </button>
           )}
           {!p.isPrep && checkEms(b.forEms.length)}
+          {!p.isPrep && b.forWithdraw.length > 0 && (
+            <button type="button" onClick={p.onBackToRegistration} className={`${selectionButton.primary} whitespace-nowrap`}>
+              <Undo2 className="w-3.5 h-3.5" /> {t('reviewList.bar.backToRegistration', { count: b.forWithdraw.length })}
+            </button>
+          )}
           {!p.isPrep && (
             <button type="button" onClick={p.onNotify} className={`${selectionButton.secondary} whitespace-nowrap`}>
               <Mail className="w-3.5 h-3.5" /> {t('reviewList.bar.notify')}

@@ -2,10 +2,12 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { useProcurement } from '../context/ProcurementContext';
+import { useReplenishment } from '../context/ReplenishmentContext';
 import { useToast } from '../components/common/Toast';
 import { allowedActions, appraisalBlocker, stageOf, type Actor } from '../utils/review';
 import { normalizeGroup } from '../utils/reasonGroups';
 import { isRfqApprovedForMail, priceStep } from '../utils/lecCheck';
+import { cartEntryFromRequisition } from '../utils/requisitionPurpose';
 import type { ApplyToGroup, RequestMode } from '../components/progress/CodeIssuePanel';
 import { useSourcingContacts } from '../components/setup/contacts/useSourcingContacts';
 import { useEmsCheck } from './useEmsCheck';
@@ -24,7 +26,8 @@ export function useReviewBatch(
   reasonGroups: string[],
 ) {
   const { t } = useLanguage();
-  const { lecReviewers, batchSystemRequest, batchSendEmail, reviewRequisition } = useProcurement();
+  const { lecReviewers, batchSystemRequest, batchSendEmail, reviewRequisition, setActiveView } = useProcurement();
+  const { cart, addToCart } = useReplenishment();
   const notify = useToast();
 
   const [selectedReqIds, setSelectedReqIds] = useState<Set<string>>(new Set());
@@ -70,6 +73,7 @@ export function useReviewBatch(
   // Batch buttons show only for the step the selected requisitions are in, and act only on those.
   const withAction = (a: ReviewAction) => selectedVisible.filter((r) => allowedActions(r, actor).includes(a));
   const forReassign = withAction('REASSIGN');
+  const forWithdraw = withAction('WITHDRAW');
   const forMarkOver = withAction('MARK_OVER');
   const forReclassify = withAction('RECLASSIFY');
   const forPoRequest = selectedVisible.filter((r) => r.status === 'APPROVED' && !r.systemRequested);
@@ -129,6 +133,31 @@ export function useReviewBatch(
     clearSelection();
   };
 
+  const handleBackToRegistration = () => {
+    if (!forWithdraw.length) return;
+    if (!window.confirm(t('reviewList.bar.backToRegistrationConfirm', { count: forWithdraw.length }))) return;
+    const entries = [];
+    const errors: string[] = [];
+    let done = 0;
+    const usedRuleIds = new Set(cart.map((l) => l.ruleId).filter(Boolean));
+    for (const r of forWithdraw) {
+      const err = reviewRequisition(r.id, 'WITHDRAW', { note: 'Returned to Registration for editing' });
+      if (err) {
+        errors.push(`${r.code}: ${err}`);
+      } else {
+        const entry = cartEntryFromRequisition(r);
+        if (entry.ruleId && usedRuleIds.has(entry.ruleId)) entry.ruleId = undefined;
+        else if (entry.ruleId) usedRuleIds.add(entry.ruleId);
+        entries.push(entry);
+        done++;
+      }
+    }
+    if (entries.length) addToCart(entries);
+    report(t('reviewList.toast.returnedToRegistration', { count: done }), errors);
+    clearSelection();
+    if (entries.length) setActiveView('purchase-prep');
+  };
+
   const handleMarkOver = () => {
     const reason = batchOverReason.trim();
     if (!reason) return;
@@ -177,7 +206,7 @@ export function useReviewBatch(
 
   return {
     selection: { selectedReqIds, selectedVisible, allVisibleSelected, toggleOne, toggleAll, clearSelection },
-    batch: { needAskAssign, assignWaiting, needEms, needMail, forPrice, forActive, forActiveWaiting, forEms, forReassign, forPoRequest, forMarkOver, forReclassify, approvePlan },
+    batch: { needAskAssign, assignWaiting, needEms, needMail, forPrice, forActive, forActiveWaiting, forEms, forReassign, forWithdraw, forPoRequest, forMarkOver, forReclassify, approvePlan },
     confirmApprove,
     setConfirmApprove,
     requestMode,
@@ -190,6 +219,6 @@ export function useReviewBatch(
     setBatchReason,
     reassign: { open: reassignOpen, setOpen: setReassignOpen, reviewerId: reassignId, setReviewerId: setReassignId, submit: handleReassign },
     checkingEms,
-    handlers: { handleEmsRequest, handleCheckEms, handleSystemRequest, handleSendEmail, handleMarkOver, handleReclassify, handleApprove },
+    handlers: { handleEmsRequest, handleCheckEms, handleSystemRequest, handleSendEmail, handleBackToRegistration, handleMarkOver, handleReclassify, handleApprove },
   };
 }
