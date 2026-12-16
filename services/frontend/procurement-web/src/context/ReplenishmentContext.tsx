@@ -17,6 +17,7 @@ import type {
   SubstituteGroup,
 } from '../types/replenishment';
 import { SuggestionContext, buildSuggestions, mergeCustomName, periodicSchedule } from '../utils/replenishment';
+import { withKnownTeam } from '../utils/currentScope';
 import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
 import { isQuoteOnly } from '../utils/requisitionPurpose';
@@ -110,6 +111,12 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
     cart, setCartState, snoozedUntil, setSnoozedUntil, replenishmentError, setReplenishmentError,
     signedInAs, getToken,
   } = useReplenishmentStore(currentTeam);
+
+  // Cart lines of a team Settings no longer has go to the current team (the line has no team picker).
+  const teamIds = useMemo(() => teamsList.map((tm) => tm.id), [teamsList]);
+  useEffect(() => {
+    if (withKnownTeam(cart, teamIds, currentTeam) !== cart) setCartState((prev) => withKnownTeam(prev, teamIds, currentTeam));
+  }, [cart, teamIds, currentTeam, setCartState]);
 
   // Signed in, the items of the codes in use come from procurement-api (services/itemRegistry.ts).
   const [itemsVersion, setItemsVersion] = useState(currentItemsVersion);

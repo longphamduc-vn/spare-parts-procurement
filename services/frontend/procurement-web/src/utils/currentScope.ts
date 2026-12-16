@@ -35,3 +35,14 @@ export function resolveCurrentProcess(
   if (positionProcess && activeCodes.includes(positionProcess)) return positionProcess;
   return activeCodes[0] ?? '';
 }
+
+/**
+ * Draft lines (the cart) whose team Settings no longer has, moved to the current team: they were
+ * made with a team that is gone (once a built-in default) and the line has no team picker.
+ * Returns the same array when nothing changes, so a caller can skip the save.
+ */
+export function withKnownTeam<T extends { team?: string }>(lines: T[], teamIds: readonly string[], team: string): T[] {
+  if (!team || !teamIds.includes(team)) return lines;
+  const stale = (l: T) => !l.team || !teamIds.includes(l.team);
+  return lines.some(stale) ? lines.map((l) => (stale(l) ? { ...l, team } : l)) : lines;
+}

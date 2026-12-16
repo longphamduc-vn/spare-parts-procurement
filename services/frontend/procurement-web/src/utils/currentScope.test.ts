@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCurrentProcess, resolveCurrentTeam } from './currentScope';
+import { resolveCurrentProcess, resolveCurrentTeam, withKnownTeam } from './currentScope';
 import { ANY_PROCESS } from './masterData';
 
 const teams = [
@@ -31,5 +31,19 @@ describe('resolveCurrentProcess', () => {
     expect(resolveCurrentProcess(['PA', 'PB'], ANY_PROCESS, undefined, false)).toBe('PA');
     expect(resolveCurrentProcess(['PA', 'PB'], 'PB', 'PA', false)).toBe('PB');
     expect(resolveCurrentProcess([], 'PE', undefined, false)).toBe('');
+  });
+});
+
+describe('withKnownTeam', () => {
+  const ids = ['T-A', 'T-B'];
+  it('moves draft lines of a team Settings does not have to the current team', () => {
+    const lines = [{ id: 1, team: 'TEAM_2' }, { id: 2, team: 'T-B' }];
+    expect(withKnownTeam(lines, ids, 'T-A')).toEqual([{ id: 1, team: 'T-A' }, { id: 2, team: 'T-B' }]);
+  });
+  it('returns the same array when nothing changes or the current team is unknown', () => {
+    const lines = [{ team: 'T-B' }];
+    expect(withKnownTeam(lines, ids, 'T-A')).toBe(lines);
+    const stale = [{ team: 'TEAM_2' }];
+    expect(withKnownTeam(stale, ids, '')).toBe(stale);
   });
 });
