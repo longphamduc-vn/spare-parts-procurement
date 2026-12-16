@@ -15,6 +15,7 @@ from procurement_api.api.auth import CurrentUser
 from procurement_api.api.routes.personnel import EmsSearchIn, EmsSearchOut, ems_search_in
 from procurement_api.api.routes.requisitions import current_actor
 from procurement_api.db import get_session
+from procurement_api.directory import OpsflowDirectory
 from procurement_api.errors import ForbiddenError
 from procurement_api.models import Contact
 from procurement_api.settings import Settings
@@ -80,3 +81,25 @@ async def ems_search(body: EmsSearchIn, request: Request, user: CurrentUser, db:
     if not (await current_actor(request, db, user)).can(svc.EDIT):
         raise ForbiddenError("Your role does not change the contacts.", code="CONTACT_FORBIDDEN")
     return await ems_search_in(request, body, db)
+
+
+class ContactsRefreshOut(BaseModel):
+    updated: list[str]
+    #: Contacts that are not in the EMS directory dataset (search them once with Add from EMS).
+    not_found: list[str]
+    #: When the directory dataset was last written (search or sync), None when it is empty.
+    directory_synced_at: str | None = None
+
+
+@router.post("/ems-refresh", response_model=ContactsRefreshOut,
+             summary="Refresh name, e-mail and EMS person id of the contacts from the EMS directory dataset",
+             responses={403: {"description": "CONTACT_FORBIDDEN"}})
+async def ems_refresh(request: Request, user: CurrentUser, db: Db) -> ContactsRefreshOut:
+    settings: Settings = request.app.state.settings
+    actor = await current_actor(request, db, user)
+    if not actor.can(svc.EDIT):
+        raise ForbiddenError("Your role does not change the contacts.", code="CONTACT_FORBIDDEN")
+    directory: OpsflowDirectory = request.app.state.directory
+    snapshot = await directory.dataset()
+    updated, missing = await svc.refresh_from_ems(db, actor, snapshot.employees, settings.mail_domains)
+    return ContactsRefreshOut(updated=updated, not_found=missing, directory_synced_at=snapshot.synced_at)

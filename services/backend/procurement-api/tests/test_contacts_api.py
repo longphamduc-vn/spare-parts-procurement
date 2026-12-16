@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from procurement_api.api.main import create_app
 from procurement_api.auth.authenticator import Authenticator
+from procurement_api.directory import DirectorySnapshot, EmsEmployee, OpsflowDirectory
 from procurement_api.settings import AuthSettings, Settings
 from tests.fakes import SimSso, sso_login
 
@@ -21,13 +22,32 @@ C = "/api/v1/contacts"
 PAT = {"role": "PURCHASER", "employee_no": "e7", "name": "Pat", "email": "pat@example.corp", "scope": ["Q4"], "ems_person_id": "777"}
 
 
+SYNCED = "2026-12-05T00:30:00+00:00"
+
+
+class Directory(OpsflowDirectory):
+    """The EMS directory dataset only: a refresh never searches EMS."""
+
+    def __init__(self) -> None:
+        super().__init__("http://engine.test", "k")
+        self.employees: list[EmsEmployee] = []
+
+    async def dataset(self) -> DirectorySnapshot:
+        return DirectorySnapshot(employees=self.employees, synced_at=SYNCED)
+
+
 @pytest.fixture
-def client(settings: Settings, migrated: str) -> Iterator[TestClient]:
+def directory() -> Directory:
+    return Directory()
+
+
+@pytest.fixture
+def client(settings: Settings, migrated: str, directory: Directory) -> Iterator[TestClient]:
     def fake_ems(_s: requests.Session, _a: AuthSettings, sso_id: str) -> EmsUser:
         return USERS[sso_id]
 
     app = create_app(replace(settings, super_admins=("boss01",), mail_domains=("example.corp",)),
-                     Authenticator(settings.auth, sso=SimSso(), ems=fake_ems))
+                     Authenticator(settings.auth, sso=SimSso(), ems=fake_ems), directory=directory)
     with TestClient(app) as c:
         yield c
 
@@ -55,3 +75,23 @@ def test_refuses_outside_addresses_and_users_without_the_right(client: TestClien
     assert (res.status_code, res.json()["code"]) == (422, "MAIL_OUTSIDE_COMPANY")
     res = client.put(C, json=PAT, headers=signed_in(client, "alice01"))
     assert (res.status_code, res.json()["code"]) == (403, "CONTACT_FORBIDDEN")
+
+
+def test_refresh_from_ems_reads_the_directory_dataset(client: TestClient, directory: Directory) -> None:
+    boss = signed_in(client, "boss01")
+    client.put(C, json=PAT, headers=boss)
+    client.put(C, json={**PAT, "role": "MASTER_CODE"}, headers=boss)
+    client.put(C, json={**PAT, "employee_no": "E8", "name": "Kim", "email": "kim@example.corp; desk@example.corp"}, headers=boss)
+    client.put(C, json={**PAT, "employee_no": "E9", "name": "Gone"}, headers=boss)
+    directory.employees = [
+        EmsEmployee("E7", "Pat Tran", email="pat.tran@example.corp", ems_person_id="778"),
+        EmsEmployee("E8", "Kim", email="kim2@example.corp", ems_person_id="801"),
+    ]
+    assert client.post(f"{C}/ems-refresh", headers=signed_in(client, "alice01")).json()["code"] == "CONTACT_FORBIDDEN"
+    res = client.post(f"{C}/ems-refresh", headers=boss)
+    assert res.json() == {"updated": ["E7", "E8"], "not_found": ["E9"], "directory_synced_at": SYNCED}
+    items = {(i["role"], i["employee_no"]): i for i in client.get(C, headers=boss).json()["items"]}
+    assert {i["name"] for k, i in items.items() if k[1] == "E7"} == {"Pat Tran"}
+    assert items[("PURCHASER", "E7")]["email"] == "pat.tran@example.corp"
+    # A list of addresses kept by hand stays; the EMS person id follows EMS.
+    assert (items[("PURCHASER", "E8")]["email"], items[("PURCHASER", "E8")]["ems_person_id"]) == ("kim@example.corp;desk@example.corp", "801")

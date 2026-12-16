@@ -2699,6 +2699,24 @@ paths:
           description: SEARCH_CRITERIA_REQUIRED
       security:
       - HTTPBearer: []
+  /api/v1/contacts/ems-refresh:
+    post:
+      tags:
+      - Contacts
+      summary: Refresh name, e-mail and EMS person id of the contacts from the EMS
+        directory dataset
+      operationId: ems_refresh_api_v1_contacts_ems_refresh_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsRefreshOut'
+        '403':
+          description: CONTACT_FORBIDDEN
+      security:
+      - HTTPBearer: []
   /api/v1/ops/health:
     get:
       tags:
@@ -3941,6 +3959,28 @@ components:
       - updated_at
       - updated_by
       title: ContactOut
+    ContactsRefreshOut:
+      properties:
+        updated:
+          items:
+            type: string
+          type: array
+          title: Updated
+        not_found:
+          items:
+            type: string
+          type: array
+          title: Not Found
+        directory_synced_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Directory Synced At
+      type: object
+      required:
+      - updated
+      - not_found
+      title: ContactsRefreshOut
     CorrectionIn:
       properties:
         wo_no:

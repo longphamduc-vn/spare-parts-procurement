@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from procurement_api.directory import EmsEmployee
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
 from procurement_api.mail_domains import outside_company
 from procurement_api.models import Contact
@@ -34,9 +36,13 @@ def _addresses(text: str) -> list[str]:
     return [a.strip() for a in text.replace(",", ";").split(";") if a.strip()]
 
 
-def _check(actor: Actor, data: ContactData, domains: tuple[str, ...]) -> None:
+def _may_edit(actor: Actor) -> None:
     if not actor.can(EDIT):
         raise ForbiddenError(f"Your role ({actor.role}) does not change the contacts.", code="CONTACT_FORBIDDEN")
+
+
+def _check(actor: Actor, data: ContactData, domains: tuple[str, ...]) -> None:
+    _may_edit(actor)
     if data.role not in ROLES:
         raise AppError(f"Unknown role '{data.role}'.", code="CONTACT_ROLE", status_code=422)
     if not data.employee_no or not data.name or not _addresses(data.email):
@@ -73,10 +79,40 @@ async def save_contact(db: AsyncSession, actor: Actor, data: ContactData, domain
 
 
 async def delete_contact(db: AsyncSession, actor: Actor, role: str, employee_no: str) -> None:
-    if not actor.can(EDIT):
-        raise ForbiddenError(f"Your role ({actor.role}) does not change the contacts.", code="CONTACT_FORBIDDEN")
+    _may_edit(actor)
     row = await db.get(Contact, (role, employee_no.upper()))
     if row is None:
         raise NotFoundError(f"No {role} {employee_no}.", code="CONTACT_NOT_FOUND")
     await db.delete(row)
     await db.commit()
+
+
+def _apply_ems(row: Contact, emp: EmsEmployee, domains: tuple[str, ...]) -> bool:
+    """Name, EMS person id and e-mail as EMS has them; an e-mail list kept by hand, or an address
+    outside the company, stays. True when something changed."""
+    before = (row.name, row.email, row.ems_person_id)
+    row.name = emp.name.strip() or row.name
+    row.ems_person_id = emp.ems_person_id.strip() or row.ems_person_id
+    email = emp.email.strip()
+    if email and len(_addresses(row.email)) <= 1 and not outside_company([email], domains):
+        row.email = email
+    return (row.name, row.email, row.ems_person_id) != before
+
+
+async def refresh_from_ems(db: AsyncSession, actor: Actor, employees: Iterable[EmsEmployee],
+                           domains: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """Refresh every contact from ``employees`` (the EMS directory dataset); (employee numbers
+    updated, employee numbers not in the dataset), each listed once."""
+    _may_edit(actor)
+    by_no = {e.employee_no.strip().upper(): e for e in employees}
+    updated: list[str] = []
+    missing: list[str] = []
+    for row in await list_contacts(db):
+        emp = by_no.get(row.employee_no)
+        if emp is None:
+            missing.append(row.employee_no)
+        elif _apply_ems(row, emp, domains):
+            row.updated_by = actor.sso_id
+            updated.append(row.employee_no)
+    await db.commit()
+    return list(dict.fromkeys(updated)), list(dict.fromkeys(missing))
