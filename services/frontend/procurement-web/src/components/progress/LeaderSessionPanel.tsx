@@ -1,7 +1,7 @@
 import React, { useMemo, useReducer, useState } from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useNavigate } from 'react-router-dom';
-import { settingsPathForTab } from '../../routes/config';
+import { setupPath } from '../../routes/config';
 import { ClipboardCopy, Download } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -178,7 +178,7 @@ export const LeaderSessionPanel: React.FC = () => {
             onTeam={setSgTeam}
             canEdit={perms.editSg}
             processLabel={processLabel}
-            onOpenTargets={() => navigate(settingsPathForTab('SG_TARGETS'))}
+            onOpenTargets={() => navigate(setupPath('sg-targets'))}
             onReason={(proc, text) =>
               updateSg((m) => {
                 m.overReasons[proc] = text;

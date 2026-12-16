@@ -5,7 +5,7 @@ import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useSgStore } from '../../hooks/useSgStore';
-import { settingsPathForTab } from '../../routes/config';
+import { setupPath } from '../../routes/config';
 import { reasonGroupsByProcess, sgOverview } from '../../utils/sgTarget';
 import type { RequisitionItem } from '../../types/requisition';
 import { SgMonthCard } from './SgMonthCard';
@@ -91,7 +91,7 @@ export const LecOverview: React.FC<Props> = ({ queue, process, onProcess, reason
           onTeam={setTeam}
           canEdit={canEditTargets}
           processLabel={processLabel}
-          onOpenTargets={() => navigate(settingsPathForTab('SG_TARGETS'))}
+          onOpenTargets={() => navigate(setupPath('sg-targets'))}
           onReason={() => undefined}
           readOnly
           bare

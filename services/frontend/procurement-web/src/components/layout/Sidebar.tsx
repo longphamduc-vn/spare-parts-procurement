@@ -17,8 +17,7 @@ import {
   ShoppingCart,
   Lightbulb,
   Truck,
-  Activity,
-  SlidersHorizontal
+  Activity
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -98,14 +97,13 @@ export const Sidebar: React.FC = () => {
     ...(can.readRequisitions && isReviewerRole ? [review] : []),
     ...(can.readRequisitions || can.readEmsPo ? [progress] : []),
   ];
-  // The new Settings goes to the same users as the old one while both exist.
+  // Settings: whoever keeps master data, people, roles or purchasing policy.
   const canOpenSettings = can.editMasterData || can.editEmNo || can.editLines || can.grantRoles || can.editPersonnel ||
     can.editReasons || can.editSg || can.editSourcing;
   const systemItems: NavItem[] = [
     ...(canOpenSettings
       ? [
-          { id: 'settings' as NavView, label: t('nav.settings', 'Settings & Policy'), icon: <Settings className="w-4 h-4" /> },
-          { id: 'setup' as NavView, label: t('nav.setup', 'Settings (new)'), icon: <SlidersHorizontal className="w-4 h-4" /> },
+          { id: 'setup' as NavView, label: t('nav.setup', 'Settings'), icon: <Settings className="w-4 h-4" /> },
         ]
       : []),
     ...(can.readOps ? [{ id: 'ops' as NavView, label: t('nav.ops', 'Operations'), icon: <Activity className="w-4 h-4" /> }] : []),

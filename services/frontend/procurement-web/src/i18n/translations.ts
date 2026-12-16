@@ -5,9 +5,7 @@ export type Language = 'en' | 'vi';
 import { ops } from './locales/ops';
 import { alerts } from './locales/alerts';
 import { reasons } from './locales/reasons';
-import { departments } from './locales/departments';
 import { items } from './locales/items';
-import { master } from './locales/master';
 import { saveError } from './locales/saveError';
 import { people } from './locales/people';
 import { personnel } from './locales/personnel';
@@ -56,9 +54,7 @@ export const translations = {
     ops: ops.en,
     alerts: alerts.en,
     reasons: reasons.en,
-    departments: departments.en,
     items: items.en,
-    master: master.en,
     saveError: saveError.en,
     people: people.en,
     personnel: personnel.en,
@@ -106,9 +102,7 @@ export const translations = {
     ops: ops.vi,
     alerts: alerts.vi,
     reasons: reasons.vi,
-    departments: departments.vi,
     items: items.vi,
-    master: master.vi,
     saveError: saveError.vi,
     people: people.vi,
     personnel: personnel.vi,

@@ -1,6 +1,5 @@
 import type { NavView } from '../types/navigation';
 
-export type SettingsTab = 'DEPARTMENTS' | 'ORG' | 'EQUIPMENT' | 'ITEMS' | 'PERSONNEL' | 'DEMAND_REASONS' | 'ALERTS' | 'SG_TARGETS' | 'SOURCING' | 'USERS' | 'SSO_LOGIN';
 
 export const ROUTES = {
   ROOT: '/',
@@ -24,28 +23,9 @@ export const VIEW_PATHS: Record<NavView, string> = {
   progress: ROUTES.PROGRESS,
   dashboard: ROUTES.DASHBOARD,
   requisitions: ROUTES.REQUISITIONS,
-  settings: `${ROUTES.SETTINGS}/organisation`,
   setup: `${ROUTES.SETUP}/organisation`,
   ops: `${ROUTES.OPS}/dashboard`,
 };
-
-export const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
-  DEPARTMENTS: 'departments',
-  ORG: 'organisation',
-  EQUIPMENT: 'equipment',
-  ITEMS: 'items',
-  PERSONNEL: 'personnel',
-  DEMAND_REASONS: 'reasons',
-  ALERTS: 'alerts',
-  SG_TARGETS: 'sg',
-  SOURCING: 'sourcing',
-  USERS: 'users',
-  SSO_LOGIN: 'sso',
-};
-
-const SLUG_TO_SETTINGS_TAB: Record<string, SettingsTab> = Object.fromEntries(
-  (Object.entries(SETTINGS_TAB_SLUGS) as [SettingsTab, string][]).map(([tab, slug]) => [slug, tab]),
-);
 
 export function pathForView(view: NavView): string {
   return VIEW_PATHS[view] ?? ROUTES.QCODE_LOOKUP;
@@ -60,20 +40,10 @@ export function viewFromPath(pathname: string): NavView {
     'progress',
     'dashboard',
     'requisitions',
-    'settings',
     'setup',
     'ops',
   ];
   return valid.includes(seg as NavView) ? (seg as NavView) : 'qcode-lookup';
-}
-
-export function settingsTabFromSlug(slug?: string): SettingsTab {
-  if (!slug) return 'ORG';
-  return SLUG_TO_SETTINGS_TAB[slug.toLowerCase()] ?? 'ORG';
-}
-
-export function settingsPathForTab(tab: SettingsTab): string {
-  return `${ROUTES.SETTINGS}/${SETTINGS_TAB_SLUGS[tab]}`;
 }
 
 /** Sections of the new Settings, in tab order: master data, purchasing, system. */
@@ -85,6 +55,22 @@ export function setupSectionFromSlug(slug?: string): SetupSection | undefined {
 }
 
 export const setupPath = (section: SetupSection) => `${ROUTES.SETUP}/${section}`;
+
+/** Tabs of the removed old Settings (/settings/<slug>) and where each lives now, for saved links. */
+const SETUP_PATH_OF_OLD_SLUG: Record<string, string> = {
+  equipment: setupPath('equipment'),
+  personnel: setupPath('people'),
+  reasons: setupPath('policy'),
+  alerts: `${setupPath('policy')}?part=alerts`,
+  sg: setupPath('sg-targets'),
+  sourcing: setupPath('contacts'),
+  users: setupPath('users'),
+};
+
+/** Where a link to an old Settings tab goes now; a tab with no new home (Items, SSO) goes to Organisation. */
+export function setupPathForOldSettings(slug?: string): string {
+  return SETUP_PATH_OF_OLD_SLUG[slug?.toLowerCase() ?? ''] ?? setupPath('organisation');
+}
 
 /** Tabs of the Operations area (super admins); `run` is the run inspector. */
 export const OPS_TABS = ['dashboard', 'runs', 'run', 'workflows', 'connectors', 'database'] as const;

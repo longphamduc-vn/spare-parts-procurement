@@ -4,7 +4,7 @@ import { permissionsFor, type Permissions } from '../../utils/permissions';
 
 let can: Permissions = permissionsFor('ADMIN');
 const procurement = {
-  activeView: 'settings', setActiveView: () => undefined, isSidebarCollapsed: false, setIsSidebarCollapsed: () => undefined,
+  activeView: 'setup', setActiveView: () => undefined, isSidebarCollapsed: false, setIsSidebarCollapsed: () => undefined,
   currentRole: 'ADMIN', currentUser: { employeeId: 'EMP-S001' }, requisitions: [],
 };
 
@@ -31,15 +31,13 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Operations' })).toBeTruthy();
   });
 
-  it('shows Settings (new) to the same users as Settings', () => {
+  it('shows one Settings entry, to those who keep master data, people or policy', () => {
     can = permissionsFor('VIEWER');
     render(<Sidebar />);
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Settings (new)' })).toBeNull();
     cleanup();
     can = permissionsFor('ADMIN');
     render(<Sidebar />);
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Settings (new)' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Settings/ }).map((b) => b.textContent)).toEqual(['Settings']);
   });
 });

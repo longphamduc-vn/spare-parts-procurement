@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, Loader2, Mail, Receipt, Send, X } from 'lucide-react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { lookupQCode } from '../../data/nexacroItems';
-import { settingsPathForTab } from '../../routes/config';
+import { setupPath } from '../../routes/config';
 import type { RequisitionItem, ReviewAction } from '../../types/requisition';
 import type { ReviewPayload } from '../../utils/review';
 import { codeGroups, type CodeGroup, type CodeIssue } from '../../utils/lecCheck';
@@ -195,7 +195,7 @@ export const RequestListDialog: React.FC<{
         {missing.length > 0 && (
           <div className="text-rose-600">
             {mode === 'QUOTE' ? 'Purchaser without a mail address in Settings' : `No ${who} in Settings`}: {missing.map((g) => g.itemCode).join(', ')}{' '}
-            <button type="button" onClick={() => navigate(settingsPathForTab('SOURCING'))} className="text-indigo-600 hover:underline">
+            <button type="button" onClick={() => navigate(setupPath('contacts'))} className="text-indigo-600 hover:underline">
               Open Settings
             </button>
           </div>

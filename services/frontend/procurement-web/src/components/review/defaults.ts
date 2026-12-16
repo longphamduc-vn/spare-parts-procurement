@@ -405,7 +405,7 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
   // --- 5. CẤU HÌNH MASTER DATA & CHÍNH SÁCH ---
   {
     id: 'guide-19-settings-org',
-    route: '/settings/organisation',
+    route: '/setup/organisation',
     title: '18. Master Data: Tổ chức & Công đoạn (Organisation & Processes)',
     comment: [
       '• Bảng hợp nhất: Quản lý Process, Team, Part và Unit trên cùng giao diện spreadsheet (hỗ trợ copy/paste từ Excel, thêm/xóa nhiều dòng và lưu một lần).',
@@ -425,7 +425,7 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
   },
   {
     id: 'guide-20-settings-equipment',
-    route: '/settings/equipment',
+    route: '/setup/equipment',
     title: '19. Master Data: Dây chuyền & Thiết bị (Lines & EM No)',
     comment: [
       '• Khai báo thiết bị: Quản lý danh sách Line sản xuất và mã thiết bị EM No (đủ 14 ký tự) gắn với Process và Line tương ứng.',
@@ -443,28 +443,9 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
     group: '5. Cấu hình Master Data & Chính sách',
   },
   {
-    id: 'guide-21-settings-items',
-    route: '/settings/items',
-    title: '20. Master Data: Đồng bộ danh mục Q-Code từ EMS (Items)',
-    comment: [
-      '• Đồng bộ theo nhóm Q4: Quản lý 661 nhóm hàng (Category) từ EMS; bấm "Update from EMS" (chọn chỉ cập nhật nhóm quá 24h hoặc toàn bộ) để kéo danh mục mã Q-Code mới nhất về database nội bộ.',
-      '• Tra cứu bổ sung nhanh: Dán danh sách mã Q-Code chưa có trong danh mục vào ô "Add Q-codes from EMS" để tải lẻ về ngay lập tức.',
-    ].join('\n'),
-    category: 'GUIDE',
-    status: 'APPROVED',
-    selector: 'main h2',
-    elementLabel: 'Items Catalog Sync',
-    author: 'System Guide',
-    role: 'ADMIN',
-    createdAt: NOW,
-    updatedAt: NOW,
-    order: 20,
-    group: '5. Cấu hình Master Data & Chính sách',
-  },
-  {
     id: 'guide-22-settings-personnel',
-    route: '/settings/personnel',
-    title: '21. Master Data: Quản lý Nhân sự & Phân quyền (Personnel)',
+    route: '/setup/people',
+    title: '20. Master Data: Quản lý Nhân sự & Phân quyền (Personnel)',
     comment: [
       '• Danh bạ nhân sự: Lưu mã nhân viên, họ tên, email, Team trực thuộc và vai trò trong hệ thống (Requestor, LEC Reviewer, Leader/Approver, Admin).',
       '• Đồng bộ từ EMS: Tìm kiếm nhân viên từ EMS Employee Directory để thêm nhanh vào danh sách nhân sự nội bộ và phục vụ định tuyến duyệt đơn.',
@@ -477,13 +458,13 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
     role: 'ADMIN',
     createdAt: NOW,
     updatedAt: NOW,
-    order: 21,
+    order: 20,
     group: '5. Cấu hình Master Data & Chính sách',
   },
   {
     id: 'guide-23-settings-sourcing',
-    route: '/settings/sourcing',
-    title: '22. Chính sách mua hàng: Reasons, cảnh báo quá hạn, SG & Danh bạ Sourcing',
+    route: '/setup/contacts',
+    title: '21. Chính sách mua hàng: Reasons, cảnh báo quá hạn, SG & Danh bạ Sourcing',
     comment: [
       '• Demand Reasons: mã lý do mua hàng (BM, MP, Setup, MC, PD...) và mức độ ưu tiên. Cảnh báo quá hạn: ADMIN đặt ngưỡng chờ (giờ/ngày) cho từng bước; cảnh báo hiện ở chuông thông báo và thông báo Windows.',
       '• SG Monthly Targets: Nhập hạn mức ngân sách tháng (USD) theo từng Team và Process để đối chiếu trong màn hình Appraisal Prep.',
@@ -497,7 +478,7 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
     role: 'ADMIN',
     createdAt: NOW,
     updatedAt: NOW,
-    order: 22,
+    order: 21,
     group: '5. Cấu hình Master Data & Chính sách',
   },
 ];

@@ -1,7 +1,7 @@
 /**
  * Main screens, one job each:
  * qcode-lookup (basic info) -> suggestions (what to buy) -> purchase-prep (register) -> progress (tracking).
- * requisitions is the LEC review queue; EM No master data lives under settings.
+ * requisitions is the LEC review queue; master data and policy live under setup (Settings).
  */
 export type NavView =
   | 'qcode-lookup'
@@ -10,8 +10,7 @@ export type NavView =
   | 'progress'
   | 'requisitions'
   | 'dashboard'
-  | 'settings'
-  /** The new Settings, section by section, while the old one stays (settings-redesign-plan). */
+  /** Settings: master data, purchasing and system sections (/setup). */
   | 'setup'
   /** Operations: ops-workflow's runs and workflows, super admins only. */
   | 'ops';

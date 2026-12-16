@@ -46,13 +46,15 @@ export const ROUTE_LABELS: Record<string, string> = {
   '/progress': 'Progress Tracking',
   '/dashboard': 'Procurement Dashboard',
   '/requisitions': 'Requisitions',
-  '/settings/organisation': 'Settings › Organisation & Processes',
-  '/settings/equipment': 'Settings › Lines & Equipment',
-  '/settings/personnel': 'Settings › Personnel',
-  '/settings/reasons': 'Settings › Purchase Reasons',
-  '/settings/alerts': 'Settings › Overdue alerts',
-  '/settings/users': 'Settings › Users & Roles',
-  '/settings/sso': 'Settings › SSO Diagnostic',
+  '/setup/organisation': 'Settings › Organisation',
+  '/setup/processes': 'Settings › Processes',
+  '/setup/equipment': 'Settings › EM No',
+  '/setup/people': 'Settings › People',
+  '/setup/contacts': 'Settings › Contacts',
+  '/setup/sg-targets': 'Settings › SG targets',
+  '/setup/policy': 'Settings › Policy',
+  '/setup/users': 'Settings › Users & roles',
+  '/setup/ems-sync': 'Settings › EMS sync',
 };
 
 export function routeLabel(route: string): string {

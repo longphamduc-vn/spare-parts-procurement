@@ -26,9 +26,9 @@ import { Header } from './Header';
 describe('Header', () => {
   afterEach(() => cleanup());
 
-  it('titles the new Settings with its one-line subtitle', () => {
+  it('titles Settings with its one-line subtitle', () => {
     render(<Header />);
-    expect(screen.getByRole('heading', { name: 'Settings (new)' })).toBeTruthy();
-    expect(screen.getByText('Master data, people and policy, one section per tab')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByText('Master data, purchasing and system, one section per tab')).toBeTruthy();
   });
 });

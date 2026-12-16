@@ -112,15 +112,16 @@ describe('signed-in user and roles', () => {
     expect(screen.getByTestId('header-role').textContent).toContain('Engineer');
     expect(screen.queryByLabelText('View as')).toBeNull();
 
-    // No user management for a requestor.
+    // No user management for a requestor: Settings shows no System group.
     // Settings loads lazily: slow when the whole suite runs in parallel.
-    fireEvent.click(await screen.findByRole('tab', { name: 'System' }, { timeout: 5000 }));
-    expect(screen.queryByRole('tab', { name: /Users & roles/ })).toBeNull();
+    await screen.findByRole('group', { name: 'Settings groups' }, { timeout: 5000 });
+    expect(screen.queryByRole('button', { name: /^System/ })).toBeNull();
   });
 
   it('lets the super admin grant a role', async () => {
     sessionBody = { user: user('boss01', 'Boss One', 'VH000009'), auth_method: 'sso', expires_at: '2030-01-01T00:00:00Z', role: 'ADMIN', is_super_admin: true };
-    window.location.hash = '#/settings';
+    // A link saved from the old Settings still reaches Users & roles.
+    window.location.hash = '#/settings/users';
     render(<App />);
 
     await screen.findByTestId('header-user');
@@ -128,9 +129,7 @@ describe('signed-in user and roles', () => {
     expect(screen.getByLabelText('View as')).toBeTruthy(); // an ADMIN may view as another role
 
     // Settings loads lazily: slow when the whole suite runs in parallel.
-    fireEvent.click(await screen.findByRole('tab', { name: 'System' }, { timeout: 5000 }));
-    fireEvent.click(screen.getByRole('tab', { name: /Users & roles/ }));
-    const row = await screen.findByTestId('user-row-alice01');
+    const row = await screen.findByTestId('user-row-alice01', {}, { timeout: 5000 });
     // The super admin's own role is fixed.
     expect(within(screen.getByTestId('user-row-boss01')).queryByRole('combobox')).toBeNull();
 

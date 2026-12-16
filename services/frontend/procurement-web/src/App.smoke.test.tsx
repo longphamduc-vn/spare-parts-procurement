@@ -278,45 +278,6 @@ describe('purchase registration flow', () => {
     expect(await screen.findByLabelText(/Select QCAC06726/)).toBeTruthy();
   }, 20000);
 
-  it('links master data in Settings: LEC adds a process to a line, EM Nos must use known lines', async () => {
-    localStorage.setItem('ops_settings_master_view', 'list');
-    render(<App />);
-    fireEvent.click(await nav('Settings'));
-    // Engineers read the organisation; LEC maintains it, ADMIN processes and lines.
-    expect(await screen.findByText(/by LEC/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Add Team/ })).toBeNull();
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
-    expect(await screen.findByRole('button', { name: /Add Team/ })).toBeTruthy();
-
-    // #201 now runs PE as well (ADMIN keeps the lines).
-    fireEvent.change(screen.getByDisplayValue('LEC'), { target: { value: 'ADMIN' } });
-    fireEvent.click(screen.getByRole('tab', { name: /Lines & Equipment/ }));
-    fireEvent.click(await screen.findByText('#201'));
-    fireEvent.click(within(screen.getByRole('group', { name: 'Line processes' })).getByRole('button', { name: /^PE/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => {
-      const lines = JSON.parse(localStorage.getItem('ops_procurement_lines_v1') ?? '[]') as { id: string; processes: string[] }[];
-      expect(lines.find((l) => l.id === '#201')?.processes).toContain('PE');
-    });
-
-    // LEC keeps EM Nos but not lines: a line that is not set up and an unknown process are errors.
-    fireEvent.change(screen.getByDisplayValue('Admin'), { target: { value: 'APPROVER' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Equipment \/ EM No \(/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Import from Excel/ }));
-    fireEvent.change(screen.getByLabelText('Pasted EM Nos'), {
-      target: {
-        value: ['em_no\tprocess\tmachine\tteam', 'FABMTL21DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL99DB0001\tPE\tPROBER\tTEAM_1', 'FABMTL21DB0002\tNope\tPROBER\tTEAM_1'].join(String.fromCharCode(10)),
-      },
-    });
-    expect(await screen.findByText('2 with errors')).toBeTruthy();
-    expect(screen.getByText(/Process "Nope" is not in Setup › Processes/)).toBeTruthy();
-    // The line comes from the code: 99 is #909.
-    expect(screen.getByText(/Line "#909" is not set up/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Import 1 rows' }));
-    await screen.findByText(/EM Nos: 1 added, 0 updated, 2 rows skipped/);
-    expect(screen.getByText('All links OK')).toBeTruthy();
-  }, 20000);
-
   it('starts with the linked sample data on a fresh browser', async () => {
     localStorage.clear();
     render(<App />);
@@ -347,9 +308,6 @@ describe('purchase registration flow', () => {
     fireEvent.click(await nav('Progress'));
     showAllRequests(await screen.findByLabelText('Only my requests', {}, { timeout: 5000 }));
     expect((await screen.findAllByText(/^REQ-2026-1\d\d$/, {}, { timeout: 5000 })).length).toBeGreaterThan(3);
-    fireEvent.click(await nav('Settings'));
-    expect(await screen.findByText('All links OK', {}, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByText(/· 5 teams ·/)).toBeTruthy();
   }, 20000);
 
   it('shows the command dashboard blocks and opens a workflow step in the requisitions page', async () => {
@@ -516,7 +474,7 @@ describe('purchase registration flow', () => {
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     // The team LEC enters a tiny department SG for every team in Settings > SG targets: the month is over.
     fireEvent.click(await nav('Settings'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Purchase policy/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Purchasing/ }, { timeout: 5000 }));
     fireEvent.click(await screen.findByRole('tab', { name: /SG targets/ }));
     const targets = await screen.findByRole('region', { name: 'SG targets' });
     await waitFor(() => expect(targets.textContent).toContain('DEPT'));
@@ -586,10 +544,8 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
     fireEvent.click(await nav('Settings'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Purchase policy/ }));
-    fireEvent.click(await screen.findByRole('tab', { name: /Master Code & Purchaser/ }));
-    // They moved to Setup › Contacts; the mail templates open from its toolbar.
-    fireEvent.click(await screen.findByRole('button', { name: /Open Setup › Contacts/ }));
+    // Purchasing opens on Contacts; the mail templates open from its toolbar.
+    fireEvent.click(await screen.findByRole('button', { name: /^Purchasing/ }, { timeout: 5000 }));
     fireEvent.click(await screen.findByRole('button', { name: /Mail templates/ }));
     const subject = screen.getAllByLabelText('Subject')[0] as HTMLInputElement;
     expect(subject.value).toContain('{count}');
@@ -801,8 +757,7 @@ describe('purchase registration flow', () => {
   it('shows EM No master data under Settings', async () => {
     render(<App />);
     fireEvent.click(await nav('Settings'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Lines & Equipment/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Equipment \/ EM No \(/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /EM No/ }, { timeout: 5000 }));
     expect((await screen.findAllByText(/FA[A-Z0-9]{12}/, {}, { timeout: 8000 })).length).toBeGreaterThan(0);
   }, 20000);
 
@@ -832,19 +787,4 @@ describe('purchase registration flow', () => {
     expect(await within(drawer).findByText(/Motor stator coil burnout/)).toBeTruthy();
     expect(within(drawer).getByText(/FA[A-Z0-9]{12}/)).toBeTruthy();
   }, 20000);
-
-  it('lets ADMIN keep the departments and LEC put a team in one', async () => {
-    render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'ADMIN' } });
-    fireEvent.click(await nav('Settings'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Departments/ }));
-    fireEvent.change(await screen.findByLabelText('New department code'), { target: { value: 'tech-2' } });
-    fireEvent.change(screen.getByLabelText('New department name'), { target: { value: 'Tech Team 2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Add department/ }));
-    expect(await screen.findByLabelText('Name of TECH-2')).toBeTruthy();
-    const stored = JSON.parse(localStorage.getItem('ops_procurement_departments_v1') ?? '[]') as { code: string; kind: string }[];
-    expect(stored).toEqual([expect.objectContaining({ code: 'TECH-2', kind: 'TECH' })]);
-    // Teams without a department are listed for the ADMIN to follow up.
-    expect(screen.getByRole('status').textContent).toMatch(/Teams without a department/);
-  });
 });

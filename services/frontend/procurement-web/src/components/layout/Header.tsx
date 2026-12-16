@@ -117,15 +117,10 @@ export const Header: React.FC = () => {
           title: t('header.requisitionsReviewerTitle', 'Requisitions'),
           subtitle: t('header.requisitionsSubtitle', 'Lifecycle tracking, 4-Option Decision Matrix & response deadlines')
         };
-      case 'settings':
-        return {
-          title: t('header.settingsTitle', 'System Configuration & Governance'),
-          subtitle: t('header.settingsSubtitle', 'Overdue alerts, interlock rules & offline database sync')
-        };
       case 'setup':
         return {
-          title: t('header.setupTitle', 'Settings (new)'),
-          subtitle: t('header.setupSubtitle', 'Master data, people and policy, one section per tab')
+          title: t('header.setupTitle', 'Settings'),
+          subtitle: t('header.setupSubtitle', 'Master data, purchasing and system, one section per tab')
         };
       case 'ops':
         return {
