@@ -1,39 +1,43 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { poLine } from '../test/poLine';
+
+const getToken = () => 'token';
+const api = vi.hoisted(() => ({ progress: vi.fn() }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
+vi.mock('../services/emsPoApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/emsPoApi')>()),
+  emsPoApi: api,
+}));
+
 import { usePoProgress } from './usePoProgress';
-import type { RequisitionItem } from '../types/requisition';
 
-const fetchPoProgress = vi.fn();
-vi.mock('../services/emsClient', () => ({ fetchPoProgress: (...args: unknown[]) => fetchPoProgress(...args) }));
-
-const req = (id: string, itemCode?: string) => ({ id, itemCode, emsPrvNo: `PRV-${id}` }) as unknown as RequisitionItem;
+const found = (id: string) => ({ requisition_id: id, line: poLine(), allocated_qty: 1, shared_with: 1, suggestions: [] });
 
 describe('usePoProgress', () => {
-  afterEach(() => vi.clearAllMocks());
-
-  it('keeps each read per requisition, with the error when EMS fails', async () => {
-    fetchPoProgress.mockImplementation(async (code: string) => {
-      if (code === 'QBAD') throw new Error('EMS down');
-      return { code };
-    });
+  it('reads many requisitions in one call; one the server leaves out has no line', async () => {
+    api.progress.mockResolvedValue({ items: [found('a')] });
     const { result } = renderHook(() => usePoProgress());
-    await act(() => result.current.refreshAll([req('a', 'QA1'), req('b', 'QBAD')]));
-    expect(result.current.ems.a).toEqual({ loading: false, data: { code: 'QA1' } });
-    expect(result.current.ems.b).toEqual({ loading: false, error: 'EMS down' });
-    expect(fetchPoProgress).toHaveBeenCalledWith('QA1', 'PRV-a');
+    await act(() => result.current.refreshAll(['a', 'b']));
+    expect(api.progress).toHaveBeenCalledTimes(1);
+    expect(api.progress).toHaveBeenCalledWith('token', ['a', 'b']);
+    expect(result.current.ems.a.data?.line?.wo_no).toBe('WO-0001');
+    expect(result.current.ems.b).toEqual({ loading: false, data: null });
     expect(result.current.isRefreshingEms).toBe(false);
   });
 
-  it('does not read a requisition without a code, nor one already being read', async () => {
-    let release: () => void = () => undefined;
-    fetchPoProgress.mockImplementation(() => new Promise((resolve) => { release = () => resolve({}); }));
+  it('does not ask again for a requisition being read, and keeps a failure per row', async () => {
+    let release: (v: unknown) => void = () => undefined;
+    api.progress.mockReset().mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
     const { result } = renderHook(() => usePoProgress());
     await act(async () => {
-      void result.current.loadEms(req('a', 'QA1'));
-      void result.current.loadEms(req('a', 'QA1'));
-      void result.current.loadEms(req('n'));
+      void result.current.loadEms('a');
+      void result.current.loadEms('a');
     });
-    expect(fetchPoProgress).toHaveBeenCalledTimes(1);
-    await act(async () => release());
+    expect(api.progress).toHaveBeenCalledTimes(1);
+    await act(async () => release({ items: [] }));
+    api.progress.mockRejectedValueOnce(new Error('down'));
+    await act(() => result.current.loadEms('a'));
+    expect(result.current.ems.a.error).toEqual(new Error('down'));
   });
 });

@@ -1,51 +1,77 @@
 import { useCallback, useRef, useState } from 'react';
 import type { EmsState } from '../components/progress/StageIcon';
-import { fetchPoProgress } from '../services/emsClient';
-import type { RequisitionItem } from '../types/requisition';
+import { SIGNED_OUT } from '../components/poTracking/poErrors';
+import { useAuth } from '../context/AuthContext';
+import { emsPoApi, MAX_PROGRESS_IDS, type EmsPoLine, type RequisitionPo } from '../services/emsPoApi';
 
-/** EMS reads run at once by "Refresh". */
-const CONCURRENCY = 4;
+const chunks = (ids: string[]) =>
+  Array.from({ length: Math.ceil(ids.length / MAX_PROGRESS_IDS) }, (_, i) => ids.slice(i * MAX_PROGRESS_IDS, (i + 1) * MAX_PROGRESS_IDS));
 
-/** EMS PO progress per requisition id: read one (a row opened) or many at once; a read in flight is not repeated. */
+const withState = (prev: Record<string, EmsState>, ids: string[], state: (id: string) => EmsState) => ({
+  ...prev,
+  ...Object.fromEntries(ids.map((id) => [id, state(id)])),
+});
+
+/**
+ * The PO line of each requisition, from procurement-api's stored EMS lines (no EMS call):
+ * many in one call, an id already being read is not asked again.
+ */
 export function usePoProgress() {
+  const { getToken } = useAuth();
   const [ems, setEms] = useState<Record<string, EmsState>>({});
   const [isRefreshingEms, setIsRefreshingEms] = useState(false);
   const inFlight = useRef(new Set<string>());
+  // Ids asked once: `loadMissing` skips them (a refresh asks again).
+  const asked = useRef(new Set<string>());
 
-  const loadEms = useCallback(async (req: RequisitionItem) => {
-    if (!req.itemCode || inFlight.current.has(req.id)) return;
-    inFlight.current.add(req.id);
-    setEms((prev) => ({ ...prev, [req.id]: { ...prev[req.id], loading: true, error: undefined } }));
-    try {
-      const data = await fetchPoProgress(req.itemCode, req.emsPrvNo);
-      setEms((prev) => ({ ...prev, [req.id]: { loading: false, data } }));
-    } catch (err) {
-      setEms((prev) => ({
-        ...prev,
-        [req.id]: { loading: false, error: err instanceof Error ? err.message : String(err) },
-      }));
-    } finally {
-      inFlight.current.delete(req.id);
+  const load = useCallback(async (requisitionIds: string[]) => {
+    const ids = requisitionIds.filter((id) => !inFlight.current.has(id));
+    if (!ids.length) return;
+    const token = getToken();
+    if (!token) {
+      setEms((prev) => withState(prev, ids, () => ({ loading: false, error: SIGNED_OUT })));
+      return;
     }
-  }, []);
+    ids.forEach((id) => {
+      inFlight.current.add(id);
+      asked.current.add(id);
+    });
+    setEms((prev) => withState(prev, ids, (id) => ({ ...prev[id], loading: true, error: undefined })));
+    for (const part of chunks(ids)) {
+      try {
+        const { items } = await emsPoApi.progress(token, part);
+        const found = new Map<string, RequisitionPo>(items.map((p) => [p.requisition_id, p]));
+        setEms((prev) => withState(prev, part, (id) => ({ loading: false, data: found.get(id) ?? null })));
+      } catch (err) {
+        setEms((prev) => withState(prev, part, () => ({ loading: false, error: err })));
+      } finally {
+        part.forEach((id) => inFlight.current.delete(id));
+      }
+    }
+  }, [getToken]);
 
-  const refreshAll = async (rows: RequisitionItem[]) => {
-    if (isRefreshingEms || rows.length === 0) return;
+  const loadEms = useCallback((requisitionId: string) => load([requisitionId]), [load]);
+
+  const refreshAll = useCallback(async (requisitionIds: string[]) => {
+    if (requisitionIds.length === 0) return;
     setIsRefreshingEms(true);
     try {
-      const queue = [...rows];
-      const concurrency = Math.min(CONCURRENCY, queue.length);
-      const workers = Array.from({ length: concurrency }, async () => {
-        while (queue.length > 0) {
-          const next = queue.shift();
-          if (next) await loadEms(next);
-        }
-      });
-      await Promise.all(workers);
+      await load(requisitionIds);
     } finally {
       setIsRefreshingEms(false);
     }
-  };
+  }, [load]);
 
-  return { ems, loadEms, refreshAll, isRefreshingEms };
+  /** Rows shown for the first time. */
+  const loadMissing = useCallback((requisitionIds: string[]) => load(requisitionIds.filter((id) => !asked.current.has(id))), [load]);
+
+  /** LEC linked a suggested line: shown at once; its share of the receipt comes with the next read. */
+  const showLinked = useCallback((requisitionId: string, line: EmsPoLine) => {
+    setEms((prev) => ({
+      ...prev,
+      [requisitionId]: { loading: false, data: { requisition_id: requisitionId, line, allocated_qty: null, shared_with: 1, suggestions: [] } },
+    }));
+  }, []);
+
+  return { ems, loadEms, loadMissing, refreshAll, showLinked, isRefreshingEms };
 }

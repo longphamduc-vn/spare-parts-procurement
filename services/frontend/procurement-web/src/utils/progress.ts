@@ -1,84 +1,6 @@
+import type { RequisitionPo } from '../services/emsPoApi';
 import type { RequisitionItem, RequisitionStatus } from '../types/requisition';
 import { isQuoteOnly } from './requisitionPurpose';
-
-/** PO request progress read from EMS (buy_review spare_parts.po_request.retrieve, ds_param). */
-export interface EmsPoProgress {
-  prvNo: string;
-  prvStatus: string;
-  prvStatusCode: string;
-  item: string;
-  requestQty?: number;
-  poNo?: string;
-  poDate?: string;
-  poQty?: number;
-  receivingQty?: number;
-  receivingDate?: string;
-  deliveryConfirmDate?: string;
-  scheduledUseDate?: string;
-  realLeadTimeDays?: number;
-  poCancelled: boolean;
-  reviewerName?: string;
-  delayReason?: string;
-}
-
-/** EMS dates come as YYYYMMDD or YYYYMMDDhhmmss...; returns YYYY-MM-DD or undefined. */
-export function emsDate(raw: unknown): string | undefined {
-  const s = String(raw ?? '').trim();
-  const m = s.match(/^(\d{4})(\d{2})(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
-}
-
-function num(raw: unknown): number | undefined {
-  const s = String(raw ?? '').trim();
-  if (s === '') return undefined;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : undefined;
-}
-
-function str(raw: unknown): string | undefined {
-  const s = String(raw ?? '').trim();
-  return s === '' ? undefined : s;
-}
-
-interface NexacroJsonDataset {
-  cols: string[];
-  rows: unknown[][];
-}
-
-/**
- * Parse the JSON form of an EMS response. Returns one entry per ds_param row.
- * Throws with the EMS error message when errorCode is negative.
- */
-export function parseEmsPoRequest(payload: {
-  params?: Record<string, string>;
-  datasets?: Record<string, NexacroJsonDataset>;
-}): EmsPoProgress[] {
-  const code = Number(payload.params?.ErrorCode ?? payload.params?.errorCode ?? 0);
-  if (code < 0) throw new Error(payload.params?.errorMsg || payload.params?.ErrorMsg || `EMS error ${code}`);
-  const ds = payload.datasets?.ds_param;
-  if (!ds) return [];
-  return ds.rows.map((row) => {
-    const r = Object.fromEntries(ds.cols.map((c, i) => [c, row[i]]));
-    return {
-      prvNo: String(r.prvNo ?? ''),
-      prvStatus: String(r.prvStatus ?? ''),
-      prvStatusCode: String(r.prvStatusCode ?? ''),
-      item: String(r.item ?? ''),
-      requestQty: num(r.requestQty),
-      poNo: str(r.poNo),
-      poDate: emsDate(r.poDate),
-      poQty: num(r.poQty),
-      receivingQty: num(r.receivingQty),
-      receivingDate: emsDate(r.receivingDate),
-      deliveryConfirmDate: emsDate(r.deliveryConfirmDate),
-      scheduledUseDate: emsDate(r.scheduledUseDate),
-      realLeadTimeDays: num(r.realLeadTime),
-      poCancelled: String(r.poCancelFlag ?? '').toUpperCase() === 'Y',
-      reviewerName: str(r.reviewerName),
-      delayReason: str(r.delayReasonName),
-    };
-  });
-}
 
 export type StageKey = 'SUBMITTED' | 'REVIEWED' | 'PO' | 'SHIPPED' | 'RECEIVED';
 export type StageState = 'done' | 'current' | 'todo' | 'failed';
@@ -97,26 +19,21 @@ const REVIEW_DONE: readonly RequisitionStatus[] = ['APPROVED', 'ORDERED', 'FULFI
 
 /**
  * Five-step timeline. Each step requires the previous milestones to be reached:
- * review -> PO -> shipping -> receiving. Unlinked EMS data (different PRV or
- * before review completion) never advances PO/shipping/receiving on its own.
+ * review -> PO -> shipping -> receiving. The PO line counts only once the review is done.
  */
-export function deriveStages(req: RequisitionItem, ems?: EmsPoProgress | null, today = new Date()): Stage[] {
+export function deriveStages(req: RequisitionItem, po?: RequisitionPo | null, today = new Date()): Stage[] {
   const todayIso = today.toISOString().slice(0, 10);
   const rejected = req.status === 'REJECTED' || req.status === 'WITHDRAWN';
   const reviewed = REVIEW_DONE.includes(req.status);
-  const matchedEms =
-    reviewed && ems && (!req.emsPrvNo || !ems.prvNo || ems.prvNo === req.emsPrvNo) ? ems : null;
-  const poCancelled = Boolean(matchedEms?.poCancelled);
+  const line = reviewed ? po?.line ?? null : null;
+  const poCancelled = Boolean(line?.po_cancel);
   const hasPo =
     reviewed &&
     !isQuoteOnly(req) &&
     !poCancelled &&
-    (Boolean(matchedEms?.poNo) || req.status === 'ORDERED' || req.status === 'FULFILLED');
-  const received =
-    hasPo &&
-    (req.status === 'FULFILLED' ||
-      (matchedEms?.receivingQty !== undefined &&
-        matchedEms.receivingQty >= (matchedEms.poQty ?? matchedEms.requestQty ?? req.quantity)));
+    (Boolean(line?.po_no) || req.status === 'ORDERED' || req.status === 'FULFILLED');
+  const allocated = line ? po?.allocated_qty ?? 0 : 0;
+  const received = hasPo && (req.status === 'FULFILLED' || (allocated > 0 && allocated >= (req.approvedQuantity ?? req.quantity)));
   const shipped = hasPo && (received || Boolean(req.etd && req.etd <= todayIso));
 
   const flags = [true, reviewed, hasPo, shipped, received];
@@ -137,8 +54,8 @@ export function deriveStages(req: RequisitionItem, ems?: EmsPoProgress | null, t
       label: poCancelled ? 'PO cancelled' : 'PO issued',
       pendingLabel: 'Waiting for PO',
       state: 'todo',
-      date: matchedEms?.poDate,
-      detail: matchedEms?.poNo ?? (matchedEms ? matchedEms.prvStatus : undefined),
+      date: line?.po_date || undefined,
+      detail: line ? line.po_no || line.prv_status : undefined,
     },
     {
       key: 'SHIPPED',
@@ -153,8 +70,8 @@ export function deriveStages(req: RequisitionItem, ems?: EmsPoProgress | null, t
       label: 'Received',
       pendingLabel: 'Awaiting receipt',
       state: 'todo',
-      date: matchedEms?.receivingDate ?? req.eta,
-      detail: matchedEms?.receivingDate ? `${matchedEms.receivingQty ?? ''} received` : req.eta ? 'ETA' : undefined,
+      date: line?.receiving_date || req.eta,
+      detail: line?.receiving_date ? `${allocated} received` : req.eta ? 'ETA' : undefined,
     },
   ];
 

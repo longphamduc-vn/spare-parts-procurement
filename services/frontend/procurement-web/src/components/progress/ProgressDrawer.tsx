@@ -7,12 +7,14 @@ import { Drawer, buttonClass } from '../common/Drawer';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
+import type { EmsPoLine } from '../../services/emsPoApi';
 import type { RequisitionItem } from '../../types/requisition';
 import { deriveStages, progressStatusInfo } from '../../utils/progress';
 import { ReviewPanel } from './ReviewPanel';
 import { reviewPosition } from '../../utils/review';
 import type { EmsState } from './StageIcon';
-import { DeliveryRiskBanner, EmsStatusSection, RequisitionDetailsTab, StageTimeline } from './ProgressDrawerSections';
+import { DeliveryRiskBanner, RequisitionDetailsTab, StageTimeline } from './ProgressDrawerSections';
+import { EmsStatusSection } from './PoLinkSection';
 import { DeliverySection, UsagePlanSection } from './ProgressPlanSections';
 import { QuoteOnlySection } from './QuoteOnlySection';
 import { isQuoteOnly } from '../../utils/requisitionPurpose';
@@ -25,6 +27,8 @@ interface Props {
   req: RequisitionItem;
   ems?: EmsState;
   onRefreshEms: () => void;
+  /** LEC linked a suggested line: show it until the next read. */
+  onLinked: (line: EmsPoLine) => void;
   onClose: () => void;
   position?: { index: number; total: number };
   onStep?: (delta: -1 | 1) => void;
@@ -99,7 +103,7 @@ const DrawerFooter: React.FC<Pick<Props, 'position' | 'onStep' | 'onClose'>> = (
   );
 };
 
-export const ProgressDrawer: React.FC<Props> = ({ req, ems, onRefreshEms, onClose, position, onStep }) => {
+export const ProgressDrawer: React.FC<Props> = ({ req, ems, onRefreshEms, onLinked, onClose, position, onStep }) => {
   const { currentUser } = useProcurement();
   const { t } = useLanguage();
   const [tab, setTab] = useState<DrawerTab>('TRACKING');
@@ -140,7 +144,7 @@ export const ProgressDrawer: React.FC<Props> = ({ req, ems, onRefreshEms, onClos
         <div className="space-y-4 text-xs">
           <DeliveryRiskBanner req={req} />
           <StageTimeline req={req} stages={stages} onDetails={() => setTab('DETAILS')} />
-          <EmsStatusSection req={req} ems={ems} onRefresh={onRefreshEms} isOwner={isOwner} />
+          <EmsStatusSection req={req} ems={ems} onRefresh={onRefreshEms} onLinked={onLinked} />
           {/* Usage Plan & LEC Delivery side-by-side */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <UsagePlanSection req={req} isOwner={isOwner} plan={plan} />

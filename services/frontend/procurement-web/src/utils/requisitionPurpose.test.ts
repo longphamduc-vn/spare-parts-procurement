@@ -4,6 +4,7 @@ import type { NexacroItemInfo } from '../data/nexacroItems';
 import { monthlyOverview, spendByGroup, stockOfOpenCodes, workflowSteps } from './dashboard';
 import { DEFAULT_OVERDUE_POLICY, overdueAlerts } from './overdue';
 import { deriveStages, progressStatusInfo } from './progress';
+import { poLine } from '../test/poLine';
 import { isPurchase, isQuoteOnly } from './requisitionPurpose';
 import { stageOf } from './review';
 
@@ -37,7 +38,7 @@ describe('requisition purpose', () => {
     const now = Date.parse('2027-01-31T00:00:00Z');
     const kinds = overdueAlerts([req(), quote()], DEFAULT_OVERDUE_POLICY, now).map((a) => a.requisitionId);
     expect(kinds).toHaveLength(1);
-    expect(deriveStages(quote({ status: 'APPROVED' }), { poNo: 'PO-1' } as Parameters<typeof deriveStages>[1])[2].state).not.toBe('done');
+    expect(deriveStages(quote({ status: 'APPROVED' }), { requisition_id: 'r', line: poLine(), allocated_qty: 0, shared_with: 1, suggestions: [] })[2].state).not.toBe('done');
   });
 
   it('ends a quote-only requisition as quoted, after waiting for the price', () => {

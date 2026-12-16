@@ -11,6 +11,8 @@ import type { RequisitionItem } from '../../types/requisition';
 import { deliveryRisk, deriveStages, effectiveUsagePlan, progressStatusInfo } from '../../utils/progress';
 import { isOpenForReview, reviewPosition } from '../../utils/review';
 import { StageIcon, type EmsState } from './StageIcon';
+import { PoStatusBadge } from './PoLinkSection';
+import { poErrorText } from '../poTracking/poErrors';
 
 const money = (v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 const td = 'py-2.5 px-3';
@@ -106,25 +108,30 @@ const EtaCell: React.FC<{ r: RequisitionItem }> = ({ r }) => {
   );
 };
 
+const muted = 'text-slate-500 dark:text-slate-400';
+
+/** The linked PO line's status and PO, how many lines LEC may link, or the read state. */
 const EmsCell: React.FC<{ r: RequisitionItem; e: EmsState | undefined }> = ({ r, e }) => {
   const { t } = useLanguage();
+  const po = e?.data;
   let content: React.ReactNode;
-  if (e?.loading) content = <span className="text-slate-500 dark:text-slate-400">{t('progress.loading', 'loading…')}</span>;
+  if (e?.loading) content = <span className={muted}>{t('progress.loading', 'loading…')}</span>;
   else if (e?.error)
     content = (
-      <span className="text-rose-600" title={e.error}>
-        {t('progress.unreachable', 'unreachable')}
+      <span className="text-rose-600" title={poErrorText(t, e.error)}>
+        {t('progress.unreachable', 'not read')}
       </span>
     );
-  else if (e?.data)
+  else if (po?.line)
     content = (
-      <span title={e.data.prvStatus}>
-        <span className="font-mono font-semibold">{e.data.prvStatusCode}</span>
-        <div className="text-[10px] text-slate-500 truncate max-w-[110px] dark:text-slate-400">{e.data.poNo ? `PO ${e.data.poNo}` : e.data.prvStatus}</div>
+      <span>
+        <PoStatusBadge line={po.line} />
+        <div className={`text-[10px] ${muted} truncate max-w-[110px] font-mono`}>{po.line.po_no ? `PO ${po.line.po_no}` : po.line.wo_no}</div>
       </span>
     );
-  else if (e) content = <span className="text-slate-500 dark:text-slate-400">{t('progress.notInEms', 'not in EMS')}</span>;
-  else if (r.emsPrvNo || r.systemRequestId) content = <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{r.emsPrvNo ?? r.systemRequestId}</span>;
+  else if (po?.suggestions.length) content = <span className={muted}>{t('progress.po.toLink', '{{count}} to link', { count: po.suggestions.length })}</span>;
+  else if (e) content = <span className={muted}>{t('progress.notInEms', 'not linked')}</span>;
+  else if (r.emsPrvNo || r.systemRequestId) content = <span className={`font-mono text-[11px] ${muted}`}>{r.emsPrvNo ?? r.systemRequestId}</span>;
   else content = <span className="text-slate-300">—</span>;
   return <td className={td}>{content}</td>;
 };

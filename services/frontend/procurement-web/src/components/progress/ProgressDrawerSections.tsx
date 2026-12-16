@@ -1,13 +1,10 @@
 import React from 'react';
-import { AlertTriangle, ExternalLink, Layers2, Link2, RefreshCw, User } from 'lucide-react';
-import { usePermissions } from '../../hooks/usePermissions';
-import { buttonClass, labelClass } from '../common/Drawer';
-import { useToast } from '../common/Toast';
+import { AlertTriangle, Layers2, User } from 'lucide-react';
+import { labelClass } from '../common/Drawer';
 import { useLanguage } from '../../context/LanguageContext';
-import { useProcurement } from '../../context/ProcurementContext';
 import type { RequisitionItem } from '../../types/requisition';
-import { deliveryRisk, effectiveUsagePlan, type EmsPoProgress, type Stage } from '../../utils/progress';
-import { StageIcon, type EmsState } from './StageIcon';
+import { deliveryRisk, effectiveUsagePlan, type Stage } from '../../utils/progress';
+import { StageIcon } from './StageIcon';
 import { dash, linesOf, money } from './progressFormat';
 
 
@@ -67,77 +64,6 @@ export const StageTimeline: React.FC<{ req: RequisitionItem; stages: Stage[]; on
           </li>
         ))}
       </ol>
-    </section>
-  );
-};
-
-const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex justify-between gap-3 py-1 border-b border-slate-100 dark:border-slate-800 last:border-0">
-    <span className="text-slate-500 dark:text-slate-400">{label}</span>
-    <span className="font-medium text-right">{children ?? '—'}</span>
-  </div>
-);
-
-const EmsData: React.FC<{ req: RequisitionItem; data: EmsPoProgress; canLink: boolean }> = ({ req, data, canLink }) => {
-  const { updateRequisition } = useProcurement();
-  const notify = useToast();
-  return (
-    <div>
-      <Row label="PRV no">
-        <span className="font-mono">{data.prvNo}</span>
-      </Row>
-      <Row label="EMS status">{`${data.prvStatus} (${data.prvStatusCode})`}</Row>
-      <Row label="PO">{data.poNo ? `${data.poNo} · ${data.poDate ?? ''} · ${data.poQty ?? ''} ${req.unit}` : 'Not issued'}</Row>
-      <Row label="Received">{data.receivingQty !== undefined ? `${data.receivingQty} ${req.unit} · ${data.receivingDate ?? ''}` : 'Not yet'}</Row>
-      <Row label="Delivery confirmed">{data.deliveryConfirmDate}</Row>
-      <Row label="Lead time (EMS)">{data.realLeadTimeDays !== undefined ? `${data.realLeadTimeDays} days` : undefined}</Row>
-      <Row label="Use date in EMS">{data.scheduledUseDate}</Row>
-      {data.poCancelled && <p className="text-rose-600 font-semibold mt-1">PO cancelled in EMS.</p>}
-      {data.delayReason && <p className="text-amber-700 mt-1">Delay: {data.delayReason}</p>}
-      {!req.emsPrvNo && data.prvNo && canLink && (
-        <button
-          type="button"
-          onClick={() => {
-            updateRequisition(req.id, { emsPrvNo: data.prvNo });
-            notify(`Linked ${req.code} to EMS ${data.prvNo}`);
-          }}
-          className={`${buttonClass.secondary} mt-2`}
-        >
-          <Link2 className="w-3.5 h-3.5" /> Link this PRV to {req.code}
-        </button>
-      )}
-      {req.emsPrvNo && (
-        <p className="text-slate-500 mt-1 dark:text-slate-400">
-          Linked PRV: <span className="font-mono">{req.emsPrvNo}</span>
-        </p>
-      )}
-    </div>
-  );
-};
-
-/** EMS purchase status of the requisition, with a refresh and a link to the found PRV. */
-export const EmsStatusSection: React.FC<{ req: RequisitionItem; ems: EmsState | undefined; onRefresh: () => void; isOwner: boolean }> = ({ req, ems, onRefresh, isOwner }) => {
-  const { policySettings } = useProcurement();
-  const { t } = useLanguage();
-  const can = usePermissions();
-  return (
-    <section className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-      <div className="flex items-center justify-between">
-        <h4 className="font-bold flex items-center gap-1.5">
-          <ExternalLink className="w-3.5 h-3.5 text-blue-500" /> {t('progress.emsTitle', 'EMS purchase status')}
-        </h4>
-        <button type="button" onClick={onRefresh} disabled={ems?.loading} className={buttonClass.ghost} title={t('common.refreshFromEms')} aria-label={t('common.refreshFromEms')}>
-          <RefreshCw className={`w-3.5 h-3.5 ${ems?.loading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
-      {ems?.error && (
-        <p className="text-rose-600 dark:text-rose-400" role="alert">
-          {t('progress.emsReadError', { error: ems.error, url: policySettings.emsSimulationUrl })}
-        </p>
-      )}
-      {ems?.loading && !ems.data && <p className="text-slate-500 dark:text-slate-400">{t('progress.emsLoading')}</p>}
-      {ems && !ems.loading && !ems.error && !ems.data && <p className="text-slate-500 dark:text-slate-400">{t('progress.emsNoRequest')}</p>}
-      {ems?.data && <EmsData req={req} data={ems.data} canLink={can.editDelivery || isOwner} />}
     </section>
   );
 };

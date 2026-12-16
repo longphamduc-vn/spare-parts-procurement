@@ -1,12 +1,14 @@
 import React from 'react';
 import { CheckCircle2, Circle, CircleDot, XCircle } from 'lucide-react';
-import type { EmsPoProgress, Stage } from '../../utils/progress';
+import type { RequisitionPo } from '../../services/emsPoApi';
+import type { Stage } from '../../utils/progress';
 
-/** EMS PO progress of one requisition, as read on demand. */
+/** The PO line of one requisition as procurement-api answered (null: unknown or not readable). */
 export interface EmsState {
   loading: boolean;
-  data?: EmsPoProgress | null;
-  error?: string;
+  data?: RequisitionPo | null;
+  /** A poErrorText error. */
+  error?: unknown;
 }
 
 export const StageIcon: React.FC<{ stage: Stage; size?: string }> = ({ stage, size = 'w-4 h-4' }) => {

@@ -127,6 +127,22 @@ export interface EmsPoLine {
   synced_at: string;
 }
 
+/** At most this many requisitions per progress call (procurement-api ems_po_progress.MAX_REQUISITIONS). */
+export const MAX_PROGRESS_IDS = 500;
+
+/** The PO line of a requisition, for whoever may read the requisition. */
+export interface RequisitionPo {
+  requisition_id: string;
+  /** Linked by emsWoNo, else emsPrvNo; null when not linked. */
+  line: EmsPoLine | null;
+  /** The line's received quantity that falls to this requisition (first used, first served). */
+  allocated_qty: number | null;
+  /** Requisitions sharing the line, this one included. */
+  shared_with: number;
+  /** Unlinked purchases: lines of the item requested since, linked to no requisition. */
+  suggestions: EmsPoLine[];
+}
+
 export interface EmsPoLineQuery {
   open_only?: boolean;
   emergency?: boolean;
@@ -169,6 +185,9 @@ export const emsPoApi = {
   /** All rows or none: CORRECTIONS_INVALID lists the bad rows in `errors`. */
   importCorrections: (token: string, corrections: CorrectionRow[]) =>
     request<{ set: number; cleared: number; unchanged: number }>('/api/v1/ems-po/corrections/import', { method: 'POST', token, body: { corrections } }),
+  /** Requisitions the user may not read, or unknown, are left out. */
+  progress: (token: string, requisitionIds: string[]) =>
+    request<{ items: RequisitionPo[] }>('/api/v1/ems-po/progress', { method: 'POST', token, body: { requisition_ids: requisitionIds } }),
   ignore: (token: string, woNo: string, ignored: boolean, note = '') =>
     request<EmsPoLine>(`/api/v1/ems-po/lines/${encodeURIComponent(woNo)}/ignore`, { method: 'PUT', token, body: { ignored, note } }),
 };

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../types/requisition';
-import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, emsDate, parseEmsPoRequest, progressStatusInfo } from './progress';
+import type { RequisitionPo } from '../services/emsPoApi';
+import { poLine } from '../test/poLine';
+import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, progressStatusInfo } from './progress';
 import { permissionsFor } from './permissions';
 
 const TODAY = new Date('2026-11-23T00:00:00Z');
@@ -23,49 +25,6 @@ const req = (o: Partial<RequisitionItem> = {}): RequisitionItem => ({
   ...o,
 });
 
-describe('parseEmsPoRequest', () => {
-  const payload = (row: Record<string, string>, params = { ErrorCode: '0' }) => ({
-    params,
-    datasets: { ds_param: { cols: Object.keys(row), rows: [Object.values(row)] } },
-  });
-
-  it('maps EMS columns, dates and flags', () => {
-    const [p] = parseEmsPoRequest(
-      payload({
-        prvNo: 'Q2405-1',
-        prvStatus: 'Confirm PO Review',
-        prvStatusCode: 'QP007',
-        item: 'QX',
-        poNo: '854730',
-        poDate: '20261101000000000',
-        poQty: '4',
-        receivingQty: '',
-        poCancelFlag: 'N',
-        realLeadTime: '14',
-      }),
-    );
-    expect(p).toMatchObject({
-      prvNo: 'Q2405-1',
-      prvStatusCode: 'QP007',
-      poNo: '854730',
-      poDate: '2026-11-01',
-      poQty: 4,
-      receivingQty: undefined,
-      poCancelled: false,
-      realLeadTimeDays: 14,
-    });
-  });
-
-  it('throws the EMS message on a negative error code', () => {
-    expect(() => parseEmsPoRequest(payload({}, { ErrorCode: '-400', errorMsg: 'bad' } as never))).toThrow('bad');
-  });
-
-  it('formats EMS dates and ignores junk', () => {
-    expect(emsDate('20261011')).toBe('2026-10-11');
-    expect(emsDate('')).toBeUndefined();
-  });
-});
-
 describe('deriveStages', () => {
   const states = (r: RequisitionItem, ems?: Parameters<typeof deriveStages>[1]) =>
     deriveStages(r, ems, TODAY).map((s) => s.state);
@@ -75,28 +34,34 @@ describe('deriveStages', () => {
     expect(states(req({ status: 'APPROVED' }))).toEqual(['done', 'done', 'current', 'todo', 'todo']);
   });
 
-  it('uses EMS PO and receiving data, and LEC ETD for shipping', () => {
-    const ems = { prvNo: 'P', prvStatus: '', prvStatusCode: '', item: 'QX', poNo: '1', poQty: 4, poCancelled: false };
-    expect(states(req({ status: 'APPROVED' }), ems)).toEqual(['done', 'done', 'done', 'current', 'todo']);
-    expect(states(req({ status: 'APPROVED', etd: '2026-11-22' }), ems)).toEqual(['done', 'done', 'done', 'done', 'current']);
-    expect(states(req({ status: 'APPROVED' }), { ...ems, receivingQty: 4 })).toEqual(['done', 'done', 'done', 'done', 'done']);
+  const po = (over: Partial<RequisitionPo> = {}, line = poLine()): RequisitionPo =>
+    ({ requisition_id: 'r1', line, allocated_qty: 0, shared_with: 1, suggestions: [], ...over });
+
+  it('uses the PO line, its share of the receipt, and LEC ETD for shipping', () => {
+    expect(states(req({ status: 'APPROVED' }), po())).toEqual(['done', 'done', 'done', 'current', 'todo']);
+    expect(states(req({ status: 'APPROVED', etd: '2026-11-22' }), po())).toEqual(['done', 'done', 'done', 'done', 'current']);
+    // Received only once the requisition's own share covers its quantity (4).
+    expect(states(req({ status: 'APPROVED' }), po({ allocated_qty: 3 }))).toEqual(['done', 'done', 'done', 'current', 'todo']);
+    const done = deriveStages(req({ status: 'APPROVED' }), po({ allocated_qty: 4 }, poLine({ receiving_date: '2026-11-21' })), TODAY);
+    expect(done.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect([done[2].detail, done[4].date, done[4].detail]).toEqual(['PO-1', '2026-11-21', '4 received']);
   });
 
   it('shows rejection and PO cancellation as failed', () => {
     expect(states(req({ status: 'REJECTED' }))).toEqual(['done', 'failed', 'todo', 'todo', 'todo']);
-    const cancelled = { prvNo: 'P', prvStatus: '', prvStatusCode: '', item: 'QX', poCancelled: true };
+    const cancelled = po({}, poLine({ po_cancel: true }));
     expect(states(req({ status: 'APPROVED' }), cancelled)).toEqual(['done', 'done', 'failed', 'todo', 'todo']);
   });
 
-  it('keeps downstream steps pending until review and PO are completed, and ignores mismatched PRVs', () => {
-    const oldPo = { prvNo: 'OLD-1', prvStatus: 'Received', prvStatusCode: 'QP010', item: 'QX', poNo: '99', receivingQty: 10, poCancelled: false };
-    // Before review finishes, an unrelated EMS PO for the same Q-Code must not advance PO/Shipped/Received.
-    expect(states(req({ status: 'SUBMITTED', etd: '2026-11-20' }), oldPo)).toEqual(['done', 'current', 'todo', 'todo', 'todo']);
-    expect(states(req({ status: 'REJECTED' }), oldPo)).toEqual(['done', 'failed', 'todo', 'todo', 'todo']);
+  it('keeps downstream steps pending until review and PO are completed', () => {
+    const received = po({ allocated_qty: 10 }, poLine({ receiving_qty: 10 }));
+    // Before review finishes, a linked PO must not advance PO/Shipped/Received.
+    expect(states(req({ status: 'SUBMITTED', etd: '2026-11-20' }), received)).toEqual(['done', 'current', 'todo', 'todo', 'todo']);
+    expect(states(req({ status: 'REJECTED' }), received)).toEqual(['done', 'failed', 'todo', 'todo', 'todo']);
     // An approved requisition with ETD in the past but no PO yet must still wait at PO.
     expect(states(req({ status: 'APPROVED', etd: '2026-11-20' }))).toEqual(['done', 'done', 'current', 'todo', 'todo']);
-    // A linked PRV that does not match the returned EMS row is ignored.
-    expect(states(req({ status: 'APPROVED', emsPrvNo: 'P-LINKED' }), oldPo)).toEqual(['done', 'done', 'current', 'todo', 'todo']);
+    // Suggestions are not a link.
+    expect(states(req({ status: 'APPROVED' }), po({ line: null, suggestions: [poLine()] }))).toEqual(['done', 'done', 'current', 'todo', 'todo']);
   });
 
   it('distinguishes waiting steps from completed steps in progressStatusInfo', () => {

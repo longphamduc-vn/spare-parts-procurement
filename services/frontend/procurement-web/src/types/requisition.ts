@@ -313,6 +313,8 @@ export interface RequisitionItem {
   deliveryUpdatedBy?: string;
   deliveryUpdatedAt?: string;
 
-  /** EMS purchase request number (PRV), once known; progress is read from EMS by this or by item. */
+  /** EMS purchase request number (PRV), once known: links the requisition to its PO line. */
   emsPrvNo?: string;
+  /** WO number of the EMS PO line LEC linked (a confirmed suggestion); wins over emsPrvNo. */
+  emsWoNo?: string;
 }

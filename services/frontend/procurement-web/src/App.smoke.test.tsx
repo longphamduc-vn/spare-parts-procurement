@@ -35,7 +35,6 @@ Object.defineProperty(globalThis, 'localStorage', { value: storageMock, writable
 
 /** End-to-end smoke test of the purchase flow in jsdom: lookup -> cart -> rule -> bulk reason -> requisitions. */
 // EMS simulator stand-in: one PRV in "Confirm PO Review" for any item.
-let emsCalls = 0;
 const emsResponse = {
   params: { ErrorCode: '0', errorCode: '1' },
   datasets: {
@@ -73,13 +72,9 @@ describe('purchase registration flow', () => {
     // Every test starts on the home page (jsdom keeps the URL between tests).
     window.history.replaceState({}, '', '/');
     vi.stubGlobal('open', vi.fn()); // mail links (jsdom has no window.open)
-    emsCalls = 0;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
-        emsCalls++;
-        return new Response(JSON.stringify(emsResponse), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      }),
+      vi.fn(async () => new Response(JSON.stringify(emsResponse), { status: 200, headers: { 'Content-Type': 'application/json' } })),
     );
   });
   afterEach(() => {
@@ -179,14 +174,13 @@ describe('purchase registration flow', () => {
     const batchId = toast.textContent!.slice(toast.textContent!.indexOf('BATCH-')).replace(')', '');
     expect(JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]')).toHaveLength(2 - ready);
 
-    // Progress tracking: find the batch, open a requisition, EMS status is read.
+    // Progress tracking: find the batch, open a requisition; signed out, the PO status asks for a login.
     fireEvent.click(await nav('Progress'));
     fireEvent.change(await screen.findByLabelText('Search requisitions', {}, { timeout: 5000 }), { target: { value: batchId } });
     const rows = await screen.findAllByText(/^REQ-2026-/);
     expect(rows).toHaveLength(ready);
     fireEvent.click(rows[0]);
-    await screen.findByText('Confirm PO Review (QP007)');
-    expect(emsCalls).toBeGreaterThan(0);
+    await screen.findByText('Sign in to procurement-api first.');
 
     // The engineer's usage plan travelled with the requisition and is still editable.
     expect((screen.getByLabelText('Usage start') as HTMLInputElement).value).toBe('2027-03-01');

@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Layers, ListChecks, PackageSearch } from 'lucide-react';
+import { Layers, ListChecks, PackageCheck, PackageSearch } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -8,7 +8,9 @@ import { usePoProgress } from '../../hooks/usePoProgress';
 import { ROUTES } from '../../routes/config';
 import type { RequisitionItem } from '../../types/requisition';
 import type { TabDef } from '../common/Tabs';
+import { buttonClass } from '../common/Drawer';
 import { PageToolbar } from '../common/PageToolbar';
+import { SIGNED_OUT } from '../poTracking/poErrors';
 import { PoLinesTab } from '../poTracking/PoLinesTab';
 import { ProgressDrawer } from '../progress/ProgressDrawer';
 import { ProgressBanners, ProgressChips, ProgressToolbar, RefreshFromEmsButton } from '../progress/ProgressToolbar';
@@ -76,26 +78,44 @@ function useGroups(rows: RequisitionItem[], mode: Mode): ProgressGroup[] {
   }, [rows, mode, t]);
 }
 
+/** The PO line of each shown requisition, from procurement-api's stored EMS lines, read as rows appear. */
+function useRowsPo(rows: RequisitionItem[]) {
+  const po = usePoProgress();
+  const { ems, loadMissing } = po;
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  useEffect(() => {
+    void loadMissing(rowIds);
+  }, [rowIds, loadMissing]);
+  // Signed out (tests, no API) is no failure to report: the drawer asks for a login.
+  const emsErrorCount = useMemo(() => rowIds.filter((id) => ems[id]?.error && ems[id]?.error !== SIGNED_OUT).length, [rowIds, ems]);
+  return { ...po, rowIds, emsErrorCount };
+}
+
+/** The PO bundle of a batch comes in a later step: the button shows where it will be. */
+const PoBundleButton: React.FC = () => {
+  const { t } = useLanguage();
+  return (
+    <button type="button" disabled className={`${buttonClass.secondary} whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed`}
+      title={t('progress.poBundleSoon', 'Not available yet: the PO bundle of a batch comes in a later step.')}>
+      <PackageCheck className="w-3.5 h-3.5" /> {t('progress.poBundle', 'Build PO bundle')}
+    </button>
+  );
+};
+
 const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ mode, sections }) => {
   const { requisitions } = useProcurement();
   const { t } = useLanguage();
   const [openId, setOpenId] = useState<string | null>(null);
   const filters = useProgressFilters();
   const { rows } = filters;
-  // EMS PO progress per requisition, read when a row opens or by Refresh.
-  const { ems, loadEms, refreshAll, isRefreshingEms } = usePoProgress();
+  const { ems, rowIds, emsErrorCount, loadEms, refreshAll, showLinked, isRefreshingEms } = useRowsPo(rows);
   const groups = useGroups(rows, mode);
-
-  const fetchableRows = useMemo(() => rows.filter((r) => Boolean(r.itemCode)), [rows]);
-  const emsErrorCount = useMemo(() => rows.filter((r) => ems[r.id]?.error).length, [rows, ems]);
   const orderedRows = useMemo(() => (mode === 'batch' ? groups.flatMap((g) => g.items) : rows), [mode, groups, rows]);
   const openIndex = openId ? orderedRows.findIndex((r) => r.id === openId) : -1;
   const openReq = requisitions.find((r) => r.id === openId);
 
-  const openRow = (r: RequisitionItem) => {
-    setOpenId(r.id);
-    if (!ems[r.id]) void loadEms(r);
-  };
+  // Every shown row is read already (useRowsPo).
+  const openRow = (r: RequisitionItem) => setOpenId(r.id);
 
   return (
     <div className="space-y-4">
@@ -103,7 +123,12 @@ const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ 
         {...sections}
         count={t('progress.rowCount', '{{n}} requisition(s)', { n: rows.length })}
         onReset={filters.hasCustomFilters ? () => filters.setFilter(RESET_FILTERS) : undefined}
-        actions={<RefreshFromEmsButton fetchable={fetchableRows.length} refreshing={isRefreshingEms} onRefresh={() => void refreshAll(fetchableRows)} />}
+        actions={
+          <>
+            {mode === 'batch' && <PoBundleButton />}
+            <RefreshFromEmsButton fetchable={rowIds.length} refreshing={isRefreshingEms} onRefresh={() => void refreshAll(rowIds)} />
+          </>
+        }
       />
       <ProgressToolbar filters={filters} />
       <ProgressBanners filters={filters} emsErrors={emsErrorCount} />
@@ -115,7 +140,8 @@ const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ 
           key={openReq.id}
           req={openReq}
           ems={ems[openReq.id]}
-          onRefreshEms={() => void loadEms(openReq)}
+          onRefreshEms={() => void loadEms(openReq.id)}
+          onLinked={(line) => showLinked(openReq.id, line)}
           onClose={() => setOpenId(null)}
           position={openIndex >= 0 ? { index: openIndex, total: orderedRows.length } : undefined}
           onStep={(delta) => {

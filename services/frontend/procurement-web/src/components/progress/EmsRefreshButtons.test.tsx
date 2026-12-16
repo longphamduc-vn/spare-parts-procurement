@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RefreshFromEmsButton } from './ProgressToolbar';
-import { EmsStatusSection } from './ProgressDrawerSections';
 import { SourcingBlock } from './SourcingBlock';
 import type { RequisitionItem } from '../../types/requisition';
 
@@ -10,7 +9,7 @@ vi.mock('../../context/LanguageContext', async () => {
   return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
 });
 vi.mock('../../context/ProcurementContext', () => ({
-  useProcurement: () => ({ demandReasons: [], teamsList: [], policySettings: { emsSimulationUrl: 'http://ems.test' }, updateRequisition: vi.fn() }),
+  useProcurement: () => ({ demandReasons: [], teamsList: [] }),
   useProcurementData: () => ({ currentUser: { employeeId: 'E1', name: 'Lec', teamLabel: 'Team 2' }, personnelList: [] }),
 }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => ({ editDelivery: true }) }));
@@ -33,12 +32,6 @@ describe('EMS refresh buttons on Progress', () => {
     render(<RefreshFromEmsButton fetchable={3} refreshing={false} onRefresh={onRefresh} />);
     fireEvent.click(screen.getByRole('button', { name: 'Refresh from EMS (3)' }));
     expect(onRefresh).toHaveBeenCalled();
-  });
-
-  it('gives the EMS status refresh a translated name and shows a translated read error', () => {
-    render(<EmsStatusSection req={req({})} ems={{ loading: false, error: 'timeout' }} onRefresh={vi.fn()} isOwner={false} />);
-    expect(screen.getByRole('button', { name: 'Refresh from EMS' }).title).toBe('Refresh from EMS');
-    expect(screen.getByRole('alert').textContent).toBe('Could not read EMS: timeout. Check that EMS (http://ems.test) is reachable.');
   });
 
   it('applies the EMS answer to the requisition with "Use EMS answer"', () => {
