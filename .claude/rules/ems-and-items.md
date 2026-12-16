@@ -5,7 +5,6 @@ paths:
   - "services/backend/procurement-api/src/procurement_api/ems*.py"
   - "services/frontend/procurement-web/src/components/qcode/**"
   - "services/frontend/procurement-web/src/components/replenishment/**"
-  - "services/frontend/procurement-web/src/components/views/settings/items/**"
   - "services/frontend/procurement-web/src/utils/qcode*.ts"
   - "services/frontend/procurement-web/src/data/nexacro*.ts"
 ---
