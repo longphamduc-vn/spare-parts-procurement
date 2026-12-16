@@ -68,6 +68,8 @@ red, off-palette colours and coloured shadows; a count may only go down.
 ## Building blocks
 - A new settings screen is a section of the new Settings (`/setup`, `components/setup/`), never a tab of
   the old `/settings`: the old one is being removed.
+  Before a link to an old tab is redirected or removed, compare its functions one by one with the new
+  page and run the `App.*.test.tsx` that drive it: a check by tab name missed manual departments.
 - Use `components/common/*` first: `Drawer`, `Confirm`, `Tabs`, `DataTable`, `Badge`, `Toast`,
   `SortHeader` (sortable column title), `FilterChips` (quick filter row with counts), and the page
   kit `PageToolbar` (tabs, count, Reset, actions), `Panel` (card), `EmptyState`, `SelectionBar`.
