@@ -1,6 +1,6 @@
 # EMS PO tracking: monthly sync, status, actual price, corrections
 
-Status: agreed with the user; steps 1-4 done (2469578, 0435587, a4c0b27, d96cac6, d20ce25, 085bda0, c424219), step 5 next.
+Status: agreed with the user; steps 1-5 done (2469578, 0435587, a4c0b27, d96cac6, d20ce25, 085bda0, c424219, 52b3b32, d269748).
 
 ## Goal
 Follow every EMS purchase (normal and emergency PO) of the organisation until it is closed, with the
@@ -71,6 +71,9 @@ the received quantity goes first to the earliest usage date (replanned date when
    rules, scheduler, first load. Needs a stack restart: ask first.
 3. Sync management screen (month grid per source, progress, schedule settings, run now).
 4. PO tracking screen: labels, Admin corrections, Excel export/import, LEC ignore.
-5. Progress screen reads the stored lines; received quantity split; disabled "Create PO bundle".
+5. Progress screen reads the stored lines (`POST /api/v1/ems-po/progress`, requisition read right); a
+   requisition links by `emsWoNo`, else `emsPrvNo`; requisitions on one line share its received quantity, the
+   first used served first; an unlinked purchase gets up to 3 lines of its item requested since and linked to
+   none, LEC links one; disabled "Build PO bundle" on the batch tab.
 
 Later: PO bundle creation, `woDesc` parsing (building, line, process, reason).
