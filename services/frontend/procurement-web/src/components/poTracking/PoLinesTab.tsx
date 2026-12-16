@@ -8,7 +8,7 @@ import { FindInput } from '../common/FindInput';
 import { FilterBar } from '../common/FilterBar';
 import { buttonClass, inputClass } from '../common/Drawer';
 import type { EmsPoLine } from '../../services/emsPoApi';
-import { CARD, Message } from '../views/settings/items/ui';
+import { CARD, Message } from '../common/panelUi';
 import type { PoSource, PoView } from './poLines';
 import { PoImportModal } from './PoImportModal';
 import { PoLineDrawer } from './PoLineDrawer';

@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useConfirm } from '../../common/Confirm';
 import { formatSyncTime } from '../../../utils/itemSync';
 import type { EmsSyncStatus } from '../../../services/emsPoApi';
-import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, Message } from '../../views/settings/items/ui';
+import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, CARD, Message } from '../../common/panelUi';
 import { isSsoError, progressPercent, syncErrorText } from './syncText';
 import type { EmsSync } from './useEmsSync';
 

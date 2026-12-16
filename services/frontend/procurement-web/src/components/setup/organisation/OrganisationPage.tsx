@@ -13,7 +13,7 @@ import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
-import { DepartmentImportModal } from '../../views/settings/DepartmentImportModal';
+import { DepartmentImportModal } from './DepartmentImportModal';
 import { ORG_CHIPS, orgCsvRows, type OrgRow } from './orgModel';
 import { OrgViewSwitch } from './orgUi';
 import { OrgTable } from './OrgTable';

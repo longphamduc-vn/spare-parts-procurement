@@ -21,7 +21,7 @@ let perms: Permissions;
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
 const notify = vi.fn();
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
-vi.mock('../../views/settings/DepartmentImportModal', () => ({ DepartmentImportModal: () => <div>EMS departments modal</div> }));
+vi.mock('./DepartmentImportModal', () => ({ DepartmentImportModal: () => <div>EMS departments modal</div> }));
 vi.mock('./OrgImportModal', () => ({ OrgImportModal: () => <div>Org import modal</div> }));
 vi.mock('../../../services/masterApi', async (orig) => {
   const real = await orig<typeof import('../../../services/masterApi')>();

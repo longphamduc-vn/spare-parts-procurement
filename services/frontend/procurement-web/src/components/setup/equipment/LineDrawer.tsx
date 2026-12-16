@@ -3,7 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import type { Translate } from '../../../i18n/translate';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
-import { ChipMultiSelect, CodeTags, FieldError } from '../../views/settings/masterUi';
+import { ChipMultiSelect, CodeTags, FieldError } from '../masterUi';
 import type { EmNoRecord } from '../../../types/equipment';
 import type { LineConfig, ProcessConfig } from '../../../types/masterData';
 import { EquipmentKindBadge } from './equipmentUi';

@@ -6,8 +6,8 @@ import { Tabs } from '../../common/Tabs';
 import { SectionPage } from '../SectionPage';
 import type { SectionTabs } from '../sectionTabs';
 
-const ReasonsSection = React.lazy(() => import('../../views/settings/ReasonsSection').then((m) => ({ default: m.ReasonsSection })));
-const OverdueAlertsTab = React.lazy(() => import('../../views/settings/OverdueAlertsTab').then((m) => ({ default: m.OverdueAlertsTab })));
+const ReasonsSection = React.lazy(() => import('./ReasonsSection').then((m) => ({ default: m.ReasonsSection })));
+const OverdueAlertsTab = React.lazy(() => import('./OverdueAlertsTab').then((m) => ({ default: m.OverdueAlertsTab })));
 
 const POLICY_PARTS = ['reasons', 'alerts'] as const;
 type PolicyPart = (typeof POLICY_PARTS)[number];

@@ -5,7 +5,7 @@ import { usePersistentState } from '../../../hooks/usePersistentState';
 import { inputClass, labelClass } from '../../common/Drawer';
 import { Tabs } from '../../common/Tabs';
 import { useConfirm } from '../../common/Confirm';
-import { SavedBy } from '../../views/settings/SavedBy';
+import { SavedBy } from '../SavedBy';
 import { RichTextEditor } from '../../common/RichTextEditor';
 import { textToHtml } from '../../../utils/mailHtml';
 import { DEFAULT_TEMPLATES, TEMPLATES_KEY, listMail, type MailKind, type MailTemplate, unknownMailVars } from '../../../utils/sourcing';

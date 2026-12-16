@@ -7,7 +7,7 @@ import { emNoToApi } from '../../../services/masterApi';
 import type { EmNoRecord } from '../../../types/equipment';
 import { emNoRecord, normalizeEmNo, validateEmNo } from '../../../utils/masterData';
 import { decodeEmNo } from '../../../utils/emNoRule';
-import { FieldError } from './masterUi';
+import { FieldError } from '../masterUi';
 import { EmNoBudgetFields, EmNoCodeField, emNoCheckText, emNoErrorText } from './EmNoUi';
 
 export type EmNoDraft = Omit<EmNoRecord, 'id'> & { id?: string };

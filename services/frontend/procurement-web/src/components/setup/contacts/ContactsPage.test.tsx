@@ -15,7 +15,7 @@ vi.mock('../../../hooks/usePersistentState', async () => {
   const { useState } = await import('react');
   return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
 });
-vi.mock('../../views/settings/SavedBy', () => ({ SavedBy: () => null }));
+vi.mock('../SavedBy', () => ({ SavedBy: () => null }));
 vi.mock('./MailSettingsDrawer', () => ({ MailSettingsDrawer: () => <p>mail settings</p> }));
 vi.mock('./usePersonLookup', () => ({
   usePersonLookup: () => async (no: string) =>

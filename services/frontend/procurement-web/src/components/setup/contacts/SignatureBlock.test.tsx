@@ -7,7 +7,7 @@ vi.mock('../../../context/LanguageContext', async () => {
   return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
 });
 vi.mock('../../../hooks/usePersistentState', () => ({ usePersistentState: <T,>(_k: string, init: T) => useState(init) }));
-vi.mock('../../views/settings/SavedBy', () => ({ SavedBy: () => null }));
+vi.mock('../SavedBy', () => ({ SavedBy: () => null }));
 vi.mock('../../../context/ProcurementContext', () => ({
   useProcurementData: () => ({
     currentUser: { employeeId: 'E1', name: 'Pat Lee', teamLabel: 'Team 2' },

@@ -3,7 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
-import { ChipMultiSelect } from '../../views/settings/masterUi';
+import { ChipMultiSelect } from '../masterUi';
 import { useProcessName } from '../processNames';
 import type { PartConfig } from '../../../types/masterData';
 import type { PersonnelMember, PersonnelRole, TeamConfig } from '../../../types/personnel';

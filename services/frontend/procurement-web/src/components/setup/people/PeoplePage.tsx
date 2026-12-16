@@ -18,7 +18,7 @@ import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
-import { EmsEmployeeSearchModal } from '../../views/settings/EmsEmployeeSearchModal';
+import { EmsEmployeeSearchModal } from './EmsEmployeeSearchModal';
 import { PEOPLE_CHIPS, partName, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from './peopleModel';
 import { PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
 import { PeopleImportModal } from './PeopleImportModal';

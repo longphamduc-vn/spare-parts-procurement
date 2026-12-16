@@ -2,7 +2,7 @@ import type { EmNoRecord } from '../../../types/equipment';
 import type { LineConfig, ProcessConfig } from '../../../types/masterData';
 import type { TeamConfig } from '../../../types/personnel';
 import { EM_NO_COLUMNS, emNoCsvRow, normalizeEmNo, type IntegrityIssue } from '../../../utils/masterData';
-import { emNoBudget, type EmNoBudget } from '../../views/settings/EmNoUi';
+import { emNoBudget, type EmNoBudget } from './EmNoUi';
 
 export const EQUIPMENT_CHIPS = ['all', 'broken', 'budgetDiffers', 'noTeam'] as const;
 export type EquipmentChip = (typeof EQUIPMENT_CHIPS)[number];

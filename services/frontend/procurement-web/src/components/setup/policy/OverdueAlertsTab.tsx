@@ -4,7 +4,7 @@ import { usePersistentState } from '../../../hooks/usePersistentState';
 import { DEFAULT_OVERDUE_POLICY, OverduePolicy } from '../../../utils/overdue';
 import { OVERDUE_POLICY_KEY } from '../../../hooks/useOverdue';
 import { useLanguage } from '../../../context/LanguageContext';
-import { SavedBy } from './SavedBy';
+import { SavedBy } from '../SavedBy';
 
 /** Limits are whole numbers from 0 (off) to MAX (hours or days). */
 const MAX = 90;

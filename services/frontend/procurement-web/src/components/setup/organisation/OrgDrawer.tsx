@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
-import { ChipMultiSelect } from '../../views/settings/masterUi';
+import { ChipMultiSelect } from '../masterUi';
 import { ProcessTags } from '../processNames';
 import type { BudgetChange } from '../../../services/masterApi';
 import type { ProcessConfig } from '../../../types/masterData';

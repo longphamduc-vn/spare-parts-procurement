@@ -12,7 +12,7 @@ import { FilterChips } from '../../common/FilterChips';
 import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { buttonClass } from '../../common/Drawer';
-import { EmNoDrawer } from '../../views/settings/EmNoDrawer';
+import { EmNoDrawer } from './EmNoDrawer';
 import { OrgViewSwitch } from '../organisation/orgUi';
 import type { SectionTabs } from '../sectionTabs';
 import { EQUIPMENT_CHIPS, equipmentCsvRows, type EquipmentRow } from './equipmentModel';

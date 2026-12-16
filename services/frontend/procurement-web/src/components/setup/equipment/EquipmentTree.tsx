@@ -5,7 +5,7 @@ import type { EmNoRecord } from '../../../types/equipment';
 import { EmptyState } from '../../common/EmptyState';
 import { buttonClass } from '../../common/Drawer';
 import { ProcessTags } from '../processNames';
-import { EmNoBudgetText } from '../../views/settings/EmNoUi';
+import { EmNoBudgetText } from './EmNoUi';
 import type { EquipmentRow, LineNode, ProcessNode } from './equipmentModel';
 import { EquipmentKindBadge, LinksCell, TeamCell, type EquipmentKind } from './equipmentUi';
 

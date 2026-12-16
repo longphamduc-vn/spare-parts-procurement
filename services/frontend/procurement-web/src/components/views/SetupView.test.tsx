@@ -56,8 +56,8 @@ vi.mock('../setup/SectionPage', () => ({
     </>
   ),
 }));
-vi.mock('./settings/SgTargetsTab', () => ({ SgTargetsTab: () => <div>sg targets body</div> }));
-vi.mock('./settings/UsersRolesTab', () => ({ UsersRolesTab: () => <div>users body</div> }));
+vi.mock('../setup/sgTargets/SgTargetsTab', () => ({ SgTargetsTab: () => <div>sg targets body</div> }));
+vi.mock('../setup/users/UsersRolesTab', () => ({ UsersRolesTab: () => <div>users body</div> }));
 
 import { SetupView } from './SetupView';
 

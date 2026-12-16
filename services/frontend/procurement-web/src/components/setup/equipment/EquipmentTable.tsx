@@ -3,7 +3,7 @@ import { Cpu } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { EmNoRecord } from '../../../types/equipment';
 import { EmptyState } from '../../common/EmptyState';
-import { EmNoBudgetText } from '../../views/settings/EmNoUi';
+import { EmNoBudgetText } from './EmNoUi';
 import type { RowSelection } from '../organisation/useRowSelection';
 import type { EquipmentRow } from './equipmentModel';
 import { LinksCell, TeamCell } from './equipmentUi';

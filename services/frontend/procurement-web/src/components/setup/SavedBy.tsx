@@ -1,7 +1,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { Server } from 'lucide-react';
-import { SERVER_CONFIG_KEYS, configStore } from '../../../services/configStore';
-import { useLanguage } from '../../../context/LanguageContext';
+import { SERVER_CONFIG_KEYS, configStore } from '../../services/configStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * Where a shared setting lives and who changed it last: on the server (with name and time) when

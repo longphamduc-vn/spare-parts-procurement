@@ -2,7 +2,7 @@ import React from 'react';
 import { DemandReasonConfig } from '../../../types';
 import { Tag, Plus, Trash2, Pencil } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { SavedBy } from './SavedBy';
+import { SavedBy } from '../SavedBy';
 
 interface DemandReasonsTabProps {
   demandReasons: DemandReasonConfig[];

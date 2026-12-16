@@ -27,7 +27,7 @@ vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => down
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
 const confirm = vi.fn();
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
-vi.mock('../../views/settings/EmsEmployeeSearchModal', () => ({ EmsEmployeeSearchModal: () => <div>EMS employee search</div> }));
+vi.mock('./EmsEmployeeSearchModal', () => ({ EmsEmployeeSearchModal: () => <div>EMS employee search</div> }));
 const PASTE = 'Name\tEmployee no.\tTeam\nTran Thi Binh\tEMP-S009\tAssembly Team 1\t\t\t\tBD\tTECHNICIAN\nNo Team\tEMP-S010\tTeam X';
 
 const team: TeamConfig = {

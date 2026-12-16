@@ -1,5 +1,5 @@
-import { usePersistentState } from '../../../hooks/usePersistentState';
-import { useLanguage } from '../../../context/LanguageContext';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import { useLanguage } from '../../context/LanguageContext';
 import React from 'react';
 
 export const chipClass = (on: boolean) =>

@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import type { EmsPoLine } from '../../services/emsPoApi';
-import { TD, TH } from '../views/settings/items/ui';
+import { TD, TH } from '../common/panelUi';
 import { LABEL_TEXT, STATUS_LABEL, STATUS_VARIANT, formatQty, shownDate } from './poLines';
 
 const MUTED = 'block truncate text-[10px] text-slate-500 dark:text-slate-400';

@@ -5,7 +5,7 @@ import { Tabs } from '../../common/Tabs';
 import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { formatSyncTime } from '../../../utils/itemSync';
 import { EMS_SOURCES, type EmsSource } from '../../../services/emsPoApi';
-import { CARD, Message, TH } from '../../views/settings/items/ui';
+import { CARD, Message, TH } from '../../common/panelUi';
 import { buildYears, countStates, monthKey, type CellState, type MonthCell, type YearRow } from './monthGrid';
 import { syncErrorText } from './syncText';
 import type { EmsSync } from './useEmsSync';

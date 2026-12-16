@@ -2,7 +2,7 @@ import React from 'react';
 import { PenLine } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { inputClass, labelClass } from '../../common/Drawer';
-import { SavedBy } from '../../views/settings/SavedBy';
+import { SavedBy } from '../SavedBy';
 import { mailDocument, type CompanySignature, type PersonSignature } from '../../../utils/mailHtml';
 import { SIGNATURE_KEY, useMailSignature } from './useMailSignature';
 

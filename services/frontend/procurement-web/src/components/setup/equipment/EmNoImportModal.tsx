@@ -6,7 +6,7 @@ import { parseDelimited } from '../../../utils/csv';
 import { previewEmNoImport, type EmNoImportRow } from '../../../utils/masterData';
 import { ImportDialog } from '../../common/ImportDialog';
 import { useToast } from '../../common/Toast';
-import { emNoCheckText, emNoErrorText } from '../../views/settings/EmNoUi';
+import { emNoCheckText, emNoErrorText } from './EmNoUi';
 import { emNoColumnHelp, emNoErrorRows, emNoTemplate, emNoTemplateFile, saveEmNoImport } from './emNoImportFormat';
 
 /** Paste → preview (web checks) → save the rows without errors; new EM Nos are added, others updated. */

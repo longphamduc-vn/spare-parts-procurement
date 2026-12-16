@@ -8,7 +8,7 @@ vi.mock('../../../context/LanguageContext', async () => {
   return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
 });
 vi.mock('../../../hooks/usePersistentState', () => ({ usePersistentState: <T,>(_k: string, init: T) => useState(init) }));
-vi.mock('../../views/settings/SavedBy', () => ({ SavedBy: () => null }));
+vi.mock('../SavedBy', () => ({ SavedBy: () => null }));
 vi.mock('../../../data/dataMode', async (orig) => ({ ...(await orig<typeof import('../../../data/dataMode')>()), isSsoDataMode: () => true }));
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken: () => 't' }) }));
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => async () => true }));

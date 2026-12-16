@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { PageToolbar } from '../../common/PageToolbar';
 import type { SectionTabs } from '../sectionTabs';
 import { EMS_SOURCES } from '../../../services/emsPoApi';
-import { Message } from '../../views/settings/items/ui';
+import { Message } from '../../common/panelUi';
 import { buildYears, countStates, monthKey } from './monthGrid';
 import { MonthGridPanel } from './MonthGridPanel';
 import { RunsTable } from './RunsTable';

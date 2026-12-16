@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { EmsSyncSettings } from '../../../services/emsPoApi';
-import { BTN_PRIMARY, CARD, INPUT, Message } from '../../views/settings/items/ui';
+import { BTN_PRIMARY, CARD, INPUT, Message } from '../../common/panelUi';
 import { syncErrorText } from './syncText';
 import type { EmsSync } from './useEmsSync';
 

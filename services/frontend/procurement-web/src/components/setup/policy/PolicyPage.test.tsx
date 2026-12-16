@@ -9,8 +9,8 @@ vi.mock('../../../context/LanguageContext', async () => {
   return { useLanguage: () => ({ language: 'en', t }) };
 });
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => ({ editAlerts: false }) }));
-vi.mock('../../views/settings/ReasonsSection', () => ({ ReasonsSection: () => <div>reasons body</div> }));
-vi.mock('../../views/settings/OverdueAlertsTab', () => ({
+vi.mock('./ReasonsSection', () => ({ ReasonsSection: () => <div>reasons body</div> }));
+vi.mock('./OverdueAlertsTab', () => ({
   OverdueAlertsTab: (p: { canEdit: boolean }) => <div>alerts body {p.canEdit ? 'editable' : 'read only'}</div>,
 }));
 

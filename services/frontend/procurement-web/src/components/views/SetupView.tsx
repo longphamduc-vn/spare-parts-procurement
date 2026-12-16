@@ -15,8 +15,8 @@ import { EmsSyncPage } from '../setup/emsSync/EmsSyncPage';
 import { PolicyPage } from '../setup/policy/PolicyPage';
 import { SectionPage } from '../setup/SectionPage';
 
-const SgTargetsTab = React.lazy(() => import('./settings/SgTargetsTab').then((m) => ({ default: m.SgTargetsTab })));
-const UsersRolesTab = React.lazy(() => import('./settings/UsersRolesTab').then((m) => ({ default: m.UsersRolesTab })));
+const SgTargetsTab = React.lazy(() => import('../setup/sgTargets/SgTargetsTab').then((m) => ({ default: m.SgTargetsTab })));
+const UsersRolesTab = React.lazy(() => import('../setup/users/UsersRolesTab').then((m) => ({ default: m.UsersRolesTab })));
 
 const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   organisation: <Network className="w-4 h-4" />,

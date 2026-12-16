@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { useMasterData } from '../../context/MasterDataContext';
-import { CodeTags } from '../views/settings/masterUi';
+import { CodeTags } from './masterUi';
 
 /** A process code's name (its code when the process is unknown): codes are kept out of sight. */
 export function useProcessName(): (code: string) => string {

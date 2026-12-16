@@ -10,7 +10,7 @@ import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
 import { SG_DEPT_ROW, SG_STORE_KEY, applyBpTargets, applySgGrid, emptySgMonth, fillEmptySgMonths, monthRange, parseBpTable } from '../../../utils/sgTarget';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useSgStore } from '../../../hooks/useSgStore';
-import { SavedBy } from './SavedBy';
+import { SavedBy } from '../SavedBy';
 
 const addMonths = (month: string, n: number) => {
   const [y, m] = month.split('-').map(Number);

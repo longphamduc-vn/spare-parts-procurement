@@ -2,7 +2,7 @@ import React from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { formatSyncTime } from '../../../utils/itemSync';
 import type { EmsSyncRun } from '../../../services/emsPoApi';
-import { CARD, TD, TH } from '../../views/settings/items/ui';
+import { CARD, TD, TH } from '../../common/panelUi';
 
 const TRIGGER_LABEL: Record<string, string> = { schedule: 'Schedule / Run now', backfill: 'Missing months', months: 'Picked months' };
 

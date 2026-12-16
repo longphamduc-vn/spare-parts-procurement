@@ -9,7 +9,7 @@ import { classifyDepartments, type DepartmentRow } from '../../../utils/departme
 import type { TeamConfig } from '../../../types/personnel';
 import { DataGrid } from '../../grid/DataGrid';
 import type { GridChanges, GridColumn, GridSaveError } from '../../grid/types';
-import { teamIdFromCode } from './masterUi';
+import { teamIdFromCode } from '../masterUi';
 
 const input =
   'w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500';

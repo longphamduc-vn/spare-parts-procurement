@@ -24,8 +24,8 @@ const confirm = vi.fn(async () => true);
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
 const download = vi.fn();
 vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => download }));
-vi.mock('../../views/settings/EmNoDrawer', async (orig) => {
-  const real = await orig<typeof import('../../views/settings/EmNoDrawer')>();
+vi.mock('./EmNoDrawer', async (orig) => {
+  const real = await orig<typeof import('./EmNoDrawer')>();
   return { ...real, EmNoDrawer: (p: { initial: { emNo: string } }) => <div>EM No drawer {p.initial.emNo || 'new'}</div> };
 });
 
