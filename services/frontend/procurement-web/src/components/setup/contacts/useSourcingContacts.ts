@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
-import { isSsoDataMode } from '../../../data/dataMode';
 import { usePersistentState } from '../../../hooks/usePersistentState';
 import { contactToApi, contactsApi, contactsFromApi } from '../../../services/contactsApi';
+import { ApiError } from '../../../services/procurementApi';
 import { CONTACTS_KEY, DEFAULT_CONTACTS, EMPTY_CONTACTS, type ContactRole, type SourcingContact, type SourcingContacts } from '../../../utils/sourcing';
 import { withContact, withoutContact } from './contactModel';
 
@@ -11,58 +11,83 @@ export interface ContactKey {
   contact: SourcingContact;
 }
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const describe = (err: unknown) => (err instanceof ApiError ? err.detail : err instanceof Error ? err.message : String(err));
 
-/**
- * The Master Code and Purchaser contacts. Signed in, procurement-api's table is the only source
- * (an empty list included); signed out (tests, sample data) they stay in the browser.
- */
-export function useSourcingContacts() {
-  const { session, getToken } = useAuth();
-  const server = isSsoDataMode() && !!session;
-  const [local, setLocal] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+/** The server's contact list, read again whenever the signed-in user changes. */
+function useServerContacts(signedInAs: string | null, getToken: () => string | null) {
   const [remote, setRemote] = useState<SourcingContacts>(EMPTY_CONTACTS);
-  const [loading, setLoading] = useState(server);
+  const [loading, setLoading] = useState(signedInAs !== null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const token = server ? getToken() : null;
+    const token = getToken();
     if (!token) return;
     setLoading(true);
     try {
       setRemote(contactsFromApi((await contactsApi.list(token)).items));
       setError(null);
     } catch (err) {
-      setRemote(EMPTY_CONTACTS);
-      setError(message(err));
+      setError(describe(err));
     } finally {
       setLoading(false);
     }
-  }, [server, getToken]);
-  useEffect(() => void reload(), [reload]);
+  }, [getToken]);
 
-  /** Signed in: the server call, then a reload; signed out: the browser copy. An error text, or null. */
-  const write = async (call: (token: string) => Promise<unknown>, offline: () => void): Promise<string | null> => {
-    const token = server ? getToken() : null;
-    if (!token) {
-      offline();
-      return null;
-    }
-    try {
-      await call(token);
-      await reload();
-      return null;
-    } catch (err) {
-      return message(err);
-    }
-  };
+  useEffect(() => {
+    if (signedInAs) void reload();
+  }, [signedInAs, reload]);
+  return { remote, loading, error, reload };
+}
+
+/**
+ * The Master Code and Purchaser contacts. Same loading pattern as People (usePersonnelStore):
+ * signed in, procurement-api's table is the only source (empty included); signed out (tests,
+ * sample data) they stay in the browser. Changes always re-read the server list in `finally`.
+ */
+export function useSourcingContacts() {
+  const { session, getToken } = useAuth();
+  const signedInAs = session ? (session.user?.sso_id ?? 'signed-in') : null;
+  const server = signedInAs !== null;
+  const serverRef = useRef(server);
+  serverRef.current = server;
+
+  const [local, setLocal] = usePersistentState<SourcingContacts>(CONTACTS_KEY, DEFAULT_CONTACTS);
+  const { remote, loading, error, reload } = useServerContacts(signedInAs, getToken);
+
+  /** Server mode: run the call, then re-read the list (also after a failure). */
+  const write = useCallback(
+    async (call: (token: string) => Promise<unknown>, offline: () => void): Promise<string | null> => {
+      if (!serverRef.current) {
+        offline();
+        return null;
+      }
+      const token = getToken();
+      if (!token) return 'Not signed in to procurement-api.';
+      try {
+        await call(token);
+        return null;
+      } catch (err) {
+        return describe(err);
+      } finally {
+        await reload();
+      }
+    },
+    [getToken, reload],
+  );
+
   /** `replacing`: the row as it was opened. */
-  const save = (role: ContactRole, contact: SourcingContact, replacing?: ContactKey) =>
-    write(
-      (token) => contactsApi.save(token, contactToApi(role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId })),
-      () => setLocal((all) => withContact(all, role, contact, replacing)),
-    );
-  const remove = (row: ContactKey) =>
-    write((token) => contactsApi.remove(token, row.role, row.contact.employeeId), () => setLocal((all) => withoutContact(all, row)));
+  const save = useCallback(
+    (role: ContactRole, contact: SourcingContact, replacing?: ContactKey) =>
+      write(
+        (token) => contactsApi.save(token, contactToApi(role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId })),
+        () => setLocal((all) => withContact(all, role, contact, replacing)),
+      ),
+    [write, setLocal],
+  );
+  const remove = useCallback(
+    (row: ContactKey) =>
+      write((token) => contactsApi.remove(token, row.role, row.contact.employeeId), () => setLocal((all) => withoutContact(all, row))),
+    [write, setLocal],
+  );
   return { contacts: server ? remote : local, loading, error, reload, save, remove };
 }

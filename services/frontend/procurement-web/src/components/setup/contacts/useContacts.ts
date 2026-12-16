@@ -77,5 +77,5 @@ export function useContacts() {
     return failed;
   };
   const remove = async () => (current ? store.remove(current) : null);
-  return { all, rows, counts: chipCounts(found), find, setFind, chip, setChip, open, setOpen, current, save, remove, loading: store.loading, loadError: store.error };
+  return { all, rows, counts: chipCounts(found), find, setFind, chip, setChip, open, setOpen, current, save, remove, loading: store.loading, loadError: store.error, reload: store.reload };
 }
