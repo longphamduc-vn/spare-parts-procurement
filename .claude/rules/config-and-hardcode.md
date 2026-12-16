@@ -21,6 +21,8 @@ paths:
 - No magic numbers in logic: name them (`MAX_ALERT_HOURS = 720`) or read them from config.
 - No real person, email, employee ID, department code or plant name in code or tests.
 - No `if user == 'someone'` / ID-based special cases: use roles and permissions.
+- No default master id for state (a stored team `'TEAM_2'`, process `'PE'`): start empty and resolve
+  from Settings and the user's position (`utils/currentScope.ts`); a built-in id breaks every other site.
 - A new env variable is added to `.env.example` (and `.env.real.example` when the real setup
   needs it) with a one-line comment, in the same commit.
 - There is no data profile: behaviour comes only from env variables (`EMS_SIM_ENABLED`, the EMS/SSO
