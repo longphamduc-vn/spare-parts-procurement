@@ -35,4 +35,5 @@ paths:
 - The app runs on more than one machine (clones in other folders): a path in an env file is
   relative to the repository root, never an absolute path of one PC.
 - Users open the web from other PCs: what belongs to the user's PC (the SSO agent, local files) is
-  read by the browser, never by a service: a service-side agent call logged everyone in as the server's user.
+  never read by a service: a service-side agent call logged everyone in as the server's user. The
+  real SSO token only exchanges from the PC that got it (403 from the server), so test on a client PC.
