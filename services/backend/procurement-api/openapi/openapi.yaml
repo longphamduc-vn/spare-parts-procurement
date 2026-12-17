@@ -83,7 +83,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
         '400':
-          description: SSO_TOKEN_REQUIRED
+          description: SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (windows mode)
         '401':
           description: SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND
         '502':
@@ -137,6 +137,25 @@ paths:
                 $ref: '#/components/schemas/DiagnoseReport'
       security:
       - APIKeyHeader: []
+  /api/v1/auth/windows:
+    get:
+      tags:
+      - Auth
+      summary: Log in with the Windows account of the browser's user (windows mode)
+      operationId: windows_login_api_v1_auth_windows_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: WINDOWS_AUTH_REQUIRED (Negotiate challenge), WINDOWS_AUTH_FAILED
+        '403':
+          description: WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS
+        '404':
+          description: WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE is not windows)
   /api/v1/users/role-history:
     get:
       tags:
@@ -3442,9 +3461,16 @@ components:
       properties:
         mode:
           type: string
-          const: sso
+          enum:
+          - sso
+          - windows
           title: Mode
           default: sso
+        windows_login_port:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Windows Login Port
         ems_simulated:
           type: boolean
           title: Ems Simulated
@@ -5758,6 +5784,7 @@ components:
           type: string
           enum:
           - sso
+          - windows
           - dev
           title: Auth Method
         expires_at:
@@ -7374,6 +7401,7 @@ components:
           type: string
           enum:
           - sso
+          - windows
           - dev
           title: Auth Method
         expires_at:

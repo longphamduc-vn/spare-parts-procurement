@@ -23,6 +23,7 @@ from procurement_api import __version__, call_log
 from procurement_api.api.routes import (
     app_config,
     auth,
+    auth_windows,
     common_items,
     contacts,
     drawings,
@@ -41,6 +42,7 @@ from procurement_api.api.routes import (
     users,
 )
 from procurement_api.auth.authenticator import Authenticator
+from procurement_api.auth.windows import WindowsAuthenticator
 from procurement_api.db import create_engine, create_sessionmaker
 from procurement_api.directory import OpsflowDirectory
 from procurement_api.drawings import DrawingStore, OpsflowFdm
@@ -158,6 +160,7 @@ def create_app(
     call_log.configure(settings.call_log_dir)
     app.state.authenticator = authenticator or Authenticator(settings.auth)
     app.state.login_lock = asyncio.Lock()
+    app.state.windows_auth = WindowsAuthenticator(settings.auth.windows_domains)
     # EMS employee directory, through ops-workflow.
     app.state.directory = directory or OpsflowDirectory(
         settings.opsflow.url, settings.opsflow.api_key,
@@ -239,6 +242,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(system.router)
     app.include_router(auth.router)
+    app.include_router(auth_windows.router)
     app.include_router(users.router)
     app.include_router(personnel.router)
     app.include_router(master_data.router)

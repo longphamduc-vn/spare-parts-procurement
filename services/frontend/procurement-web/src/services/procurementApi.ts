@@ -11,7 +11,9 @@ export const apiUrl = (path: string) => `${API_BASE}${path}`;
 export type AuthMode = 'sso' | 'dev';
 
 export interface AuthConfig {
-  mode: 'sso';
+  /** 'windows': log in with authApi.windowsLogin on windows_login_port (stand-in for SSO). */
+  mode: 'sso' | 'windows';
+  windows_login_port?: number | null;
   /** EMS or SSO settings point at ems-simulation (the header shows SIMULATED EMS). */
   ems_simulated?: boolean;
   session_hours: number;
@@ -148,9 +150,13 @@ interface RequestOptions {
   token?: string | null;
   apiKey?: string | null;
   signal?: AbortSignal;
+  /** Another address of procurement-api than API_BASE (the Windows login, past the proxy). */
+  base?: string;
+  credentials?: RequestCredentials;
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token, apiKey, signal }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, token, apiKey, signal, base = API_BASE, credentials } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -160,11 +166,12 @@ export async function request<T>(path: string, { method = 'GET', body, token, ap
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      ...(credentials ? { credentials } : {}),
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
@@ -200,6 +207,13 @@ export const authApi = {
   /** ssoToken: from the SSO agent on this machine (config.token_from_browser). */
   login: (ssoToken?: string) =>
     request<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: ssoToken ? { sso_token: ssoToken } : {} }),
+  /** Windows mode: straight to procurement-api's port (NTLM breaks through the /papi proxy);
+   *  the browser answers the Negotiate challenges with the user's Windows account. */
+  windowsLogin: (port: number) =>
+    request<LoginResponse>('/api/v1/auth/windows', {
+      base: `${window.location.protocol}//${window.location.hostname}:${port}`,
+      credentials: 'include',
+    }),
   logout: (token: string) => request<void>('/api/v1/auth/logout', { method: 'POST', token }),
   /** Runs the SSO steps on the server. Open in development; otherwise needs the admin key (403). */
   diagnose: (adminKey?: string) =>

@@ -56,6 +56,15 @@ class AuthSettings(EmsAuthConfig):
     ``EmsAuthConfig`` (ems-auth)."""
 
     session_hours: int = 12
+    #: "sso" (SSO agent -> ssoId -> EMS login) or "windows" (the Windows account of the browser's
+    #: user, found in the EMS employee directory): a stand-in while SSO cannot log in other PCs.
+    mode: str = "sso"
+    #: Windows domains allowed to log in (e.g. "corp"); required in windows mode, so local
+    #: accounts of a PC never log in.
+    windows_domains: tuple[str, ...] = ()
+    #: Port of this API: the browser calls the Windows login on it directly (NTLM breaks
+    #: through the web's /papi proxy).
+    api_port: int = 8100
 
 
 @dataclass(frozen=True)
@@ -120,15 +129,23 @@ class Settings:
 
 def _load_auth(env: str) -> AuthSettings:
     d = AuthSettings()
-    if (_env("PROCUREMENT_API_AUTH_MODE", "sso") or "sso").lower() != "sso":
-        raise ValueError("PROCUREMENT_API_AUTH_MODE: only SSO login remains (the 'dev' login was "
+    mode = (_env("PROCUREMENT_API_AUTH_MODE", "sso") or "sso").strip().lower()
+    if mode not in ("sso", "windows"):
+        raise ValueError("PROCUREMENT_API_AUTH_MODE must be 'sso' or 'windows' (the 'dev' login was "
                          "removed). Without the real SSO, point the EMS and SSO settings at ems-simulation.")
+    domains = tuple(x.lower() for x in _env_list("PROCUREMENT_API_WINDOWS_DOMAINS"))
+    if mode == "windows" and not domains:
+        raise ValueError("PROCUREMENT_API_AUTH_MODE=windows needs PROCUREMENT_API_WINDOWS_DOMAINS "
+                         "(the company's Windows domain, e.g. corp).")
     try:
         hours = int(_env("PROCUREMENT_API_SESSION_HOURS", str(d.session_hours)) or d.session_hours)
     except ValueError:
         hours = d.session_hours
     auth = AuthSettings(
         session_hours=max(hours, 1),
+        mode=mode,
+        windows_domains=domains,
+        api_port=_number("PROCUREMENT_API_PORT", d.api_port),
         ems_base_url=(_env("EMS_BASE_URL", d.ems_base_url) or d.ems_base_url).rstrip("/"),
         ems_login_path=_env("PROCUREMENT_API_EMS_LOGIN_PATH", d.ems_login_path) or d.ems_login_path,
         edms_host=(_env("EDMS_HOST", d.edms_host) or d.edms_host).rstrip("/"),
@@ -193,6 +210,12 @@ def load_settings() -> Settings:
     price_daily_at = _env("PROCUREMENT_API_PRICE_DAILY_AT", Settings.price_daily_at) or Settings.price_daily_at
     platform_timezone = _env("PLATFORM_TIMEZONE", Settings.platform_timezone) or Settings.platform_timezone
 
+    cors_origins = _env_list("PROCUREMENT_API_CORS_ORIGINS")
+    auth = _load_auth(env)
+    if auth.mode == "windows" and (not cors_origins or "*" in cors_origins):
+        raise ValueError("PROCUREMENT_API_AUTH_MODE=windows needs PROCUREMENT_API_CORS_ORIGINS: the "
+                         "address users open procurement-web with (the login sends credentials).")
+
     return Settings(
         super_admins=tuple(name.lower() for name in _env_list("PROCUREMENT_API_SUPER_ADMINS")),
         default_role=default_role,
@@ -213,10 +236,10 @@ def load_settings() -> Settings:
         database_url=_env("PROCUREMENT_API_DATABASE_URL", Settings.database_url)
         or Settings.database_url,
         log_level=(_env("PROCUREMENT_API_LOG_LEVEL", "INFO") or "INFO").upper(),
-        cors_origins=_env_list("PROCUREMENT_API_CORS_ORIGINS"),
+        cors_origins=cors_origins,
         mail_domains=tuple(d.lower().lstrip("@") for d in _env_list("MAIL_ALLOWED_DOMAINS")),
         api_keys=keys,
-        auth=_load_auth(env),
+        auth=auth,
         opsflow=OpsflowSettings(
             url=(_env("PROCUREMENT_API_OPSFLOW_URL", OpsflowSettings.url)
                  or OpsflowSettings.url).rstrip("/"),

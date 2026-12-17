@@ -66,6 +66,7 @@ export const LoginScreen: React.FC = () => {
   const seconds = useCountdown(nextRetryAt);
 
   const appName = t('nav.appTitle', 'Procurement Web');
+  const windows = config?.mode === 'windows';
   const retryLine =
     seconds !== null ? t('auth.retryIn', 'Checking again in {{seconds}}s', { seconds: String(seconds) }) : null;
 
@@ -77,7 +78,9 @@ export const LoginScreen: React.FC = () => {
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             {status === 'checking'
               ? t('auth.checking', 'Checking your session…')
-              : t('auth.signingInSso', 'Signing in with SSO…')}
+              : windows
+                ? t('auth.signingInWindows', 'Signing in with your Windows account…')
+                : t('auth.signingInSso', 'Signing in with SSO…')}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">{appName}</p>
         </div>
@@ -146,7 +149,7 @@ export const LoginScreen: React.FC = () => {
         />
         <button type="button" className={`${buttonPrimary} w-full`} onClick={() => void signInWithSso()}>
           <KeyRound className="w-4 h-4" />
-          {t('auth.signInSso', 'Sign in with SSO')}
+          {windows ? t('auth.signInWindows', 'Sign in with Windows') : t('auth.signInSso', 'Sign in with SSO')}
         </button>
       </Card>
     );
@@ -159,7 +162,9 @@ export const LoginScreen: React.FC = () => {
           'auth.ssoIdHint',
           'SSO works but the server does not know where to read the ssoId. An administrator must set PROCUREMENT_API_SSO_SSOID_SOURCE (see the SSO diagnostic).',
         )
-      : null;
+      : windows
+        ? t('auth.windowsHint', 'Sign in with your company Windows account. If the browser asks, enter it as DOMAIN\\name with your Windows password.')
+        : null;
   return (
     <Card>
       <Title
@@ -172,7 +177,7 @@ export const LoginScreen: React.FC = () => {
         <RefreshCw className="w-4 h-4" />
         {t('auth.retryNow', 'Retry now')}
       </button>
-      <DiagnosticToggle />
+      {!windows && <DiagnosticToggle />}
     </Card>
   );
 };

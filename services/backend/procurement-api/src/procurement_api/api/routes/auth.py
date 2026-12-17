@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from ems_auth.config import simulator_hosts
+from ems_auth.ems import EmsUser
 from ems_auth.errors import SSO_LOGIN_REQUIRED_CODES
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -23,6 +24,7 @@ from procurement_api.auth.authenticator import Authenticator
 from procurement_api.auth.roles import record_login, role_of
 from procurement_api.auth.sessions import as_utc, create_session, revoke_session
 from procurement_api.db import get_session
+from procurement_api.errors import AppError
 from procurement_api.models import UserSession
 from procurement_api.personnel import link_login
 from procurement_api.positions import position_of
@@ -32,7 +34,9 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
 
 
 class AuthConfig(BaseModel):
-    mode: Literal["sso"] = "sso"
+    #: "windows": log in with GET /auth/windows on windows_login_port (PROCUREMENT_API_AUTH_MODE).
+    mode: Literal["sso", "windows"] = "sso"
+    windows_login_port: int | None = None
     #: EMS or SSO settings point at ems-simulation (the web shows a SIMULATED EMS label).
     ems_simulated: bool = False
     session_hours: int
@@ -63,8 +67,8 @@ class SessionUser(BaseModel):
 
 class SessionInfo(BaseModel):
     user: SessionUser
-    #: Always "sso" now; "dev" only on a session opened before the dev login was removed.
-    auth_method: Literal["sso", "dev"]
+    #: "sso" or "windows"; "dev" only on a session opened before the dev login was removed.
+    auth_method: Literal["sso", "windows", "dev"]
     expires_at: datetime
     #: Role in procurement-web (ADMIN, REQUESTOR, APPROVER, AUDITOR, VIEWER), read on each call.
     role: str
@@ -133,6 +137,8 @@ async def auth_config(request: Request) -> AuthConfig:
     authenticator: Authenticator = request.app.state.authenticator
     a = settings.auth
     return AuthConfig(
+        mode="windows" if a.mode == "windows" else "sso",
+        windows_login_port=a.api_port if a.mode == "windows" else None,
         token_from_browser=authenticator.token_from_browser,
         agent_request=authenticator.sso.agent_request(),
         ems_simulated=bool(simulator_hosts(a)),
@@ -148,7 +154,7 @@ async def auth_config(request: Request) -> AuthConfig:
     response_model=LoginResponse,
     summary="Log in through SSO with the token of the user's SSO agent",
     responses={
-        400: {"description": "SSO_TOKEN_REQUIRED"},
+        400: {"description": "SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (windows mode)"},
         401: {"description": "SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND"},
         502: {"description": "SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)"},
         503: {"description": "SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED"},
@@ -159,14 +165,20 @@ async def login(
     db: Annotated[AsyncSession, Depends(get_session)],
     body: LoginRequest | None = None,
 ) -> LoginResponse:
+    settings: Settings = request.app.state.settings
+    if settings.auth.mode == "windows":
+        raise AppError("SSO login is off: log in with the Windows account (GET /auth/windows).",
+                       code="SSO_LOGIN_DISABLED", status_code=400)
     authenticator: Authenticator = request.app.state.authenticator
     lock: asyncio.Lock = request.app.state.login_lock
     async with lock:  # the simulated agent answers one handshake at a time
         user = await asyncio.to_thread(authenticator.login, body.sso_token if body else None)
-    settings: Settings = request.app.state.settings
-    token, row = await create_session(
-        db, user, method=authenticator.mode, hours=settings.auth.session_hours
-    )
+    return await open_session(db, settings, user, authenticator.mode)
+
+
+async def open_session(db: AsyncSession, settings: Settings, user: EmsUser, method: str) -> LoginResponse:
+    """A new session for a user EMS knows: keeps the profile and links the person in People."""
+    token, row = await create_session(db, user, method=method, hours=settings.auth.session_hours)
     await record_login(db, user)
     await link_login(db, user)
     return LoginResponse(token=token, **await _info(db, settings, row))

@@ -177,7 +177,7 @@ def test_diagnostic_needs_admin_outside_development(settings: Settings, migrated
 
 def test_dev_login_is_gone(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROCUREMENT_API_AUTH_MODE", "dev")
-    with pytest.raises(ValueError, match="only SSO"):
+    with pytest.raises(ValueError, match="the .dev. login was removed"):
         load_settings()
 
 

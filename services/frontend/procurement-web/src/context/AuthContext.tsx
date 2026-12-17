@@ -13,6 +13,7 @@ import { tokenFromAgent } from '../services/ssoAgent';
  * Login is always through SSO: machines without the real SSO point the EMS and SSO settings at
  * ems-simulation (simulated SSO). With the real SSO the browser gets the token from the agent on
  * the user's machine; the server's own agent would name whoever is logged in there.
+ * Windows mode (config.mode) stands in for SSO: the browser's Windows account, checked by the API.
  */
 export type AuthStatus =
   | 'disabled' // auth switched off (tests)
@@ -127,7 +128,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     busyRef.current = true;
     setStatus('signing-in');
     try {
-      const res = await authApi.login(await browserSsoToken(cfg));
+      const res = cfg?.mode === 'windows' && cfg.windows_login_port
+        ? await authApi.windowsLogin(cfg.windows_login_port)
+        : await authApi.login(await browserSsoToken(cfg));
       setToken(res.token);
       setSession(sessionOf(res));
       setError(null);

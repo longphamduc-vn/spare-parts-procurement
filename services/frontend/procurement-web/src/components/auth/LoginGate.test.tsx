@@ -147,6 +147,25 @@ describe('LoginGate', () => {
     expect(body).toEqual({ sso_token: 'agent-token for ws://127.0.0.1:28083/ API?args=GETTOKEN' });
   });
 
+  it('signs in with the Windows account straight on the API port in windows mode', async () => {
+    let credentials: RequestCredentials | undefined;
+    routes['GET /papi/api/v1/auth/config'] = () =>
+      json(200, {
+        mode: 'windows', windows_login_port: 8100, session_hours: 12, sso_agent_url: null,
+        ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
+      });
+    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = (init) => {
+      credentials = init?.credentials;
+      return json(200, { token: 'tok-win', ...session('sso'), auth_method: 'windows' });
+    };
+
+    renderGate();
+    expect(await screen.findByText('APP CONTENT')).toBeTruthy();
+    expect(credentials).toBe('include');
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-win');
+    expect(calls).not.toContain('POST /papi/api/v1/auth/login');
+  });
+
   it('reuses a stored valid session without logging in again', async () => {
     localStorage.setItem(TOKEN_KEY, 'tok-old');
     routes['GET /papi/api/v1/auth/config'] = config('sso');
