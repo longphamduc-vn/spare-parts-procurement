@@ -17,6 +17,8 @@ paths:
 - procurement-api starts empty, like a first install; `.\run.ps1 sample` adds `seed/sample/*.json`
   on request only (missing rows, simulator only, `cli seed-sample`). Never load it at start.
   Keep it on the current schema: a test seeds an empty DB and checks every status (`test_sample_seed.py`).
+  Sample ids follow how the app stores them (team id = its code): `TEAM_2` clashed with the same
+  team entered by hand. Try it on a copy of a used DB first, not only on an empty one.
 - The app ships no sample data: no fallback lists in components or contexts. If the API is down,
   show an error, not fake rows.
 - Settings that point at ems-simulation are refused in production (`settings.py`). Keep it that way.
