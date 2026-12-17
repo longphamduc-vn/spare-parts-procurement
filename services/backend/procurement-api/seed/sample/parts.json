@@ -4,7 +4,7 @@
   "name": "PD/PA",
   "department": "SITE-A Assy Technology PD/PA Part",
   "department_id": "3714942",
-  "team": "TEAM_2",
+  "team": "62074",
   "processes": [
    "PD",
    "PA"
@@ -18,7 +18,7 @@
   "name": "PE/PF",
   "department": "SITE-A Assy Technology PE/PF Part",
   "department_id": "3741692",
-  "team": "TEAM_2",
+  "team": "62074",
   "processes": [
    "PE",
    "PF"
@@ -32,7 +32,7 @@
   "name": "PB/PC",
   "department": "SITE-A Assy Technology PB/PC Part",
   "department_id": "3125978",
-  "team": "TEAM_2",
+  "team": "62074",
   "processes": [
    "PB",
    "PC"

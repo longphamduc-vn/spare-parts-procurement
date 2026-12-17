@@ -8,8 +8,9 @@ and purchase orders are not here: they come from (simulated) EMS.
 The seed only adds what is missing, so it never overwrites what was saved and may run again:
 a master-data row, person, contact, user or requisition whose key is stored is left as it is;
 settings are loaded key by key; replenishment data and the login log only into empty tables.
-Master data goes through the same checks as a save from the web (``apply_batch``). The CLI
-refuses a database bound to the real EMS.
+Master data goes through the same checks as a save from the web (``apply_batch``); a sample row
+those checks refuse against what is stored (an EM No on a line set up without its process) is
+skipped and counted, the rest is added. The CLI refuses a database bound to the real EMS.
 """
 
 from __future__ import annotations
@@ -50,10 +51,14 @@ SEED_USER = "seed-sample"
 class SeedResult:
     #: Rows added, by file.
     loaded: dict[str, int] = field(default_factory=dict)
+    #: Master-data rows refused by the checks against the stored data, by file.
+    skipped: dict[str, int] = field(default_factory=dict)
 
     def line(self) -> str:
         added = [f"{k} {v}" for k, v in self.loaded.items() if v]
-        return ("Sample data added: " + ", ".join(added)) if added else "Sample data: nothing to add."
+        text = ("Sample data added: " + ", ".join(added)) if added else "Sample data: nothing to add"
+        refused = [f"{k} {v}" for k, v in self.skipped.items() if v]
+        return text + (f". Skipped (they clash with the stored data): {', '.join(refused)}" if refused else ".")
 
 
 def _read(seed_dir: Path, name: str) -> Any:
@@ -74,16 +79,33 @@ async def _count(db: AsyncSession, model: Any) -> int:
     return (await db.scalar(select(func.count()).select_from(model))) or 0
 
 
-async def _seed_master(db: AsyncSession, seed_dir: Path) -> dict[str, int]:
-    loaded: dict[str, int] = {}
+async def _save_valid(db: AsyncSession, name: str, rows: list[dict[str, Any]]) -> int:
+    """Save the rows the checks accept; returns how many were refused."""
+    kind, refused = KINDS[name], 0
+    while rows:
+        try:
+            await apply_batch(db, kind, BatchChange(rows), SEED_USER)
+            break
+        except AppError as exc:
+            if exc.code != "MASTER_DATA_INVALID":
+                raise
+            bad = {str(e.get("key")) for e in (exc.extra or {}).get("errors") or []}
+            kept = [r for r in rows if str(r.get(kind.key, "")).strip().upper() not in
+                    {b.upper() for b in bad}]
+            if len(kept) == len(rows):
+                raise  # a problem not tied to a row: never loop on it
+            refused += len(rows) - len(kept)
+            rows = kept
+    return refused
+
+
+async def _seed_master(db: AsyncSession, seed_dir: Path, result: SeedResult) -> None:
     for name in MASTER_ORDER:
         kind = KINDS[name]
         stored = {str(k) for k in await db.scalars(select(getattr(kind.model, kind.key)))}
         rows = [r for r in _rows(seed_dir, name) if str(r.get(kind.key, "")).strip() not in stored]
-        if rows:
-            await apply_batch(db, kind, BatchChange(rows), SEED_USER)
-        loaded[name] = len(rows)
-    return loaded
+        refused = await _save_valid(db, name, rows)
+        result.loaded[name], result.skipped[name] = len(rows) - refused, refused
 
 
 async def _seed_people(db: AsyncSession, seed_dir: Path) -> int:
@@ -169,7 +191,7 @@ async def _seed_login_log(db: AsyncSession, seed_dir: Path) -> int:
 async def seed_session(db: AsyncSession, seed_dir: Path = SEED_DIR) -> SeedResult:
     """Add the sample rows that are missing; never changes a stored row."""
     result = SeedResult()
-    result.loaded.update(await _seed_master(db, seed_dir))
+    await _seed_master(db, seed_dir, result)
     result.loaded["personnel"] = await _seed_people(db, seed_dir)
     result.loaded["contacts"] = await _seed_contacts(db, seed_dir)
     result.loaded["users"] = await _seed_users(db, seed_dir)

@@ -2,7 +2,7 @@
  {
   "id": "rule-s-00",
   "itemCode": "QCAC25569",
-  "team": "TEAM_2",
+  "team": "62074",
   "processStep": "PA",
   "minStock": 4,
   "minStockMode": "OWN",
@@ -18,7 +18,7 @@
  {
   "id": "rule-s-01",
   "itemCode": "QCAD91015",
-  "team": "TEAM_2",
+  "team": "62074",
   "processStep": "PE",
   "periodic": {
    "intervalDays": 30,
@@ -36,7 +36,7 @@
  {
   "id": "rule-s-02",
   "itemCode": "QCAD50267",
-  "team": "TEAM_2",
+  "team": "62074",
   "processStep": "PF",
   "minStock": 1,
   "minStockMode": "OWN",
@@ -57,7 +57,7 @@
  {
   "id": "rule-s-03",
   "itemCode": "QCAD58823",
-  "team": "TEAM_2",
+  "team": "62074",
   "processStep": "PB",
   "minStock": 2,
   "minStockMode": "SHARED",
@@ -73,7 +73,7 @@
  {
   "id": "rule-s-04",
   "itemCode": "QCAKA3150",
-  "team": "TEAM_2",
+  "team": "62074",
   "processStep": "PB",
   "minStock": 3,
   "minStockMode": "POOLED",
@@ -89,7 +89,7 @@
  {
   "id": "rule-s-05",
   "itemCode": "QCAKA3150",
-  "team": "TEAM_BC",
+  "team": "TEAM-BC-01",
   "processStep": "PB",
   "minStock": 2,
   "minStockMode": "POOLED",
@@ -105,7 +105,7 @@
  {
   "id": "rule-s-06",
   "itemCode": "QDAC77617",
-  "team": "TEAM_BC",
+  "team": "TEAM-BC-01",
   "processStep": "PC",
   "periodic": {
    "intervalDays": 14,
@@ -123,7 +123,7 @@
  {
   "id": "rule-s-07",
   "itemCode": "QDAD06387",
-  "team": "TEAM_D",
+  "team": "TEAM-D-01",
   "processStep": "PD",
   "minStock": 5,
   "minStockMode": "OWN",
@@ -139,7 +139,7 @@
  {
   "id": "rule-s-08",
   "itemCode": "QCAC25569",
-  "team": "TEAM_D",
+  "team": "TEAM-D-01",
   "processStep": "PA",
   "minStock": 1,
   "minStockMode": "OWN",
@@ -155,7 +155,7 @@
  {
   "id": "rule-s-09",
   "itemCode": "QDAE38107",
-  "team": "TEAM_1",
+  "team": "TEAM-TECH-01",
   "processStep": "PA",
   "periodic": {
    "intervalDays": 45,
@@ -173,7 +173,7 @@
  {
   "id": "rule-s-10",
   "itemCode": "QDAE31937",
-  "team": "TEAM_EF",
+  "team": "TEAM-EF-01",
   "processStep": "PE",
   "minStock": 6,
   "minStockMode": "OWN",
@@ -194,7 +194,7 @@
  {
   "id": "rule-s-11",
   "itemCode": "QDAE31553",
-  "team": "TEAM_EF",
+  "team": "TEAM-EF-01",
   "processStep": "PF",
   "minStock": 2,
   "minStockMode": "OWN",
@@ -212,7 +212,7 @@
  {
   "id": "rule-s-12",
   "itemCode": "QDAE31556",
-  "team": "TEAM_EF",
+  "team": "TEAM-EF-01",
   "minStock": 1,
   "minStockMode": "OWN",
   "targetStock": 3,

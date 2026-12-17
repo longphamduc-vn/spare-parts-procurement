@@ -1,6 +1,6 @@
 [
  {
-  "id": "TEAM_2",
+  "id": "62074",
   "code": "62074",
   "name": "Assembly Technology Team 2",
   "lead_name": "Trinh Thi Nga",
@@ -34,7 +34,7 @@
   "dept_code": "TECH-1"
  },
  {
-  "id": "TEAM_1",
+  "id": "TEAM-TECH-01",
   "code": "TEAM-TECH-01",
   "name": "Assembly Technology Team 1",
   "lead_name": "Dinh Thi Quynh",
@@ -55,7 +55,7 @@
   "dept_code": "TECH-1"
  },
  {
-  "id": "TEAM_BC",
+  "id": "TEAM-BC-01",
   "code": "TEAM-BC-01",
   "name": "Process B & C Team",
   "lead_name": "Employee 016",
@@ -76,7 +76,7 @@
   "dept_code": "TECH-1"
  },
  {
-  "id": "TEAM_D",
+  "id": "TEAM-D-01",
   "code": "TEAM-D-01",
   "name": "Process D Cell",
   "lead_name": "Tran Thi Binh",
@@ -96,7 +96,7 @@
   "dept_code": "TECH-1"
  },
  {
-  "id": "TEAM_EF",
+  "id": "TEAM-EF-01",
   "code": "TEAM-EF-01",
   "name": "Process E & F Team",
   "lead_name": "Pham Thi Dung",

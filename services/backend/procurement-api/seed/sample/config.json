@@ -65,7 +65,7 @@
  ],
  "sg-targets": {
   "2026-10": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 5400,
     "targets": {
      "PA": 1980,
@@ -77,7 +77,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 3150,
     "targets": {
      "PA": 1800,
@@ -85,7 +85,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 2250,
     "targets": {
      "PB": 1350,
@@ -93,7 +93,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 1800,
     "targets": {
      "PD": 1080,
@@ -101,7 +101,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 3600,
     "targets": {
      "PE": 2250,
@@ -111,7 +111,7 @@
    }
   },
   "2026-11": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 6000,
     "targets": {
      "PA": 2200,
@@ -125,7 +125,7 @@
      "PA": "Polishing pads changed early after the model change"
     }
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 3500,
     "targets": {
      "PA": 2000,
@@ -133,7 +133,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 2500,
     "targets": {
      "PB": 1500,
@@ -141,7 +141,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 2000,
     "targets": {
      "PD": 1200,
@@ -149,7 +149,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 4000,
     "targets": {
      "PE": 2500,
@@ -159,7 +159,7 @@
    }
   },
   "2026-12": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 6000,
     "targets": {
      "PA": 2200,
@@ -171,7 +171,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 3500,
     "targets": {
      "PA": 2000,
@@ -179,7 +179,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 2500,
     "targets": {
      "PB": 1500,
@@ -187,7 +187,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 2000,
     "targets": {
      "PD": 1200,
@@ -195,7 +195,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 4000,
     "targets": {
      "PE": 2500,
@@ -205,7 +205,7 @@
    }
   },
   "2027-01": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 7200,
     "targets": {
      "PA": 2640,
@@ -217,7 +217,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 4200,
     "targets": {
      "PA": 2400,
@@ -225,7 +225,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 3000,
     "targets": {
      "PB": 1800,
@@ -233,7 +233,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 2400,
     "targets": {
      "PD": 1440,
@@ -241,7 +241,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 4800,
     "targets": {
      "PE": 3000,
@@ -251,7 +251,7 @@
    }
   },
   "2027-02": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 6000,
     "targets": {
      "PA": 2200,
@@ -263,7 +263,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 3500,
     "targets": {
      "PA": 2000,
@@ -271,7 +271,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 2500,
     "targets": {
      "PB": 1500,
@@ -279,7 +279,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 2000,
     "targets": {
      "PD": 1200,
@@ -287,7 +287,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 4000,
     "targets": {
      "PE": 2500,
@@ -297,7 +297,7 @@
    }
   },
   "2027-03": {
-   "TEAM_2": {
+   "62074": {
     "teamTarget": 4800,
     "targets": {
      "PA": 1760,
@@ -309,7 +309,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_1": {
+   "TEAM-TECH-01": {
     "teamTarget": 2800,
     "targets": {
      "PA": 1600,
@@ -317,7 +317,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_BC": {
+   "TEAM-BC-01": {
     "teamTarget": 2000,
     "targets": {
      "PB": 1200,
@@ -325,7 +325,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_D": {
+   "TEAM-D-01": {
     "teamTarget": 1600,
     "targets": {
      "PD": 960,
@@ -333,7 +333,7 @@
     },
     "overReasons": {}
    },
-   "TEAM_EF": {
+   "TEAM-EF-01": {
     "teamTarget": 3200,
     "targets": {
      "PE": 2000,

@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 
 from procurement_api import cli
 from procurement_api.db import create_engine, create_sessionmaker
+from procurement_api.master_data import KINDS, BatchChange, apply_batch
 from procurement_api.models import Requisition
 from procurement_api.models.requisition import REQUISITION_STATUSES
 from procurement_api.sample_seed import MASTER_ORDER, SEED_DIR, seed_sample
@@ -32,6 +33,23 @@ def test_seed_loads_every_file_then_adds_nothing(migrated: str) -> None:
     again = asyncio.run(seed_sample(migrated))
     assert not any(again.loaded.values())
     assert again.line() == "Sample data: nothing to add."
+
+
+def test_rows_that_clash_with_stored_data_are_skipped(migrated: str) -> None:
+    async def store_line() -> None:
+        engine = create_engine(migrated)
+        async with create_sessionmaker(engine)() as db:
+            await apply_batch(db, KINDS["processes"], BatchChange([{"code": "PA", "name": "Process A"}]), "t")
+            await apply_batch(db, KINDS["lines"], BatchChange([{"id": "#201", "processes": ["PA"]}]), "t")
+        await engine.dispose()
+
+    asyncio.run(store_line())
+    result = asyncio.run(seed_sample(migrated))
+    on_201 = [e for e in _seed("em-nos") if e["line"] == "#201"]
+    assert result.skipped["em-nos"] == sum(1 for e in on_201 if e["process"] != "PA") > 0
+    assert result.loaded["em-nos"] == len(_seed("em-nos")) - result.skipped["em-nos"]
+    assert result.loaded["requisitions"] == len(_seed("requisitions"))
+    assert "Skipped (they clash with the stored data): em-nos" in result.line()
 
 
 def test_requisitions_cover_every_status_and_purpose(migrated: str) -> None:
