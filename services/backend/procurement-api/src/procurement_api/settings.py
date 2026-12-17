@@ -118,6 +118,8 @@ class Settings:
     platform_timezone: str = "Asia/Ho_Chi_Minh"
     # Days before an item_watch registration expires.
     watch_days: int = 30
+    #: Days the login log (login_event) is kept.
+    login_log_days: int = 180
     # E-mail domains a mail may go to (MAIL_ALLOWED_DOMAINS): mail never leaves the company.
     # Empty: no mail is sent.
     mail_domains: tuple[str, ...] = ()
@@ -203,6 +205,7 @@ def load_settings() -> Settings:
     price_detail_interval = _number("PROCUREMENT_API_PRICE_DETAIL_INTERVAL", Settings.price_detail_interval_seconds)
     price_batch_size = _number("PROCUREMENT_API_PRICE_INTERLOCK_BATCH_SIZE", Settings.price_interlock_batch_size)
     watch_days = _number("PROCUREMENT_API_WATCH_DAYS", Settings.watch_days)
+    login_log_days = _number("PROCUREMENT_API_LOGIN_LOG_DAYS", Settings.login_log_days)
 
     price_daily_enabled = (
         (_env("PROCUREMENT_API_PRICE_DAILY_ENABLED", "false") or "false").lower() in _TRUE
@@ -232,6 +235,7 @@ def load_settings() -> Settings:
         price_daily_at=price_daily_at,
         platform_timezone=platform_timezone,
         watch_days=max(watch_days, 1),
+        login_log_days=max(login_log_days, 1),
         env=env,
         database_url=_env("PROCUREMENT_API_DATABASE_URL", Settings.database_url)
         or Settings.database_url,

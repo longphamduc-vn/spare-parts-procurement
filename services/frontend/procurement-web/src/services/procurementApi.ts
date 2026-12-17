@@ -94,6 +94,22 @@ export interface RoleChange {
   changed_at: string;
 }
 
+export type LoginEventKind = 'login' | 'failed' | 'logout';
+
+/** One line of the login log (Setup > Users & roles). */
+export interface LoginEvent {
+  at: string;
+  event: LoginEventKind;
+  method: 'sso' | 'windows';
+  sso_id: string;
+  employee_number: string;
+  employee_name: string;
+  /** Error code of a failed sign-in. */
+  code: string;
+  client_ip: string;
+  user_agent: string;
+}
+
 export interface UserList {
   roles: AppRole[];
   default_role: AppRole;
@@ -228,6 +244,13 @@ export const usersApi = {
   reset: (token: string, ssoId: string) =>
     request<UserRoleEntry>(`/api/v1/users/${encodeURIComponent(ssoId)}/role`, { method: 'DELETE', token }),
   history: (token: string) => request<{ changes: RoleChange[] }>('/api/v1/users/role-history', { token }),
+  loginHistory: (token: string, filter: { ssoId?: string; event?: LoginEventKind | '' } = {}) => {
+    const query = new URLSearchParams();
+    if (filter.ssoId) query.set('sso_id', filter.ssoId);
+    if (filter.event) query.set('event', filter.event);
+    const qs = query.toString();
+    return request<{ events: LoginEvent[] }>(`/api/v1/users/login-history${qs ? `?${qs}` : ''}`, { token });
+  },
   setPosition: (token: string, ssoId: string, change: PositionChange) =>
     request<Position>(`/api/v1/users/${encodeURIComponent(ssoId)}/position`, { method: 'PUT', token, body: change }),
 };

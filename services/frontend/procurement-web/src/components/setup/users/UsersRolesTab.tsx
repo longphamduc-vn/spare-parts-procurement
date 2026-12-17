@@ -7,6 +7,7 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { ApiError, AppRole, PositionChange, RoleChange, UserList, UserRoleEntry, usersApi } from '../../../services/procurementApi';
 import { roleLabel } from '../../../utils/permissions';
+import { LoginHistory } from './LoginHistory';
 import { isProcessError, personnelErrorText } from '../../../utils/personnelImport';
 import type { TeamConfig } from '../../../types';
 import type { PartConfig } from '../../../types/masterData';
@@ -363,6 +364,7 @@ export const UsersRolesTab: React.FC = () => {
           )}
         </details>
       )}
+      {isAdmin && <LoginHistory />}
     </section>
   );
 };

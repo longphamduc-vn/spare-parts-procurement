@@ -8,7 +8,7 @@ The list is for ADMIN (everyone) and LEC (people of their department and people 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel, Field
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api import positions as pos
 from procurement_api.api.auth import CurrentUser, RoleGranter, require
 from procurement_api.api.routes.requisitions import current_actor
+from procurement_api.auth.login_log import history as login_history
 from procurement_api.auth.roles import RoleInfo, list_users, role_history, set_role
 from procurement_api.auth.sessions import as_utc
 from procurement_api.db import get_session
@@ -117,6 +118,37 @@ async def roles_changed(
     rows = await role_history(db, sso_id, limit)
     return RoleHistory(changes=[RoleChangeOut(sso_id=r.sso_id, old_role=r.old_role, new_role=r.new_role,
                                               changed_by=r.changed_by, changed_at=r.changed_at) for r in rows])
+
+
+class LoginEventOut(BaseModel):
+    at: datetime
+    #: login | failed | logout
+    event: str
+    #: sso | windows
+    method: str
+    sso_id: str
+    employee_number: str
+    employee_name: str
+    #: Error code of a failed sign-in.
+    code: str
+    client_ip: str
+    user_agent: str
+
+
+class LoginHistory(BaseModel):
+    events: list[LoginEventOut]
+
+
+@router.get("/login-history", response_model=LoginHistory, summary="Latest sign-ins and sign-outs (ADMIN)")
+async def logins(
+    _user: Annotated[UserSession, require("audit.read")],
+    db: Annotated[AsyncSession, Depends(get_session)],
+    sso_id: str = "",
+    event: Annotated[Literal["", "login", "failed", "logout"], Query()] = "",
+    limit: Annotated[int, Query(ge=1, le=1000)] = 200,
+) -> LoginHistory:
+    rows = await login_history(db, sso_id, event, limit)
+    return LoginHistory(events=[LoginEventOut.model_validate(r, from_attributes=True) for r in rows])
 
 
 @router.get("", response_model=UserList, summary="Users and their roles")

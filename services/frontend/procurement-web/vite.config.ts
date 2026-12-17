@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
         '/papi': {
           target: env.VITE_PROCUREMENT_API_PROXY_TARGET || 'http://localhost:8100',
           changeOrigin: true,
+          // X-Forwarded-For: the login log keeps the user's address, not this proxy's.
+          xfwd: true,
           rewrite: (path: string) => path.replace(/^\/papi/, ''),
         },
         // EMS simulator (purchase progress), same path as the nginx proxy in Docker

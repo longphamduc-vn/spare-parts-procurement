@@ -194,6 +194,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/users/login-history:
+    get:
+      tags:
+      - Users
+      summary: Latest sign-ins and sign-outs (ADMIN)
+      operationId: logins_api_v1_users_login_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sso_id
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Sso Id
+      - name: event
+        in: query
+        required: false
+        schema:
+          enum:
+          - ''
+          - login
+          - failed
+          - logout
+          type: string
+          default: ''
+          title: Event
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginHistory'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/users:
     get:
       tags:
@@ -5766,6 +5816,59 @@ components:
       - total
       - lines
       title: LinePageOut
+    LoginEventOut:
+      properties:
+        at:
+          type: string
+          format: date-time
+          title: At
+        event:
+          type: string
+          title: Event
+        method:
+          type: string
+          title: Method
+        sso_id:
+          type: string
+          title: Sso Id
+        employee_number:
+          type: string
+          title: Employee Number
+        employee_name:
+          type: string
+          title: Employee Name
+        code:
+          type: string
+          title: Code
+        client_ip:
+          type: string
+          title: Client Ip
+        user_agent:
+          type: string
+          title: User Agent
+      type: object
+      required:
+      - at
+      - event
+      - method
+      - sso_id
+      - employee_number
+      - employee_name
+      - code
+      - client_ip
+      - user_agent
+      title: LoginEventOut
+    LoginHistory:
+      properties:
+        events:
+          items:
+            $ref: '#/components/schemas/LoginEventOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - events
+      title: LoginHistory
     LoginRequest:
       properties:
         sso_token:

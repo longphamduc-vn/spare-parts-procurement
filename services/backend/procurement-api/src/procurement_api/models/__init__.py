@@ -22,6 +22,7 @@ from procurement_api.models.item import (
     ItemTeamStock,
     ItemWatch,
 )
+from procurement_api.models.login_event import LoginEvent
 from procurement_api.models.master_data import Department, EmNo, Line, Part, Process, Team, Unit
 from procurement_api.models.personnel import Personnel
 from procurement_api.models.replenishment import CommonItem, ItemNote, ReplenishmentDoc
@@ -38,6 +39,7 @@ __all__ = [
     "DrawingImage",
     "EmsBinding",
     "EmsIssue",
+    "LoginEvent",
     "EmsPoChange",
     "EmsPoCorrection",
     "EmsPoLine",

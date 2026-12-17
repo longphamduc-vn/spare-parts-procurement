@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from ems_auth.config import simulator_hosts
 from ems_auth.ems import EmsUser
-from ems_auth.errors import SSO_LOGIN_REQUIRED_CODES
+from ems_auth.errors import SSO_LOGIN_REQUIRED_CODES, LoginError
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api.api.auth import CurrentUser, require_diagnostic_access
 from procurement_api.auth import permissions as perms
 from procurement_api.auth.authenticator import Authenticator
+from procurement_api.auth.login_log import Entry, record
 from procurement_api.auth.roles import record_login, role_of
 from procurement_api.auth.sessions import as_utc, create_session, revoke_session
 from procurement_api.db import get_session
@@ -171,16 +172,23 @@ async def login(
                        code="SSO_LOGIN_DISABLED", status_code=400)
     authenticator: Authenticator = request.app.state.authenticator
     lock: asyncio.Lock = request.app.state.login_lock
-    async with lock:  # the simulated agent answers one handshake at a time
-        user = await asyncio.to_thread(authenticator.login, body.sso_token if body else None)
-    return await open_session(db, settings, user, authenticator.mode)
+    try:
+        async with lock:  # the simulated agent answers one handshake at a time
+            user = await asyncio.to_thread(authenticator.login, body.sso_token if body else None)
+    except LoginError as exc:
+        await record(db, request, Entry("failed", authenticator.mode, code=exc.code))
+        raise
+    return await open_session(request, db, user, authenticator.mode)
 
 
-async def open_session(db: AsyncSession, settings: Settings, user: EmsUser, method: str) -> LoginResponse:
-    """A new session for a user EMS knows: keeps the profile and links the person in People."""
+async def open_session(request: Request, db: AsyncSession, user: EmsUser, method: str) -> LoginResponse:
+    """A new session for a user EMS knows: keeps the profile, links the person in People and
+    writes the login log."""
+    settings: Settings = request.app.state.settings
     token, row = await create_session(db, user, method=method, hours=settings.auth.session_hours)
     await record_login(db, user)
     await link_login(db, user)
+    await record(db, request, Entry.of("login", method, user))
     return LoginResponse(token=token, **await _info(db, settings, row))
 
 
@@ -192,9 +200,13 @@ async def current_session(
 
 
 @router.post("/logout", status_code=204, summary="End the current session")
-async def logout(user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]) -> None:
+async def logout(
+    request: Request, user: CurrentUser, db: Annotated[AsyncSession, Depends(get_session)]
+) -> None:
     # Same request-scoped DB session as the CurrentUser dependency (FastAPI caches it).
+    entry = Entry.of("logout", user.auth_method, user)
     await revoke_session(db, user)
+    await record(db, request, entry)
 
 
 @router.post(
