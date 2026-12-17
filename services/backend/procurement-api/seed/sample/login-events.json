@@ -1,0 +1,134 @@
+[
+  {
+    "minutes_ago": 5,
+    "event": "login",
+    "method": "windows",
+    "sso_id": "trinhthinga",
+    "employee_number": "VH900011",
+    "employee_name": "Trinh Thi Nga",
+    "code": "",
+    "client_ip": "10.0.0.11",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 25,
+    "event": "logout",
+    "method": "sso",
+    "sso_id": "havanson",
+    "employee_number": "VH900014",
+    "employee_name": "Ha Van Son",
+    "code": "",
+    "client_ip": "10.0.0.14",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36 Edg/131.0"
+  },
+  {
+    "minutes_ago": 90,
+    "event": "login",
+    "method": "sso",
+    "sso_id": "havanson",
+    "employee_number": "VH900014",
+    "employee_name": "Ha Van Son",
+    "code": "",
+    "client_ip": "10.0.0.14",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36 Edg/131.0"
+  },
+  {
+    "minutes_ago": 95,
+    "event": "failed",
+    "method": "sso",
+    "sso_id": "",
+    "employee_number": "",
+    "employee_name": "",
+    "code": "SSO_NOT_LOGGED_IN",
+    "client_ip": "10.0.0.14",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36 Edg/131.0"
+  },
+  {
+    "minutes_ago": 180,
+    "event": "failed",
+    "method": "windows",
+    "sso_id": "ghost99",
+    "employee_number": "",
+    "employee_name": "",
+    "code": "WINDOWS_USER_NOT_IN_EMS",
+    "client_ip": "10.0.0.31",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 200,
+    "event": "failed",
+    "method": "windows",
+    "sso_id": "administrator",
+    "employee_number": "",
+    "employee_name": "",
+    "code": "WINDOWS_DOMAIN_NOT_ALLOWED",
+    "client_ip": "10.0.0.32",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 240,
+    "event": "failed",
+    "method": "windows",
+    "sso_id": "",
+    "employee_number": "",
+    "employee_name": "",
+    "code": "WINDOWS_AUTH_FAILED",
+    "client_ip": "10.0.0.33",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 1440,
+    "event": "login",
+    "method": "sso",
+    "sso_id": "nguyenvanan",
+    "employee_number": "VH900000",
+    "employee_name": "Nguyen Van An",
+    "code": "",
+    "client_ip": "10.0.0.21",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 1500,
+    "event": "failed",
+    "method": "sso",
+    "sso_id": "",
+    "employee_number": "",
+    "employee_name": "",
+    "code": "SSO_EXCHANGE_FAILED",
+    "client_ip": "10.0.0.21",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 2880,
+    "event": "login",
+    "method": "windows",
+    "sso_id": "phamthidung",
+    "employee_number": "VH900003",
+    "employee_name": "Pham Thi Dung",
+    "code": "",
+    "client_ip": "10.0.0.23",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 2900,
+    "event": "logout",
+    "method": "windows",
+    "sso_id": "phamthidung",
+    "employee_number": "VH900003",
+    "employee_name": "Pham Thi Dung",
+    "code": "",
+    "client_ip": "10.0.0.23",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  },
+  {
+    "minutes_ago": 43200,
+    "event": "login",
+    "method": "sso",
+    "sso_id": "dinhthiquynh",
+    "employee_number": "VH900013",
+    "employee_name": "Dinh Thi Quynh",
+    "code": "",
+    "client_ip": "10.0.0.13",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"
+  }
+]

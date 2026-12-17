@@ -1,0 +1,346 @@
+{
+ "lec-reviewers": [
+  {
+   "id": "lec-1",
+   "employeeId": "VH900014",
+   "name": "Ha Van Son",
+   "title": "Technician / LEC Reviewer",
+   "team": "Assembly Technology Team 2",
+   "assignedProcesses": [
+    "PE",
+    "PF",
+    "PB",
+    "PC",
+    "PD",
+    "PA"
+   ],
+   "approvalLimitUSD": 25000,
+   "email": "havanson@example.com",
+   "isActive": true
+  },
+  {
+   "id": "lec-2",
+   "employeeId": "VH900003",
+   "name": "Pham Thi Dung",
+   "title": "Part Leader / Chief Gatekeeper",
+   "team": "SITE-A Assy Technology PE/PF Part",
+   "assignedProcesses": [
+    "PE",
+    "PF"
+   ],
+   "approvalLimitUSD": 50000,
+   "email": "phamthidung@example.com",
+   "isActive": true
+  },
+  {
+   "id": "lec-3",
+   "employeeId": "VH900001",
+   "name": "Tran Thi Binh",
+   "title": "Senior Engineer / Optics Reviewer",
+   "team": "SITE-A Assy Technology PD/PA Part",
+   "assignedProcesses": [
+    "PD",
+    "PA"
+   ],
+   "approvalLimitUSD": 35000,
+   "email": "tranthibinh@example.com",
+   "isActive": true
+  },
+  {
+   "id": "lec-4",
+   "employeeId": "VH900008",
+   "name": "Ngo Van Khanh",
+   "title": "Senior Engineer / Senior Reviewer",
+   "team": "SITE-A Assy Technology PE/PF Part",
+   "assignedProcesses": [
+    "PB",
+    "PC",
+    "PE",
+    "PF"
+   ],
+   "approvalLimitUSD": 35000,
+   "email": "ngovankhanh@example.com",
+   "isActive": true
+  }
+ ],
+ "sg-targets": {
+  "2026-10": {
+   "TEAM_2": {
+    "teamTarget": 5400,
+    "targets": {
+     "PA": 1980,
+     "PB": 630,
+     "PC": 450,
+     "PD": 540,
+     "PE": 990,
+     "PF": 720
+    },
+    "overReasons": {}
+   },
+   "TEAM_1": {
+    "teamTarget": 3150,
+    "targets": {
+     "PA": 1800,
+     "PB": 1350
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 2250,
+    "targets": {
+     "PB": 1350,
+     "PC": 900
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 1800,
+    "targets": {
+     "PD": 1080,
+     "PA": 720
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 3600,
+    "targets": {
+     "PE": 2250,
+     "PF": 1350
+    },
+    "overReasons": {}
+   }
+  },
+  "2026-11": {
+   "TEAM_2": {
+    "teamTarget": 6000,
+    "targets": {
+     "PA": 2200,
+     "PB": 700,
+     "PC": 500,
+     "PD": 600,
+     "PE": 1100,
+     "PF": 800
+    },
+    "overReasons": {
+     "PA": "Polishing pads changed early after the model change"
+    }
+   },
+   "TEAM_1": {
+    "teamTarget": 3500,
+    "targets": {
+     "PA": 2000,
+     "PB": 1500
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 2500,
+    "targets": {
+     "PB": 1500,
+     "PC": 1000
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 2000,
+    "targets": {
+     "PD": 1200,
+     "PA": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 4000,
+    "targets": {
+     "PE": 2500,
+     "PF": 1500
+    },
+    "overReasons": {}
+   }
+  },
+  "2026-12": {
+   "TEAM_2": {
+    "teamTarget": 6000,
+    "targets": {
+     "PA": 2200,
+     "PB": 700,
+     "PC": 500,
+     "PD": 600,
+     "PE": 1100,
+     "PF": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_1": {
+    "teamTarget": 3500,
+    "targets": {
+     "PA": 2000,
+     "PB": 1500
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 2500,
+    "targets": {
+     "PB": 1500,
+     "PC": 1000
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 2000,
+    "targets": {
+     "PD": 1200,
+     "PA": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 4000,
+    "targets": {
+     "PE": 2500,
+     "PF": 1500
+    },
+    "overReasons": {}
+   }
+  },
+  "2027-01": {
+   "TEAM_2": {
+    "teamTarget": 7200,
+    "targets": {
+     "PA": 2640,
+     "PB": 840,
+     "PC": 600,
+     "PD": 720,
+     "PE": 1320,
+     "PF": 960
+    },
+    "overReasons": {}
+   },
+   "TEAM_1": {
+    "teamTarget": 4200,
+    "targets": {
+     "PA": 2400,
+     "PB": 1800
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 3000,
+    "targets": {
+     "PB": 1800,
+     "PC": 1200
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 2400,
+    "targets": {
+     "PD": 1440,
+     "PA": 960
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 4800,
+    "targets": {
+     "PE": 3000,
+     "PF": 1800
+    },
+    "overReasons": {}
+   }
+  },
+  "2027-02": {
+   "TEAM_2": {
+    "teamTarget": 6000,
+    "targets": {
+     "PA": 2200,
+     "PB": 700,
+     "PC": 500,
+     "PD": 600,
+     "PE": 1100,
+     "PF": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_1": {
+    "teamTarget": 3500,
+    "targets": {
+     "PA": 2000,
+     "PB": 1500
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 2500,
+    "targets": {
+     "PB": 1500,
+     "PC": 1000
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 2000,
+    "targets": {
+     "PD": 1200,
+     "PA": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 4000,
+    "targets": {
+     "PE": 2500,
+     "PF": 1500
+    },
+    "overReasons": {}
+   }
+  },
+  "2027-03": {
+   "TEAM_2": {
+    "teamTarget": 4800,
+    "targets": {
+     "PA": 1760,
+     "PB": 560,
+     "PC": 400,
+     "PD": 480,
+     "PE": 880,
+     "PF": 640
+    },
+    "overReasons": {}
+   },
+   "TEAM_1": {
+    "teamTarget": 2800,
+    "targets": {
+     "PA": 1600,
+     "PB": 1200
+    },
+    "overReasons": {}
+   },
+   "TEAM_BC": {
+    "teamTarget": 2000,
+    "targets": {
+     "PB": 1200,
+     "PC": 800
+    },
+    "overReasons": {}
+   },
+   "TEAM_D": {
+    "teamTarget": 1600,
+    "targets": {
+     "PD": 960,
+     "PA": 640
+    },
+    "overReasons": {}
+   },
+   "TEAM_EF": {
+    "teamTarget": 3200,
+    "targets": {
+     "PE": 2000,
+     "PF": 1200
+    },
+    "overReasons": {}
+   }
+  }
+ }
+}

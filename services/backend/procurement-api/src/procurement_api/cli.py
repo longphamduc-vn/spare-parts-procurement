@@ -1,4 +1,4 @@
-"""Command line: ``procurement-api serve | migrate | downgrade``."""
+"""Command line: ``procurement-api serve | migrate | seed-sample | downgrade``."""
 
 from __future__ import annotations
 
@@ -62,6 +62,29 @@ def migrate_cmd(
     _configure_logging()
     schema_migrations.upgrade(get_settings().database_url, revision)
     typer.echo(f"Database migrated to {revision}.")
+
+
+@app.command("seed-sample")
+def seed_sample_cmd() -> None:
+    """Add the sample data (seed/sample) to the database: only missing rows, never changes one.
+    Refused when EMS or SSO is the real one: sample rows must never reach a real database."""
+    from ems_auth.config import simulator_hosts
+
+    from procurement_api.sample_seed import seed_sample
+
+    _configure_logging()
+    settings = get_settings()
+    if not simulator_hosts(settings.auth):
+        typer.echo("procurement-api: EMS is the real one here; the sample data is only for "
+                   "the simulator.", err=True)
+        raise typer.Exit(1)
+    schema_migrations.upgrade(settings.database_url)
+    try:
+        asyncio.run(check_ems_binding(settings.database_url, settings.auth.ems_base_url))
+    except EmsBindingError as exc:
+        typer.echo(f"procurement-api: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(asyncio.run(seed_sample(settings.database_url)).line())
 
 
 @app.command()

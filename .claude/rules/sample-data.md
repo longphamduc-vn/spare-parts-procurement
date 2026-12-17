@@ -14,9 +14,9 @@ paths:
 | EMS simulation responses | `ems-simulation/catalog/fixtures/*.json` | ems-simulation (port 9000) |
 | Test fixtures | `procurement-web/src/test/fixtures`, `*/tests/` | tests only |
 
-- procurement-api has no seed: every database starts empty, like a first install.
-  Master data, People and settings are entered in Settings; items and people come from (simulated) EMS.
-  Do not add a seed back: the demo must go through the real setup steps.
+- procurement-api starts empty, like a first install; `.\run.ps1 sample` adds `seed/sample/*.json`
+  on request only (missing rows, simulator only, `cli seed-sample`). Never load it at start.
+  Keep it on the current schema: a test seeds an empty DB and checks every status (`test_sample_seed.py`).
 - The app ships no sample data: no fallback lists in components or contexts. If the API is down,
   show an error, not fake rows.
 - Settings that point at ems-simulation are refused in production (`settings.py`). Keep it that way.

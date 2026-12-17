@@ -211,3 +211,30 @@ async def save_note(
     row.updated_at = utcnow()
     await db.commit()
     return row
+
+
+# ------------------------------------------------------------------ sample data
+
+async def import_sample(
+    db: AsyncSession, docs: dict[str, list[dict[str, Any]]], notes: dict[str, dict[str, Any]], user: str,
+) -> dict[str, int]:
+    """Load sample rules and groups, and the item names and lead times (``notes``: ``custom_names``,
+    ``lead_times``), as they are (sample_seed.py). Does not commit."""
+    loaded: dict[str, int] = {}
+    for path, rows in docs.items():
+        kind = KINDS[path]
+        for doc in rows:
+            row = ReplenishmentDoc(kind=kind.name, id=_text(doc, "id")[:80], version=1, created_by=user,
+                                   updated_by=user, owner_sso_id="")
+            _apply(row, doc)
+            db.add(row)
+        loaded[path] = len(rows)
+    names = {c.strip().upper(): str(n) for c, n in (notes.get("custom_names") or {}).items()}
+    lead_times = {c.strip().upper(): int(d) for c, d in (notes.get("lead_times") or {}).items()}
+    codes = set(names) | set(lead_times)
+    for code in sorted(codes):
+        db.add(ItemNote(code=code, custom_name=names.get(code, "")[:300],
+                        lead_time_days=lead_times.get(code, 0), updated_by=user))
+    loaded["item-notes"] = len(codes)
+    await db.flush()
+    return loaded

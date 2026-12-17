@@ -5,6 +5,7 @@
    .\run.ps1 [start]          Start all 4 services locally (auto-setups if needed)
    .\run.ps1 start -EnvFile .env.real   Read .env.real on top of .env (e.g. real EMS and SSO)
    .\run.ps1 setup           Run environment & dependency setup only
+   .\run.ps1 sample          Add the sample data to the simulator database (services stopped)
    .\run.ps1 docker [args]    Run with Docker Compose (default: up --build)
    .\run.ps1 help             Show this help message
 ==============================================================================
@@ -63,8 +64,59 @@ function Show-Help {
     Write-Host "      -EnvFile <path>      read this env file on top of .env (e.g. .env.real: real EMS and SSO)"
     Write-Host "                           EMS_SIM_ENABLED=false skips ems-simulation; OPS_DB_NAME_SUFFIX names the DB files"
     Write-Host "  .\run.ps1 setup          Run environment & dependency setup only"
+    Write-Host "  .\run.ps1 sample         Add the sample data to the simulator database (services stopped)"
     Write-Host "  .\run.ps1 docker [args]  Run via Docker Compose (default: up --build)"
     Write-Host "  .\run.ps1 help           Show this help message"
+}
+
+# Reads .env, then the -EnvFile file (if any) on top of it, into the process environment.
+# Returns whether ems-simulation runs and where the DB files are (used by start and sample).
+function Import-RunEnv {
+    function Import-EnvFile([string]$Name) {
+        $path = if ([System.IO.Path]::IsPathRooted($Name)) { $Name } else { Join-Path $ScriptDir $Name }
+        if (-not (Test-Path $path)) { return $false }
+        Write-Host "[INFO] Loading configuration from $Name..." -ForegroundColor DarkGray
+        Get-Content $path | ForEach-Object {
+            $line = $_.Trim()
+            if ($line -and -not $line.StartsWith("#") -and ($line -match "^(?<key>[A-Za-z_][A-Za-z0-9_]*)=(?<val>.*)$")) {
+                $key = $Matches.key
+                $val = $Matches.val.Trim().Trim('"').Trim("'")
+                [System.Environment]::SetEnvironmentVariable($key, $val, [System.EnvironmentVariableTarget]::Process)
+            }
+        }
+        return $true
+    }
+    Import-EnvFile ".env" | Out-Null
+    if ($EnvFile -and -not (Import-EnvFile $EnvFile)) {
+        throw "Env file '$EnvFile' not found (e.g. copy .env.real.example to .env.real)."
+    }
+    # EMS_SIM_ENABLED (default true): start and health-check ems-simulation.
+    $emsSimEnabled = $env:EMS_SIM_ENABLED -notin @("false", "0", "no")
+    # Real hosts must be named: falling back to the simulator on localhost would bind the real
+    # databases to it for good (procurement-api ems_binding).
+    if (-not $emsSimEnabled -and -not $env:EMS_BASE_URL) {
+        throw "EMS_SIM_ENABLED=false but EMS_BASE_URL is empty: set the real EMS host (e.g. in .env.real)."
+    }
+    # DB files opsflow<suffix>.db / procurement<suffix>.db in the repo root. The simulator never
+    # shares the plain files: without OPS_DB_NAME_SUFFIX it gets "-sim".
+    $dbSuffix = if ($env:OPS_DB_NAME_SUFFIX) { $env:OPS_DB_NAME_SUFFIX } elseif ($emsSimEnabled) { "-sim" } else { "" }
+    $dbRoot = $ScriptDir.Replace('\', '/')
+    Write-Host "[INFO] EMS simulator: $(if ($emsSimEnabled) { 'on' } else { 'off' }); DB files: opsflow$dbSuffix.db, procurement$dbSuffix.db" -ForegroundColor $(if ($emsSimEnabled) { "Magenta" } else { "Green" })
+
+    return @{ EmsSimEnabled = $emsSimEnabled; DbSuffix = $dbSuffix; DbRoot = $dbRoot }
+}
+
+# Adds the sample data (services/backend/procurement-api/seed/sample) to the procurement DB that
+# start would use. Only missing rows are added; refused when EMS is the real one.
+function Invoke-Sample {
+    $runEnv = Import-RunEnv
+    $procApiDir = Join-Path $ScriptDir "services\backend\procurement-api"
+    $py = Join-Path $procApiDir ".venv\Scripts\python.exe"
+    if (-not (Test-Path $py)) { throw "procurement-api is not set up yet: run .\run.ps1 setup first." }
+    $env:PROCUREMENT_API_DATABASE_URL = "sqlite+aiosqlite:///$($runEnv.DbRoot)/procurement$($runEnv.DbSuffix).db"
+    Write-Host "[INFO] Adding sample data to procurement$($runEnv.DbSuffix).db (stop .\run.ps1 start first)..." -ForegroundColor Cyan
+    & $py -m procurement_api.cli seed-sample
+    exit $LASTEXITCODE
 }
 
 function Invoke-Setup {
@@ -339,36 +391,10 @@ function Invoke-Start {
     }
 
     # 2. Load configuration: .env, then the -EnvFile file (if any) on top of it.
-    function Import-EnvFile([string]$Name) {
-        $path = if ([System.IO.Path]::IsPathRooted($Name)) { $Name } else { Join-Path $ScriptDir $Name }
-        if (-not (Test-Path $path)) { return $false }
-        Write-Host "[INFO] Loading configuration from $Name..." -ForegroundColor DarkGray
-        Get-Content $path | ForEach-Object {
-            $line = $_.Trim()
-            if ($line -and -not $line.StartsWith("#") -and ($line -match "^(?<key>[A-Za-z_][A-Za-z0-9_]*)=(?<val>.*)$")) {
-                $key = $Matches.key
-                $val = $Matches.val.Trim().Trim('"').Trim("'")
-                [System.Environment]::SetEnvironmentVariable($key, $val, [System.EnvironmentVariableTarget]::Process)
-            }
-        }
-        return $true
-    }
-    Import-EnvFile ".env" | Out-Null
-    if ($EnvFile -and -not (Import-EnvFile $EnvFile)) {
-        throw "Env file '$EnvFile' not found (e.g. copy .env.real.example to .env.real)."
-    }
-    # EMS_SIM_ENABLED (default true): start and health-check ems-simulation.
-    $emsSimEnabled = $env:EMS_SIM_ENABLED -notin @("false", "0", "no")
-    # Real hosts must be named: falling back to the simulator on localhost would bind the real
-    # databases to it for good (procurement-api ems_binding).
-    if (-not $emsSimEnabled -and -not $env:EMS_BASE_URL) {
-        throw "EMS_SIM_ENABLED=false but EMS_BASE_URL is empty: set the real EMS host (e.g. in .env.real)."
-    }
-    # DB files opsflow<suffix>.db / procurement<suffix>.db in the repo root. The simulator never
-    # shares the plain files: without OPS_DB_NAME_SUFFIX it gets "-sim".
-    $dbSuffix = if ($env:OPS_DB_NAME_SUFFIX) { $env:OPS_DB_NAME_SUFFIX } elseif ($emsSimEnabled) { "-sim" } else { "" }
-    $dbRoot = $ScriptDir.Replace('\', '/')
-    Write-Host "[INFO] EMS simulator: $(if ($emsSimEnabled) { 'on' } else { 'off' }); DB files: opsflow$dbSuffix.db, procurement$dbSuffix.db" -ForegroundColor $(if ($emsSimEnabled) { "Magenta" } else { "Green" })
+    $runEnv = Import-RunEnv
+    $emsSimEnabled = $runEnv.EmsSimEnabled
+    $dbSuffix = $runEnv.DbSuffix
+    $dbRoot = $runEnv.DbRoot
 
     $emsPort = if ($env:EMS_SIM_PORT) { $env:EMS_SIM_PORT } else { "9000" }
     $enginePort = if ($env:OPSFLOW_PORT) { $env:OPSFLOW_PORT } else { "8000" }
@@ -636,6 +662,7 @@ if ($Docker) { $Command = "docker" }
 switch ($Command.ToLower()) {
     "setup"  { Invoke-Setup }
     "start"  { Invoke-Start }
+    "sample" { Invoke-Sample }
     "docker" {
         Write-Host "==> Running Docker Compose..." -ForegroundColor Cyan
         if ($ExtraArgs -and $ExtraArgs.Count -gt 0) {

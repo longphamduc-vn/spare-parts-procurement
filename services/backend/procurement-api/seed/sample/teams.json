@@ -1,0 +1,123 @@
+[
+ {
+  "id": "TEAM_2",
+  "code": "62074",
+  "name": "Assembly Technology Team 2",
+  "lead_name": "Trinh Thi Nga",
+  "lead_employee_id": "VH900011",
+  "processes": [
+   "PA",
+   "PB",
+   "PC",
+   "PD",
+   "PE",
+   "PF"
+  ],
+  "lines": [
+   "#201",
+   "#202",
+   "#203",
+   "#204",
+   "#205",
+   "#206",
+   "#207",
+   "#208",
+   "#209",
+   "#210",
+   "#601",
+   "#604"
+  ],
+  "location": "Building B, Level 2 & 3",
+  "active": true,
+  "department": "Assembly Technology Team 2",
+  "department_code": "62074",
+  "dept_code": "TECH-1"
+ },
+ {
+  "id": "TEAM_1",
+  "code": "TEAM-TECH-01",
+  "name": "Assembly Technology Team 1",
+  "lead_name": "Dinh Thi Quynh",
+  "lead_employee_id": "VH900013",
+  "processes": [
+   "PA",
+   "PB"
+  ],
+  "lines": [
+   "#201",
+   "#202",
+   "#203"
+  ],
+  "location": "Building B, Level 2",
+  "active": true,
+  "department": "",
+  "department_code": "",
+  "dept_code": "TECH-1"
+ },
+ {
+  "id": "TEAM_BC",
+  "code": "TEAM-BC-01",
+  "name": "Process B & C Team",
+  "lead_name": "Employee 016",
+  "lead_employee_id": "VH900012",
+  "processes": [
+   "PB",
+   "PC"
+  ],
+  "lines": [
+   "#201",
+   "#202",
+   "#203"
+  ],
+  "location": "Building A, Level 2",
+  "active": true,
+  "department": "",
+  "department_code": "",
+  "dept_code": "TECH-1"
+ },
+ {
+  "id": "TEAM_D",
+  "code": "TEAM-D-01",
+  "name": "Process D Cell",
+  "lead_name": "Tran Thi Binh",
+  "lead_employee_id": "VH900001",
+  "processes": [
+   "PD",
+   "PA"
+  ],
+  "lines": [
+   "#601",
+   "#604"
+  ],
+  "location": "Building C, Level 1",
+  "active": true,
+  "department": "",
+  "department_code": "",
+  "dept_code": "TECH-1"
+ },
+ {
+  "id": "TEAM_EF",
+  "code": "TEAM-EF-01",
+  "name": "Process E & F Team",
+  "lead_name": "Pham Thi Dung",
+  "lead_employee_id": "VH900003",
+  "processes": [
+   "PE",
+   "PF"
+  ],
+  "lines": [
+   "#204",
+   "#205",
+   "#206",
+   "#207",
+   "#208",
+   "#209",
+   "#210"
+  ],
+  "location": "Building B, Level 3",
+  "active": true,
+  "department": "",
+  "department_code": "",
+  "dept_code": "TECH-1"
+ }
+]

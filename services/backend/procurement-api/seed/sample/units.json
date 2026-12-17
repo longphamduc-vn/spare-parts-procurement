@@ -1,0 +1,82 @@
+[
+ {
+  "code": "62016",
+  "name": "L2 A1",
+  "part": "62763",
+  "department": "SITE-A Assy Technology L2 Unit A1",
+  "department_id": "3788655",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62325",
+  "name": "L2 A2",
+  "part": "62763",
+  "department": "SITE-A Assy Technology L2 Unit A2",
+  "department_id": "3181900",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62013",
+  "name": "L2 B1",
+  "part": "62763",
+  "department": "SITE-A Assy Technology L2 Unit B1",
+  "department_id": "2988014",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62786",
+  "name": "L2 C1",
+  "part": "62763",
+  "department": "SITE-A Assy Technology L2 Unit C1",
+  "department_id": "3772696",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62762",
+  "name": "PE/PF A1",
+  "part": "62729",
+  "department": "SITE-A Assy Technology PE/PF Unit A1",
+  "department_id": "2952795",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62014",
+  "name": "PE/PF B1",
+  "part": "62729",
+  "department": "SITE-A Assy Technology PE/PF Unit B1",
+  "department_id": "3788653",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62328",
+  "name": "PE/PF B2",
+  "part": "62729",
+  "department": "SITE-A Assy Technology PE/PF Unit B2",
+  "department_id": "9585763",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ },
+ {
+  "code": "62789",
+  "name": "PE/PF C1",
+  "part": "62729",
+  "department": "SITE-A Assy Technology PE/PF Unit C1",
+  "department_id": "2994077",
+  "lead_employee_id": "",
+  "active": true,
+  "note": ""
+ }
+]

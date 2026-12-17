@@ -1,0 +1,66 @@
+[
+  {
+    "sso_id": "trinhthinga",
+    "employee_number": "VH900011",
+    "employee_name": "Trinh Thi Nga",
+    "department_name": "Assembly Technology",
+    "role": "ADMIN",
+    "last_login_days_ago": 0
+  },
+  {
+    "sso_id": "nguyenvanan",
+    "employee_number": "VH900000",
+    "employee_name": "Nguyen Van An",
+    "department_name": "Assembly Technology",
+    "role": "REQUESTOR",
+    "last_login_days_ago": 1
+  },
+  {
+    "sso_id": "phamthidung",
+    "employee_number": "VH900003",
+    "employee_name": "Pham Thi Dung",
+    "department_name": "Assembly Technology",
+    "role": "APPROVER",
+    "last_login_days_ago": 2
+  },
+  {
+    "sso_id": "havanson",
+    "employee_number": "VH900014",
+    "employee_name": "Ha Van Son",
+    "department_name": "Assembly Technology",
+    "role": "APPROVER",
+    "last_login_days_ago": 0
+  },
+  {
+    "sso_id": "dinhthiquynh",
+    "employee_number": "VH900013",
+    "employee_name": "Dinh Thi Quynh",
+    "department_name": "Assembly Technology",
+    "role": "AUDITOR",
+    "last_login_days_ago": 30
+  },
+  {
+    "sso_id": "lyvanminh",
+    "employee_number": "VH900010",
+    "employee_name": "Ly Van Minh",
+    "department_name": "Assembly Technology",
+    "role": "VIEWER",
+    "last_login_days_ago": 90
+  },
+  {
+    "sso_id": "tranthibinh",
+    "employee_number": "VH900001",
+    "employee_name": "Tran Thi Binh",
+    "department_name": "Assembly Technology",
+    "role": null,
+    "last_login_days_ago": 5
+  },
+  {
+    "sso_id": "caovanphuc",
+    "employee_number": "VH900016",
+    "employee_name": "Cao Van Phuc",
+    "department_name": "",
+    "role": "REQUESTOR",
+    "last_login_days_ago": null
+  }
+]

@@ -89,6 +89,9 @@ ops-platform/
   - Linux/macOS: `./start.sh`
 - **Start all via Docker**: `docker compose up -d` (or `.\start.ps1 -Docker` / `./start.sh --docker`)
 - **Start all natively**: `./start.sh`
+- **Sample data** (simulator only): stop the services, then `.\run.ps1 sample` (or `procurement-api seed-sample`)
+  adds `services/backend/procurement-api/seed/sample/*.json` to the procurement DB: only missing rows; refused
+  when EMS is the real one.
 - **Run Backend Tests**: `cd services/backend/ops-workflow && pytest`
 - **Run Procurement API Tests**: `cd services/backend/procurement-api && pytest` (migrations: `procurement-api migrate`; new migration: `alembic revision --autogenerate -m "..."`)
 - **Run Simulator Tests**: `cd services/backend/ems-simulation && pytest`
