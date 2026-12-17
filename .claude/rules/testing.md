@@ -18,3 +18,5 @@ paths:
 - A hook mock must return the same function each render (`const getToken = () => 't'` outside the
   mock): a new one per render reruns effects, and the load never ends.
 - Python pytest by hand: without `-q` (pyproject sets it; a second one hides the summary).
+- A rejected API mock in vitest: `mockRejectedValueOnce`; a lasting `mockRejectedValue` failed the test
+  with its error although the component caught it.
