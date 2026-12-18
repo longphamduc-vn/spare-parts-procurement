@@ -117,6 +117,7 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
 - Filters go in `FilterBar` (`common/FilterBar.tsx`), chips in the `ChipStrip` atop the table card,
   as on Suggestions. A control on `inputClass` takes an important width (`!w-48`): every plain `w-*`
   loses to its `w-full` in the CSS order, and the filter stretches across the page.
-- Unifying buttons or screens never removes a visible action (a Template button) without asking.
+- Rewriting or unifying a screen never removes a visible action (Template, Add from EMS) without
+  asking: list what would go, even when its old backend is gone (rebuild it on the new one).
 - Small UI consistency work: agree one reference screen with the user first, then one agent and
   targeted checks (three parallel agents and a standard changed twice cost far too many tokens).
