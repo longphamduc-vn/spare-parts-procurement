@@ -1,5 +1,5 @@
-import React from 'react';
-import { AlertTriangle, Network, Plus, Save, Undo2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, Download, Network, Plus, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { PageToolbar } from '../../common/PageToolbar';
@@ -8,8 +8,12 @@ import { FindInput } from '../../common/FindInput';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
+import { useDownloadTable } from '../../../hooks/useDownloadTable';
+import { stampedFileName } from '../../../utils/csv';
 import type { SectionTabs } from '../sectionTabs';
 import { OrgTreeEditor } from './OrgTreeEditor';
+import { OrgEmsModal } from './OrgEmsModal';
+import { EXPORT_COLUMNS, exportRows } from './orgDraft';
 import { useOrgEditor, type OrgEditor } from './useOrgEditor';
 
 const Problem: React.FC<{ text: string; onRetry?: () => void }> = ({ text, onRetry }) => {
@@ -24,6 +28,24 @@ const Problem: React.FC<{ text: string; onRetry?: () => void }> = ({ text, onRet
         </button>
       )}
     </div>
+  );
+};
+
+/** The tree as an Excel file, every column; unsaved changes are in it as shown. */
+const ExportButton: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
+  const { t } = useLanguage();
+  const download = useDownloadTable();
+  const rows = exportRows(editor.draft);
+  const save = () =>
+    download(
+      stampedFileName('organisation', 'xlsx'),
+      [EXPORT_COLUMNS.map((c) => t(`setup.org.export.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
+      t('setup.org.tab'),
+    );
+  return (
+    <button type="button" onClick={save} disabled={!rows.length} title={rows.length ? undefined : t('setup.exportEmpty')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+      <Download className="w-3.5 h-3.5" /> {t('common.export')}
+    </button>
   );
 };
 
@@ -66,6 +88,8 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
   const editor = useOrgEditor();
   // The server lets a LEC edit their department's nodes and an ADMIN edit every node.
   const canEdit = can.editMasterData || can.editDepartments;
+  const [emsFor, setEmsFor] = useState<string | null>(null);
+  const emsParent = emsFor ? editor.draft.nodes.get(emsFor) : undefined;
   const total = editor.draft.nodes.size;
   const emptyText = editor.loading ? t('common.loading') : total === 0 ? t('setup.org.empty') : t('setup.org.noMatch');
 
@@ -80,7 +104,12 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         count={t('setup.org.count', { total })}
         loading={editor.loading}
         onReset={editor.find ? () => editor.setFind('') : undefined}
-        actions={canEdit ? <EditActions editor={editor} /> : undefined}
+        actions={
+          <>
+            <ExportButton editor={editor} />
+            {canEdit && <EditActions editor={editor} />}
+          </>
+        }
       />
       <Panel className="p-3">
         <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.org.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
@@ -88,8 +117,16 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
       <Panel className="overflow-hidden">
         {editor.loadError && <Problem text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
         {editor.saveError && <Problem text={t('setup.org.saveFailed', { error: editor.saveError })} />}
-        <OrgTreeEditor editor={editor} canEdit={canEdit} canEditBudget={can.editBudget} emptyText={emptyText} />
+        <OrgTreeEditor editor={editor} canEdit={canEdit} canEditBudget={can.editBudget} emptyText={emptyText} onEms={setEmsFor} />
       </Panel>
+      {emsParent && (
+        <OrgEmsModal
+          parent={emsParent}
+          known={new Set([...editor.draft.nodes.values()].map((n) => n.code))}
+          onAdd={(picks) => editor.addFromEms(emsParent.key, picks)}
+          onClose={() => setEmsFor(null)}
+        />
+      )}
     </div>
   );
 };

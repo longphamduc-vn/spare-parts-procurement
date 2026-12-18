@@ -1,13 +1,13 @@
 import React from 'react';
-import { ChevronDown, ChevronRight, Network, Plus, Trash2, Undo2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, CloudDownload, Network, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { EmptyState } from '../../common/EmptyState';
 import { buttonClass } from '../../common/Drawer';
 import { childLevel, isChanged, type TreeLine } from './orgDraft';
-import { BudgetCell, LevelBadge, NodeFields, ProcessCell, smallInput } from './orgCells';
+import { BudgetCell, LevelBadge, NodeFields, ParentCell, ProcessCell, smallInput } from './orgCells';
 import type { OrgEditor } from './useOrgEditor';
 
-const COLUMNS = 6;
+const COLUMNS = 9;
 /** Indent per depth, plant to unit (the error line under the code adds the fold button's width). */
 const INDENT = ['pl-0', 'pl-5', 'pl-10', 'pl-[60px]', 'pl-20'] as const;
 const ERROR_INDENT = ['pl-6', 'pl-11', 'pl-16', 'pl-[84px]', 'pl-[104px]'] as const;
@@ -17,6 +17,8 @@ interface RowProps {
   editor: OrgEditor;
   canEdit: boolean;
   canEditBudget: boolean;
+  /** Opens the EMS department search to add nodes below this one. */
+  onEms?: (key: string) => void;
 }
 
 /** The first cell: fold, level and code (typed on a new node). */
@@ -61,7 +63,7 @@ const CodeCell: React.FC<RowProps> = ({ line, editor, canEdit }) => {
 };
 
 /** Add a node below, delete, or take a deletion back. */
-const RowActions: React.FC<RowProps & { deleted: boolean }> = ({ line, editor, deleted }) => {
+const RowActions: React.FC<RowProps & { deleted: boolean }> = ({ line, editor, deleted, onEms }) => {
   const { t } = useLanguage();
   const { node } = line;
   if (deleted) {
@@ -74,6 +76,17 @@ const RowActions: React.FC<RowProps & { deleted: boolean }> = ({ line, editor, d
   const below = childLevel(node.level);
   return (
     <span className="inline-flex items-center gap-0.5">
+      {below && onEms && !node.isNew && (
+        <button
+          type="button"
+          onClick={() => onEms(node.key)}
+          className={buttonClass.ghost}
+          title={t('setup.org.addFromEms', { level: t(`setup.org.level.${below}`) })}
+          aria-label={t('setup.org.addFromEmsOf', { code: node.code })}
+        >
+          <CloudDownload className="w-3.5 h-3.5" />
+        </button>
+      )}
       {below && (
         <button
           type="button"
@@ -120,6 +133,9 @@ const OrgRow: React.FC<RowProps> = (props) => {
         )}
       </td>
       <td className="py-1.5 px-2">
+        <ParentCell nodes={nodes} node={node} disabled={!editable} onChange={set} />
+      </td>
+      <td className="py-1.5 px-2">
         <ProcessCell nodes={nodes} node={node} disabled={!editable} onChange={set} catalog={editor.catalog} />
       </td>
       <td className="py-1.5 px-2">
@@ -132,19 +148,24 @@ const OrgRow: React.FC<RowProps> = (props) => {
 };
 
 /** Plant › Department › Team › Part › Unit, every cell edited in place. */
-export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canEditBudget: boolean; emptyText: string }> = ({ editor, canEdit, canEditBudget, emptyText }) => {
+export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canEditBudget: boolean; emptyText: string; onEms?: (key: string) => void }> = ({
+  editor, canEdit, canEditBudget, emptyText, onEms,
+}) => {
   const { t } = useLanguage();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full table-fixed text-left text-xs" aria-label={t('setup.org.tab')}>
+      <table className="w-full min-w-[1400px] table-fixed text-left text-xs" aria-label={t('setup.org.tab')}>
         <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
           <tr>
-            <th className="py-2 pl-3 pr-2 w-80">{t('setup.org.col.code')}</th>
+            <th className="py-2 pl-3 pr-2 w-72">{t('setup.org.col.code')}</th>
+            <th className="py-2 px-2 w-28">{t('setup.org.col.parent')}</th>
             <th className="py-2 px-2">{t('setup.org.col.processes')}</th>
-            <th className="py-2 px-2 w-44">{t('setup.org.col.budget')}</th>
+            <th className="py-2 px-2 w-40">{t('setup.org.col.budget')}</th>
             <th className="py-2 px-2 w-28">{t('setup.org.col.emsCode')}</th>
-            <th className="py-2 px-2 w-56">{t('setup.org.col.activeNote')}</th>
-            <th className="py-2 px-2 w-20" aria-label={t('setup.org.col.actions')} />
+            <th className="py-2 px-2 w-16 text-center">{t('setup.org.col.active')}</th>
+            <th className="py-2 px-2 w-48">{t('setup.org.col.note')}</th>
+            <th className="py-2 px-2 w-32">{t('setup.org.col.updated')}</th>
+            <th className="py-2 px-2 w-24" aria-label={t('setup.org.col.actions')} />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -153,7 +174,7 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
               {emptyText}
             </EmptyState>
           ) : (
-            editor.lines.map((line) => <OrgRow key={line.node.key} line={line} editor={editor} canEdit={canEdit} canEditBudget={canEditBudget} />)
+            editor.lines.map((line) => <OrgRow key={line.node.key} line={line} editor={editor} canEdit={canEdit} canEditBudget={canEditBudget} onEms={onEms} />)
           )}
         </tbody>
       </table>

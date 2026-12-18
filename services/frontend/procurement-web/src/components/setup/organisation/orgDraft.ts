@@ -17,6 +17,7 @@ export interface DraftNode {
   note: string;
   /** A team's processes in order; a part's or unit's chosen among its team's. */
   ownProcesses: string[];
+  updatedBy: string;
   updatedAt: string | null;
   isNew: boolean;
 }
@@ -43,6 +44,7 @@ export function draftFromServer(items: readonly OrgNodeOut[]): Draft {
         isActive: n.is_active,
         note: n.note,
         ownProcesses: n.own_processes,
+        updatedBy: n.updated_by,
         updatedAt: n.updated_at,
         isNew: false,
       },
@@ -71,6 +73,18 @@ export function ancestors(nodes: ReadonlyMap<string, DraftNode>, key: string): s
 /** The team a node sits in (itself for a team); undefined above team level. */
 export function teamOf(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode | undefined {
   return [key, ...ancestors(nodes, key)].map((k) => nodes.get(k)).find((n) => n?.level === 'TEAM');
+}
+
+/** The department a node sits in (itself for a department); undefined above. */
+export function deptOf(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode | undefined {
+  return [key, ...ancestors(nodes, key)].map((k) => nodes.get(k)).find((n) => n?.level === 'DEPARTMENT');
+}
+
+/** Where a node may move: the nodes one level up, by code. */
+export function parentChoices(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode[] {
+  const level = nodes.get(key)?.level;
+  const above = level ? ORG_LEVELS[ORG_LEVELS.indexOf(level) - 1] : undefined;
+  return [...nodes.values()].filter((n) => n.level === above && n.code).sort((a, b) => a.code.localeCompare(b.code));
 }
 
 export function childrenOf(nodes: ReadonlyMap<string, DraftNode>, key: string | null): DraftNode[] {
@@ -206,4 +220,62 @@ export function treeLines(nodes: ReadonlyMap<string, DraftNode>, folded: Readonl
   };
   walk(null, 0);
   return lines;
+}
+
+/** An EMS department picked to add: its code, and its budget department (for a unit, its part). */
+export interface EmsPick {
+  code: string;
+  budgetCode: string;
+}
+
+/** A new node with nothing filled but where it sits. */
+export function newNode(key: string, code: string, level: OrgLevel, parentKey: string | null): DraftNode {
+  return {
+    key, code, level, parentKey, emsCode: '', budgetKey: null, isActive: true, note: '', ownProcesses: [], updatedBy: '', updatedAt: null, isNew: true,
+  };
+}
+
+/**
+ * EMS departments added one level below `parentKey`, skipping codes the tree has. Under a team,
+ * a picked department whose budget department is another pick is a unit of that part, as EMS says.
+ */
+export function withEmsPicks(draft: Draft, parentKey: string, picks: readonly EmsPick[], keyFor: (code: string) => string): Draft {
+  const level = childLevel(draft.nodes.get(parentKey)?.level ?? null);
+  if (!level) return draft;
+  const known = new Set([...draft.nodes.values()].map((n) => n.code));
+  const fresh = picks.filter((p, i) => p.code && !known.has(p.code) && picks.findIndex((q) => q.code === p.code) === i);
+  const codes = new Set(fresh.map((p) => p.code));
+  const isUnit = (p: EmsPick) => level === 'PART' && p.budgetCode !== p.code && codes.has(p.budgetCode);
+  const nodes = new Map(draft.nodes);
+  for (const p of fresh.filter((x) => !isUnit(x))) nodes.set(keyFor(p.code), newNode(keyFor(p.code), p.code, level, parentKey));
+  for (const p of fresh.filter(isUnit)) nodes.set(keyFor(p.code), newNode(keyFor(p.code), p.code, 'UNIT', keyFor(p.budgetCode)));
+  return { ...draft, nodes };
+}
+
+export const EXPORT_COLUMNS = [
+  'level', 'code', 'parent', 'department', 'team', 'emsCode', 'budget', 'effectiveBudget', 'processes', 'active', 'note', 'updatedBy', 'updatedAt',
+] as const;
+export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
+
+/** One row per node, plant first, in tree order (deleted nodes left out). */
+export function exportRows(draft: Draft): Record<ExportColumn, string>[] {
+  const { nodes } = draft;
+  return treeLines(nodes, new Set(), '')
+    .map((l) => l.node)
+    .filter((n) => !draft.deleted.has(n.key))
+    .map((n) => ({
+      level: n.level,
+      code: n.code,
+      parent: n.parentKey ? nodes.get(n.parentKey)?.code ?? '' : '',
+      department: deptOf(nodes, n.key)?.code ?? '',
+      team: teamOf(nodes, n.key)?.code ?? '',
+      emsCode: n.emsCode,
+      budget: n.budgetKey ? nodes.get(n.budgetKey)?.code ?? '' : '',
+      effectiveBudget: effectiveBudget(nodes, n.key),
+      processes: shownProcesses(nodes, n.key).join(', '),
+      active: n.isActive ? 'Y' : 'N',
+      note: n.note,
+      updatedBy: n.updatedBy,
+      updatedAt: n.updatedAt ? n.updatedAt.slice(0, 16).replace('T', ' ') : '',
+    }));
 }

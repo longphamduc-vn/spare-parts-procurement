@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OrgLevel, OrgNodeOut } from '../../../services/orgApi';
 import {
-  changeCount, childLevel, draftFromServer, effectiveBudget, localErrors, processChoices, shownProcesses, toBatch, treeLines,
+  changeCount, childLevel, draftFromServer, effectiveBudget, exportRows, localErrors, processChoices, shownProcesses, toBatch, treeLines,
+  withEmsPicks,
   type Draft, type DraftNode,
 } from './orgDraft';
 
@@ -65,7 +66,7 @@ describe('orgDraft batch', () => {
   it('turns keys of new nodes into their codes', () => {
     const added: DraftNode = {
       key: 'new:1', code: 'P2', level: 'PART', parentKey: 'T1', emsCode: '', budgetKey: 'new:1', isActive: true, note: '',
-      ownProcesses: ['PC'], updatedAt: null, isNew: true,
+      ownProcesses: ['PC'], updatedBy: '', updatedAt: null, isNew: true,
     };
     const withNew: Draft = { ...draft, nodes: new Map(draft.nodes).set('new:1', added), deleted: new Set(['U1']) };
     const { upserts, deletes } = toBatch(withNew);
@@ -89,5 +90,31 @@ describe('orgDraft batch', () => {
     expect(treeLines(draft.nodes, new Set(['T1']), '').map((l) => l.node.code)).toEqual(['20001', 'D1', 'T1']);
     const withNote = edit(draft, 'P1', { note: 'press line' });
     expect(treeLines(withNote.nodes, new Set(['T1']), 'press').map((l) => l.node.code)).toEqual(['20001', 'D1', 'T1', 'P1']);
+  });
+});
+
+describe('orgDraft from EMS and export', () => {
+  const draft = draftFromServer(TREE);
+  const keyFor = (code: string) => `k:${code}`;
+
+  it('adds EMS departments one level down; under a team a pick whose budget is another pick is its unit', () => {
+    const next = withEmsPicks(draft, 'T1', [
+      { code: 'P2', budgetCode: 'T1' },
+      { code: 'U2', budgetCode: 'P2' },
+      { code: 'P1', budgetCode: 'T1' },
+    ], keyFor);
+    expect(next.nodes.get('k:P2')).toMatchObject({ level: 'PART', parentKey: 'T1', isNew: true });
+    expect(next.nodes.get('k:U2')).toMatchObject({ level: 'UNIT', parentKey: 'k:P2' });
+    // Codes already in the tree are left alone.
+    expect(next.nodes.has('k:P1')).toBe(false);
+    expect(withEmsPicks(draft, 'U1', [{ code: 'X', budgetCode: '' }], keyFor)).toBe(draft);
+  });
+
+  it('exports every node in tree order with what it inherits', () => {
+    const rows = exportRows({ ...draft, deleted: new Set(['U1']) });
+    expect(rows.map((r) => r.code)).toEqual(['20001', 'D1', 'T1', 'P1']);
+    expect(rows[3]).toMatchObject({
+      level: 'PART', parent: 'T1', department: 'D1', team: 'T1', budget: '', effectiveBudget: 'T1', processes: 'PB, PA', active: 'Y', updatedBy: 'x',
+    });
   });
 });

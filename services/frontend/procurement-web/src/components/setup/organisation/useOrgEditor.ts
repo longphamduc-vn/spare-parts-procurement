@@ -4,7 +4,8 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { orgApi, type OrgError } from '../../../services/orgApi';
 import { ApiError } from '../../../services/procurementApi';
 import {
-  changeCount, childLevel, draftFromServer, localErrors, toBatch, treeLines, withRemoved, withRestored,
+  changeCount, childLevel, draftFromServer, localErrors, newNode, toBatch, treeLines, withEmsPicks, withRemoved, withRestored,
+  type EmsPick,
   type Draft, type DraftNode,
 } from './orgDraft';
 
@@ -70,8 +71,8 @@ function useFolding() {
   return { folded, toggle, unfold };
 }
 
-/** Changes kept on screen: edit a node, add one below, delete with the nodes below, take a deletion back. */
-function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: string) => void) {
+/** Changes kept on screen: edit a node, delete it with the nodes below, take a deletion back. */
+function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>) {
   const update = useCallback(
     (key: string, patch: Partial<DraftNode>) =>
       setDraft((d) => {
@@ -81,6 +82,13 @@ function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: 
     [setDraft],
   );
 
+  const remove = useCallback((key: string) => setDraft((d) => withRemoved(d, key)), [setDraft]);
+  const restore = useCallback((key: string) => setDraft((d) => withRestored(d, key)), [setDraft]);
+  return { update, remove, restore };
+}
+
+/** New nodes: a blank one to type, or EMS departments picked in the search. */
+function useDraftAdds(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: string) => void) {
   /** A new node one level below `parentKey` (a plant at the top). */
   const add = useCallback(
     (parentKey: string | null) => {
@@ -88,19 +96,22 @@ function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: 
       setDraft((d) => {
         const level = childLevel(parentKey === null ? null : d.nodes.get(parentKey)?.level ?? null);
         if (!level) return d;
-        const node: DraftNode = {
-          key, code: '', level, parentKey, emsCode: '', budgetKey: null, isActive: true, note: '', ownProcesses: [], updatedAt: null, isNew: true,
-        };
-        return { ...d, nodes: new Map(d.nodes).set(key, node) };
+        return { ...d, nodes: new Map(d.nodes).set(key, newNode(key, '', level, parentKey)) };
       });
       if (parentKey) unfold(parentKey);
     },
     [setDraft, unfold],
   );
 
-  const remove = useCallback((key: string) => setDraft((d) => withRemoved(d, key)), [setDraft]);
-  const restore = useCallback((key: string) => setDraft((d) => withRestored(d, key)), [setDraft]);
-  return { update, add, remove, restore };
+  /** EMS departments one level below `parentKey`, as new nodes. */
+  const addFromEms = useCallback(
+    (parentKey: string, picks: readonly EmsPick[]) => {
+      setDraft((d) => withEmsPicks(d, parentKey, picks, (code) => `new:ems:${code}`));
+      unfold(parentKey);
+    },
+    [setDraft, unfold],
+  );
+  return { add, addFromEms };
 }
 
 interface SaveDeps {
@@ -155,9 +166,10 @@ export function useOrgEditor() {
   const lines = useMemo(() => treeLines(draft.nodes, folded, find), [draft.nodes, folded, find]);
   const changes = useMemo(() => changeCount(draft), [draft]);
   const problems = useMemo(() => localErrors(draft), [draft]);
-  const edits = useDraftEdits(setDraft, unfold);
+  const edits = useDraftEdits(setDraft);
+  const adds = useDraftAdds(setDraft, unfold);
   const saving = useOrgSave({ draft, setDraft, load, blocked: problems.size > 0 });
-  return { draft, lines, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...saving };
+  return { draft, lines, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...adds, ...saving };
 }
 
 export type OrgEditor = ReturnType<typeof useOrgEditor>;

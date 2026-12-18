@@ -5,7 +5,7 @@ import type { OrgLevel } from '../../../services/orgApi';
 import { inputClass } from '../../common/Drawer';
 import { chipClass } from '../masterUi';
 import { ProcessTags, useProcessName } from '../processNames';
-import { ancestors, effectiveBudget, processChoices, shownProcesses, type DraftNode } from './orgDraft';
+import { ancestors, effectiveBudget, parentChoices, processChoices, shownProcesses, type DraftNode } from './orgDraft';
 
 /** Category colours of the levels (tags, not states). */
 const LEVEL_STYLE: Record<OrgLevel, string> = {
@@ -142,7 +142,7 @@ export const BudgetCell: React.FC<CellProps> = ({ nodes, node, disabled, onChang
   );
 };
 
-/** The EMS code, then active and note: plain fields of a node, one cell each. */
+/** The EMS code, active, note and who changed it last: plain fields of a node, one cell each. */
 export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled, onChange }) => {
   const { t } = useLanguage();
   return (
@@ -156,24 +156,49 @@ export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled,
           className={`${smallInput} font-mono`}
         />
       </td>
+      <td className="py-1.5 px-2 text-center">
+        <input
+          type="checkbox"
+          checked={node.isActive}
+          disabled={disabled}
+          onChange={(e) => onChange({ isActive: e.target.checked })}
+          aria-label={t('setup.org.activeOf', { code: node.code })}
+        />
+      </td>
       <td className="py-1.5 px-2">
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={node.isActive}
-            disabled={disabled}
-            onChange={(e) => onChange({ isActive: e.target.checked })}
-            aria-label={t('setup.org.activeOf', { code: node.code })}
-          />
-          <input
-            value={node.note}
-            disabled={disabled}
-            onChange={(e) => onChange({ note: e.target.value })}
-            aria-label={t('setup.org.noteOf', { code: node.code })}
-            className={smallInput}
-          />
-        </div>
+        <input
+          value={node.note}
+          disabled={disabled}
+          onChange={(e) => onChange({ note: e.target.value })}
+          aria-label={t('setup.org.noteOf', { code: node.code })}
+          className={smallInput}
+        />
+      </td>
+      <td className="py-1.5 px-2 text-slate-600 dark:text-slate-300">
+        <div className="truncate" title={node.updatedBy}>{node.updatedBy || '—'}</div>
+        {node.updatedAt && <div className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">{node.updatedAt.slice(0, 16).replace('T', ' ')}</div>}
       </td>
     </>
+  );
+};
+
+/** The node one level up; a plant has none. */
+export const ParentCell: React.FC<CellProps> = ({ nodes, node, disabled, onChange }) => {
+  const { t } = useLanguage();
+  if (node.level === 'PLANT') return <span className="text-slate-500 dark:text-slate-400">—</span>;
+  return (
+    <select
+      value={node.parentKey ?? ''}
+      disabled={disabled}
+      onChange={(e) => onChange({ parentKey: e.target.value })}
+      aria-label={t('setup.org.parentOf', { code: node.code })}
+      className={`${smallInput} font-mono`}
+    >
+      {parentChoices(nodes, node.key).map((n) => (
+        <option key={n.key} value={n.key}>
+          {n.code}
+        </option>
+      ))}
+    </select>
   );
 };

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { permissionsFor } from '../../../utils/permissions';
 import { ApiError } from '../../../services/procurementApi';
 import type { OrgNodeOut } from '../../../services/orgApi';
@@ -22,6 +22,10 @@ const reload = vi.fn(async () => undefined);
 vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => ({ processes, reload }) }));
 const list = vi.fn();
 const save = vi.fn();
+const search = vi.fn();
+vi.mock('../../../services/masterApi', () => ({ departmentsApi: { search: (...a: unknown[]) => search(...a) } }));
+const download = vi.fn();
+vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => download }));
 vi.mock('../../../services/orgApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/orgApi')>()),
   orgApi: { list: (...a: unknown[]) => list(...a), save: (...a: unknown[]) => save(...a) },
@@ -95,5 +99,36 @@ describe('OrganisationPage', () => {
     await screen.findByTitle('T1');
     expect(screen.queryByRole('button', { name: 'Add plant' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete T1' })).toBeNull();
+  });
+
+  it('adds EMS departments below a team as unsaved nodes', async () => {
+    search.mockResolvedValue({
+      departments: [
+        { department_code: 'P5', name: 'Part five', department_id: '1', budget_code: 'T1', budget_name: '', enabled_flag: 'Y', hr_enabled_flag: 'Y' },
+        { department_code: 'U5', name: 'Unit five', department_id: '2', budget_code: 'P5', budget_name: 'Part five', enabled_flag: 'Y', hr_enabled_flag: 'Y' },
+      ],
+    });
+    render(<OrganisationPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add from EMS below T1' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'five' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Search EMS/ }));
+    fireEvent.click(await within(dialog).findByLabelText('Add P5'));
+    fireEvent.click(within(dialog).getByLabelText('Add U5'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add 2' }));
+    expect(search).toHaveBeenCalledWith('tok', { department: 'five', departmentCode: '' });
+    expect((screen.getByLabelText('Code of the new Part') as HTMLInputElement).value).toBe('P5');
+    expect((screen.getByLabelText('Code of the new Unit') as HTMLInputElement).value).toBe('U5');
+    expect(screen.getByRole('button', { name: /Save \(2\)/ })).toBeTruthy();
+  });
+
+  it('exports the tree with every column', async () => {
+    render(<OrganisationPage />);
+    await screen.findByTitle('T1');
+    fireEvent.click(screen.getByRole('button', { name: /^Export$/ }));
+    const [name, rows] = download.mock.calls[0] as [string, string[][]];
+    expect(name).toMatch(/^organisation_\d{8}-\d{4}\.xlsx$/);
+    expect(rows[0]).toEqual(['Level', 'Code', 'Belongs to', 'Department', 'Team', 'EMS code', 'Budget (own)', 'Budget spent', 'Processes', 'Active', 'Note', 'Updated by', 'Updated at']);
+    expect(rows.slice(1).map((r) => r[1])).toEqual(['20001', 'D1', 'T1']);
   });
 });
