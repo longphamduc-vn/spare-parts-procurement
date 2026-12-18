@@ -7,6 +7,7 @@ import { useMasterData } from '../../context/MasterDataContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { lookupQCode } from '../../data/nexacroItems';
 import { mergeCustomName, type evaluateRule } from '../../utils/replenishment';
+import { equipmentOptions, normalizeEmNo } from '../../utils/masterData';
 import type { MinStockMode, ReplenishmentRule } from '../../types/replenishment';
 import type { RuleForm, SetRuleForm } from './ruleForm';
 
@@ -75,11 +76,8 @@ export const RuleScopeSection: React.FC<{ form: RuleForm; set: SetRuleForm }> = 
           ))}
         </select>
       </Field>
-      <Field label="Process" hint="One rule per code, team and process">
+      <Field label="Process *" hint="One rule per code, team and process">
         <div className="flex flex-wrap gap-1">
-          <button type="button" aria-pressed={!form.processStep} onClick={() => set({ processStep: undefined })} className={chipClass(!form.processStep)}>
-            Any
-          </button>
           {[...new Set([...own, ...(form.processStep ? [form.processStep] : [])])].map((p) => (
             <button
               key={p}
@@ -208,7 +206,7 @@ export const MinStockSection: React.FC<{ form: RuleForm; set: SetRuleForm; share
   );
 };
 
-/** Order quantity, default demand reason, machine, owner and note. */
+/** Order quantity, default demand reason, equipment hierarchy, owner and note. */
 export const RuleDetailsSection: React.FC<{
   form: RuleForm;
   set: SetRuleForm;
@@ -217,6 +215,30 @@ export const RuleDetailsSection: React.FC<{
   moq: number | null;
 }> = ({ form, set, owners, moq }) => {
   const { demandReasons, emNoList } = useProcurement();
+  const { emIndex, emNoOptions, lines } = useMasterData();
+  const { t } = useLanguage();
+
+  const records = emNoOptions({ process: form.processStep });
+  const eqOpts = equipmentOptions(records, { machine: form.machineName || undefined, unit: form.ebomUnit || undefined });
+  const modelOptions = [...new Set(lines.flatMap((l) => l.models ?? []))].sort((a, b) => a.localeCompare(b));
+
+  const onEmNoChange = (raw: string) => {
+    const val = raw.toUpperCase();
+    const rec = val.trim() ? emIndex.get(normalizeEmNo(val)) : undefined;
+    if (rec) {
+      const lineCfg = lines.find((l) => l.id === rec.line || l.id.endsWith(rec.line));
+      set({
+        emNo: val,
+        machineName: rec.machine || form.machineName,
+        ebomUnit: rec.unit || form.ebomUnit,
+        ebomAssembly: rec.assembly || form.ebomAssembly,
+        modelProduction: form.modelProduction || lineCfg?.models?.join(', ') || '',
+      });
+    } else {
+      set({ emNo: val });
+    }
+  };
+
   return (
     <section className="grid grid-cols-2 gap-3">
       <Field label="Order qty per cycle" hint={moq && form.orderQty % moq !== 0 ? `Not a multiple of MOQ ${moq}; suggestions round up` : undefined}>
@@ -236,7 +258,7 @@ export const RuleDetailsSection: React.FC<{
         <input
           list="rule-em-no-list"
           value={form.emNo}
-          onChange={(e) => set({ emNo: e.target.value.toUpperCase() })}
+          onChange={(e) => onEmNoChange(e.target.value)}
           placeholder="Optional"
           className={`${inputClass} font-mono`}
         />
@@ -245,6 +267,62 @@ export const RuleDetailsSection: React.FC<{
             <option key={r.id} value={r.emNo}>
               {r.machine} · {r.line}
             </option>
+          ))}
+        </datalist>
+      </Field>
+      <Field label={t('suggestions.hierarchy.modelProduction')}>
+        <input
+          list="rule-model-list"
+          value={form.modelProduction}
+          onChange={(e) => set({ modelProduction: e.target.value })}
+          placeholder="Optional"
+          className={inputClass}
+        />
+        <datalist id="rule-model-list">
+          {modelOptions.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+      </Field>
+      <Field label={t('suggestions.hierarchy.machine')}>
+        <input
+          list="rule-machine-list"
+          value={form.machineName}
+          onChange={(e) => set({ machineName: e.target.value, ebomUnit: '', ebomAssembly: '' })}
+          placeholder="Optional"
+          className={inputClass}
+        />
+        <datalist id="rule-machine-list">
+          {eqOpts.machines.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+      </Field>
+      <Field label={t('suggestions.hierarchy.unit')}>
+        <input
+          list="rule-unit-list"
+          value={form.ebomUnit}
+          onChange={(e) => set({ ebomUnit: e.target.value, ebomAssembly: '' })}
+          placeholder="Optional"
+          className={inputClass}
+        />
+        <datalist id="rule-unit-list">
+          {eqOpts.units.map((u) => (
+            <option key={u} value={u} />
+          ))}
+        </datalist>
+      </Field>
+      <Field label={t('suggestions.hierarchy.assembly')}>
+        <input
+          list="rule-assembly-list"
+          value={form.ebomAssembly}
+          onChange={(e) => set({ ebomAssembly: e.target.value })}
+          placeholder="Optional"
+          className={inputClass}
+        />
+        <datalist id="rule-assembly-list">
+          {eqOpts.assemblies.map((a) => (
+            <option key={a} value={a} />
           ))}
         </datalist>
       </Field>

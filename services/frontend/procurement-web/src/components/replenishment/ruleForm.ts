@@ -19,6 +19,10 @@ export interface RuleForm {
   orderQty: number;
   demandType: string;
   emNo: string;
+  modelProduction: string;
+  machineName: string;
+  ebomUnit: string;
+  ebomAssembly: string;
   ownerId: string;
   note: string;
 }
@@ -49,6 +53,10 @@ export function initialRuleForm(
     orderQty: base?.orderQty ?? defaults.moq,
     demandType: base?.demandType ?? '',
     emNo: base?.emNo ?? '',
+    modelProduction: base?.modelProduction ?? '',
+    machineName: base?.machineName ?? '',
+    ebomUnit: base?.ebomUnit ?? '',
+    ebomAssembly: base?.ebomAssembly ?? '',
     ownerId: base?.ownerId ?? defaults.ownerId,
     note: base?.note ?? '',
   };

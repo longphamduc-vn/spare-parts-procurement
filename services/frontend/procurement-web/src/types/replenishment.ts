@@ -48,12 +48,22 @@ export interface ReplenishmentRule {
   orderQty: number;
   demandType?: DemandType;
   emNo?: string;
+  /** Production model (from line models or entered on the rule). */
+  modelProduction?: string;
+  /** Equipment hierarchy (from EM No master or entered on the rule). */
+  machineName?: string;
+  ebomUnit?: string;
+  ebomAssembly?: string;
   ownerId: string;
   ownerName: string;
   note?: string;
   paused?: boolean;
   createdAt: string;
   updatedAt: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
 }
 
 /** 'TWO_WAY': all members interchangeable. 'ONE_WAY': members replace the primary only. */

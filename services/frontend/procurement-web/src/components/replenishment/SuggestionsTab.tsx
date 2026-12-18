@@ -58,6 +58,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
   const [find, setFind] = useViewState('suggestions:find', '');
   const [sort, setSort] = useViewState<SortState<SuggestionSortField>>('suggestions:sort', { field: null, direction: 'asc' });
   const [onlyMine, setOnlyMine] = useState(false);
+  const [grouped, setGrouped] = useViewState('suggestions:grouped', true);
   // Engineers follow the header's team (all teams until it is known); LEC sees all teams.
   const [teamFilter, setTeamFilter] = useFollowedState(currentRole === 'REQUESTOR' && currentTeam ? currentTeam : 'ALL');
   const [hideHandled, setHideHandled] = useState(true);
@@ -224,6 +225,9 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
         <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.hideHandledTip')}>
           <input type="checkbox" checked={hideHandled} onChange={(e) => setHideHandled(e.target.checked)} /> {t('suggestions.hideHandled')}
         </label>
+        <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.groupByHierarchyTip')}>
+          <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> {t('suggestions.groupByHierarchy')}
+        </label>
       </FilterBar>
 
       <div className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
@@ -238,6 +242,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
         ) : (
           <SuggestionsTable
             rows={shown}
+            grouped={grouped}
             sort={sort}
             onSort={(field) => setSort((cur) => nextSort(cur, field, SUGGESTION_DESC_FIRST.includes(field)))}
             selected={selected}

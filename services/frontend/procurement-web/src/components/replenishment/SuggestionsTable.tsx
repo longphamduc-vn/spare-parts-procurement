@@ -1,8 +1,16 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlarmClock, SkipForward } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
+import { useMasterData } from '../../context/MasterDataContext';
 import { usePermissions } from '../../hooks/usePermissions';
+import {
+  buildHierarchyTree,
+  flattenHierarchy,
+  formatAuditDateTime,
+  resolveRuleHierarchy,
+} from '../../utils/replenishmentGrouping';
+import { HierarchyGroupRow } from './HierarchyGroupRow';
 import type { ItemStatus } from '../../services/itemsApi';
 import type { ReplenishmentSuggestion, SuggestionUrgency } from '../../types/replenishment';
 import type { VerdictResult } from '../../utils/qcodeVerdict';
@@ -53,7 +61,7 @@ export function reasonLines(s: ReplenishmentSuggestion, uom: string, t: T, teamN
   return { main: main.join(' · '), note: note.join(' · ') };
 }
 
-const td = 'py-2.5 px-3';
+const td = 'py-2 px-2';
 /** Same look as the rule button of the In app column. */
 const iconButton =
   'p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 dark:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
@@ -64,6 +72,7 @@ const iconButton =
  */
 export const SuggestionsTable: React.FC<{
   rows: SuggestionRow[];
+  grouped?: boolean;
   sort: SortState<SuggestionSortField>;
   onSort: (field: SuggestionSortField) => void;
   selected: ReadonlySet<string>;
@@ -78,11 +87,38 @@ export const SuggestionsTable: React.FC<{
   onSnooze: (s: ReplenishmentSuggestion) => void;
   onSkip: (s: ReplenishmentSuggestion) => void;
   onEditRule: (ruleId: string) => void;
-}> = ({ rows, sort, onSort, selected, onToggle, onToggleAll, statusFor, ssoMode, verdictFor, onOpen, onQty, onAdd, onSnooze, onSkip, onEditRule }) => {
+}> = ({ rows, grouped = true, sort, onSort, selected, onToggle, onToggleAll, statusFor, ssoMode, verdictFor, onOpen, onQty, onAdd, onSnooze, onSkip, onEditRule }) => {
   const { t } = useLanguage();
   const can = usePermissions();
   const { ruleById, teamName, leadTimeFor, openReqsByCode, rulesByCode, groupByCode, cartCountByCode, customNames } = useReplenishment();
+  const { emIndex, lines } = useMasterData();
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.s.ruleId));
+
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const items = useMemo(() => {
+    if (!grouped) return rows.map((row) => ({ kind: 'row' as const, row }));
+    const ctx = {
+      teamName,
+      emIndex,
+      lines,
+      anyProcessLabel: t('suggestions.anyProcess'),
+      unassignedLabel: '—',
+    };
+    const tree = buildHierarchyTree(
+      rows,
+      (r) => resolveRuleHierarchy(ruleById.get(r.s.ruleId), { team: r.s.team, processStep: r.s.processStep }, ctx),
+      '—',
+    );
+    return flattenHierarchy(tree, collapsed);
+  }, [grouped, rows, ruleById, teamName, emIndex, lines, t, collapsed]);
 
   return (
     <div className="overflow-x-auto">
@@ -93,12 +129,31 @@ export const SuggestionsTable: React.FC<{
           keys={{ code: 'code', stock: 'stock', leadTime: 'leadTime', price: 'price' }}
           allSelected={allSelected}
           onToggleAll={onToggleAll}
-          afterDescription={<th className={`${td} min-w-[180px]`}>{t('suggestions.colReason')}</th>}
+          afterDescription={
+            <>
+              <th className={`${td} min-w-[150px]`}>{t('suggestions.colReason')}</th>
+              <th className={`${td} w-28`}>{t('suggestions.colCycleSafety')}</th>
+              <th className={`${td} w-36`}>{t('suggestions.colAudit')}</th>
+            </>
+          }
           beforeInApp={<SortHeader field="amount" label={t('suggestions.qty')} sort={sort} onSort={onSort} className="w-24" align="right" title={t('suggestions.colAmount')} />}
         />
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-          {rows.map((r) => {
+          {items.map((entry) => {
+            if (entry.kind === 'group') {
+              return (
+                <HierarchyGroupRow
+                  key={entry.node.key}
+                  node={entry.node}
+                  collapsed={entry.collapsed}
+                  colSpan={13}
+                  onToggle={toggleGroup}
+                />
+              );
+            }
+            const r = entry.row;
             const { s, item } = r;
+            const rule = ruleById.get(s.ruleId);
             const code = item.item_code;
             const status = statusFor(code);
             const amount = rowAmount(r);
@@ -106,6 +161,17 @@ export const SuggestionsTable: React.FC<{
             const isSelected = selected.has(s.ruleId);
             const cartCount = cartCountByCode.get(code) ?? 0;
             const open = (kind: ItemOpen['kind'], focus?: ItemOpen['focus']) => onOpen({ kind, item, focus, focusKey: Date.now() });
+            const cycleText = rule?.periodic ? t('rules.every', { n: rule.periodic.intervalDays }) : '—';
+            const safetyText =
+              rule?.minStock !== undefined
+                ? rule.targetStock !== undefined
+                  ? `${t('suggestions.safetyLabel')} ${rule.minStock} → ${rule.targetStock}`
+                  : `${t('suggestions.safetyLabel')} ${rule.minStock}`
+                : '—';
+            const registeredBy = rule?.createdByName || rule?.ownerName || '—';
+            const updatedBy = rule?.updatedByName || rule?.updatedBy || rule?.ownerName || '—';
+            const registeredAt = formatAuditDateTime(rule?.createdAt);
+            const updatedAt = formatAuditDateTime(rule?.updatedAt);
             return (
               <tr
                 key={s.ruleId}
@@ -125,6 +191,18 @@ export const SuggestionsTable: React.FC<{
                   </div>
                   <div className={`line-clamp-1 ${s.blocked ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`} title={reason.note}>
                     {s.blocked ? `${t('suggestions.blocked')} · ${reason.note}` : reason.note}
+                  </div>
+                </td>
+                <td className={td}>
+                  <div className="text-slate-700 dark:text-slate-300 whitespace-nowrap truncate" title={cycleText}>{cycleText}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap truncate" title={safetyText}>{safetyText}</div>
+                </td>
+                <td className={td}>
+                  <div className="text-slate-700 dark:text-slate-300 whitespace-nowrap truncate" title={`${registeredAt} · ${registeredBy}`}>
+                    <span className="font-mono tabular-nums">{registeredAt.slice(0, 10)}</span> · {registeredBy}
+                  </div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap truncate" title={`${t('suggestions.updatedByShort')}: ${updatedBy} (${updatedAt})`}>
+                    {t('suggestions.updatedByShort')}: {updatedBy}
                   </div>
                 </td>
                 <VerdictCell verdict={verdictFor(item)} onReason={(why) => open('detail', reasonTarget(why))} />

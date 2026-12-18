@@ -21,8 +21,9 @@ import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { CodeCell, DescriptionCell } from '../qcode/table/QCodeCells';
 import { GREY_CHIP } from '../qcode/ItemBadges';
+import type { ReplenishmentRule } from '../../types/replenishment';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
-import { exportRulesTable, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
+import { exportRulesTable, ruleSheetOptions, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
 import { useMasterData } from '../../context/MasterDataContext';
 import { NewRuleDialog } from './NewRuleDialog';
 import { periodicSchedule } from '../../utils/replenishment';
@@ -31,6 +32,13 @@ import { minStockThreshold } from '../../utils/replenishment';
 import { RuleDrawer } from './RuleDrawer';
 import { RuleImportModal } from './RuleImportModal';
 import { ReadOnlyNotice } from '../common/Tabs';
+import {
+  buildHierarchyTree,
+  flattenHierarchy,
+  formatAuditDateTime,
+  resolveRuleHierarchy,
+} from '../../utils/replenishmentGrouping';
+import { HierarchyGroupRow } from './HierarchyGroupRow';
 
 
 type TypeFilter = 'ALL' | 'PERIODIC' | 'MIN_STOCK';
@@ -54,7 +62,7 @@ const StockBar: React.FC<{ available: number; min: number }> = ({ available, min
 /** `actionsSlot`: where the screen's tab line takes this tab's actions (else they sit above the card). */
 export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actionsSlot }) => {
   const { currentUser, teamsList, currentTeam } = useProcurement();
-  const { processes } = useMasterData();
+  const { processes, emIndex, lines } = useMasterData();
   const canEdit = usePermissions().editRules;
   const { rules, groupByCode, customNames, setRulesPaused, removeRules, upsertRules, leadTimeFor, teamName } = useReplenishment();
   const notify = useToast();
@@ -77,12 +85,35 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
   const [onlyMine, setOnlyMine] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [teamFilter, setTeamFilter] = useState('ALL');
+  const [processFilter, setProcessFilter] = useState('ALL');
+  const [modelFilter, setModelFilter] = useState('ALL');
+  const [machineFilter, setMachineFilter] = useState('ALL');
+  const [grouped, setGrouped] = useViewState('rules:grouped', true);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   /** Drawer target: new rules for codes, or existing rules by id. */
   const [drawer, setDrawer] = useState<{ codes?: string[]; ruleIds?: string[] } | null>(null);
   const [askCodes, setAskCodes] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
   const now = useMemo(() => new Date(), []);
+
+  const hierarchyCtx = useMemo(
+    () => ({ teamName, emIndex, lines, anyProcessLabel: t('rules.anyProcess'), unassignedLabel: '—' }),
+    [teamName, emIndex, lines, t],
+  );
+  // Model production and machine of each rule (from the rule or its EM No), for the filters.
+  const placeById = useMemo(() => {
+    const out = new Map<string, { models: string[]; machine: string }>();
+    rules.forEach((r) => {
+      const path = resolveRuleHierarchy(r, { team: r.team, processStep: r.processStep }, hierarchyCtx);
+      out.set(r.id, { models: path[2].split(', ').filter((m) => m !== '—'), machine: path[3] });
+    });
+    return out;
+  }, [rules, hierarchyCtx]);
+  const uniqueSorted = (values: Iterable<string>) => [...new Set(values)].filter((v) => v && v !== '—').sort();
+  const processOptions = useMemo(() => uniqueSorted(rules.map((r) => r.processStep ?? '')), [rules]);
+  const modelOptions = useMemo(() => uniqueSorted([...placeById.values()].flatMap((p) => p.models)), [placeById]);
+  const machineOptions = useMemo(() => uniqueSorted([...placeById.values()].map((p) => p.machine)), [placeById]);
 
   // Rules the type / team / owner filters and the find box leave; the chips count these.
   const base = useMemo(() => {
@@ -93,6 +124,9 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
         if (typeFilter === 'MIN_STOCK' && r.minStock === undefined) return false;
         if (onlyMine && r.ownerId !== currentUser.employeeId) return false;
         if (teamFilter !== 'ALL' && r.team !== teamFilter) return false;
+        if (processFilter !== 'ALL' && r.processStep !== processFilter) return false;
+        if (modelFilter !== 'ALL' && !placeById.get(r.id)?.models.includes(modelFilter)) return false;
+        if (machineFilter !== 'ALL' && placeById.get(r.id)?.machine !== machineFilter) return false;
         if (!q) return true;
         const item = lookupQCode(r.itemCode);
         return [r.itemCode, customNames[r.itemCode], item?.description, item?.model, r.ownerName, groupByCode.get(r.itemCode)?.name, teamName(r.team), r.processStep]
@@ -109,12 +143,36 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
           schedule: r.periodic ? periodicSchedule(r.periodic.lastOrderedAt, r.periodic.intervalDays, now) : null,
         };
       });
-  }, [rules, query, typeFilter, onlyMine, teamFilter, currentUser.employeeId, customNames, groupByCode, teamName, now]);
+  }, [rules, query, typeFilter, onlyMine, teamFilter, processFilter, modelFilter, machineFilter, placeById, currentUser.employeeId, customNames, groupByCode, teamName, now]);
   const rows = useMemo(() => sortRules(base.filter((r) => matchesChip(r, chip)), sort), [base, chip, sort]);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   // A filter that leaves fewer rows keeps the last page there is.
   const shownPage = Math.min(page, pageCount - 1);
   const pageRows = rows.slice(shownPage * pageSize, (shownPage + 1) * pageSize);
+
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // Any filter shows a flat list: the hierarchy groups are for browsing the whole list.
+  const filtering =
+    query.trim() !== '' || typeFilter !== 'ALL' || onlyMine || chip !== 'ALL' ||
+    [teamFilter, processFilter, modelFilter, machineFilter].some((f) => f !== 'ALL');
+  const showGroups = grouped && !filtering;
+
+  const displayItems = useMemo(() => {
+    if (!showGroups) return pageRows.map((row) => ({ kind: 'row' as const, row }));
+    const tree = buildHierarchyTree(
+      pageRows,
+      (r) => resolveRuleHierarchy(r.rule, { team: r.rule.team, processStep: r.rule.processStep }, hierarchyCtx),
+      '—',
+    );
+    return flattenHierarchy(tree, collapsed);
+  }, [showGroups, pageRows, hierarchyCtx, collapsed]);
 
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.rule.id));
   const selectedRules = rules.filter((r) => selected.has(r.id));
@@ -133,13 +191,20 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
     notify(t('rules.deleted', { n: ids.length }), { undo: () => upsertRules(removed) });
   };
 
+  const example = useMemo(() => templateExample(teamsList, processes, currentTeam), [teamsList, processes, currentTeam]);
+  const sheetOptions = useMemo(() => ruleSheetOptions(example, t('ruleImport.sheetNotice')), [example, t]);
+  const ruleInfo = (r: ReplenishmentRule) => ({
+    description: lookupQCode(r.itemCode)?.description,
+    machine: placeById.get(r.id)?.machine,
+  });
+
   // The screen's actions sit on the tab line, as in Part lookup; the card below finds and filters.
   const actions = (
     <>
       <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('rules.shown', { shown: rows.length, total: rules.length })}</span>
       <button
         type="button"
-        onClick={() => download(`replenishment_rules_${now.toISOString().slice(0, 10)}.xlsx`, exportRulesTable(rules, leadTimeFor, (c) => customNames[c]), 'Rules')}
+        onClick={() => download(`replenishment_rules_${now.toISOString().slice(0, 10)}.xlsx`, exportRulesTable(rules, leadTimeFor, (c) => customNames[c], ruleInfo), 'Rules', sheetOptions)}
         disabled={rules.length === 0}
         className={`${buttonClass.secondary} whitespace-nowrap`}
       >
@@ -147,7 +212,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       </button>
       {canEdit && (
         <>
-          <button type="button" onClick={() => download('replenishment_rules_template.xlsx', ruleTemplateTable(templateExample(teamsList, processes, currentTeam)), 'Rules')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+          <button type="button" onClick={() => download('replenishment_rules_template.xlsx', ruleTemplateTable(example), 'Rules', sheetOptions)} className={`${buttonClass.secondary} whitespace-nowrap`}>
             <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
           </button>
           <button type="button" onClick={() => setImportOpen(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>
@@ -187,8 +252,23 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
               </option>
             ))}
           </select>
+          {[
+            { label: t('rules.processFilter'), all: t('rules.allProcesses'), value: processFilter, set: setProcessFilter, options: processOptions },
+            { label: t('rules.modelFilter'), all: t('rules.allModels'), value: modelFilter, set: setModelFilter, options: modelOptions },
+            { label: t('rules.machineFilter'), all: t('rules.allMachines'), value: machineFilter, set: setMachineFilter, options: machineOptions },
+          ].map((f) => (
+            <select key={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} className={`${inputClass} !w-40`} aria-label={f.label}>
+              <option value="ALL">{f.all}</option>
+              {f.options.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          ))}
           <label className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('rules.mine')}
+          </label>
+          <label className="inline-flex items-center gap-1.5 whitespace-nowrap" title={filtering ? t('rules.groupOffWhileFiltering') : t('suggestions.groupByHierarchyTip')}>
+            <input type="checkbox" checked={showGroups} disabled={filtering} onChange={(e) => setGrouped(e.target.checked)} /> {t('suggestions.groupByHierarchy')}
           </label>
         </div>
       </section>
@@ -230,7 +310,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
           />
         </div>
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1360px] table-fixed text-xs">
+        <table className="w-full table-fixed text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wider whitespace-nowrap text-slate-500 text-left dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
             <tr>
               <th className="py-2.5 px-3 w-10">
@@ -249,7 +329,8 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
               <SortHeader field="stock" label={t('rules.colStock')} sort={sort} onSort={onSort} className="w-40" title={t('rules.colStockTip')} />
               <th className="py-2.5 px-3 w-16 text-right">{t('rules.colQty')}</th>
               <th className="py-2.5 px-3 w-16">{t('rules.colReason')}</th>
-              <SortHeader field="owner" label={t('rules.colOwner')} sort={sort} onSort={onSort} className="w-32" />
+              <SortHeader field="owner" label={t('rules.colOwner')} sort={sort} onSort={onSort} className="w-40" />
+              <th className="py-2.5 px-3 w-40">{t('rules.colUpdated')}</th>
               <th className="py-2.5 px-3 w-36">{t('rules.colGroup')}</th>
               <th className="py-2.5 px-3 w-28" />
             </tr>
@@ -257,13 +338,30 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {rows.length === 0 && (
               <tr>
-                <td colSpan={11} className="py-12 text-center text-slate-500 dark:text-slate-400">
+                <td colSpan={12} className="py-12 text-center text-slate-500 dark:text-slate-400">
                   <Repeat className="w-7 h-7 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                   {rules.length === 0 ? t('rules.emptyNone') : t('rules.emptyFiltered')}
                 </td>
               </tr>
             )}
-            {pageRows.map(({ rule, item, group, stock, schedule, threshold }) => (
+            {displayItems.map((entry) => {
+              if (entry.kind === 'group') {
+                return (
+                  <HierarchyGroupRow
+                    key={entry.node.key}
+                    node={entry.node}
+                    collapsed={entry.collapsed}
+                    colSpan={12}
+                    onToggle={toggleGroup}
+                  />
+                );
+              }
+              const { rule, item, group, stock, schedule, threshold } = entry.row;
+              const registeredBy = rule.createdByName || rule.ownerName || '—';
+              const registeredAt = formatAuditDateTime(rule.createdAt);
+              const updatedBy = rule.updatedByName || rule.updatedBy || rule.ownerName || '—';
+              const updatedAt = formatAuditDateTime(rule.updatedAt);
+              return (
               <tr
                 key={rule.id}
                 aria-label={item ? t('suggestions.detailsOf', { code: rule.itemCode }) : undefined}
@@ -351,7 +449,14 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
                   {rule.orderQty} {item?.uom}
                 </td>
                 <td className="py-2.5 px-3 truncate" title={rule.demandType || undefined}>{rule.demandType || '—'}</td>
-                <td className="py-2.5 px-3 truncate" title={rule.ownerName}>{rule.ownerName}</td>
+                <td className="py-2.5 px-3">
+                  <div className="truncate" title={registeredBy}>{registeredBy}</div>
+                  <div className="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">{registeredAt}</div>
+                </td>
+                <td className="py-2.5 px-3">
+                  <div className="truncate" title={updatedBy}>{updatedBy}</div>
+                  <div className="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">{updatedAt}</div>
+                </td>
                 <td className="py-2.5 px-3 truncate" title={group ? `${group.name} (${group.codes.length})` : undefined}>
                   {group ? `${group.name} (${group.codes.length})` : '—'}
                 </td>
@@ -375,7 +480,8 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
                   </div>}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         </div>

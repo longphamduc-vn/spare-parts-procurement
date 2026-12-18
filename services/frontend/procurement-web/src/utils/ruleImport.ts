@@ -1,6 +1,7 @@
 import type { NexacroItemInfo } from '../data/nexacroItems';
 import type { ProcessType } from '../types/equipment';
 import type { MinStockMode, ReplenishmentRule, SubstituteGroup } from '../types/replenishment';
+import type { XlsxSheetOptions } from './xlsx';
 import { DEFAULT_REMIND_DAYS, mergeCustomName, ruleConflicts, ruleKey } from './replenishment';
 
 const MIN_MODES: Record<string, MinStockMode> = {
@@ -22,13 +23,15 @@ export const RULE_TEMPLATE_COLUMNS = [
   'target_stock',
   'min_mode',
   'order_qty',
-  'demand_type',
+  'model_production',
   'em_no',
   'owner_id',
   'substitute_group',
   'group_primary',
   'lead_time_days',
   'note',
+  'description',
+  'machine',
 ] as const;
 
 export type RuleColumn = (typeof RULE_TEMPLATE_COLUMNS)[number];
@@ -46,7 +49,8 @@ const HEADER_ALIASES: Record<string, RuleColumn> = {
   min_stock: 'min_stock', min: 'min_stock', minimum_stock: 'min_stock',
   target_stock: 'target_stock', target: 'target_stock',
   order_qty: 'order_qty', qty: 'order_qty', quantity: 'order_qty',
-  demand_type: 'demand_type', reason: 'demand_type', demand: 'demand_type',
+  model_production: 'model_production', model: 'model_production', production_model: 'model_production',
+  description: 'description', machine: 'machine',
   em_no: 'em_no', emno: 'em_no',
   owner_id: 'owner_id', owner: 'owner_id',
   substitute_group: 'substitute_group', group: 'substitute_group',
@@ -85,11 +89,8 @@ export interface ImportContext {
   existingRules: readonly ReplenishmentRule[];
   /** Configured teams; the team column accepts an id or a name. */
   teams: readonly { id: string; name: string }[];
-  /** Team used when the team column is empty. */
-  defaultTeam: string;
   makeId: () => string;
   existingGroups: readonly SubstituteGroup[];
-  demandTypes: readonly string[];
   resolveOwner: (id: string) => string | null;
   /** Current custom name of a code, if any. */
   customNameFor?: (code: string) => string | undefined;
@@ -145,11 +146,27 @@ function parseCycle(raw: string, errors: string[]): number | undefined {
   return undefined;
 }
 
-/** Validate parsed table rows (first row = header) into a preview. Nothing is applied. */
-export function previewRuleImport(table: string[][], ctx: ImportContext): ImportPreview {
-  const counts: Record<ImportRowStatus, number> = { NEW: 0, UPDATE: 0, ERROR: 0 };
-  if (table.length === 0) return { rows: [], missingColumns: ['qcode'], counts };
+const isHeaderRow = (row: readonly string[]) => row.some((h) => HEADER_ALIASES[normaliseHeader(h)] === 'qcode');
 
+/** The table from its header row on: the template's first row is an instruction for the user. */
+export function dropNoticeRows(table: string[][]): string[][] {
+  return table.slice(noticeRowCount(table));
+}
+
+/** Rows above the header row; the preview adds them to its line numbers so they match the sheet. */
+export function noticeRowCount(table: readonly (readonly string[])[]): number {
+  return Math.max(0, table.slice(0, 3).findIndex(isHeaderRow));
+}
+
+/** Columns an export fills for information; a row with nothing else is a cleared row. */
+const INFO_COLUMNS: ReadonlySet<RuleColumn> = new Set(['description', 'machine']);
+
+/** Validate parsed table rows (first row = header) into a preview. Nothing is applied. */
+export function previewRuleImport(rawTable: string[][], ctx: ImportContext): ImportPreview {
+  const counts: Record<ImportRowStatus, number> = { NEW: 0, UPDATE: 0, ERROR: 0 };
+  const table = dropNoticeRows(rawTable);
+  const firstLine = noticeRowCount(rawTable) + 2;
+  if (table.length === 0) return { rows: [], missingColumns: ['qcode'], counts };
   const columnIndex = new Map<RuleColumn, number>();
   table[0].forEach((h, i) => {
     const col = HEADER_ALIASES[normaliseHeader(h)];
@@ -165,11 +182,13 @@ export function previewRuleImport(table: string[][], ctx: ImportContext): Import
   const lastLineForKey = new Map<string, number>();
 
   table.slice(1).forEach((cells, idx) => {
-    const line = idx + 2;
+    const line = idx + firstLine;
     const get = (col: RuleColumn) => {
       const i = columnIndex.get(col);
       return i === undefined ? '' : (cells[i] ?? '').trim();
     };
+    // Locked information cells stay when a user clears a row in the sheet: such a row is skipped.
+    if ([...columnIndex.keys()].every((col) => INFO_COLUMNS.has(col) || get(col) === '')) return;
     const errors: string[] = [];
     const warnings: string[] = [];
     const code = get('qcode').toUpperCase().replace(/\s+/g, '');
@@ -212,12 +231,14 @@ export function previewRuleImport(table: string[][], ctx: ImportContext): Import
     const rawTeam = get('team');
     const team = rawTeam
       ? ctx.teams.find((t) => t.id.toLowerCase() === rawTeam.toLowerCase() || t.name.toLowerCase() === rawTeam.toLowerCase())?.id
-      : ctx.defaultTeam;
-    if (!team) errors.push(`team "${rawTeam}" is not configured (${ctx.teams.map((t) => t.id).join(', ')})`);
+      : undefined;
+    if (!rawTeam) errors.push(`team is empty (${ctx.teams.map((t) => t.id).join(', ')})`);
+    else if (!team) errors.push(`team "${rawTeam}" is not configured (${ctx.teams.map((t) => t.id).join(', ')})`);
 
     const rawProcess = get('process').toUpperCase();
     const processStep: ProcessType | undefined = ctx.processes.find((x) => x === rawProcess);
-    if (rawProcess && !processStep) errors.push(`process "${rawProcess}" must be one of ${ctx.processes.join(', ')}`);
+    if (!rawProcess) errors.push(`process is empty: a rule is registered for one process (${ctx.processes.join(', ')})`);
+    else if (!processStep) errors.push(`process "${rawProcess}" must be one of ${ctx.processes.join(', ')}`);
     const handled = team && processStep ? ctx.teamProcesses?.(team) ?? [] : [];
     if (processStep && handled.length && !handled.includes(processStep)) warnings.push(`team ${team} does not handle ${processStep} (Settings > Teams)`);
 
@@ -225,11 +246,6 @@ export function previewRuleImport(table: string[][], ctx: ImportContext): Import
     const minStockMode = rawMode ? MIN_MODES[rawMode] : undefined;
     if (rawMode && !minStockMode) errors.push(`min_mode "${rawMode}" must be OWN, SHARED or POOLED`);
     if (minStockMode && minStock === undefined) warnings.push('min_mode ignored: no min_stock');
-
-    const demandType = get('demand_type');
-    if (demandType && !ctx.demandTypes.includes(demandType)) {
-      errors.push(`demand_type "${demandType}" is not configured (${ctx.demandTypes.join(', ')})`);
-    }
 
     let ownerId = ctx.currentUser.employeeId;
     let ownerName = ctx.currentUser.name;
@@ -295,8 +311,9 @@ export function previewRuleImport(table: string[][], ctx: ImportContext): Import
         minStock,
         targetStock,
         orderQty,
-        demandType: demandType || undefined,
+        demandType: existing?.demandType,
         emNo: get('em_no') || undefined,
+        modelProduction: get('model_production') || undefined,
         ownerId,
         ownerName,
         note: get('note') || undefined,
@@ -411,10 +428,19 @@ export function applyRuleImport(
  * The template and the export, column by column: readable titles (the import also reads the keys),
  * the rule first, then the code's own team name and lead time. Substitute groups have their own file.
  */
-export const RULE_TEMPLATE_LAYOUT: readonly { key: RuleColumn; title: string; required?: boolean }[] = [
+/** Read-only facts an export shows next to a rule. */
+export interface RuleInfo {
+  description?: string;
+  machine?: string;
+}
+
+export const RULE_TEMPLATE_LAYOUT: readonly { key: RuleColumn; title: string; required?: boolean; /** Shown for information: locked in the sheet, ignored on import. */ info?: boolean }[] = [
   { key: 'qcode', title: 'Q-Code', required: true },
-  { key: 'team', title: 'Team' },
-  { key: 'process', title: 'Process' },
+  { key: 'description', title: 'Description', info: true },
+  { key: 'team', title: 'Team', required: true },
+  { key: 'process', title: 'Process', required: true },
+  { key: 'model_production', title: 'Model production' },
+  { key: 'machine', title: 'Machine', info: true },
   { key: 'min_stock', title: 'Min stock' },
   { key: 'target_stock', title: 'Target stock' },
   { key: 'min_mode', title: 'Min mode' },
@@ -422,7 +448,6 @@ export const RULE_TEMPLATE_LAYOUT: readonly { key: RuleColumn; title: string; re
   { key: 'last_ordered', title: 'Last ordered' },
   { key: 'remind_days', title: 'Remind days' },
   { key: 'order_qty', title: 'Order qty' },
-  { key: 'demand_type', title: 'Demand type' },
   { key: 'em_no', title: 'EM No' },
   { key: 'owner_id', title: 'Owner ID' },
   { key: 'note', title: 'Note' },
@@ -437,6 +462,7 @@ export function exportRulesTable(
   rules: readonly ReplenishmentRule[],
   leadTimeFor: (code: string) => number | undefined = () => undefined,
   customNameFor: (code: string) => string | undefined = () => undefined,
+  info: (rule: ReplenishmentRule) => RuleInfo = () => ({}),
 ): (string | number | undefined)[][] {
   const cycleName = (days: number) =>
     Object.entries(CYCLE_DAYS).find(([, d]) => d === days)?.[0] ?? String(days);
@@ -452,7 +478,9 @@ export function exportRulesTable(
       case 'last_ordered': return r.periodic ? r.periodic.lastOrderedAt.slice(0, 10) : '';
       case 'remind_days': return r.periodic ? r.periodic.remindDays : '';
       case 'order_qty': return r.orderQty;
-      case 'demand_type': return r.demandType;
+      case 'model_production': return r.modelProduction;
+      case 'description': return info(r).description;
+      case 'machine': return info(r).machine;
       case 'em_no': return r.emNo;
       case 'owner_id': return r.ownerId;
       case 'note': return r.note;
@@ -493,8 +521,28 @@ export function ruleTemplateTable(example: TemplateExample): string[][] {
   const [process = '', otherProcess = process] = example.processes;
   return [
     TEMPLATE_HEADER,
-    row({ qcode: 'QCAC06726', team, min_stock: '10', target_stock: '20', min_mode: 'POOLED', order_qty: '20', demand_type: 'PD', note: 'Min stock, pooled with other teams', custom_name: 'Air hose 6mm', lead_time_days: '14' }),
-    ...(otherTeam ? [row({ qcode: 'QCAC06726', team: otherTeam, process: otherProcess, min_stock: '6', min_mode: 'POOLED', demand_type: 'PD', note: 'Same code, another team' })] : []),
-    row({ qcode: 'QCAD08935', team, process, cycle: 'MONTHLY', last_ordered: '2026-11-01', remind_days: '7', order_qty: '20', demand_type: 'MP', note: 'Periodic for one process', lead_time_days: '21' }),
+    row({ qcode: 'QCAC06726', team, min_stock: '10', target_stock: '20', min_mode: 'POOLED', order_qty: '20', process, note: 'Min stock, pooled with other teams', custom_name: 'Air hose 6mm', lead_time_days: '14' }),
+    ...(otherTeam ? [row({ qcode: 'QCAC06726', team: otherTeam, process: otherProcess, min_stock: '6', min_mode: 'POOLED', note: 'Same code, another team' })] : []),
+    row({ qcode: 'QCAD08935', team, process, cycle: 'MONTHLY', last_ordered: '2026-11-01', remind_days: '7', order_qty: '20', note: 'Periodic for one process', lead_time_days: '21' }),
   ];
+}
+
+/**
+ * How the template and the export look in Excel: the instruction row, dropdowns for the columns with
+ * fixed values, locked information columns, and the required columns' headers highlighted.
+ */
+export function ruleSheetOptions(example: TemplateExample, notice: string): XlsxSheetOptions {
+  const at = (key: RuleColumn) => RULE_TEMPLATE_LAYOUT.findIndex((c) => c.key === key);
+  const all = RULE_TEMPLATE_LAYOUT.map((c, i) => ({ c, i }));
+  return {
+    notice,
+    lists: {
+      [at('team')]: example.teams,
+      [at('process')]: example.processes,
+      [at('min_mode')]: ['OWN', 'SHARED', 'POOLED'],
+      [at('cycle')]: Object.keys(CYCLE_DAYS),
+    },
+    readOnly: all.filter(({ c }) => c.info).map(({ i }) => i),
+    required: all.filter(({ c }) => c.required).map(({ i }) => i),
+  };
 }

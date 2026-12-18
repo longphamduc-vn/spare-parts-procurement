@@ -71,18 +71,27 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
       orderQty: form.orderQty,
       demandType: form.demandType || undefined,
       emNo: form.emNo.trim() || undefined,
+      modelProduction: form.modelProduction.trim() || undefined,
+      machineName: form.machineName.trim() || undefined,
+      ebomUnit: form.ebomUnit.trim() || undefined,
+      ebomAssembly: form.ebomAssembly.trim() || undefined,
       ownerId: form.ownerId,
       ownerName: owner?.name ?? form.ownerId,
       note: form.note.trim() || undefined,
       paused: prev?.paused,
       createdAt: prev?.createdAt ?? now,
       updatedAt: now,
+      createdBy: prev?.createdBy ?? currentUser.employeeId,
+      createdByName: prev?.createdByName ?? currentUser.name,
+      updatedBy: currentUser.employeeId,
+      updatedByName: currentUser.name,
     };
   };
 
   const drafts = isEdit ? editing.map((r) => buildRule(r.itemCode, r)) : codes.map((c) => buildRule(c));
 
   const errors = ruleFormErrors(form, canEdit);
+  if (drafts.some((d) => !d.processStep)) errors.push('Choose a process: a rule is registered for one process.');
   const others = rules.filter((r) => !ruleIds.includes(r.id));
   for (const d of drafts) {
     for (const problem of ruleConflicts(d, others)) errors.push(codes.length > 1 ? `${d.itemCode}: ${problem}` : problem);

@@ -9,6 +9,10 @@ export type XlsxCell = string | number | undefined | null;
 
 /** Header fill, ARGB: slate-200 of the app palette. */
 const HEADER_FILL_ARGB = 'FFE2E8F0';
+/** Header of a required column (amber), locked information columns (slate-100), the notice row (yellow). */
+const REQUIRED_FILL_ARGB = 'FFFDE68A';
+const LOCKED_FILL_ARGB = 'FFF1F5F9';
+const NOTICE_FILL_ARGB = 'FFFEF9C3';
 const MIN_WIDTH = 8;
 const MAX_WIDTH = 60;
 /** Numbers Excel keeps exactly; longer digit strings (IDs) stay text. */
@@ -171,34 +175,76 @@ export function columnName(index: number): string {
 const isNumberCell = (v: XlsxCell): v is number | string =>
   typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && NUMBER_TEXT.test(v) && v.replace(/\D/g, '').length <= MAX_NUMBER_DIGITS;
 
-function sheetXml(rows: readonly (readonly XlsxCell[])[]): string {
+/** What a sheet can add on top of plain rows: an instruction row, dropdown, locked and required columns. */
+export interface XlsxSheetOptions {
+  /** Instruction text in a merged first row; the header row moves to row 2. */
+  notice?: string;
+  /** Columns (0-based) whose cells are picked from a list. */
+  lists?: Readonly<Record<number, readonly string[]>>;
+  /** Columns that only show information: greyed and locked (the sheet is protected, without a password). */
+  readOnly?: readonly number[];
+  /** Columns that must not be left empty: their header is highlighted. */
+  required?: readonly number[];
+}
+
+// Cell styles (see STYLES_XML): header, header of a required column, editable body, locked body, notice.
+const STYLE = { header: 1, headerRequired: 2, editable: 3, locked: 4, notice: 5 } as const;
+/** Rows a dropdown reaches below the header, so a user can add rows. */
+const LIST_ROWS = 2000;
+
+function sheetXml(rows: readonly (readonly XlsxCell[])[], options: XlsxSheetOptions = {}): string {
+  const header = options.notice ? 1 : 0;
   const width = Math.max(1, ...rows.map((r) => r.length));
+  const readOnly = new Set(options.readOnly);
+  const required = new Set(options.required);
+  const protect = readOnly.size > 0;
   const widths = Array.from({ length: width }, (_, c) =>
-    Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, ...rows.map((r) => String(r[c] ?? '').length + 2))),
+    Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, ...rows.slice(header).map((r) => String(r[c] ?? '').length + 2))),
   );
-  const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  const bodyStyle = (c: number) => (readOnly.has(c) ? STYLE.locked : protect ? STYLE.editable : 0);
+  const cols = widths
+    .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${bodyStyle(i) ? ` style="${bodyStyle(i)}"` : ''}/>`)
+    .join('');
   const body = rows
     .map((row, r) => {
       const cells = row
         .map((v, c) => {
-          if (v === undefined || v === null || v === '') return '';
           const ref = `${columnName(c)}${r + 1}`;
-          const style = r === 0 ? ' s="1"' : '';
-          if (r > 0 && isNumberCell(v)) return `<c r="${ref}"${style}><v>${Number(v)}</v></c>`;
-          return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(v))}</t></is></c>`;
+          const style = r === header ? (required.has(c) ? STYLE.headerRequired : STYLE.header) : r > header ? bodyStyle(c) : STYLE.notice;
+          const s = style ? ` s="${style}"` : '';
+          if (v === undefined || v === null || v === '') return r > header && style ? `<c r="${ref}"${s}/>` : '';
+          if (r > header && isNumberCell(v)) return `<c r="${ref}"${s}><v>${Number(v)}</v></c>`;
+          return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(v))}</t></is></c>`;
         })
         .join('');
-      return `<row r="${r + 1}">${cells}</row>`;
+      const height = r < header ? ' ht="96" customHeight="1"' : '';
+      return `<row r="${r + 1}"${height}>${cells}</row>`;
     })
     .join('');
   const pane =
-    rows.length > 1 ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>' : '';
-  const filter = rows.length > 1 ? `<autoFilter ref="A1:${columnName(width - 1)}${rows.length}"/>` : '';
+    rows.length > header + 1
+      ? `<pane ySplit="${header + 1}" topLeftCell="A${header + 2}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>`
+      : '';
+  const filter = rows.length > header + 1 ? `<autoFilter ref="A${header + 1}:${columnName(width - 1)}${rows.length}"/>` : '';
+  const protection = protect
+    ? '<sheetProtection sheet="1" objects="1" scenarios="1" formatColumns="0" formatRows="0" sort="0" autoFilter="0"/>'
+    : '';
+  const merge = options.notice ? `<mergeCells count="1"><mergeCell ref="A1:${columnName(width - 1)}1"/></mergeCells>` : '';
+  const lists = Object.entries(options.lists ?? {}).filter(([, values]) => values.length > 0);
+  const validations = lists.length
+    ? `<dataValidations count="${lists.length}">${lists
+        .map(
+          ([c, values]) =>
+            `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${columnName(Number(c))}${header + 2}:${columnName(Number(c))}${header + 1 + LIST_ROWS}">` +
+            `<formula1>"${escapeXml(values.join(','))}"</formula1></dataValidation>`,
+        )
+        .join('')}</dataValidations>`
+    : '';
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>` +
-    `<cols>${cols}</cols><sheetData>${body}</sheetData>${filter}</worksheet>`
+    `<cols>${cols}</cols><sheetData>${body}</sheetData>${protection}${filter}${merge}${validations}</worksheet>`
   );
 }
 
@@ -206,14 +252,24 @@ const STYLES_XML =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
   '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-  `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="${HEADER_FILL_ARGB}"/></patternFill></fill></fills>` +
+  `<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="${HEADER_FILL_ARGB}"/></patternFill></fill>` +
+  `<fill><patternFill patternType="solid"><fgColor rgb="${REQUIRED_FILL_ARGB}"/></patternFill></fill>` +
+  `<fill><patternFill patternType="solid"><fgColor rgb="${LOCKED_FILL_ARGB}"/></patternFill></fill>` +
+  `<fill><patternFill patternType="solid"><fgColor rgb="${NOTICE_FILL_ARGB}"/></patternFill></fill></fills>` +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+  '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyProtection="1"><protection locked="0"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '</cellXfs>' +
   '</styleSheet>';
 
 /** One-sheet workbook: the first row is the header. Strings that are plain numbers become numbers. */
-export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1'): Promise<Uint8Array<ArrayBuffer>> {
+export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1', options: XlsxSheetOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
+  const sheetRows = options.notice ? [[options.notice], ...rows] : rows;
   const enc = new TextEncoder();
   const name = escapeXml(sheetName.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31));
   const files = [
@@ -237,8 +293,8 @@ export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetNam
       xml:
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
         `<sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets>` +
-        (rows.length > 1
-          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$1:$${columnName(Math.max(1, ...rows.map((r) => r.length)) - 1)}$${rows.length}</definedName></definedNames>`
+        (sheetRows.length > 1
+          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$${options.notice ? 2 : 1}:$${columnName(Math.max(1, ...sheetRows.map((r) => r.length)) - 1)}$${sheetRows.length}</definedName></definedNames>`
           : '') +
         '</workbook>',
     },
@@ -250,7 +306,7 @@ export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetNam
         '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     },
     { name: 'xl/styles.xml', xml: STYLES_XML },
-    { name: 'xl/worksheets/sheet1.xml', xml: sheetXml(rows) },
+    { name: 'xl/worksheets/sheet1.xml', xml: sheetXml(sheetRows, options) },
   ];
   return zipFiles(files.map((f) => ({ name: f.name, data: enc.encode(f.xml) })));
 }
@@ -329,8 +385,8 @@ export async function readXlsx(data: ArrayBuffer | Uint8Array): Promise<string[]
 }
 
 /** Save the rows as a formatted .xlsx file in the browser. */
-export async function downloadXlsx(filename: string, rows: readonly (readonly XlsxCell[])[], sheetName?: string): Promise<void> {
-  const blob = new Blob([await xlsxBytes(rows, sheetName)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+export async function downloadXlsx(filename: string, rows: readonly (readonly XlsxCell[])[], sheetName?: string, options?: XlsxSheetOptions): Promise<void> {
+  const blob = new Blob([await xlsxBytes(rows, sheetName, options)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

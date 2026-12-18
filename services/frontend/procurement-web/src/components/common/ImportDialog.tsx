@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Download, FileUp, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { toTsv } from '../../utils/csv';
-import { readXlsx } from '../../utils/xlsx';
+import { readXlsx, type XlsxSheetOptions } from '../../utils/xlsx';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import { buttonClass } from './Drawer';
 
@@ -18,7 +18,7 @@ interface ImportDialogProps {
   title: string;
   /** One line under the title on the first step. */
   intro?: string;
-  template: { fileName: string; rows: readonly (readonly string[])[] };
+  template: { fileName: string; rows: readonly (readonly string[])[]; sheet?: XlsxSheetOptions };
   columns: readonly ImportColumnHelp[];
   /** Extra notes under the column table (layouts, how existing data is merged). */
   notes?: React.ReactNode;
@@ -105,7 +105,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
             <>
               {intro && <p className="text-slate-600 dark:text-slate-300">{intro}</p>}
               <div className="flex items-center gap-2 flex-wrap">
-                <button type="button" onClick={() => download(template.fileName, template.rows, title)} className={buttonClass.secondary}>
+                <button type="button" onClick={() => download(template.fileName, template.rows, title, template.sheet)} className={buttonClass.secondary}>
                   <Download className="w-3.5 h-3.5" /> {t('importer.downloadTemplate')}
                 </button>
                 <label className={`${buttonClass.secondary} cursor-pointer`}>

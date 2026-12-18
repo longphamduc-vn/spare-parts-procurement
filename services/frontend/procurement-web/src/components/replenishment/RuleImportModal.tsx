@@ -10,7 +10,7 @@ import { lookupQCode } from '../../data/nexacroItems';
 import { useItemCheck } from '../../hooks/useItemCheck';
 import { parseDelimited } from '../../utils/csv';
 import { errorRowsTable } from '../../utils/importErrors';
-import { ImportMode, ImportPreview, RULE_TEMPLATE_LAYOUT, applyRuleImport, previewRuleImport, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
+import { ImportMode, ImportPreview, RULE_TEMPLATE_LAYOUT, applyRuleImport, dropNoticeRows, noticeRowCount, previewRuleImport, ruleSheetOptions, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
 
 const MODES: ImportMode[] = ['MERGE', 'ADD_ONLY', 'REPLACE'];
 
@@ -22,7 +22,7 @@ const STATUS_STYLE = {
 
 /** Import replenishment rules from a CSV file or a table pasted from Excel. */
 export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { currentUser, demandReasons, personnelList, teamsList, currentTeam } = useProcurement();
+  const { currentUser, personnelList, teamsList, currentTeam } = useProcurement();
   const { rules, groups, replaceRulesAndGroups, setLeadTimes, leadTimes, customNames, setCustomName, itemsVersion } = useReplenishment();
   const { processes } = useMasterData();
   const notify = useToast();
@@ -32,17 +32,18 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
   const [mode, setMode] = useState<ImportMode>('MERGE');
   const [showOnlyIssues, setShowOnlyIssues] = useState(false);
 
-  const table = useMemo(() => (text.trim() ? parseDelimited(text) : []), [text]);
+  const sheet = useMemo(() => (text.trim() ? parseDelimited(text) : []), [text]);
+  // The preview numbers lines as in the sheet (instruction row included); the error file has no instruction row.
+  const table = useMemo(() => dropNoticeRows(sheet), [sheet]);
+  const skipped = noticeRowCount(sheet);
   const preview: ImportPreview | null = useMemo(() => {
     if (!table.length) return null;
-    return previewRuleImport(table, {
+    return previewRuleImport(sheet, {
       lookup: lookupQCode,
       existingRules: rules,
       teams: teamsList,
-      defaultTeam: currentTeam,
       makeId: () => newId('rule'),
       existingGroups: groups,
-      demandTypes: demandReasons.map((r) => r.code),
       resolveOwner: (id) => personnelList.find((p) => p.employeeId === id)?.name ?? null,
       customNameFor: (code) => customNames[code],
       currentUser,
@@ -52,19 +53,20 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
     });
     // itemsVersion: the codes read by useItemCheck below are judged again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, rules, groups, demandReasons, personnelList, currentUser, customNames, teamsList, currentTeam, processes, itemsVersion]);
+  }, [sheet, table, rules, groups, personnelList, currentUser, customNames, teamsList, currentTeam, processes, itemsVersion]);
   const unknownCodes = preview?.rows.filter((r) => r.code && !lookupQCode(r.code)).map((r) => r.code) ?? [];
   const check = useItemCheck(unknownCodes);
 
   const errorRows = useMemo(
-    () => errorRowsTable(table, new Map((preview?.rows ?? []).filter((r) => r.errors.length).map((r) => [r.line, r.errors]))),
-    [table, preview],
+    () => errorRowsTable(table, new Map((preview?.rows ?? []).filter((r) => r.errors.length).map((r) => [r.line - skipped, r.errors]))),
+    [table, preview, skipped],
   );
 
+  const example = templateExample(teamsList, processes, currentTeam);
   const columns: ImportColumnHelp[] = RULE_TEMPLATE_LAYOUT.map((c) => ({
     title: c.title,
     required: c.required,
-    values: t(`ruleImport.col.${c.key}`, { demandTypes: demandReasons.map((r) => r.code).join(', ') }),
+    values: t(`ruleImport.col.${c.key}`),
   }));
 
   const apply = () => {
@@ -96,8 +98,7 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
         (r.rule.targetStock ? t('ruleImport.sumMinTarget', { min: r.rule.minStock, target: r.rule.targetStock }) : t('ruleImport.sumMin', { min: r.rule.minStock })),
       t('ruleImport.sumQty', { qty: r.rule.orderQty }),
       r.customName && t('ruleImport.sumName', { name: r.customName }),
-      r.rule.demandType,
-      r.group && `${t('ruleImport.sumGroup', { name: r.group.name })}${r.group.primary ? ' ★' : ''}`,
+            r.group && `${t('ruleImport.sumGroup', { name: r.group.name })}${r.group.primary ? ' ★' : ''}`,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -170,7 +171,7 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
   return (
     <ImportDialog
       title={t('ruleImport.title')}
-      template={{ fileName: 'replenishment_rules_template.xlsx', rows: ruleTemplateTable(templateExample(teamsList, processes, currentTeam)) }}
+      template={{ fileName: 'replenishment_rules_template.xlsx', rows: ruleTemplateTable(example), sheet: ruleSheetOptions(example, t('ruleImport.sheetNotice')) }}
       columns={columns}
       notes={<p>{t('ruleImport.notes')}</p>}
       placeholder={RULE_TEMPLATE_LAYOUT.map((c) => c.title).join('\t')}

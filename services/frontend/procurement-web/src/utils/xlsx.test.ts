@@ -53,6 +53,23 @@ describe('xlsx', () => {
     expect(new TextDecoder().decode(files.get('xl/styles.xml'))).toContain('<b/>');
   });
 
+  it('adds an instruction row, dropdowns, locked and required columns', async () => {
+    const rows = [['Code', 'Mode', 'Info'], ['QCAC06726', 'OWN', 'Hose']];
+    const options = { notice: 'Fill in…', lists: { 1: ['OWN', 'POOLED'] }, readOnly: [2], required: [0] };
+    const files = await unzipFiles(await xlsxBytes(rows, 'Rules', options));
+    const sheet = new TextDecoder().decode(files.get('xl/worksheets/sheet1.xml'));
+    expect(sheet).toContain('<mergeCell ref="A1:C1"/>');
+    expect(sheet).toContain('<c r="A2" s="2" t="inlineStr">');
+    expect(sheet).toContain('<autoFilter ref="A2:C3"/>');
+    expect(sheet).toContain('topLeftCell="A3"');
+    expect(sheet).toContain('sqref="B3:B2002"><formula1>"OWN,POOLED"</formula1>');
+    expect(sheet).toContain('<sheetProtection sheet="1"');
+    expect(sheet).toContain('<c r="C3" s="4" t="inlineStr">');
+    expect(sheet).toContain('<col min="1" max="1" width="11" customWidth="1" style="3"/>');
+    // The instruction row is read back too: an import finds the header below it.
+    expect(await readXlsx(await xlsxBytes(rows, 'Rules', options))).toEqual([['Fill in…', '', ''], ...rows]);
+  });
+
   it('refuses a file that is not a workbook', async () => {
     await expect(readXlsx(new TextEncoder().encode('qcode,min\nA,1'))).rejects.toThrow(/xlsx/);
   });
