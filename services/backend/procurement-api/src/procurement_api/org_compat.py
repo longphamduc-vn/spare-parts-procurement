@@ -22,7 +22,7 @@ _LEVEL = {"departments": DEPARTMENT, "teams": TEAM, "parts": PART, "units": UNIT
 
 
 def _common(n: Row) -> Row:
-    return {"code": n["code"], "name": n["code"], "active": n["is_active"], "note": n["note"],
+    return {"code": n["code"], "name": n["ems_name"] or n["code"], "active": n["is_active"], "note": n["note"],
             "updated_by": n["updated_by"], "created_at": n["created_at"], "updated_at": n["updated_at"]}
 
 

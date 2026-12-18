@@ -11,6 +11,8 @@ export interface DraftNode {
   level: OrgLevel;
   parentKey: string | null;
   emsCode: string;
+  /** The name EMS gives the node; "" when typed in. */
+  emsName: string;
   /** Key of the node whose budget it spends (itself or one above); null: the parent's. */
   budgetKey: string | null;
   isActive: boolean;
@@ -40,6 +42,7 @@ export function draftFromServer(items: readonly OrgNodeOut[]): Draft {
         level: n.level,
         parentKey: n.parent_code,
         emsCode: n.ems_code ?? '',
+        emsName: n.ems_name ?? '',
         budgetKey: n.budget_code,
         isActive: n.is_active,
         note: n.note,
@@ -171,6 +174,7 @@ export function toBatch(draft: Draft): { upserts: OrgNodeIn[]; deletes: string[]
         level: n.level,
         parent_code: codeOf(nodes, n.parentKey),
         ems_code: n.emsCode || null,
+        ems_name: n.emsName,
         budget_code: codeOf(nodes, n.budgetKey),
         is_active: n.isActive,
         note: n.note,
@@ -206,7 +210,7 @@ export function treeLines(nodes: ReadonlyMap<string, DraftNode>, folded: Readonl
   const keep = new Set<string>();
   if (text) {
     for (const n of nodes.values()) {
-      if (`${n.code} ${n.emsCode} ${n.note}`.toUpperCase().includes(text)) [n.key, ...ancestors(nodes, n.key)].forEach((k) => keep.add(k));
+      if (`${n.code} ${n.emsName} ${n.emsCode} ${n.note}`.toUpperCase().includes(text)) [n.key, ...ancestors(nodes, n.key)].forEach((k) => keep.add(k));
     }
   }
   const lines: TreeLine[] = [];
@@ -222,38 +226,40 @@ export function treeLines(nodes: ReadonlyMap<string, DraftNode>, folded: Readonl
   return lines;
 }
 
-/** An EMS department picked to add: its code, and its budget department (for a unit, its part). */
-export interface EmsPick {
-  code: string;
-  budgetCode: string;
-}
-
 /** A new node with nothing filled but where it sits. */
 export function newNode(key: string, code: string, level: OrgLevel, parentKey: string | null): DraftNode {
   return {
-    key, code, level, parentKey, emsCode: '', budgetKey: null, isActive: true, note: '', ownProcesses: [], updatedBy: '', updatedAt: null, isNew: true,
+    key, code, level, parentKey, emsCode: '', emsName: '', budgetKey: null, isActive: true, note: '', ownProcesses: [], updatedBy: '', updatedAt: null, isNew: true,
   };
 }
 
-/**
- * EMS departments added one level below `parentKey`, skipping codes the tree has. Under a team,
- * a picked department whose budget department is another pick is a unit of that part, as EMS says.
- */
-export function withEmsPicks(draft: Draft, parentKey: string, picks: readonly EmsPick[], keyFor: (code: string) => string): Draft {
-  const level = childLevel(draft.nodes.get(parentKey)?.level ?? null);
-  if (!level) return draft;
-  const known = new Set([...draft.nodes.values()].map((n) => n.code));
-  const fresh = picks.filter((p, i) => p.code && !known.has(p.code) && picks.findIndex((q) => q.code === p.code) === i);
-  const codes = new Set(fresh.map((p) => p.code));
-  const isUnit = (p: EmsPick) => level === 'PART' && p.budgetCode !== p.code && codes.has(p.budgetCode);
+/** An EMS department to add, as classified and corrected in the search: its level and parent. */
+export interface EmsRow {
+  code: string;
+  name: string;
+  level: OrgLevel;
+  /** Code of the node one level up: on the tree, or another row; "" for a plant. */
+  parentCode: string;
+  processes: string[];
+}
+
+/** EMS rows added as new nodes, top level first; codes the tree has are skipped. */
+export function withEmsRows(draft: Draft, rows: readonly EmsRow[], keyFor: (code: string) => string): Draft {
   const nodes = new Map(draft.nodes);
-  for (const p of fresh.filter((x) => !isUnit(x))) nodes.set(keyFor(p.code), newNode(keyFor(p.code), p.code, level, parentKey));
-  for (const p of fresh.filter(isUnit)) nodes.set(keyFor(p.code), newNode(keyFor(p.code), p.code, 'UNIT', keyFor(p.budgetCode)));
+  const keyOf = new Map([...nodes.values()].map((n) => [n.code, n.key]));
+  const fresh = rows.filter((r) => r.code && !keyOf.has(r.code));
+  for (const r of fresh) keyOf.set(r.code, keyFor(r.code));
+  for (const r of [...fresh].sort((x, y) => ORG_LEVELS.indexOf(x.level) - ORG_LEVELS.indexOf(y.level))) {
+    const key = keyOf.get(r.code) as string;
+    const parentKey = r.parentCode ? keyOf.get(r.parentCode) ?? null : null;
+    const owns = r.level === 'TEAM' || r.level === 'PART' || r.level === 'UNIT';
+    nodes.set(key, { ...newNode(key, r.code, r.level, parentKey), emsName: r.name, ownProcesses: owns ? r.processes : [] });
+  }
   return { ...draft, nodes };
 }
 
 export const EXPORT_COLUMNS = [
-  'level', 'code', 'parent', 'department', 'team', 'emsCode', 'budget', 'effectiveBudget', 'processes', 'active', 'note', 'updatedBy', 'updatedAt',
+  'level', 'code', 'emsName', 'parent', 'department', 'team', 'emsCode', 'budget', 'effectiveBudget', 'processes', 'active', 'note', 'updatedBy', 'updatedAt',
 ] as const;
 export type ExportColumn = (typeof EXPORT_COLUMNS)[number];
 
@@ -266,6 +272,7 @@ export function exportRows(draft: Draft): Record<ExportColumn, string>[] {
     .map((n) => ({
       level: n.level,
       code: n.code,
+      emsName: n.emsName,
       parent: n.parentKey ? nodes.get(n.parentKey)?.code ?? '' : '',
       department: deptOf(nodes, n.key)?.code ?? '',
       team: teamOf(nodes, n.key)?.code ?? '',

@@ -32,7 +32,7 @@ vi.mock('../../../services/orgApi', async (importOriginal) => ({
 }));
 
 const node = (code: string, level: OrgNodeOut['level'], parent: string | null, own: string[] = []): OrgNodeOut => ({
-  code, level, parent_code: parent, ems_code: null, budget_code: null, is_active: true, note: '',
+  code, level, parent_code: parent, ems_code: null, ems_name: '', budget_code: null, is_active: true, note: '',
   processes: own, own_processes: own, team_code: '', dept_code: '', effective_budget_code: '', updated_by: 'x',
   created_at: null, updated_at: `s-${code}`,
 });
@@ -97,7 +97,7 @@ describe('OrganisationPage', () => {
     perms = permissionsFor('VIEWER');
     render(<OrganisationPage />);
     await screen.findByTitle('T1');
-    expect(screen.queryByRole('button', { name: 'Add plant' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete T1' })).toBeNull();
   });
 

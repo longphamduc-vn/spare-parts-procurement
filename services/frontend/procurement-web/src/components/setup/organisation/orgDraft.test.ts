@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { OrgLevel, OrgNodeOut } from '../../../services/orgApi';
 import {
   changeCount, childLevel, draftFromServer, effectiveBudget, exportRows, localErrors, processChoices, shownProcesses, toBatch, treeLines,
-  withEmsPicks,
+  withEmsRows,
   type Draft, type DraftNode,
 } from './orgDraft';
 
 const node = (code: string, level: OrgLevel, parent: string | null, extra: Partial<OrgNodeOut> = {}): OrgNodeOut => ({
-  code, level, parent_code: parent, ems_code: null, budget_code: null, is_active: true, note: '',
+  code, level, parent_code: parent, ems_code: null, ems_name: '', budget_code: null, is_active: true, note: '',
   processes: [], own_processes: [], team_code: '', dept_code: '', effective_budget_code: '', updated_by: 'x',
   created_at: null, updated_at: `stamp-${code}`, ...extra,
 });
@@ -65,7 +65,7 @@ describe('orgDraft batch', () => {
 
   it('turns keys of new nodes into their codes', () => {
     const added: DraftNode = {
-      key: 'new:1', code: 'P2', level: 'PART', parentKey: 'T1', emsCode: '', budgetKey: 'new:1', isActive: true, note: '',
+      key: 'new:1', code: 'P2', level: 'PART', parentKey: 'T1', emsCode: '', emsName: '', budgetKey: 'new:1', isActive: true, note: '',
       ownProcesses: ['PC'], updatedBy: '', updatedAt: null, isNew: true,
     };
     const withNew: Draft = { ...draft, nodes: new Map(draft.nodes).set('new:1', added), deleted: new Set(['U1']) };
@@ -97,17 +97,15 @@ describe('orgDraft from EMS and export', () => {
   const draft = draftFromServer(TREE);
   const keyFor = (code: string) => `k:${code}`;
 
-  it('adds EMS departments one level down; under a team a pick whose budget is another pick is its unit', () => {
-    const next = withEmsPicks(draft, 'T1', [
-      { code: 'P2', budgetCode: 'T1' },
-      { code: 'U2', budgetCode: 'P2' },
-      { code: 'P1', budgetCode: 'T1' },
+  it('adds EMS rows at their level and parent, top level first, and skips codes already in the tree', () => {
+    const next = withEmsRows(draft, [
+      { code: 'U2', name: 'Unit two', level: 'UNIT', parentCode: 'P2', processes: ['PA'] },
+      { code: 'P2', name: 'Part two', level: 'PART', parentCode: 'T1', processes: ['PA', 'PB'] },
+      { code: 'P1', name: '', level: 'PART', parentCode: 'T1', processes: [] },
     ], keyFor);
-    expect(next.nodes.get('k:P2')).toMatchObject({ level: 'PART', parentKey: 'T1', isNew: true });
-    expect(next.nodes.get('k:U2')).toMatchObject({ level: 'UNIT', parentKey: 'k:P2' });
-    // Codes already in the tree are left alone.
+    expect(next.nodes.get('k:P2')).toMatchObject({ level: 'PART', parentKey: 'T1', emsName: 'Part two', ownProcesses: ['PA', 'PB'], isNew: true });
+    expect(next.nodes.get('k:U2')).toMatchObject({ level: 'UNIT', parentKey: 'k:P2', ownProcesses: ['PA'] });
     expect(next.nodes.has('k:P1')).toBe(false);
-    expect(withEmsPicks(draft, 'U1', [{ code: 'X', budgetCode: '' }], keyFor)).toBe(draft);
   });
 
   it('exports every node in tree order with what it inherits', () => {

@@ -25,6 +25,9 @@ class EmsUser:
     department_code: str
     department_name: str
     organization_id: str
+    # The plant of the login as EMS names it (defaultOrgCode, e.g. A13; defaultOrgName).
+    organization_code: str = ""
+    organization_name: str = ""
     # EMS responsibility (role) of the session; some screens send it (e.g. price-by-site price by site).
     responsibility_id: str = ""
 
@@ -132,5 +135,7 @@ def _profile(resp: requests.Response, sso_id: str) -> EmsUser:
         department_code=row.get("departmentCode", ""),
         department_name=row.get("departmentName", ""),
         organization_id=row.get("organizationId") or row.get("defaultOrgId", ""),
+        organization_code=row.get("defaultOrgCode", ""),
+        organization_name=row.get("defaultOrgName", ""),
         responsibility_id=row.get("responsibilityId", ""),
     )

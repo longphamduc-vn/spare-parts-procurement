@@ -17,6 +17,8 @@ USER_INFO_COLS = [
     "departmentName",
     "organizationId",
     "defaultOrgId",
+    "defaultOrgCode",
+    "defaultOrgName",
     "language",
     "responsibilityId",
 ]
@@ -56,6 +58,7 @@ async def login(
         (r for r in _fixture_rows("common.popup.retrieve_employee") if r.get("userId") == user.id),
         {},
     )
+    org = await repo.get_organization(user.organization_id)
     row = {
         "userId": user.id,
         "ssoId": user.username,
@@ -66,6 +69,8 @@ async def login(
         "departmentName": person.get("department") or "Simulated Department",
         "organizationId": user.organization_id,
         "defaultOrgId": user.organization_id,
+        "defaultOrgCode": org.code if org else "",
+        "defaultOrgName": org.name if org else "",
         "language": user.language,
         # The real EMS returns the user's responsibility; price-by-site (price by site) sends it back.
         "responsibilityId": "69966",

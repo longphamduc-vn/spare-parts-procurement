@@ -35,6 +35,7 @@ class NodeIn(BaseModel):
     level: str = Field(..., max_length=20, description=" | ".join(ORG_LEVELS))
     parent_code: str | None = Field(None, max_length=50, description="The node one level up; none for a plant")
     ems_code: str | None = Field(None, max_length=50, description="EMS code when `code` is not one")
+    ems_name: str = Field("", max_length=300, description="Name EMS gives the node (filled from EMS, not typed)")
     budget_code: str | None = Field(None, max_length=50,
                                     description="The node itself or an ancestor; none: the parent's (master.budget.edit)")
     is_active: bool = True
@@ -51,6 +52,7 @@ class NodeOut(BaseModel):
     level: str
     parent_code: str | None
     ems_code: str | None
+    ems_name: str
     budget_code: str | None
     is_active: bool
     note: str
@@ -104,6 +106,7 @@ def _limits(actor: Actor) -> org_save.Limits:
                         422: {"description": "ORG_INVALID"}})
 async def save_nodes(body: BatchIn, request: Request, user: OrgEditor, db: Db) -> BatchOut:
     actor = await current_actor(request, db, user)
-    result = await org_save.save(db, [n.model_dump() for n in body.upserts], body.deletes, user.sso_id,
-                                 _limits(actor))
+    # Who changed a node is shown by employee number (VH…); the login id only when there is none.
+    who = user.employee_number or user.sso_id
+    result = await org_save.save(db, [n.model_dump() for n in body.upserts], body.deletes, who, _limits(actor))
     return BatchOut(**result)

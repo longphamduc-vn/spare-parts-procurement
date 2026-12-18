@@ -7,10 +7,11 @@ import { childLevel, isChanged, type TreeLine } from './orgDraft';
 import { BudgetCell, LevelBadge, NodeFields, ParentCell, ProcessCell, smallInput } from './orgCells';
 import type { OrgEditor } from './useOrgEditor';
 
-const COLUMNS = 9;
-/** Indent per depth, plant to unit (the error line under the code adds the fold button's width). */
+const COLUMNS = 8;
+const subIndent = (depth: number) => SUB_INDENT[depth] ?? SUB_INDENT[SUB_INDENT.length - 1];
+/** Indent per depth, plant to unit (the lines under the code add the fold button's width). */
 const INDENT = ['pl-0', 'pl-5', 'pl-10', 'pl-[60px]', 'pl-20'] as const;
-const ERROR_INDENT = ['pl-6', 'pl-11', 'pl-16', 'pl-[84px]', 'pl-[104px]'] as const;
+const SUB_INDENT = ['pl-6', 'pl-11', 'pl-16', 'pl-[84px]', 'pl-[104px]'] as const;
 
 interface RowProps {
   line: TreeLine;
@@ -21,13 +22,14 @@ interface RowProps {
   onEms?: (key: string) => void;
 }
 
-/** The first cell: fold, level and code (typed on a new node). */
+/** The first cell: fold, level and code (typed on a new node), the EMS name below. */
 const CodeCell: React.FC<RowProps> = ({ line, editor, canEdit }) => {
   const { t } = useLanguage();
   const { node, depth, hasChildren } = line;
   const open = !editor.folded.has(node.key);
   const problem = editor.problems.get(node.key);
   return (
+    <>
     <div className={`flex items-center gap-1.5 min-w-0 ${INDENT[depth] ?? INDENT[INDENT.length - 1]}`}>
       {hasChildren ? (
         <button
@@ -42,7 +44,6 @@ const CodeCell: React.FC<RowProps> = ({ line, editor, canEdit }) => {
       ) : (
         <span className="w-[18px] shrink-0" />
       )}
-      <LevelBadge level={node.level} />
       {node.isNew && canEdit ? (
         <input
           value={node.code}
@@ -54,11 +55,18 @@ const CodeCell: React.FC<RowProps> = ({ line, editor, canEdit }) => {
           autoFocus
         />
       ) : (
-        <span className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-100 truncate" title={node.code}>
+        <span className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-100 shrink-0" title={node.code}>
           {node.code}
         </span>
       )}
+      <LevelBadge level={node.level} />
     </div>
+    {node.emsName && (
+      <p className={`mt-0.5 truncate text-slate-600 dark:text-slate-300 ${subIndent(depth)}`} title={node.emsName}>
+        {node.emsName}
+      </p>
+    )}
+    </>
   );
 };
 
@@ -122,12 +130,14 @@ const OrgRow: React.FC<RowProps> = (props) => {
   const editable = canEdit && !deleted;
   const set = (patch: Parameters<OrgEditor['update']>[1]) => editor.update(node.key, patch);
   const tint = deleted ? 'opacity-50 line-through' : changed ? 'bg-blue-50/60 dark:bg-blue-950/30' : '';
+  // The frozen code cell needs a solid fill, or the cells scrolling under it show through.
+  const frozenFill = changed && !deleted ? 'bg-blue-50 dark:bg-blue-950' : 'bg-surface dark:bg-slate-900';
   return (
     <tr className={`align-top ${tint}`}>
-      <td className="py-1.5 pl-3 pr-2">
+      <td className={`py-1.5 pl-3 pr-2 sticky left-0 z-[1] border-r border-slate-100 dark:border-slate-800 ${frozenFill}`}>
         <CodeCell {...props} />
         {error && (
-          <p role="alert" className={`mt-1 text-[11px] text-rose-600 dark:text-rose-300 ${ERROR_INDENT[line.depth] ?? ERROR_INDENT[ERROR_INDENT.length - 1]}`}>
+          <p role="alert" className={`mt-1 text-[11px] text-rose-600 dark:text-rose-300 ${subIndent(line.depth)}`}>
             {error}
           </p>
         )}
@@ -153,17 +163,17 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
 }) => {
   const { t } = useLanguage();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[1400px] table-fixed text-left text-xs" aria-label={t('setup.org.tab')}>
-        <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+    <div className="overflow-auto max-h-[calc(100vh-260px)]">
+      <table className="w-full min-w-[1560px] table-fixed text-left text-xs" aria-label={t('setup.org.tab')}>
+        <thead className="sticky top-0 z-[2] bg-slate-50 dark:bg-slate-800 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
           <tr>
-            <th className="py-2 pl-3 pr-2 w-72">{t('setup.org.col.code')}</th>
-            <th className="py-2 px-2 w-28">{t('setup.org.col.parent')}</th>
+            <th className="py-2 pl-3 pr-2 w-72 sticky left-0 z-[3] bg-slate-50 dark:bg-slate-800 border-r border-slate-100 dark:border-slate-800">{t('setup.org.col.codeName')}</th>
+            <th className="py-2 px-2 w-72">{t('setup.org.col.parent')}</th>
             <th className="py-2 px-2">{t('setup.org.col.processes')}</th>
-            <th className="py-2 px-2 w-40">{t('setup.org.col.budget')}</th>
-            <th className="py-2 px-2 w-28">{t('setup.org.col.emsCode')}</th>
+            <th className="py-2 px-2 w-72">{t('setup.org.col.budget')}</th>
+            <th className="py-2 px-2 w-24">{t('setup.org.col.emsCode')}</th>
             <th className="py-2 px-2 w-16 text-center">{t('setup.org.col.active')}</th>
-            <th className="py-2 px-2 w-48">{t('setup.org.col.note')}</th>
+            <th className="py-2 px-2 w-36">{t('setup.org.col.note')}</th>
             <th className="py-2 px-2 w-32">{t('setup.org.col.updated')}</th>
             <th className="py-2 px-2 w-24" aria-label={t('setup.org.col.actions')} />
           </tr>

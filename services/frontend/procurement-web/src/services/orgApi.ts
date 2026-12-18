@@ -13,6 +13,8 @@ export interface OrgNodeOut {
   level: OrgLevel;
   parent_code: string | null;
   ems_code: string | null;
+  /** The name EMS gives the node (a plant: from the login); "" when typed in. */
+  ems_name: string;
   budget_code: string | null;
   is_active: boolean;
   note: string;
@@ -34,6 +36,7 @@ export interface OrgNodeIn {
   level: OrgLevel;
   parent_code: string | null;
   ems_code: string | null;
+  ems_name: string;
   budget_code: string | null;
   is_active: boolean;
   note: string;

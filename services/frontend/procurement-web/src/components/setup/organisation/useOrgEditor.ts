@@ -4,10 +4,13 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { orgApi, type OrgError } from '../../../services/orgApi';
 import { ApiError } from '../../../services/procurementApi';
 import {
-  changeCount, childLevel, draftFromServer, localErrors, newNode, toBatch, treeLines, withEmsPicks, withRemoved, withRestored,
-  type EmsPick,
+  changeCount, childLevel, draftFromServer, localErrors, newNode, toBatch, treeLines, withEmsRows, withRemoved, withRestored,
+  type EmsRow,
   type Draft, type DraftNode,
 } from './orgDraft';
+import { applyOrgImport, type ImportRow } from './orgImport';
+import type { OrgView } from './orgUi';
+import { useViewState } from '../../../hooks/useViewState';
 
 const EMPTY: Draft = { nodes: new Map(), stored: new Map(), deleted: new Set() };
 const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
@@ -87,31 +90,30 @@ function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>) {
   return { update, remove, restore };
 }
 
-/** New nodes: a blank one to type, or EMS departments picked in the search. */
+/** New nodes: a blank one to type, EMS departments picked in the search, or the rows of an import. */
 function useDraftAdds(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: string) => void) {
-  /** A new node one level below `parentKey` (a plant at the top). */
+  /** A new node one level below `parentKey` (a plant at the top); `code` when it is known (EMS). */
   const add = useCallback(
-    (parentKey: string | null) => {
+    (parentKey: string | null, code = '') => {
       const key = `new:${++newKeys}`;
       setDraft((d) => {
         const level = childLevel(parentKey === null ? null : d.nodes.get(parentKey)?.level ?? null);
         if (!level) return d;
-        return { ...d, nodes: new Map(d.nodes).set(key, newNode(key, '', level, parentKey)) };
+        return { ...d, nodes: new Map(d.nodes).set(key, newNode(key, code, level, parentKey)) };
       });
       if (parentKey) unfold(parentKey);
     },
     [setDraft, unfold],
   );
 
-  /** EMS departments one level below `parentKey`, as new nodes. */
+  /** EMS departments, each at its level and below its parent, as new nodes. */
   const addFromEms = useCallback(
-    (parentKey: string, picks: readonly EmsPick[]) => {
-      setDraft((d) => withEmsPicks(d, parentKey, picks, (code) => `new:ems:${code}`));
-      unfold(parentKey);
-    },
-    [setDraft, unfold],
+    (rows: readonly EmsRow[]) => setDraft((d) => withEmsRows(d, rows, (code) => `new:ems:${code}`)),
+    [setDraft],
   );
-  return { add, addFromEms };
+  /** Rows of an import, as unsaved changes. */
+  const importRows = useCallback((rows: readonly ImportRow[]) => setDraft((d) => applyOrgImport(d, rows)), [setDraft]);
+  return { add, addFromEms, importRows };
 }
 
 interface SaveDeps {
@@ -163,13 +165,18 @@ export function useOrgEditor() {
   const { draft, setDraft, loading, loadError, load } = useOrgLoad();
   const { folded, toggle, unfold } = useFolding();
   const [find, setFind] = useState('');
-  const lines = useMemo(() => treeLines(draft.nodes, folded, find), [draft.nodes, folded, find]);
+  const [view, setView] = useViewState<OrgView>('setup:org:view', 'tree');
+  // The table view is the same nodes in tree order, flat: no indent, nothing folded.
+  const lines = useMemo(
+    () => (view === 'tree' ? treeLines(draft.nodes, folded, find) : treeLines(draft.nodes, new Set(), find).map((l) => ({ ...l, depth: 0, hasChildren: false }))),
+    [draft.nodes, folded, find, view],
+  );
   const changes = useMemo(() => changeCount(draft), [draft]);
   const problems = useMemo(() => localErrors(draft), [draft]);
   const edits = useDraftEdits(setDraft);
   const adds = useDraftAdds(setDraft, unfold);
   const saving = useOrgSave({ draft, setDraft, load, blocked: problems.size > 0 });
-  return { draft, lines, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...adds, ...saving };
+  return { draft, lines, view, setView, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...adds, ...saving };
 }
 
 export type OrgEditor = ReturnType<typeof useOrgEditor>;

@@ -5685,6 +5685,12 @@ components:
           - type: 'null'
           title: Ems Code
           description: EMS code when `code` is not one
+        ems_name:
+          type: string
+          maxLength: 300
+          title: Ems Name
+          description: Name EMS gives the node (filled from EMS, not typed)
+          default: ''
         budget_code:
           anyOf:
           - type: string
@@ -5738,6 +5744,9 @@ components:
           - type: string
           - type: 'null'
           title: Ems Code
+        ems_name:
+          type: string
+          title: Ems Name
         budget_code:
           anyOf:
           - type: string
@@ -5787,6 +5796,7 @@ components:
       - level
       - parent_code
       - ems_code
+      - ems_name
       - budget_code
       - is_active
       - note

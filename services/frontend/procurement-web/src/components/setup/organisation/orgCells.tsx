@@ -5,7 +5,10 @@ import type { OrgLevel } from '../../../services/orgApi';
 import { inputClass } from '../../common/Drawer';
 import { chipClass } from '../masterUi';
 import { ProcessTags, useProcessName } from '../processNames';
-import { ancestors, effectiveBudget, parentChoices, processChoices, shownProcesses, type DraftNode } from './orgDraft';
+import { ancestors, deptOf, effectiveBudget, parentChoices, processChoices, shownProcesses, teamOf, type DraftNode } from './orgDraft';
+
+/** An option's text: the code, then the EMS name when there is one. */
+const optionText = (n: DraftNode) => (n.emsName ? `${n.code} · ${n.emsName}` : n.code);
 
 /** Category colours of the levels (tags, not states). */
 const LEVEL_STYLE: Record<OrgLevel, string> = {
@@ -129,13 +132,14 @@ export const BudgetCell: React.FC<CellProps> = ({ nodes, node, disabled, onChang
       value={node.budgetKey ?? ''}
       disabled={disabled}
       onChange={(e) => onChange({ budgetKey: e.target.value || null })}
+      title={node.budgetKey ? optionText(nodes.get(node.budgetKey) ?? node) : inherited}
       aria-label={t('setup.org.budgetOf', { code: node.code })}
       className={smallInput}
     >
       <option value="">{inherited ? t('setup.org.budgetInherited', { code: inherited }) : '—'}</option>
       {own.map((n) => (
         <option key={n.key} value={n.key}>
-          {n.code}
+          {optionText(n)}
         </option>
       ))}
     </select>
@@ -182,23 +186,30 @@ export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled,
   );
 };
 
-/** The node one level up; a plant has none. */
+/** The node one level up, with the department and team it puts the node in; a plant has none. */
 export const ParentCell: React.FC<CellProps> = ({ nodes, node, disabled, onChange }) => {
   const { t } = useLanguage();
   if (node.level === 'PLANT') return <span className="text-slate-500 dark:text-slate-400">—</span>;
+  const dept = node.level === 'DEPARTMENT' ? undefined : deptOf(nodes, node.key)?.code;
+  const team = node.level === 'PART' || node.level === 'UNIT' ? teamOf(nodes, node.key)?.code : undefined;
+  const path = [dept && `${t('setup.org.level.DEPARTMENT')} ${dept}`, team && `${t('setup.org.level.TEAM')} ${team}`].filter(Boolean).join(' · ');
   return (
+    <>
     <select
       value={node.parentKey ?? ''}
       disabled={disabled}
       onChange={(e) => onChange({ parentKey: e.target.value })}
+      title={node.parentKey ? optionText(nodes.get(node.parentKey) ?? node) : undefined}
       aria-label={t('setup.org.parentOf', { code: node.code })}
       className={`${smallInput} font-mono`}
     >
       {parentChoices(nodes, node.key).map((n) => (
         <option key={n.key} value={n.key}>
-          {n.code}
+          {optionText(n)}
         </option>
       ))}
     </select>
+    {path && <p className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-slate-400 font-mono" title={path}>{path}</p>}
+    </>
   );
 };

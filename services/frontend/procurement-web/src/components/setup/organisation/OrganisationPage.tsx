@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Download, Network, Plus, Save, Undo2 } from 'lucide-react';
+import { AlertTriangle, CloudDownload, Download, FileUp, Network, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { PageToolbar } from '../../common/PageToolbar';
@@ -13,6 +13,8 @@ import { stampedFileName } from '../../../utils/csv';
 import type { SectionTabs } from '../sectionTabs';
 import { OrgTreeEditor } from './OrgTreeEditor';
 import { OrgEmsModal } from './OrgEmsModal';
+import { OrgImportModal } from './OrgImportModal';
+import { OrgViewSwitch } from './orgUi';
 import { EXPORT_COLUMNS, exportRows } from './orgDraft';
 import { useOrgEditor, type OrgEditor } from './useOrgEditor';
 
@@ -49,8 +51,8 @@ const ExportButton: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
   );
 };
 
-/** Add a plant, take the changes back, save them: the save is the one primary action. */
-const EditActions: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
+/** Import, plants from EMS, take the changes back, save them: the save is the one primary action. */
+const EditActions: React.FC<{ editor: OrgEditor; onEms: () => void; onImport: () => void }> = ({ editor, onEms, onImport }) => {
   const { t } = useLanguage();
   const notify = useToast();
   const blocked = editor.problems.size > 0;
@@ -59,8 +61,11 @@ const EditActions: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
   };
   return (
     <>
-      <button type="button" onClick={() => editor.add(null)} className={`${buttonClass.secondary} whitespace-nowrap`}>
-        <Plus className="w-3.5 h-3.5" /> {t('setup.org.addPlant')}
+      <button type="button" onClick={onImport} className={`${buttonClass.secondary} whitespace-nowrap`}>
+        <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
+      </button>
+      <button type="button" onClick={onEms} className={`${buttonClass.secondary} whitespace-nowrap`}>
+        <CloudDownload className="w-3.5 h-3.5" /> {t('common.addFromEms')}
       </button>
       <button type="button" onClick={editor.discard} disabled={!editor.changes} className={`${buttonClass.secondary} whitespace-nowrap`}>
         <Undo2 className="w-3.5 h-3.5" /> {t('setup.org.discard')}
@@ -88,8 +93,9 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
   const editor = useOrgEditor();
   // The server lets a LEC edit their department's nodes and an ADMIN edit every node.
   const canEdit = can.editMasterData || can.editDepartments;
-  const [emsFor, setEmsFor] = useState<string | null>(null);
-  const emsParent = emsFor ? editor.draft.nodes.get(emsFor) : undefined;
+  // The node to add below from EMS; null: plants at the top; undefined: the search is closed.
+  const [emsFor, setEmsFor] = useState<string | null | undefined>(undefined);
+  const [importing, setImporting] = useState(false);
   const total = editor.draft.nodes.size;
   const emptyText = editor.loading ? t('common.loading') : total === 0 ? t('setup.org.empty') : t('setup.org.noMatch');
 
@@ -107,24 +113,28 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         actions={
           <>
             <ExportButton editor={editor} />
-            {canEdit && <EditActions editor={editor} />}
+            {canEdit && <EditActions editor={editor} onEms={() => setEmsFor(null)} onImport={() => setImporting(true)} />}
           </>
         }
       />
-      <Panel className="p-3">
-        <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.org.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+      <Panel className="p-3 flex items-center gap-3">
+        <div className="flex-1 max-w-md">
+          <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.org.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+        </div>
+        <OrgViewSwitch value={editor.view} onChange={editor.setView} />
       </Panel>
       <Panel className="overflow-hidden">
         {editor.loadError && <Problem text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
         {editor.saveError && <Problem text={t('setup.org.saveFailed', { error: editor.saveError })} />}
         <OrgTreeEditor editor={editor} canEdit={canEdit} canEditBudget={can.editBudget} emptyText={emptyText} onEms={setEmsFor} />
       </Panel>
-      {emsParent && (
+      {importing && <OrgImportModal draft={editor.draft} onApply={editor.importRows} onClose={() => setImporting(false)} />}
+      {emsFor !== undefined && (
         <OrgEmsModal
-          parent={emsParent}
-          known={new Set([...editor.draft.nodes.values()].map((n) => n.code))}
-          onAdd={(picks) => editor.addFromEms(emsParent.key, picks)}
-          onClose={() => setEmsFor(null)}
+          nodes={editor.draft.nodes}
+          initialParent={emsFor}
+          onAdd={editor.addFromEms}
+          onClose={() => setEmsFor(undefined)}
         />
       )}
     </div>

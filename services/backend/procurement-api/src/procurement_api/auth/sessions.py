@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.db import utcnow
 from procurement_api.models import UserSession
+from procurement_api.org_plant import register_plant
 
 # last_seen_at is written at most this often, so session checks stay read-mostly.
 _TOUCH_INTERVAL = timedelta(minutes=1)
@@ -45,6 +46,8 @@ async def create_session(
         last_seen_at=now,
     )
     db.add(row)
+    await register_plant(db, user.organization_id, user.organization_code, user.organization_name,
+                         user.employee_number or user.sso_id)
     await db.commit()
     return token, row
 

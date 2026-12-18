@@ -59,7 +59,7 @@ def clean(raw: Row) -> Row:
     """A node as sent; ``processes`` None keeps the stored ones."""
     return {"code": _text(raw.get("code")).upper(), "level": _text(raw.get("level")).upper(),
             "parent_code": _text(raw.get("parent_code")).upper() or None,
-            "ems_code": _text(raw.get("ems_code")) or None,
+            "ems_code": _text(raw.get("ems_code")) or None, "ems_name": _text(raw.get("ems_name")),
             "budget_code": _text(raw.get("budget_code")).upper() or None,
             "is_active": bool(raw.get("is_active", True)), "note": _text(raw.get("note")),
             "processes": _codes(raw.get("processes")), "updated_at": raw.get("updated_at")}
@@ -247,6 +247,10 @@ def _check_limits(batch: Batch, limits: Limits) -> None:
                                  code="BUDGET_EDIT_FORBIDDEN")
 
 
+# The columns a batch row writes as sent.
+_STORED = ("level", "parent_code", "ems_code", "ems_name", "budget_code", "is_active", "note")
+
+
 async def _write(db: AsyncSession, batch: Batch, user: str) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {"created": [], "updated": [], "deleted": []}
     depth = ORG_LEVELS.index
@@ -256,7 +260,7 @@ async def _write(db: AsyncSession, batch: Batch, user: str) -> dict[str, list[st
         result["deleted"].append(code)
     for code in sorted(batch.rows, key=lambda c: depth(batch.rows[c]["level"])):
         row = batch.rows[code]
-        values = {k: row[k] for k in ("level", "parent_code", "ems_code", "budget_code", "is_active", "note")}
+        values = {k: row[k] for k in _STORED}
         obj = batch.stored.get(code)
         if obj is None:
             db.add(Org(code=code, updated_by=user, **values))
@@ -283,6 +287,7 @@ def node_out(tree: OrgTree, obj: Org) -> Row:
     """A node as the API returns it, with what the tree derives."""
     code = obj.code
     return {"code": code, "level": obj.level, "parent_code": obj.parent_code, "ems_code": obj.ems_code,
+            "ems_name": obj.ems_name,
             "budget_code": obj.budget_code, "is_active": obj.is_active, "note": obj.note,
             "processes": tree.processes_of(code), "own_processes": list(tree.processes.get(code, [])),
             "team_code": tree.team_of(code), "dept_code": tree.dept_of(code),
@@ -297,4 +302,3 @@ async def list_nodes(db: AsyncSession) -> list[Row]:
     depth = ORG_LEVELS.index
     ordered = sorted(rows, key=lambda o: (depth(o.level) if o.level in ORG_LEVELS else 9, o.code))
     return [node_out(tree, o) for o in ordered]
-

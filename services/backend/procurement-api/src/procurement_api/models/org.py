@@ -1,7 +1,7 @@
 """The organisation as one tree (Settings > Organisation): Plant > Department > Team > Part > Unit.
 
-A node has no name of its own: the code is the EMS department code (the EMS organizationId for a
-plant) and the web shows the EMS name. Rules a foreign key cannot hold (a parent one level up, a
+The code is the EMS department code (the EMS organizationId for a plant). ``ems_name`` keeps the
+name EMS gave when the node came from EMS (a search, or the plant of a login); it is not typed. Rules a foreign key cannot hold (a parent one level up, a
 budget on the node or an ancestor, a part's processes inside its team's) are in ``org_rules``.
 """
 
@@ -27,6 +27,8 @@ class Org(TimestampMixin, Base):
     parent_code: Mapped[str | None] = mapped_column(ForeignKey("org.code"), nullable=True, index=True)
     # The EMS code when ``code`` is not one (a plant: the EMS organization code, e.g. A13).
     ems_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # The name EMS gives (a plant: defaultOrgName of the login); "" when the node was typed in.
+    ems_name: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     # The node whose budget it spends: itself or an ancestor; None = its parent's.
     budget_code: Mapped[str | None] = mapped_column(ForeignKey("org.code"), nullable=True, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
