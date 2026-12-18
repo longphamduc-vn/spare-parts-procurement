@@ -52,9 +52,52 @@ procurement-api tests all pass; procurement-web 701/702 and ems-simulation 197/1
 - [ ] procurement-api is a flat package of ~45 modules (`ems_po_*`, `item_*`, `org_import*`):
   group them by domain.
 - [ ] 38 Alembic migrations in a few days: squash them before real data exists.
-- [ ] SQLite is the default database of a multi-user system: plan the move to PostgreSQL before
-  production.
+- [ ] SQLite is the default database of a multi-user system: see 9.4.
 
 ## 8. Low
 - [ ] The login token is kept in `localStorage` (acceptable: no raw HTML is rendered); revisit
   with an HttpOnly cookie if the threat model changes.
+
+## 9. Architecture, scalability and performance
+Fits one server, tens of users and thousands of requisitions; not yet several instances or
+hundreds of concurrent users. Figures below come from reading the code, not from load tests (9.6).
+
+### 9.1 High: the browser holds all data and runs the business rules
+- [ ] On sign-in `ProcurementContext` calls `listAllRequisitions` (`services/requisitionApi.ts`,
+  pages of 2000 until all are read); filters, dashboards and review rules (`utils/review.ts`) run in
+  memory, and `RequisitionSync` saves whole documents back.
+- Effect: server pagination is bypassed, first load and browser memory grow with the number of
+  requisitions; users see each other's changes only on reload; root cause of item 1.
+- Fix, one screen at a time: action endpoints on the server (`POST /requisitions/{id}/approve`, ...)
+  that apply the transition rules, and screens that ask the server for a filtered page.
+
+### 9.2 High under load: logins are serialised
+- [ ] `api/routes/auth.py` wraps the whole SSO + EMS login in the global `app.state.login_lock`
+  ("the simulated agent answers one handshake at a time"), also with the real SSO. A login takes
+  1-3 s with 10-15 s timeouts: 100 users at the start of a shift queue for minutes, one hanging
+  login blocks all. Fix: take the lock only when the agent is the simulator.
+
+### 9.3 Medium: in-process state limits the API to one process
+- [ ] `ItemSyncManager`, `ItemStatusRefreshManager`, `EmsPoSyncManager`, the daily refresh
+  (`app.state`), the `asyncio.Lock`s of `items.py` / `drawings.py` and the ops-workflow cron live in
+  memory. Two instances or `--workers 2` run daily jobs twice (double EMS load), locks stop
+  working and sync status differs per process.
+  Fix: document "one process per service" now; before scaling, move locks and schedules to the
+  database (advisory locks) or a single worker.
+
+### 9.4 Medium: SQLite allows one writer
+- [ ] With WAL many read but one writes; a sync writing thousands of rows makes requisition saves
+  wait and fail with `database is locked` after `busy_timeout` (5 s). Move to PostgreSQL before
+  production (SQLAlchemy + Alembic make it simple; check JSON columns and `func.upper`).
+
+### 9.5 Low
+- [ ] `requisitions.py` filters on `func.upper(Requisition.requestor_employee_id)`, which skips
+  the index: store the id normalised (upper case) when writing.
+- [ ] Item detail refresh is sequential with a pause (`item_status.py`): items x pause
+  (20k x 1 s = 5.5 h) must fit the night window with the real settings.
+- [ ] `SetupView` chunk is 588 KB unzipped (rich text editor): lazy-load the editor if it matters.
+
+### 9.6 Measure before deciding
+- [ ] 10k and 50k sample requisitions: first load time and browser memory.
+- [ ] 50 concurrent logins on the simulator: queue time behind the login lock.
+- [ ] A sync running while users save requisitions: count `database is locked` errors.
