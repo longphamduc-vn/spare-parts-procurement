@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { isAnyProcess } from '../utils/masterData';
+import { useFollowedState } from './useFollowedState';
 import { processKey } from '../utils/sgTarget';
 import { NO_GROUP } from '../utils/reasonGroups';
 import { isOpenForReview, stageOf } from '../utils/review';
@@ -53,7 +54,8 @@ export function useRequisitionFilters(
   const [groupFilter, setGroupFilter] = useState('ALL');
   // LEC workbench: process picked in the overview ('ALL' = every process).
   const [lecProcess, setLecProcess] = useState('ALL');
-  const [engineerProcess, setEngineerProcess] = useState<ProcessType>(opts.defaultProcess);
+  // The header's process leads; the screen may pick another until the header changes.
+  const [engineerProcess, setEngineerProcess] = useFollowedState<ProcessType>(opts.defaultProcess);
   const [readiness, setReadiness] = useState<ReadinessFilter>('ALL');
   const [priceStage, setPriceStage] = useState<PriceStage>('ALL');
   const [priceSubFilter, setPriceSubFilter] = useState<PriceSubFilter>('ALL');

@@ -7,6 +7,8 @@ import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { usersApi } from '../../services/procurementApi';
+import { loadErrorText } from '../../hooks/useLoad';
+import { useToast } from '../common/Toast';
 import { OverdueAlerts } from './OverdueAlerts';
 import { ANY_PROCESS, isAnyProcess, processLabel } from '../../utils/masterData';
 import { ROLE_ORDER, roleLabel } from '../../utils/permissions';
@@ -45,6 +47,7 @@ export const Header: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { session, signOut, getToken, config: authConfig } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
+  const notify = useToast();
 
   const can = usePermissions();
   const roles = ROLE_ORDER;
@@ -72,11 +75,15 @@ export const Header: React.FC = () => {
     setCurrentProcess(code);
     const token = getToken();
     if (!session || !token || session.role !== 'REQUESTOR' || isAnyProcess(code)) return;
-    usersApi.setPosition(token, session.user.sso_id, { process: code }).catch(() => undefined);
+    usersApi.setPosition(token, session.user.sso_id, { process: code }).catch((err: unknown) =>
+      notify(t('header.positionSaveFailed', { error: loadErrorText(err) }), { tone: 'warning' }));
   };
 
-  // Dynamically configured teams from Settings
-  const teams = teamsList.map(t => ({ code: t.id, label: t.name }));
+  // Active teams of Settings, like the processes; the current one stays listed so the select shows it.
+  const teams = teamsList
+    .filter((tm) => tm.active || tm.id === currentTeam)
+    .map((tm) => ({ code: tm.id, label: tm.name }));
+  const themeName = t(theme === 'dim' ? 'header.themeDim' : theme === 'dark' ? 'header.themeDark' : 'header.themeLight');
 
   const getViewTitle = () => {
     switch (activeView) {
@@ -161,11 +168,11 @@ export const Header: React.FC = () => {
           {/* 1. Process Selector */}
           <div
             className="hidden xl:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
-            title="Process"
+            title={t('common.process')}
           >
             <Workflow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
             <select
-              aria-label="Process"
+              aria-label={t('common.process')}
               value={currentProcess}
               onChange={(e) => changeProcess(e.target.value as ProcessType)}
               className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[140px] truncate"
@@ -182,7 +189,7 @@ export const Header: React.FC = () => {
           {session && !canSwitchRole ? (
             <div
               className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
-              title="Team"
+              title={t('common.team')}
             >
               <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
@@ -198,11 +205,11 @@ export const Header: React.FC = () => {
           ) : (
             <div
               className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
-              title="Team"
+              title={t('common.team')}
             >
               <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
-                aria-label="Team"
+                aria-label={t('common.team')}
                 value={currentTeam}
                 onChange={(e) => setCurrentTeam(e.target.value as TeamType)}
                 className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[170px] truncate"
@@ -228,11 +235,11 @@ export const Header: React.FC = () => {
           ) : (
             <div
               className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
-              title={session ? t('users.viewAs', 'View as') : 'Role'}
+              title={session ? t('users.viewAs', 'View as') : t('common.role')}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <select
-                aria-label={session ? t('users.viewAs', 'View as') : 'Role'}
+                aria-label={session ? t('users.viewAs', 'View as') : t('common.role')}
                 value={currentRole}
                 onChange={(e) => setCurrentRole(e.target.value as UserRole)}
                 className="bg-transparent font-bold text-blue-600 dark:text-blue-400 outline-none cursor-pointer text-xs"
@@ -346,8 +353,8 @@ export const Header: React.FC = () => {
           {/* Theme Switcher Button (Light -> Dim -> Dark) */}
           <button
             onClick={toggleTheme}
-            title={`Theme: ${theme === 'dim' ? 'Soft / Dim' : theme === 'dark' ? 'Dark' : 'Light'}`}
-            aria-label={`Toggle Color Theme (current: ${theme})`}
+            title={t('header.themeTitle', { theme: themeName })}
+            aria-label={t('header.themeToggle', { theme: themeName })}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             {theme === 'dark' ? (

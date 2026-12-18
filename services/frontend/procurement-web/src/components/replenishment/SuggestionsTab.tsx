@@ -17,6 +17,7 @@ import { lookupQCode, type NexacroItemInfo } from '../../data/nexacroItems';
 import { isSsoDataMode } from '../../data/dataMode';
 import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';
 import { useViewState } from '../../hooks/useViewState';
+import { useFollowedState } from '../../hooks/useFollowedState';
 import { verdictOf } from '../../utils/qcodeVerdict';
 import { displayPrice } from '../../utils/displayPrice';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
@@ -57,8 +58,8 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
   const [find, setFind] = useViewState('suggestions:find', '');
   const [sort, setSort] = useViewState<SortState<SuggestionSortField>>('suggestions:sort', { field: null, direction: 'asc' });
   const [onlyMine, setOnlyMine] = useState(false);
-  // Engineers start with their own team's suggestions; LEC sees all teams.
-  const [teamFilter, setTeamFilter] = useState(currentRole === 'REQUESTOR' ? currentTeam : 'ALL');
+  // Engineers follow the header's team (all teams until it is known); LEC sees all teams.
+  const [teamFilter, setTeamFilter] = useFollowedState(currentRole === 'REQUESTOR' && currentTeam ? currentTeam : 'ALL');
   const [hideHandled, setHideHandled] = useState(true);
   const [qtyOverride, setQtyOverride] = useState<Record<string, number>>({});
   const [editRule, setEditRule] = useState<string | null>(null);
