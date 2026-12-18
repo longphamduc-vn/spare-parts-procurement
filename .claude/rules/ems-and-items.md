@@ -5,6 +5,7 @@ paths:
   - "services/backend/procurement-api/src/procurement_api/ems*.py"
   - "services/frontend/procurement-web/src/components/qcode/**"
   - "services/frontend/procurement-web/src/components/replenishment/**"
+  - "services/frontend/procurement-web/src/components/setup/organisation/**"
   - "services/frontend/procurement-web/src/utils/qcode*.ts"
   - "services/frontend/procurement-web/src/data/nexacro*.ts"
 ---
@@ -14,6 +15,8 @@ paths:
 ## Real EMS vs simulation
 - Real and simulated EMS run the same web and API code: only `EMS_BASE_URL` and the FDM settings
   differ. `isSsoDataMode() === false` in the web is signed-out/tests, not the simulation.
+- The EMS department search (`departments/ems/search`, via ops-workflow) takes up to a minute:
+  never per row or on load; a list that shows department names needs a stored copy.
 - Search screens over EMS data offer only what EMS searches by (Q-Code list, category): no extra
   filter dropdowns over loaded rows, which look like EMS queries but only narrow a pasted list.
 - EMS search by conditions (planned): item popup `purchasing.item.popup_retrieve` takes `item`
