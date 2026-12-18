@@ -11,7 +11,8 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 - "Can we …?" (often with screenshots) asks for a proposal; "chưa code" means no file edits at all,
   rules and docs included: show the draft in chat and wait.
 - A remark repeated after I said "it already works" is a request: first ask which record the value belongs to (models went on the EM No, then had to move to the line).
-- Data reported blank or wrong: measure it (rows in the database, which source answers) before a fix.
+- Data reported blank or wrong: measure it (rows in the database, which source answers) before a fix;
+  a screenshot of an edit screen may show an unsaved draft, not the stored rows.
 - Before saying something on a screenshot is not from the app, search its look in every component.
 
 ## Working fast
