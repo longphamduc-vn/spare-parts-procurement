@@ -11,6 +11,7 @@ import { SG_DEPT_ROW, SG_STORE_KEY, applyBpTargets, applySgGrid, emptySgMonth, f
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useSgStore } from '../../../hooks/useSgStore';
 import { useFollowedState } from '../../../hooks/useFollowedState';
+import { isAnyTeam } from '../../../utils/currentScope';
 import { SavedBy } from '../SavedBy';
 
 const addMonths = (month: string, n: number) => {
@@ -41,8 +42,8 @@ export const SgTargetsTab: React.FC = () => {
   const thisMonth = new Date().toISOString().slice(0, 7);
   const [from, setFrom] = useState(thisMonth);
   const [to, setTo] = useState(addMonths(thisMonth, 5));
-  // The header's team leads; another one may be picked here until the header changes.
-  const [team, setTeam] = useFollowedState(currentTeam || teamsList[0]?.id || '');
+  // The header's team leads ("all teams" opens the first one); another may be picked here.
+  const [team, setTeam] = useFollowedState((!isAnyTeam(currentTeam) && currentTeam) || teamsList[0]?.id || '');
   const canEdit = usePermissions().editSg;
   const months = useMemo(() => monthRange(from, to, MAX_MONTHS), [from, to]);
   const teamName = teamsList.find((x) => x.id === team)?.name ?? team;

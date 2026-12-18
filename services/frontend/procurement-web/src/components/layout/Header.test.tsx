@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { permissionsFor } from '../../utils/permissions';
 
 const procurement = {
@@ -12,8 +12,6 @@ const masterData = { processes: [] as { code: string; name: string; active: bool
 const getToken = () => 'token';
 const signOut = () => undefined;
 const auth = { session: null as unknown, signOut, getToken, config: null };
-const notify = vi.fn();
-const setPosition = vi.fn();
 
 vi.mock('../../context/LanguageContext', async () => {
   const { translator } = await import('../../i18n/translate');
@@ -26,11 +24,6 @@ vi.mock('../../context/MasterDataContext', () => ({ useMasterData: () => masterD
 vi.mock('../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: () => undefined }) }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permissionsFor('ADMIN') }));
-vi.mock('../common/Toast', () => ({ useToast: () => notify }));
-vi.mock('../../services/procurementApi', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../services/procurementApi')>()),
-  usersApi: { setPosition: (...args: unknown[]) => setPosition(...args) },
-}));
 vi.mock('./OverdueAlerts', () => ({ OverdueAlerts: () => null }));
 
 import { Header } from './Header';
@@ -43,8 +36,6 @@ describe('Header', () => {
     procurement.teamsList = [];
     masterData.processes = [];
     auth.session = null;
-    notify.mockReset();
-    setPosition.mockReset();
   });
 
   it('titles Settings with its one-line subtitle', () => {
@@ -53,7 +44,7 @@ describe('Header', () => {
     expect(screen.getByText('Master data, purchasing and system, one section per tab')).toBeTruthy();
   });
 
-  it('lists only active teams, keeping the current one', () => {
+  it('lets an admin pick among active teams and all teams, keeping the current one', () => {
     procurement.teamsList = [
       { id: 'T1', name: 'Team one', active: false },
       { id: 'T2', name: 'Team two', active: true },
@@ -61,20 +52,26 @@ describe('Header', () => {
     ];
     render(<Header />);
     const options = Array.from(screen.getByRole('combobox', { name: 'Team' }).querySelectorAll('option')).map((o) => o.textContent);
-    expect(options).toEqual(['Team one', 'Team two']);
+    expect(options).toEqual(['All teams', 'Team one', 'Team two']);
+    expect(screen.getByRole('combobox', { name: 'Process' })).toBeTruthy();
   });
 
-  it('tells the engineer when their process cannot be saved to their position', async () => {
+  it('shows a signed-in engineer their own process and team, with nothing to pick', () => {
     procurement.currentRole = 'REQUESTOR';
-    procurement.currentProcess = 'P1';
+    procurement.currentProcess = 'P2';
+    procurement.teamsList = [{ id: 'T1', name: 'Team one', active: true }];
     masterData.processes = [
       { code: 'P1', name: 'Process one', active: true },
       { code: 'P2', name: 'Process two', active: true },
     ];
-    auth.session = { role: 'REQUESTOR', user: { sso_id: 'user-s001', employee_name: 'Engineer' }, expires_at: '2099-01-01T00:00:00Z' };
-    setPosition.mockRejectedValueOnce(new Error('offline'));
+    auth.session = {
+      role: 'REQUESTOR', position: { process: 'P2', team_id: 'T1' },
+      user: { sso_id: 'user-s001', employee_name: 'Engineer' }, expires_at: '2099-01-01T00:00:00Z',
+    };
     render(<Header />);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Process' }), { target: { value: 'P2' } });
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Your process could not be saved to your position: offline', { tone: 'warning' }));
+    expect(screen.queryByRole('combobox', { name: 'Process' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Team' })).toBeNull();
+    expect(screen.getByTestId('header-process').textContent).toContain('P2');
+    expect(screen.getByTestId('header-team').textContent).toBe('Team one');
   });
 });

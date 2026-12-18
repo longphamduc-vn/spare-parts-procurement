@@ -6,13 +6,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useAuth } from '../../context/AuthContext';
-import { usersApi } from '../../services/procurementApi';
-import { loadErrorText } from '../../hooks/useLoad';
-import { useToast } from '../common/Toast';
 import { OverdueAlerts } from './OverdueAlerts';
 import { ANY_PROCESS, isAnyProcess, processLabel } from '../../utils/masterData';
 import { ROLE_ORDER, roleLabel } from '../../utils/permissions';
-import { resolveCurrentProcess } from '../../utils/currentScope';
+import { ANY_TEAM, resolveCurrentProcess, scopeMode } from '../../utils/currentScope';
 import { UserRole, TeamType, ProcessType } from '../../types';
 import { 
   ShieldCheck, 
@@ -45,9 +42,8 @@ export const Header: React.FC = () => {
   const { cart } = useReplenishment();
 
   const { theme, toggleTheme } = useTheme();
-  const { session, signOut, getToken, config: authConfig } = useAuth();
+  const { session, signOut, config: authConfig } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
-  const notify = useToast();
 
   const can = usePermissions();
   const roles = ROLE_ORDER;
@@ -58,31 +54,26 @@ export const Header: React.FC = () => {
   const processes: { code: ProcessType; label: string }[] = useMasterData()
     .processes.filter((p) => p.active)
     .map((p) => ({ code: p.code as ProcessType, label: processLabel(p) }));
-  // The team LEC (and admin) look after every process: they may pick all of them at once.
-  const canPickAll = currentRole === 'APPROVER' || currentRole === 'ADMIN';
+  // Signed in, only an admin picks the process and team (all included); every other role works
+  // in its own position, kept by procurement-api. (The team is resolved in ProcurementContext.)
+  const mode = scopeMode(session?.role, currentRole);
+  const canPickAll = mode === 'pickAll';
   if (canPickAll) processes.unshift({ code: ANY_PROCESS, label: t('header.allProcesses') });
-  // All processes for LEC/Admin; otherwise an active process of Settings, starting from the user's
-  // position kept by procurement-api. (The team is resolved in ProcurementContext.)
   const activeCodes = processes.filter((p) => !isAnyProcess(p.code)).map((p) => p.code).join(',');
   const positionProcess = session?.position?.process;
   useEffect(() => {
-    const next = resolveCurrentProcess(activeCodes ? activeCodes.split(',') : [], currentProcess, positionProcess, canPickAll);
+    const next = resolveCurrentProcess(activeCodes ? activeCodes.split(',') : [], currentProcess, positionProcess, mode);
     if (next !== currentProcess) setCurrentProcess(next as ProcessType);
-  }, [canPickAll, activeCodes, positionProcess]); // eslint-disable-line react-hooks/exhaustive-deps -- not on currentProcess: an admin's own pick stays
-
-  /** An engineer's process is their position: keep it in procurement-api too. */
-  const changeProcess = (code: ProcessType) => {
-    setCurrentProcess(code);
-    const token = getToken();
-    if (!session || !token || session.role !== 'REQUESTOR' || isAnyProcess(code)) return;
-    usersApi.setPosition(token, session.user.sso_id, { process: code }).catch((err: unknown) =>
-      notify(t('header.positionSaveFailed', { error: loadErrorText(err) }), { tone: 'warning' }));
-  };
+  }, [mode, activeCodes, positionProcess]); // eslint-disable-line react-hooks/exhaustive-deps -- not on currentProcess: an admin's own pick stays
+  const processName = isAnyProcess(currentProcess)
+    ? t('header.allProcesses')
+    : processes.find((p) => p.code === currentProcess)?.label ?? currentProcess;
 
   // Active teams of Settings, like the processes; the current one stays listed so the select shows it.
   const teams = teamsList
     .filter((tm) => tm.active || tm.id === currentTeam)
     .map((tm) => ({ code: tm.id, label: tm.name }));
+  if (canPickAll) teams.unshift({ code: ANY_TEAM, label: t('header.allTeams') });
   const themeName = t(theme === 'dim' ? 'header.themeDim' : theme === 'dark' ? 'header.themeDark' : 'header.themeLight');
 
   const getViewTitle = () => {
@@ -165,37 +156,43 @@ export const Header: React.FC = () => {
 
         {/* Right Side: Context Selectors, User & Quick Controls */}
         <div className="flex items-center justify-end gap-1.5 shrink-0">
-          {/* 1. Process Selector */}
+          {/* 1. Process: picked by an admin, the user's own otherwise */}
           <div
             className="hidden xl:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
             title={t('common.process')}
           >
             <Workflow className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-            <select
-              aria-label={t('common.process')}
-              value={currentProcess}
-              onChange={(e) => changeProcess(e.target.value as ProcessType)}
-              className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[140px] truncate"
-            >
-              {processes.map((p) => (
-                <option key={p.code} value={p.code} className="bg-surface dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            {mode === 'locked' ? (
+              <span data-testid="header-process" className="font-semibold text-slate-800 dark:text-slate-200 max-w-[140px] truncate">
+                {processName}
+              </span>
+            ) : (
+              <select
+                aria-label={t('common.process')}
+                value={currentProcess}
+                onChange={(e) => setCurrentProcess(e.target.value as ProcessType)}
+                className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[140px] truncate"
+              >
+                {processes.map((p) => (
+                  <option key={p.code} value={p.code} className="bg-surface dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {/* 2. Team Selector (locked to own team when signed in as non-Admin) */}
-          {session && !canSwitchRole ? (
+          {/* 2. Team: picked by an admin, the user's own otherwise */}
+          {mode === 'locked' ? (
             <div
               className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs"
               title={t('common.team')}
             >
               <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
+              <span data-testid="header-team" className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
                 {teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
               </span>
-              {session.role === 'AUDITOR' && session.position?.part && (
+              {session?.role === 'AUDITOR' && session.position?.part && (
                 <label className="ml-1 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400" title={t('header.wholeTeamTip')}>
                   <input type="checkbox" checked={leadWide} onChange={(e) => setLeadWide(e.target.checked)} />
                   {t('header.wholeTeam')}

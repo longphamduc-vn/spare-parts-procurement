@@ -19,7 +19,7 @@ import {
 } from '../types';
 import { offlineRequisitions } from '../data/offlineRequisitions';
 import { ReviewPayload, applyReview, isOpenForReview, pickReviewer } from '../utils/review';
-import { resolveCurrentTeam } from '../utils/currentScope';
+import { resolveCurrentTeam, scopeMode } from '../utils/currentScope';
 import type { ReviewAction } from '../types/requisition';
 import { closeAsQuoted, isQuoteOnly, linkedTo, quoteCloseBlock, type PurposeStep } from '../utils/requisitionPurpose';
 import { applyLeaderSession, type LeaderSession, type SessionResult } from '../utils/leaderReview';
@@ -156,14 +156,14 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const currentTeamInfo = useMemo(() => ({ id: currentTeam, name: currentTeamName }), [currentTeam, currentTeamName]);
   const { currentRole, setCurrentRole, currentUser, setCurrentUser } = useCurrentPersona(session, lecReviewers, activeLecReviewerId, currentTeamInfo);
 
-  // The current team is always one Settings has (a stored id may be gone after an org change);
-  // signed in as a non-admin it is the user's own position team.
+  // The current team is always one Settings has (a stored id may be gone after an org change) or,
+  // for an admin, "all teams"; signed in as a non-admin it is the user's own position team.
   const positionTeam = session?.position?.team_id;
-  const teamLocked = Boolean(session) && session?.role !== 'ADMIN';
+  const mode = scopeMode(session?.role, currentRole);
   useEffect(() => {
-    const next = resolveCurrentTeam(teamsList, currentTeam, positionTeam, teamLocked);
+    const next = resolveCurrentTeam(teamsList, currentTeam, positionTeam, mode);
     if (next !== currentTeam) setCurrentTeamState(next as TeamType);
-  }, [teamsList, currentTeam, positionTeam, teamLocked, setCurrentTeamState]);
+  }, [teamsList, currentTeam, positionTeam, mode, setCurrentTeamState]);
 
   const setActiveView = useCallback((view: NavView) => {
     navigate(pathForView(view));

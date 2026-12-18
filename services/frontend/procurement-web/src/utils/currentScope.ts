@@ -1,38 +1,57 @@
 import type { TeamConfig } from '../types';
 import { ANY_PROCESS, isAnyProcess } from './masterData';
 
+/** "Every team": only offered to those who pick the header's scope with "all" (admin). */
+export const ANY_TEAM = 'ANY';
+export const isAnyTeam = (team?: string): boolean => team === ANY_TEAM;
+
 /**
- * The team the app works for. There is no built-in default: the user's position team when they
- * may not switch (signed in, not ADMIN), else the stored choice while Settings still has it, else
- * the position team, else the first active team. '' while Settings has no team.
+ * How the header's process and team are chosen. Signed in, only an ADMIN picks them (all
+ * included); every other role works in its own position's process and team. Signed out (tests,
+ * offline) the role switcher decides: admin and LEC may pick all, the others one.
+ */
+export type ScopeMode = 'locked' | 'pick' | 'pickAll';
+
+export function scopeMode(sessionRole: string | undefined, currentRole: string): ScopeMode {
+  if (sessionRole) return sessionRole === 'ADMIN' ? 'pickAll' : 'locked';
+  return currentRole === 'ADMIN' || currentRole === 'APPROVER' ? 'pickAll' : 'pick';
+}
+
+/**
+ * The team the app works for. There is no built-in default. Locked: the position team. Else the
+ * stored choice ("all teams" too when the mode allows it) while Settings still has it, else the
+ * position team, else the first active team. '' while Settings has no team.
  */
 export function resolveCurrentTeam(
   teams: readonly Pick<TeamConfig, 'id' | 'active'>[],
   stored: string,
   positionTeam: string | undefined,
-  locked: boolean,
+  mode: ScopeMode,
 ): string {
   const known = (id?: string): id is string => Boolean(id) && teams.some((t) => t.id === id);
-  if (locked && known(positionTeam)) return positionTeam;
+  if (mode === 'locked' && known(positionTeam)) return positionTeam;
+  if (mode === 'pickAll' && isAnyTeam(stored)) return stored;
   if (known(stored)) return stored;
   if (known(positionTeam)) return positionTeam;
   return (teams.find((t) => t.active) ?? teams[0])?.id ?? '';
 }
 
 /**
- * The process the app works for: all processes for those who may pick all (LEC, admin); else the
- * stored one while it is an active process, else the position's, else the first active one.
- * '' while Settings has no process.
+ * The process the app works for. Locked: the position's process while it is active, else all
+ * processes. Pick all: the stored choice while valid, else all. Pick: the stored active process,
+ * else the position's, else the first active one; '' while Settings has no process.
  */
 export function resolveCurrentProcess(
   activeCodes: readonly string[],
   stored: string,
   positionProcess: string | undefined,
-  canPickAll: boolean,
+  mode: ScopeMode,
 ): string {
-  if (canPickAll) return ANY_PROCESS;
-  if (!isAnyProcess(stored) && activeCodes.includes(stored)) return stored;
-  if (positionProcess && activeCodes.includes(positionProcess)) return positionProcess;
+  const active = (code?: string): code is string => Boolean(code) && activeCodes.includes(code as string);
+  if (mode === 'locked') return active(positionProcess) ? positionProcess : ANY_PROCESS;
+  if (mode === 'pickAll') return isAnyProcess(stored) || active(stored) ? stored : ANY_PROCESS;
+  if (active(stored)) return stored;
+  if (active(positionProcess)) return positionProcess;
   return activeCodes[0] ?? '';
 }
 
