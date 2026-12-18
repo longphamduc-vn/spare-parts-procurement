@@ -111,9 +111,9 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
 - Keep admin panels calm: a summary row of figures, one toolbar, one state badge per row (the most
   important), filters as a select, and an empty screen with a single call to action. Stacked cards,
   chip rows and several badges per row were judged hard to read.
-- The header's process and team are the working context, not a data filter: a screen filter that
-  starts from them uses `useFollowedState`, never `useState(currentTeam)`: a copy made before the
-  team was known hid every row and ignored later header changes.
+- Signed in, only an admin picks the header's process and team (`scopeMode`); other roles are
+  locked to their position. A screen filter that starts from them uses `useFollowedState`, never
+  `useState(currentTeam)`: a copy made before the team was known hid every row.
 - Filters go in `FilterBar` (`common/FilterBar.tsx`), chips in the `ChipStrip` atop the table card,
   as on Suggestions. A control on `inputClass` takes an important width (`!w-48`): every plain `w-*`
   loses to its `w-full` in the CSS order, and the filter stretches across the page.
