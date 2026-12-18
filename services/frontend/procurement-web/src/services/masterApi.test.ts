@@ -1,14 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SAMPLE_EM_NOS, SAMPLE_LINES, SAMPLE_TEAMS } from '../test/sample/sampleData';
-import type { OrgImportResult, OrgImportRow } from '../types/masterData';
 import { DEFAULT_PROCESSES } from '../utils/masterData';
 import {
   emNoFromApi,
   emNoToApi,
   lineFromApi,
   lineToApi,
-  masterApi,
-  OrgImportError,
   partFromApi,
   partToApi,
   processFromApi,
@@ -18,7 +15,6 @@ import {
   unitFromApi,
   unitToApi,
 } from './masterApi';
-import { ApiError } from './procurementApi';
 
 describe('master data mapping', () => {
   it('round-trips every kind', () => {
@@ -89,83 +85,5 @@ describe('Budget Team and unit processes', () => {
     expect(partToApi({ code: 'P1', name: 'P', processes: [], active: true })).toMatchObject({ budget_code: null, budget_name: null });
     expect(unitToApi({ code: 'U3', name: 'U', part: 'P1', active: true }).processes).toEqual([]);
     expect(teamToApi(teamFromApi({ id: 'T1', ...budget }))).toMatchObject({ budget_code: '62700', budget_name: 'PO Module Technology Team 2' });
-  });
-});
-
-const respond = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-
-describe('masterApi.importOrg', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const rows: OrgImportRow[] = [
-    { department: 'Department of PO Process', team: 'PO Module Technology Team 2', part: 'DB/BD Part', unit: 'DB/BD Unit', process: 'DB', budget_team: '' },
-  ];
-  const preview: OrgImportResult = {
-    dry_run: true,
-    applied: false,
-    departments: [],
-    teams_without_department: [],
-    rows: [{ row: 1, errors: [], warnings: [{ code: 'DEPARTMENT_SKIPPED', field: 'department', message: 'skipped' }] }],
-    changes: {
-      departments: { added: [], changed: [], removed: [] },
-      teams: { added: ['62700'], changed: [], removed: [] },
-      parts: { added: [], changed: [], removed: [] },
-      units: { added: [], changed: [], removed: [] },
-      processes: { added: [], changed: [], removed: [] },
-    },
-    counts: { added: 1, changed: 0, removed: 0 },
-    in_use: [],
-  };
-
-  it('posts the rows with dry_run and returns the preview', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(respond(200, preview));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(masterApi.importOrg('tok', rows, { dryRun: true })).resolves.toEqual(preview);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toMatch(/\/api\/v1\/master\/org\/import\?dry_run=true$/);
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(String(init.body))).toEqual({ rows });
-    fetchMock.mockResolvedValue(respond(200, { ...preview, dry_run: false, applied: true }));
-    await masterApi.importOrg('tok', rows, { dryRun: false });
-    expect(fetchMock.mock.calls[1][0]).toMatch(/dry_run=false$/);
-  });
-
-  it('throws the rows with errors of a refused import', async () => {
-    const bad = [{ row: 1, errors: [{ code: 'NOT_IN_EMS', field: 'team', message: 'not in EMS' }], warnings: [] }];
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(422, { code: 'ORG_IMPORT_INVALID', detail: '1 row(s) have errors', rows: bad })));
-    const err = await masterApi.importOrg('tok', rows, { dryRun: false }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(OrgImportError);
-    expect(err).toBeInstanceOf(ApiError);
-    expect(err).toMatchObject({ status: 422, code: 'ORG_IMPORT_INVALID', rows: bad, inUse: [] });
-  });
-
-  it('throws the entries still in use', async () => {
-    const inUse = [{ kind: 'units', key: 'U1', name: 'DB/BD Unit', used_by: ['3 people'] }];
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(409, { code: 'ORG_IMPORT_IN_USE', detail: 'in use', in_use: inUse })));
-    const err = await masterApi.importOrg('tok', rows, { dryRun: false }).catch((e: unknown) => e);
-    expect(err).toMatchObject({ status: 409, code: 'ORG_IMPORT_IN_USE', inUse, rows: [] });
-  });
-
-  it('passes other failures through unchanged', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respond(403, { code: 'PERMISSION_DENIED', detail: 'no' })));
-    const err = await masterApi.importOrg('tok', rows, { dryRun: true }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(ApiError);
-    expect(err).not.toBeInstanceOf(OrgImportError);
-    expect(err).toMatchObject({ status: 403, code: 'PERMISSION_DENIED' });
-  });
-});
-
-describe('masterApi.setBudget', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('puts the Budget Team of one entry and returns the stored row', async () => {
-    const stored = { code: 'A/B', budget_code: '62700', budget_name: 'Team 2' };
-    const fetchMock = vi.fn().mockResolvedValue(respond(200, stored));
-    vi.stubGlobal('fetch', fetchMock);
-    await expect(masterApi.setBudget('tok', 'units', 'A/B', { budget_code: '62700', budget_name: 'Team 2' })).resolves.toEqual(stored);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toMatch(/\/api\/v1\/master\/units\/A%2FB\/budget$/);
-    expect(init.method).toBe('PUT');
-    expect(JSON.parse(String(init.body))).toEqual({ budget_code: '62700', budget_name: 'Team 2' });
   });
 });

@@ -1,0 +1,166 @@
+[
+ {
+  "code": "20001",
+  "level": "PLANT",
+  "parent_code": null,
+  "ems_code": "A13",
+  "note": "Sample plant (EMS organizationId of the simulator)"
+ },
+ {
+  "code": "TECH-1",
+  "level": "DEPARTMENT",
+  "parent_code": "20001",
+  "note": ""
+ },
+ {
+  "code": "TECH-2",
+  "level": "DEPARTMENT",
+  "parent_code": "20001",
+  "note": ""
+ },
+ {
+  "code": "PURCHASE",
+  "level": "DEPARTMENT",
+  "parent_code": "20001",
+  "note": ""
+ },
+ {
+  "code": "COST",
+  "level": "DEPARTMENT",
+  "parent_code": "20001",
+  "note": ""
+ },
+ {
+  "code": "62074",
+  "level": "TEAM",
+  "parent_code": "TECH-1",
+  "processes": [
+   "PA",
+   "PB",
+   "PC",
+   "PD",
+   "PE",
+   "PF"
+  ],
+  "note": ""
+ },
+ {
+  "code": "TEAM-TECH-01",
+  "level": "TEAM",
+  "parent_code": "TECH-1",
+  "processes": [
+   "PA",
+   "PB"
+  ],
+  "note": ""
+ },
+ {
+  "code": "TEAM-BC-01",
+  "level": "TEAM",
+  "parent_code": "TECH-1",
+  "processes": [
+   "PB",
+   "PC"
+  ],
+  "note": ""
+ },
+ {
+  "code": "TEAM-D-01",
+  "level": "TEAM",
+  "parent_code": "TECH-1",
+  "processes": [
+   "PD",
+   "PA"
+  ],
+  "note": "",
+  "budget_code": "TECH-1"
+ },
+ {
+  "code": "TEAM-EF-01",
+  "level": "TEAM",
+  "parent_code": "TECH-1",
+  "processes": [
+   "PE",
+   "PF"
+  ],
+  "note": ""
+ },
+ {
+  "code": "62763",
+  "level": "PART",
+  "parent_code": "62074",
+  "processes": [
+   "PD",
+   "PA"
+  ],
+  "note": ""
+ },
+ {
+  "code": "62729",
+  "level": "PART",
+  "parent_code": "62074",
+  "processes": [
+   "PE",
+   "PF"
+  ],
+  "note": ""
+ },
+ {
+  "code": "62320",
+  "level": "PART",
+  "parent_code": "62074",
+  "processes": [
+   "PB",
+   "PC"
+  ],
+  "note": ""
+ },
+ {
+  "code": "62016",
+  "level": "UNIT",
+  "parent_code": "62763",
+  "note": ""
+ },
+ {
+  "code": "62325",
+  "level": "UNIT",
+  "parent_code": "62763",
+  "note": ""
+ },
+ {
+  "code": "62013",
+  "level": "UNIT",
+  "parent_code": "62763",
+  "note": ""
+ },
+ {
+  "code": "62786",
+  "level": "UNIT",
+  "parent_code": "62763",
+  "note": ""
+ },
+ {
+  "code": "62762",
+  "level": "UNIT",
+  "parent_code": "62729",
+  "note": ""
+ },
+ {
+  "code": "62014",
+  "level": "UNIT",
+  "parent_code": "62729",
+  "note": ""
+ },
+ {
+  "code": "62328",
+  "level": "UNIT",
+  "parent_code": "62729",
+  "note": ""
+ },
+ {
+  "code": "62789",
+  "level": "UNIT",
+  "parent_code": "62729",
+  "note": ""
+ }
+]

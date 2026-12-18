@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { useMasterData } from '../../../context/MasterDataContext';
+import { orgApi, type OrgError } from '../../../services/orgApi';
+import { ApiError } from '../../../services/procurementApi';
+import {
+  changeCount, childLevel, draftFromServer, localErrors, toBatch, treeLines, withRemoved, withRestored,
+  type Draft, type DraftNode,
+} from './orgDraft';
+
+const EMPTY: Draft = { nodes: new Map(), stored: new Map(), deleted: new Set() };
+const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
+
+/** The server's errors of a refused batch, by node key (a code is the key of a stored node). */
+function errorsByKey(err: unknown, draft: Draft): Map<string, string> {
+  const list = err instanceof ApiError && Array.isArray(err.body.errors) ? (err.body.errors as OrgError[]) : [];
+  const keyOf = new Map([...draft.nodes.values()].map((n) => [n.code, n.key]));
+  const out = new Map<string, string>();
+  for (const e of list) {
+    const key = keyOf.get(e.key) ?? e.key;
+    out.set(key, out.has(key) ? `${out.get(key)} · ${e.message}` : e.message);
+  }
+  return out;
+}
+
+/** Reading the tree from the server; signed out there is nothing to show. */
+function useOrgLoad() {
+  const { getToken } = useAuth();
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      setDraft(draftFromServer((await orgApi.list(token)).items));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(describe(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [getToken]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  return { draft, setDraft, loading, loadError, load };
+}
+
+let newKeys = 0;
+
+/** Folded nodes; an added child unfolds its parent. */
+function useFolding() {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const toggle = useCallback(
+    (key: string) =>
+      setFolded((f) => {
+        const next = new Set(f);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      }),
+    [],
+  );
+  const unfold = useCallback((key: string) => setFolded((f) => new Set([...f].filter((k) => k !== key))), []);
+  return { folded, toggle, unfold };
+}
+
+/** Changes kept on screen: edit a node, add one below, delete with the nodes below, take a deletion back. */
+function useDraftEdits(setDraft: Dispatch<SetStateAction<Draft>>, unfold: (key: string) => void) {
+  const update = useCallback(
+    (key: string, patch: Partial<DraftNode>) =>
+      setDraft((d) => {
+        const node = d.nodes.get(key);
+        return node ? { ...d, nodes: new Map(d.nodes).set(key, { ...node, ...patch }) } : d;
+      }),
+    [setDraft],
+  );
+
+  /** A new node one level below `parentKey` (a plant at the top). */
+  const add = useCallback(
+    (parentKey: string | null) => {
+      const key = `new:${++newKeys}`;
+      setDraft((d) => {
+        const level = childLevel(parentKey === null ? null : d.nodes.get(parentKey)?.level ?? null);
+        if (!level) return d;
+        const node: DraftNode = {
+          key, code: '', level, parentKey, emsCode: '', budgetKey: null, isActive: true, note: '', ownProcesses: [], updatedAt: null, isNew: true,
+        };
+        return { ...d, nodes: new Map(d.nodes).set(key, node) };
+      });
+      if (parentKey) unfold(parentKey);
+    },
+    [setDraft, unfold],
+  );
+
+  const remove = useCallback((key: string) => setDraft((d) => withRemoved(d, key)), [setDraft]);
+  const restore = useCallback((key: string) => setDraft((d) => withRestored(d, key)), [setDraft]);
+  return { update, add, remove, restore };
+}
+
+interface SaveDeps {
+  draft: Draft;
+  setDraft: Dispatch<SetStateAction<Draft>>;
+  load: () => Promise<void>;
+  blocked: boolean;
+}
+
+/** Sending the changes in one batch; a refusal marks the rows the server names. */
+function useOrgSave({ draft, setDraft, load, blocked }: SaveDeps) {
+  const { getToken } = useAuth();
+  const master = useMasterData();
+  const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map());
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async (): Promise<boolean> => {
+    const token = getToken();
+    if (!token || blocked) return false;
+    setSaving(true);
+    try {
+      const { upserts, deletes } = toBatch(draft);
+      await orgApi.save(token, upserts, deletes);
+      setErrors(new Map());
+      setSaveError(null);
+      await load();
+      await master.reload();
+      return true;
+    } catch (err) {
+      setErrors(errorsByKey(err, draft));
+      setSaveError(describe(err));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const discard = () => {
+    setDraft((d) => ({ nodes: d.stored, stored: d.stored, deleted: new Set() }));
+    setErrors(new Map());
+    setSaveError(null);
+  };
+  return { errors, saveError, saving, save, discard, catalog: master.processes.map((p) => p.code) };
+}
+
+/** Settings › Organisation: the tree, the changes kept on screen until saved, and the save. */
+export function useOrgEditor() {
+  const { draft, setDraft, loading, loadError, load } = useOrgLoad();
+  const { folded, toggle, unfold } = useFolding();
+  const [find, setFind] = useState('');
+  const lines = useMemo(() => treeLines(draft.nodes, folded, find), [draft.nodes, folded, find]);
+  const changes = useMemo(() => changeCount(draft), [draft]);
+  const problems = useMemo(() => localErrors(draft), [draft]);
+  const edits = useDraftEdits(setDraft, unfold);
+  const saving = useOrgSave({ draft, setDraft, load, blocked: problems.size > 0 });
+  return { draft, lines, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...saving };
+}
+
+export type OrgEditor = ReturnType<typeof useOrgEditor>;

@@ -12,7 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.auth import permissions as perms
 from procurement_api.errors import AppError, ForbiddenError
-from procurement_api.models import CommonItem, Department, Item
+from procurement_api.models import CommonItem, Item, Org
+from procurement_api.models.org import DEPARTMENT
 from procurement_api.positions import Position
 from procurement_api.requisitions import Actor
 
@@ -46,7 +47,8 @@ async def _target_dept(db: AsyncSession, actor: Actor, where: Position, dept_cod
     if not wanted:
         raise AppError("Place yourself in a team of a department first.", code="COMMON_NO_DEPARTMENT",
                        status_code=422)
-    if await db.get(Department, wanted) is None:
+    node = await db.get(Org, wanted)
+    if node is None or node.level != DEPARTMENT:
         raise AppError(f"Unknown department '{wanted}'.", code="COMMON_INVALID", status_code=422)
     return wanted
 

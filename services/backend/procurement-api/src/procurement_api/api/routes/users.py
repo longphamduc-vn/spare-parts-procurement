@@ -61,7 +61,7 @@ class RoleIn(BaseModel):
 class PositionIn(BaseModel):
     """Fields to change; a field left out keeps its value. Engineers send only ``process``."""
 
-    team: str | None = Field(None, max_length=200, description="Team name")
+    team: str | None = Field(None, max_length=50, description="Team code (a TEAM node of /api/v1/org)")
     part: str | None = Field(None, max_length=50, description="Part code; empty = the whole team")
     process: str | None = Field(None, max_length=50)
 

@@ -2,19 +2,14 @@
  * Master data on procurement-api (processes, lines, teams, EM Nos): docs/data-grid-plan.md, section 5.
  * Reading: any session. Saving: ADMIN, in batches (rows to add or change, keys to delete; all or
  * nothing). The web types stay camelCase; this file maps them to the API's rows.
- * The organisation can also be replaced from a pasted table (`importOrg`, docs/plans/org-structure-plan.md).
  */
-import { ApiError, request } from './procurementApi';
+import { request } from './procurementApi';
 import type { EmNoRecord } from '../types/equipment';
 import { decodeEmNo } from '../utils/emNoRule';
 import type {
   BudgetTeam,
   DepartmentConfig,
   LineConfig,
-  OrgImportResult,
-  OrgImportRow,
-  OrgInUse,
-  OrgRowReport,
   PartConfig,
   ProcessConfig,
   UnitConfig,
@@ -40,59 +35,11 @@ export interface MasterError {
   message: string;
 }
 
-/** Kinds that have a Budget Team. */
-export type BudgetKind = 'teams' | 'parts' | 'units';
-
-export interface BudgetChange {
-  budget_code: string;
-  budget_name: string;
-}
-
-/**
- * A refused organisation import (dry_run=false): 422 ORG_IMPORT_INVALID lists the rows with errors
- * (`rows`), 409 ORG_IMPORT_IN_USE the entries that would disappear while still used (`inUse`).
- * Still an ApiError, so code that shows ApiErrors shows it too.
- */
-export class OrgImportError extends ApiError {
-  readonly rows: OrgRowReport[];
-  readonly inUse: OrgInUse[];
-
-  constructor(err: ApiError) {
-    super(err.status, err.code, err.detail, err.network, err.body);
-    this.name = 'OrgImportError';
-    this.rows = Array.isArray(err.body.rows) ? (err.body.rows as OrgRowReport[]) : [];
-    this.inUse = Array.isArray(err.body.in_use) ? (err.body.in_use as OrgInUse[]) : [];
-  }
-}
-
-const ORG_IMPORT_REFUSALS = new Set(['ORG_IMPORT_INVALID', 'ORG_IMPORT_IN_USE']);
-
-async function importOrg(token: string, rows: OrgImportRow[], { dryRun }: { dryRun: boolean }): Promise<OrgImportResult> {
-  try {
-    return await request<OrgImportResult>(`/api/v1/master/org/import?dry_run=${dryRun}`, {
-      method: 'POST',
-      token,
-      body: { rows },
-    });
-  } catch (err) {
-    if (err instanceof ApiError && ORG_IMPORT_REFUSALS.has(err.code)) throw new OrgImportError(err);
-    throw err;
-  }
-}
-
 export const masterApi = {
   list: (token: string, kind: MasterKind, signal?: AbortSignal) =>
     request<{ items: ApiRow[] }>(`/api/v1/master/${kind}`, { token, signal }),
   save: (token: string, kind: MasterKind, upserts: ApiRow[], deletes: string[] = []) =>
     request<BatchResult>(`/api/v1/master/${kind}/bulk`, { method: 'POST', token, body: { upserts, deletes } }),
-  /**
-   * Preview (`dryRun: true`) or replace (`false`) the organisation with the pasted rows. Needs
-   * master.org.import (LEC, super admins). A refused replace throws OrgImportError.
-   */
-  importOrg,
-  /** Change the Budget Team of one team, part or unit (master.budget.edit, ADMIN); returns the stored row. */
-  setBudget: (token: string, kind: BudgetKind, key: string, change: BudgetChange) =>
-    request<ApiRow>(`/api/v1/master/${kind}/${encodeURIComponent(key)}/budget`, { method: 'PUT', token, body: change }),
 };
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));

@@ -25,8 +25,9 @@ from procurement_api.auth.sessions import as_utc
 from procurement_api.db import get_session
 from procurement_api.directory import EmployeeSearch, EmsEmployee, OpsflowDirectory
 from procurement_api.errors import AppError, ForbiddenError
-from procurement_api.models import AppUser, Personnel, Team
+from procurement_api.models import AppUser, Personnel
 from procurement_api.models.personnel import PERSONNEL_ROLES
+from procurement_api.org_tree import load as load_org
 from procurement_api.settings import Settings
 
 router = APIRouter(prefix="/api/v1/personnel", tags=["Personnel"])
@@ -232,11 +233,11 @@ async def _check_dept(request: Request, db: AsyncSession, user: Any, *teams: str
     actor = await current_actor(request, db, user)
     if not actor.scoped or actor.scope("personnel.edit") != "DEPT":
         return
-    names = {t for t in teams if t}
-    if not names:
+    codes = {t for t in teams if t}
+    if not codes:
         return
-    depts = {t.name: t.dept_code for t in await db.scalars(select(Team).where(Team.name.in_(names)))}
-    outside = sorted(n for n in names if depts.get(n, "") not in ("", actor.dept_code))
+    tree = await load_org(db)
+    outside = sorted(c for c in codes if tree.dept_of(c) not in ("", actor.dept_code))
     if outside:
         raise ForbiddenError(f"Team {', '.join(outside)} is not in your department.", code="PERSONNEL_OUT_OF_SCOPE")
 

@@ -7,16 +7,11 @@ import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } fr
 import type { SectionTabs } from '../setup/sectionTabs';
 import { FilterChips } from '../common/FilterChips';
 import { OrganisationPage } from '../setup/organisation/OrganisationPage';
-import { PeoplePage } from '../setup/people/PeoplePage';
-import { EquipmentPage } from '../setup/equipment/EquipmentPage';
-import { ProcessesPage } from '../setup/processes/ProcessesPage';
-import { ContactsPage } from '../setup/contacts/ContactsPage';
 import { EmsSyncPage } from '../setup/emsSync/EmsSyncPage';
 import { PolicyPage } from '../setup/policy/PolicyPage';
 import { SectionPage } from '../setup/SectionPage';
 
 const SgTargetsTab = React.lazy(() => import('../setup/sgTargets/SgTargetsTab').then((m) => ({ default: m.SgTargetsTab })));
-const UsersRolesTab = React.lazy(() => import('../setup/users/UsersRolesTab').then((m) => ({ default: m.UsersRolesTab })));
 
 const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   organisation: <Network className="w-4 h-4" />,
@@ -62,6 +57,9 @@ function useVisibleSections(): SetupSection[] {
   return SETUP_SECTIONS.filter((id) => !hidden[id]);
 }
 
+/** Sections being rebuilt on the new organisation tree: only their title shows until each is done. */
+const REBUILDING: readonly SetupSection[] = ['processes', 'equipment', 'people', 'contacts', 'users'];
+
 const LEAD_ARROW = <CornerDownRight aria-hidden="true" className="w-3.5 h-3.5 ml-1 self-center shrink-0 text-slate-400" />;
 
 /** The group chips over the page: a chip opens the first section of its group. */
@@ -103,16 +101,17 @@ export const SetupView: React.FC = () => {
     <div className="animate-fadeIn space-y-2">
       <GroupChips visible={visible} active={group} onOpen={(next) => navigate(setupPath(next))} />
       {section === 'organisation' && <OrganisationPage sections={sections} />}
-      {section === 'people' && <PeoplePage sections={sections} />}
-      {section === 'equipment' && <EquipmentPage sections={sections} />}
-      {section === 'processes' && <ProcessesPage sections={sections} />}
-      {section === 'contacts' && <ContactsPage sections={sections} />}
+      {REBUILDING.includes(section) && (
+        <SectionPage sections={sections}>
+          <p className="py-12 text-center text-slate-500 dark:text-slate-400">{t('setup.rebuilding')}</p>
+        </SectionPage>
+      )}
       {section === 'policy' && <PolicyPage sections={sections} />}
       {section === 'ems-sync' && <EmsSyncPage sections={sections} />}
-      {(section === 'sg-targets' || section === 'users') && (
+      {section === 'sg-targets' && (
         <SectionPage sections={sections}>
           <Suspense fallback={<p className="py-12 text-center text-slate-500 dark:text-slate-400">{t('common.loading')}</p>}>
-            {section === 'sg-targets' ? <SgTargetsTab /> : <UsersRolesTab />}
+            <SgTargetsTab />
           </Suspense>
         </SectionPage>
       )}

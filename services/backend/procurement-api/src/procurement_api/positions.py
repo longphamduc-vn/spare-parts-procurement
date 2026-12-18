@@ -1,9 +1,9 @@
 """Where a user works: department > team > part > process (docs/plans/permissions-plan.md).
 
-Kept on the user's row of People (``Personnel``, matched by employee number): ``team`` (team
-name, as People keeps it), ``part`` (part code; "" = the whole team) and ``process``, the process
-they work on now: "" or one of their ``processes``. The department is the team's
-(``Team.dept_code``). Scopes of permissions are read from here.
+Kept on the user's row of People (``Personnel``, matched by employee number): ``team`` (code of a
+TEAM node of the organisation tree), ``part`` (code of a PART node; "" = the whole team) and
+``process``, the process they work on now: "" or one of their ``processes``. The department is the
+DEPARTMENT node above the team (``OrgTree.dept_of``). Scopes of permissions are read from here.
 
 Who sets a position (``users.position.edit``):
 
@@ -24,7 +24,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.auth import permissions as perms
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
-from procurement_api.models import AppUser, Part, Personnel, Process, Team
+from procurement_api.models import AppUser, Personnel, Process
+from procurement_api.models.org import PART, TEAM
+from procurement_api.org_tree import OrgTree
+from procurement_api.org_tree import load as load_org
 from procurement_api.personnel import check_processes
 from procurement_api.requisitions import Actor
 
@@ -42,10 +45,15 @@ class Position:
                 "part": self.part, "process": self.process}
 
 
-async def _team_by_name(db: AsyncSession, name: str) -> Team | None:
-    if not name:
-        return None
-    return await db.scalar(select(Team).where(Team.name == name))
+def _is(tree: OrgTree, code: str, level: str) -> bool:
+    node = tree.nodes.get(code)
+    return node is not None and node.level == level
+
+
+def _position(tree: OrgTree, row: Personnel) -> Position:
+    team = row.team if _is(tree, row.team, TEAM) else ""
+    return Position(dept_code=tree.dept_of(team) if team else "", team=row.team, team_id=team,
+                    part=row.part, process=row.process)
 
 
 async def position_of(db: AsyncSession, employee_no: str) -> Position:
@@ -53,20 +61,13 @@ async def position_of(db: AsyncSession, employee_no: str) -> Position:
     row = await db.get(Personnel, employee_no.strip().upper()) if employee_no else None
     if row is None:
         return Position()
-    team = await _team_by_name(db, row.team)
-    return Position(dept_code=team.dept_code if team else "", team=row.team, team_id=team.id if team else "",
-                    part=row.part, process=row.process)
+    return _position(await load_org(db), row)
 
 
 async def positions(db: AsyncSession) -> dict[str, Position]:
     """Every person's position, by employee number."""
-    teams = {t.name: t for t in await db.scalars(select(Team))}
-    out: dict[str, Position] = {}
-    for row in await db.scalars(select(Personnel)):
-        team = teams.get(row.team)
-        out[row.employee_no] = Position(dept_code=team.dept_code if team else "", team=row.team,
-                                        team_id=team.id if team else "", part=row.part, process=row.process)
-    return out
+    tree = await load_org(db)
+    return {row.employee_no: _position(tree, row) for row in await db.scalars(select(Personnel))}
 
 
 def _invalid(detail: str) -> AppError:
@@ -82,18 +83,16 @@ def _check_own_change(actor: Actor, key: str, current: Position, team: str | Non
                              code="POSITION_FORBIDDEN")
 
 
-async def _checked_team(db: AsyncSession, team: str, part: str, process: str) -> Team | None:
-    """The team row of a new position, after checking that its team, part and process exist."""
-    team_row = await _team_by_name(db, team)
-    if team and team_row is None:
+async def _checked_dept(db: AsyncSession, team: str, part: str, process: str) -> str:
+    """The department of a new position, after checking that its team, part and process exist."""
+    tree = await load_org(db)
+    if team and not _is(tree, team, TEAM):
         raise _invalid(f"Unknown team '{team}'.")
-    if part:
-        part_row = await db.get(Part, part)
-        if part_row is None or (team_row is not None and part_row.team and part_row.team != team_row.id):
-            raise _invalid(f"Part '{part}' is not a part of team '{team}'.")
+    if part and not (_is(tree, part, PART) and (not team or tree.team_of(part) == team)):
+        raise _invalid(f"Part '{part}' is not a part of team '{team}'.")
     if process and await db.get(Process, process) is None:
         raise _invalid(f"Unknown process '{process}'.")
-    return team_row
+    return tree.dept_of(team) if team else ""
 
 
 async def set_position(
@@ -115,14 +114,13 @@ async def set_position(
     if scope == perms.OWN:
         _check_own_change(actor, key, current, team, part)
 
-    new_team = current.team if team is None else team.strip()
+    new_team = current.team if team is None else team.strip().upper()
     new_part = current.part if part is None else part.strip().upper()
     new_process = current.process if process is None else process.strip().upper()
-    team_row = await _checked_team(db, new_team, new_part, new_process)
+    new_dept = await _checked_dept(db, new_team, new_part, new_process)
 
     if scope == perms.DEPT:
         mine = actor_position.dept_code
-        new_dept = team_row.dept_code if team_row else ""
         if not mine or current.dept_code not in ("", mine) or new_dept not in ("", mine):
             raise ForbiddenError("LEC places only people of their own department.", code="POSITION_FORBIDDEN")
 

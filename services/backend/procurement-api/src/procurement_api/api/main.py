@@ -35,6 +35,7 @@ from procurement_api.api.routes import (
     ops,
     ops_actions,
     ops_data,
+    org,
     personnel,
     replenishment,
     requisitions,
@@ -246,6 +247,7 @@ def create_app(
     app.include_router(users.router)
     app.include_router(personnel.router)
     app.include_router(master_data.router)
+    app.include_router(org.router)
     app.include_router(drawings.router)
     app.include_router(mail.router)
     app.include_router(items.router)

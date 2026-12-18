@@ -171,11 +171,11 @@ def test_positions(client: TestClient) -> None:
         return client.put(f"/api/v1/users/{who}/position", json=body, headers=h)
 
     # ADMIN places the LEC in Tech Team 1.
-    res = place(boss, "lec03", team="Alpha")
+    res = place(boss, "lec03", team="A")
     assert res.status_code == 200 and res.json()["dept_code"] == "T1"
     # The LEC places people of their department, not into another one.
-    assert place(lec, "alice01", team="Alpha", part="P1", process="PA").status_code == 200
-    res = place(lec, "carl04", team="Beta")
+    assert place(lec, "alice01", team="A", part="P1", process="PA").status_code == 200
+    res = place(lec, "carl04", team="B")
     assert res.status_code == 403 and res.json()["code"] == "POSITION_FORBIDDEN"
     assert place(lec, "alice01", part="P9").status_code == 422
     # The engineer changes their own process, to one of their processes, nothing else, nobody else.
@@ -184,10 +184,10 @@ def test_positions(client: TestClient) -> None:
     res = client.put("/api/v1/personnel/VH000002", json={"processes": ["PA", "PB"]}, headers=boss)
     assert res.status_code == 200 and (res.json()["processes"], res.json()["process"]) == (["PA", "PB"], "PA")
     assert place(alice, "alice01", process="PB").status_code == 200
-    assert place(alice, "alice01", team="Beta").status_code == 403
+    assert place(alice, "alice01", team="B").status_code == 403
     assert place(alice, "carl04", process="PB").status_code == 403
     session = client.get("/api/v1/auth/session", headers=alice).json()
-    assert session["position"] == {"dept_code": "T1", "team": "Alpha", "team_id": "A", "part": "P1", "process": "PB"}
+    assert session["position"] == {"dept_code": "T1", "team": "A", "team_id": "A", "part": "P1", "process": "PB"}
     # The LEC lists their department and the people not placed yet.
     listed = {u["sso_id"]: u for u in client.get("/api/v1/users", headers=lec).json()["users"]}
     assert set(listed) == {"alice01", "lec03", "carl04"} and listed["alice01"]["part"] == "P1"
@@ -195,20 +195,19 @@ def test_positions(client: TestClient) -> None:
 
 
 def make_org(client: TestClient, boss: dict[str, str]) -> None:
-    """Departments T1 (team Alpha, part P1 with unit U1) and T2 (team Beta), processes PA and PB.
-
-    Part and team processes are derived from the unit's (PA, PB)."""
-    m = "/api/v1/master"
-    for kind, rows in (
-        ("departments", [{"code": "T1", "name": "Tech Team 1"}, {"code": "T2", "name": "Tech Team 2"}]),
-        ("processes", [{"code": "PA", "name": "Process A"}, {"code": "PB", "name": "PB"}]),
-        ("teams", [{"code": "A", "name": "Alpha", "dept_code": "T1", "processes": ["PA", "PB"]},
-                   {"code": "B", "name": "Beta", "dept_code": "T2"}]),
-        ("parts", [{"code": "P1", "name": "Part one", "team": "A"}]),
-        ("units", [{"code": "U1", "name": "Unit one", "part": "P1", "processes": ["PA", "PB"]}]),
-    ):
-        res = client.post(f"{m}/{kind}/bulk", json={"upserts": rows}, headers=boss)
-        assert res.status_code == 200, res.text
+    """Departments T1 (team A, part P1 with unit U1) and T2 (team B), processes PA and PB."""
+    res = client.post("/api/v1/master/processes/bulk",
+                      json={"upserts": [{"code": "PA", "name": "Process A"}, {"code": "PB", "name": "PB"}]}, headers=boss)
+    assert res.status_code == 200, res.text
+    nodes = [{"code": "PL", "level": "PLANT"},
+             {"code": "T1", "level": "DEPARTMENT", "parent_code": "PL"},
+             {"code": "T2", "level": "DEPARTMENT", "parent_code": "PL"},
+             {"code": "A", "level": "TEAM", "parent_code": "T1", "processes": ["PA", "PB"]},
+             {"code": "B", "level": "TEAM", "parent_code": "T2"},
+             {"code": "P1", "level": "PART", "parent_code": "A", "processes": ["PA", "PB"]},
+             {"code": "U1", "level": "UNIT", "parent_code": "P1", "processes": ["PA", "PB"]}]
+    res = client.post("/api/v1/org/bulk", json={"upserts": nodes}, headers=boss)
+    assert res.status_code == 200, res.text
 
 
 def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
@@ -219,7 +218,7 @@ def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
                                json={"upserts": [{"code": "PC", "name": "Process C"}]}, headers=boss)
     assert save_process.status_code == 200
     # Placed by ADMIN on a process: it joins the list.
-    res = client.put("/api/v1/users/alice01/position", json={"team": "Alpha", "part": "P1", "process": "PA"},
+    res = client.put("/api/v1/users/alice01/position", json={"team": "A", "part": "P1", "process": "PA"},
                      headers=boss)
     assert res.status_code == 200
     url = "/api/v1/personnel/VH000002"
@@ -259,8 +258,8 @@ def test_common_items(client: TestClient, migrated: str) -> None:
     url = "/api/v1/common-items"
     # Not placed yet: no department to mark for.
     assert client.put(f"{url}/QCOM0001", json={}, headers=lec).json()["code"] == "COMMON_NO_DEPARTMENT"
-    client.put("/api/v1/users/lec03/position", json={"team": "Alpha"}, headers=boss)
-    client.put("/api/v1/users/alice01/position", json={"team": "Alpha", "process": "PA"}, headers=boss)
+    client.put("/api/v1/users/lec03/position", json={"team": "A"}, headers=boss)
+    client.put("/api/v1/users/alice01/position", json={"team": "A", "process": "PA"}, headers=boss)
     res = client.put(f"{url}/qcom0001", json={}, headers=lec)
     assert res.status_code == 200 and res.json()["dept_code"] == "T1" and res.json()["marked_by"] == "lec03"
     assert client.put(f"{url}/QCOM0001", json={"dept_code": "T2"}, headers=lec).status_code == 403

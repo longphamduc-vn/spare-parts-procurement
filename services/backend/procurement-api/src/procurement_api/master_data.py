@@ -5,16 +5,15 @@ A batch is what the Excel-like grid sends when "Save" is pressed: rows to add or
 the batch, then written in one transaction: all or nothing. Every problem is reported with the
 row key and the field, so the grid can mark the cell.
 
-Checks: required values, duplicate keys, references (a line's or a unit's processes, a team's
-lines, an EM No's process, line and team must exist), unique team code and name, rows changed by
-someone else since they were read (``updated_at``), and keys still in use when deleted.
+Checks: required values, duplicate keys, references (a line's processes, an EM No's process, line
+and team must exist; the team is a TEAM node of ``models.org``), rows changed by someone else since
+they were read (``updated_at``), and keys still in use when deleted.
 
 An EM No's factory, shop, group line, floor and line are derived from its code (``em_no_code``);
 its Budget Team, line-runs-process and scope rules are in ``em_no_rules``.
 
-The processes of a part and of a team are derived (``recompute_processes``): the union of their
-units' processes, recomputed on every save of the organisation. A part with no unit keeps the
-processes it is given (some departments have parts only); a team's are always derived. Budget Team (``budget_code``, ``budget_name``) changes need ``master.budget.edit``.
+The organisation itself (plant to unit) is saved by ``org_save``. An EM No's Budget Team
+(``budget_code``, ``budget_name``) other than its team's needs ``master.budget.edit``.
 """
 
 from __future__ import annotations
@@ -31,9 +30,11 @@ from procurement_api import em_no_code
 from procurement_api import em_no_rules as em_rules
 from procurement_api.auth.sessions import as_utc
 from procurement_api.em_no_rules import BUDGET_FIELDS
-from procurement_api.errors import AppError, ForbiddenError, NotFoundError
-from procurement_api.models import Department, EmNo, Line, Part, Personnel, Process, Team, Unit
-from procurement_api.models.master_data import DEPARTMENT_KINDS
+from procurement_api.errors import AppError, ForbiddenError
+from procurement_api.models import EmNo, Line, OrgProcess, Personnel, Process
+from procurement_api.models.org import TEAM
+from procurement_api.org_tree import OrgTree
+from procurement_api.org_tree import load as load_org
 
 Row = dict[str, Any]
 
@@ -82,12 +83,6 @@ def _clean_process(r: Row) -> Row:
             "note": _text(r.get("note"))}
 
 
-def _clean_department(r: Row) -> Row:
-    return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
-            "kind": _text(r.get("kind")).upper() or "TECH", "active": bool(r.get("active", True)),
-            "note": _text(r.get("note"))}
-
-
 def _clean_line(r: Row) -> Row:
     return {"id": _text(r.get("id")), "factory_id": _text(r.get("factory_id")).upper(),
             "floor": _text(r.get("floor")), "processes": _codes(r.get("processes")),
@@ -98,38 +93,6 @@ def _clean_line(r: Row) -> Row:
 def _budget(r: Row) -> Row:
     """Budget Team fields sent with the row; a field left out (None) keeps the stored value."""
     return {f: _text(r[f]) for f in BUDGET_FIELDS if r.get(f) is not None}
-
-
-def _clean_part(r: Row) -> Row:
-    return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
-            "department": _text(r.get("department")),
-            "department_id": _text(r.get("department_id")),
-            "team": _text(r.get("team")).upper(),
-            "processes": _codes(r.get("processes")),
-            "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "active": bool(r.get("active", True)), "note": _text(r.get("note")), **_budget(r)}
-
-
-def _clean_unit(r: Row) -> Row:
-    return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
-            "department": _text(r.get("department")),
-            "department_id": _text(r.get("department_id")),
-            "part": _text(r.get("part")).upper(),
-            "processes": _codes(r.get("processes")),
-            "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "active": bool(r.get("active", True)), "note": _text(r.get("note")), **_budget(r)}
-
-
-def _clean_team(r: Row) -> Row:
-    code = _text(r.get("code")).upper()
-    return {"id": _text(r.get("id")) or code, "code": code, "name": _text(r.get("name")),
-            "lead_name": _text(r.get("lead_name")),
-            "lead_employee_id": _text(r.get("lead_employee_id")).upper(),
-            "lines": _names(r.get("lines")),
-            "location": _text(r.get("location")), "active": bool(r.get("active", True)),
-            "department": _text(r.get("department")),
-            "department_code": _text(r.get("department_code")),
-            "dept_code": _text(r.get("dept_code")).upper(), **_budget(r)}
 
 
 _EM_TEXT = ("machine", "unit", "assembly", "element", "maker")
@@ -145,12 +108,8 @@ def _clean_em_no(r: Row) -> Row:
 KINDS: dict[str, Kind] = {
     k.name: k
     for k in (
-        Kind("departments", Department, "code", "department", _clean_department, ("code", "name")),
         Kind("processes", Process, "code", "process", _clean_process, ("code", "name")),
-        Kind("parts", Part, "code", "part", _clean_part, ("code", "name")),
-        Kind("units", Unit, "code", "unit", _clean_unit, ("code", "name", "part")),
         Kind("lines", Line, "id", "line", _clean_line, ("id",)),
-        Kind("teams", Team, "id", "team", _clean_team, ("code", "name")),
         Kind("em-nos", EmNo, "em_no", "EM No", _clean_em_no, ("em_no", "team")),
     )
 }
@@ -211,14 +170,11 @@ def _parse_time(value: Any) -> datetime | None:
 
 @dataclass
 class BatchChange:
-    """Rows to save and keys to delete. ``dept``: the LEC's department: teams and parts of other
-    departments are refused, and a team saved without a department goes to theirs (None: any).
-    ``budget_edit``: the user may change Budget Team (``master.budget.edit``). ``teams``: the teams
-    whose EM Nos the user may change (None: any)."""
+    """Rows to save and keys to delete. ``budget_edit``: the user may change Budget Team
+    (``master.budget.edit``). ``teams``: the teams whose EM Nos the user may change (None: any)."""
 
     upserts: Iterable[Row]
     deletes: Iterable[str] = ()
-    dept: str | None = None
     budget_edit: bool = True
     teams: frozenset[str] | None = None
 
@@ -249,8 +205,6 @@ async def apply_batch(
     elif not change.budget_edit:
         _check_budget(batch)
     _check_stale(batch)
-    if change.dept is not None:
-        await _check_department(db, batch, change.dept)
     await _check_references(db, kind, batch.rows, set(batch.to_delete), batch.errors)
 
     if batch.errors.items:
@@ -277,18 +231,8 @@ def _read_rows(batch: _Batch, upserts: Iterable[Row]) -> None:
         batch.seen_at[key] = raw.get("updated_at")
 
 
-# Fields limited to a fixed list of values, per kind.
-_CHOICES: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
-    "departments": (("kind", DEPARTMENT_KINDS),),
-}
-
-
 def _check_values(batch: _Batch) -> None:
-    choices = _CHOICES.get(batch.kind.name, ())
-    for key, row in batch.rows.items():
-        for fld, allowed in choices:
-            if row[fld] not in allowed:
-                batch.errors.add(key, fld, "INVALID", f"{fld}: one of {', '.join(allowed)}.")
+    for key in batch.rows:
         if batch.kind.name == "em-nos":
             try:
                 em_no_code.decode(key)
@@ -361,58 +305,18 @@ async def _save(db: AsyncSession, batch: _Batch, user: str) -> BatchResult:
     for key in batch.to_delete:
         await db.delete(batch.existing[key])
         result.deleted.append(key)
-    if batch.kind.name in ORG_KINDS:
-        await db.flush()
-        await recompute_processes(db)
     await db.commit()
     return result
 
 
-ORG_KINDS = ("teams", "parts", "units")
-
-
-def _union(lists: Iterable[list[str]]) -> list[str]:
-    return list(dict.fromkeys(code for codes in lists for code in codes))
-
-
-async def recompute_processes(db: AsyncSession) -> None:
-    """Part processes = union of its units' (a part with no unit keeps its own); team processes =
-    union of its parts'. No commit."""
-    units = sorted(await _all(db, Unit), key=lambda u: u.code)
-    parts = sorted(await _all(db, Part), key=lambda p: p.code)
-    for part in parts:
-        own = [u for u in units if u.part == part.code]
-        if not own:
-            continue
-        derived = _union(u.processes or [] for u in own)
-        if part.processes != derived:
-            part.processes = derived
-    for team in await _all(db, Team):
-        derived = _union(p.processes for p in parts if p.team == team.id)
-        if team.processes != derived:
-            team.processes = derived
-
-
-BUDGET_KINDS = ORG_KINDS
-
-
-async def set_budget(db: AsyncSession, kind: Kind, key: str, values: Row, user: str) -> Row:
-    """Change the Budget Team of one team, part or unit (``master.budget.edit``)."""
-    if kind.name not in BUDGET_KINDS:
-        raise NotFoundError(f"{kind.label} has no Budget Team.")
-    obj = await db.get(kind.model, key.strip())
-    if obj is None:
-        raise NotFoundError(f"{kind.label} {key} does not exist.")
-    for name, value in _budget(values).items():
-        setattr(obj, name, value)
-    obj.updated_by = user
-    await db.commit()
-    return row_of(obj)
+def team_budgets(tree: OrgTree) -> dict[str, dict[str, str]]:
+    """Budget Team of every team: the budget the node spends; no name (the web shows EMS's)."""
+    return {c: {"budget_code": tree.budget_of(c), "budget_name": ""} for c in tree.of_level(TEAM)}
 
 
 async def _check_em_nos(db: AsyncSession, batch: _Batch, change: BatchChange) -> None:
     """Budget Team from the team, the line runs the process, the user's teams (``em_no_rules``)."""
-    teams = {t.id: t for t in await _all(db, Team)}
+    teams = team_budgets(await load_org(db))
     em_rules.fill_budget(batch.rows, batch.existing, teams)
     if not change.budget_edit:
         _forbid_budget(em_rules.budget_changes(batch.rows, batch.existing, teams))
@@ -420,41 +324,6 @@ async def _check_em_nos(db: AsyncSession, batch: _Batch, change: BatchChange) ->
     em_rules.check_process_on_line(batch.rows, lines, batch.errors.add)
     if change.teams is not None:
         em_rules.check_scope(batch.rows, batch.existing, batch.to_delete, change.teams, batch.errors.add)
-
-
-async def _check_department(db: AsyncSession, batch: _Batch, dept: str) -> None:
-    """An LEC edits only the teams of their department and the parts of those teams."""
-    touched = [(key, batch.existing.get(key)) for key in list(batch.rows) + batch.to_delete]
-    if batch.kind.name == "teams":
-        _check_team_scope(batch, dept, touched)
-    elif batch.kind.name == "parts":
-        mine: set[str] = set()
-        if dept:
-            mine = set(await db.scalars(select(Team.id).where(Team.dept_code == dept)))
-        _check_part_scope(batch, mine, touched)
-
-
-def _check_team_scope(batch: _Batch, dept: str, touched: list[tuple[str, Any]]) -> None:
-    for key, row in batch.rows.items():
-        row["dept_code"] = row["dept_code"] or dept
-        if row["dept_code"] != dept:
-            batch.errors.add(key, "dept_code", "OUT_OF_SCOPE",
-                             f"Teams go only to your department ({dept or '-'}).")
-    for key, obj in touched:
-        if obj is not None and obj.dept_code != dept:
-            batch.errors.add(key, None, "OUT_OF_SCOPE",
-                             f"Team {key} belongs to another department.")
-
-
-def _check_part_scope(batch: _Batch, mine: set[str], touched: list[tuple[str, Any]]) -> None:
-    for key, row in batch.rows.items():
-        if row.get("team") not in mine:
-            batch.errors.add(key, "team", "OUT_OF_SCOPE",
-                             "Parts go only to teams of your department.")
-    for key, obj in touched:
-        if obj is not None and obj.team and obj.team not in mine:
-            batch.errors.add(key, None, "OUT_OF_SCOPE",
-                             f"Part {key} belongs to a team of another department.")
 
 
 def _after(stored: list[Any], key: str, rows: dict[str, Row], deleted: set[str],
@@ -471,23 +340,13 @@ def _after(stored: list[Any], key: str, rows: dict[str, Row], deleted: set[str],
 
 # Every kind's table as (model, key column); references are checked against these.
 _TABLES: dict[str, tuple[type[Any], str]] = {
-    "departments": (Department, "code"),
     "processes": (Process, "code"),
     "lines": (Line, "id"),
-    "teams": (Team, "id"),
-    "parts": (Part, "code"),
-    "units": (Unit, "code"),
 }
 
 # References a row makes: (field, table it points to, its name in the message, many values).
 _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
     "lines": (("processes", "processes", "process", True),),
-    "parts": (("team", "teams", "team", False), ("processes", "processes", "process", True)),
-    "units": (("part", "parts", "part", False), ("processes", "processes", "process", True)),
-    "teams": (
-        ("dept_code", "departments", "department", False),
-        ("lines", "lines", "line", True),
-    ),
     "em-nos": (
         ("process", "processes", "process", False),
         ("line", "lines", "line", False),
@@ -495,23 +354,15 @@ _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
     ),
 }
 
-# Fields that must be unique (ignoring case) within a kind, and the kind's name in the message.
-_UNIQUE: dict[str, tuple[tuple[str, ...], str]] = {
-    "departments": (("name",), "Department"),
-    "teams": (("code", "name"), "Team"),
-    "parts": (("name",), "Part"),
-    "units": (("name",), "Unit"),
-}
-
-
 async def _check_references(db: AsyncSession, kind: Kind, rows: dict[str, Row],
                             deleted: set[str], errors: _Errors) -> None:
     tables = {
         name: _after(await _all(db, model), key, rows, deleted, kind.name == name)
         for name, (model, key) in _TABLES.items()
     }
+    tree = await load_org(db)
+    tables["teams"] = {c: {} for c in tree.of_level(TEAM)}
     _check_unknown(kind, rows, tables, errors)
-    _check_unique(kind, rows, tables, errors)
     for key in deleted:
         used = await _used_by(db, kind.name, key, tables)
         if used:
@@ -530,46 +381,18 @@ def _check_unknown(kind: Kind, rows: dict[str, Row], tables: dict[str, dict[str,
                 errors.add(key, fld, "UNKNOWN_REFERENCE", f"Unknown {what}: {', '.join(unknown)}.")
 
 
-def _check_unique(kind: Kind, rows: dict[str, Row], tables: dict[str, dict[str, Row]],
-                  errors: _Errors) -> None:
-    if kind.name not in _UNIQUE:
-        return
-    fields, label = _UNIQUE[kind.name]
-    table = tables[kind.name]
-    for fld in fields:
-        owner: dict[str, str] = {}
-        for tid, item in table.items():
-            value = str(item[fld]).lower()
-            if value in owner and (tid in rows or owner[value] in rows):
-                errors.add(tid if tid in rows else owner[value], fld, "DUPLICATE",
-                           f"{label} {fld} {item[fld]} is already used by {owner[value]}.")
-            owner.setdefault(value, tid)
-
-
 async def _used_by(db: AsyncSession, kind_name: str, key: str,
                    tables: dict[str, dict[str, Row]]) -> list[str]:
     """What still points to a row about to be deleted."""
-    teams, lines, parts, units = tables["teams"], tables["lines"], tables["parts"], tables["units"]
+    lines = tables["lines"]
     used: list[str] = []
-    if kind_name == "departments":
-        used += [f"team {r['name']}" for r in teams.values() if r["dept_code"] == key]
-    elif kind_name == "processes":
+    if kind_name == "processes":
         used += [f"line {i}" for i, r in lines.items() if key in r["processes"]]
-        used += [f"unit {r['name']}" for r in units.values() if key in (r.get("processes") or [])]
-        used += [f"part {r['name']}" for r in parts.values() if key in (r.get("processes") or [])]
+        used += await counted(db, (OrgProcess.process_code, key, "organisation nodes"))
         used += await counted(db, (EmNo.process, key, "EM No"))
         used += await _people_with_process(db, key)
     elif kind_name == "lines":
-        used += [f"team {r['name']}" for r in teams.values() if key in r["lines"]]
         used += await counted(db, (EmNo.line, key, "EM No"))
-    elif kind_name == "parts":
-        used += [f"unit {r['name']}" for r in units.values() if r["part"] == key]
-    elif kind_name == "teams":
-        used += [f"part {r['name']}" for r in parts.values() if r["team"] == key]
-        stored = await db.get(Team, key)
-        used += await counted(db, (EmNo.team, key, "EM No"))
-        if stored:
-            used += await counted(db, (Personnel.team, stored.name, "people"))
     return used
 
 

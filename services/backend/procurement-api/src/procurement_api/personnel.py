@@ -26,8 +26,9 @@ from procurement_api.auth.roles import normalize
 from procurement_api.db import utcnow
 from procurement_api.directory import EmsEmployee
 from procurement_api.errors import AppError, ConflictError, NotFoundError
-from procurement_api.models import Part, Personnel
+from procurement_api.models import Personnel
 from procurement_api.models.personnel import PERSONNEL_ROLES
+from procurement_api.org_tree import load as load_org
 
 _EMPLOYEE_NO = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,49}$")
 _LOGIN_NAME = re.compile(r"^[a-z0-9][a-z0-9._@-]{0,99}$")
@@ -94,11 +95,10 @@ def _process_codes(value: Any) -> list[str]:
 
 
 async def check_processes(db: AsyncSession, role: str, part: str, processes: list[str]) -> None:
-    """An Engineer placed in a part works only on processes of that part (its units')."""
+    """An Engineer placed in a part works only on processes of that part (``OrgTree.processes_of``)."""
     if role != "ENGINEER" or not part or not processes:
         return
-    part_row = await db.get(Part, part)
-    allowed = set(part_row.processes or []) if part_row else set()
+    allowed = set((await load_org(db)).processes_of(part))
     outside = [p for p in processes if p not in allowed]
     if outside:
         raise AppError(f"Not a process of part {part}: {', '.join(outside)}.",

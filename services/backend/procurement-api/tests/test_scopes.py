@@ -47,11 +47,11 @@ def org(client: TestClient) -> dict[str, H]:
     make_org(client, boss)
     people: dict[str, H] = {"boss": boss}
     for name, role, place in (
-        ("lec03", "APPROVER", {"team": "Alpha"}),
-        ("alice01", None, {"team": "Alpha", "part": "P1", "process": "PA"}),
-        ("bob02", None, {"team": "Alpha", "process": "PB"}),
-        ("carl04", None, {"team": "Beta", "process": "PA"}),
-        ("dave05", "AUDITOR", {"team": "Alpha", "part": "P1"}),
+        ("lec03", "APPROVER", {"team": "A"}),
+        ("alice01", None, {"team": "A", "part": "P1", "process": "PA"}),
+        ("bob02", None, {"team": "A", "process": "PB"}),
+        ("carl04", None, {"team": "B", "process": "PA"}),
+        ("dave05", "AUDITOR", {"team": "A", "part": "P1"}),
     ):
         people[name], _ = login(client, name)
         if role:
@@ -129,18 +129,14 @@ def test_replenishment_rules_follow_team_and_process(client: TestClient, org: di
 
 
 def test_lec_keeps_teams_and_parts_of_their_department(client: TestClient, org: dict[str, H]) -> None:
-    lec, m = org["lec03"], "/api/v1/master"
-    res = client.post(f"{m}/teams/bulk", json={"upserts": [{"code": "G", "name": "Gamma"}]}, headers=lec)
-    assert res.status_code == 200, res.text
-    teams = {t["code"]: t for t in client.get(f"{m}/teams", headers=lec).json()["items"]}
-    assert teams["G"]["dept_code"] == "T1"
-    for body in ({"upserts": [{"code": "H", "name": "Eta", "dept_code": "T2"}]}, {"deletes": ["B"]},
-                 ):
-        res = client.post(f"{m}/teams/bulk", json=body, headers=lec)
-        assert res.status_code == 422 and "OUT_OF_SCOPE" in res.text
-    res = client.post(f"{m}/parts/bulk", json={"upserts": [{"code": "P9", "name": "Nine", "team": "B"}]},
+    lec, o = org["lec03"], "/api/v1/org"
+    res = client.post(f"{o}/bulk", json={"upserts": [{"code": "G", "level": "TEAM", "parent_code": "T1"}]},
                       headers=lec)
-    assert res.status_code == 422 and "OUT_OF_SCOPE" in res.text
+    assert res.status_code == 200, res.text
+    for body in ({"upserts": [{"code": "H", "level": "TEAM", "parent_code": "T2"}]}, {"deletes": ["B"]},
+                 {"upserts": [{"code": "P9", "level": "PART", "parent_code": "B"}]}):
+        res = client.post(f"{o}/bulk", json=body, headers=lec)
+        assert res.status_code == 422 and "OUT_OF_SCOPE" in res.text
 
 
 def test_fields_kept_by_one_role(client: TestClient, org: dict[str, H]) -> None:
@@ -164,14 +160,14 @@ def test_fields_kept_by_one_role(client: TestClient, org: dict[str, H]) -> None:
 
 def test_lec_keeps_people_of_their_department(client: TestClient, org: dict[str, H]) -> None:
     lec, boss, p = org["lec03"], org["boss"], "/api/v1/personnel"
-    mine = {"employee_no": "VH777001", "name": "Mine", "team": "Alpha", "process": "PA"}
+    mine = {"employee_no": "VH777001", "name": "Mine", "team": "A", "process": "PA"}
     assert client.post(p, json=mine, headers=lec).status_code == 201
-    other = {"employee_no": "VH777002", "name": "Other", "team": "Beta", "process": "PA"}
+    other = {"employee_no": "VH777002", "name": "Other", "team": "B", "process": "PA"}
     res = client.post(p, json=other, headers=lec)
     assert res.status_code == 403 and res.json()["code"] == "PERSONNEL_OUT_OF_SCOPE"
     assert client.post(p, json=other, headers=boss).status_code == 201
     # Neither moved out of the department, nor changed or removed when outside it.
-    assert client.put(f"{p}/VH777001", json={"team": "Beta"}, headers=lec).status_code == 403
+    assert client.put(f"{p}/VH777001", json={"team": "B"}, headers=lec).status_code == 403
     assert client.put(f"{p}/VH777002", json={"notes": "x"}, headers=lec).status_code == 403
     assert client.delete(f"{p}/VH777002", headers=lec).status_code == 403
     assert client.put(f"{p}/VH777001", json={"notes": "ok"}, headers=lec).status_code == 200

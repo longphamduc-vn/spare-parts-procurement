@@ -49,15 +49,6 @@ describe('permissions', () => {
     for (const role of ['REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).readEmsPo).toBe(false);
     expect(readOnly(admin).syncEmsPo).toBe(false);
   });
-
-  it('lets only LEC (and super admins) import the organisation', () => {
-    expect(permissionsFor('APPROVER').importOrg).toBe(true);
-    for (const role of ['ADMIN', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).importOrg).toBe(false);
-    // Neither org nor department edit is enough; a super admin's session lists master.org.import.
-    expect(permissionsFor('ADMIN', { 'master.org.edit': 'ALL', 'master.department.edit': 'ALL' }).importOrg).toBe(false);
-    expect(permissionsFor('VIEWER', { 'master.org.import': 'ALL' }).importOrg).toBe(true);
-    expect(readOnly(permissionsFor('APPROVER')).importOrg).toBe(false);
-  });
 });
 
 describe('personnelRoleLabel', () => {

@@ -41,8 +41,9 @@ class Personnel(TimestampMixin, Base):
     # The processes of the person; an Engineer's are a subset of their part's. Empty: no process.
     processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False,
                                                  server_default="[]")
+    # TEAM node (``Org.code``) the person works in; "" = not placed yet.
     team: Mapped[str] = mapped_column(String(200), default="", index=True, nullable=False)
-    # Part (``Part.code``) of the person inside the team; "" = the whole team (a team Lead).
+    # PART node (``Org.code``) of the person inside the team; "" = the whole team (a team Lead).
     part: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
     notes: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

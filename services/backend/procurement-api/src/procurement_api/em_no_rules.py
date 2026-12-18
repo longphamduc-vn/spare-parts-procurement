@@ -1,6 +1,6 @@
 """Rules of an EM No batch that read other tables (``master_data.apply_batch`` loads them).
 
-* Budget Team: an EM No left without one (``""``) takes its team's; left out (None) it keeps the
+* Budget Team: an EM No left without one (``""``) takes its team's (``OrgTree.budget_of``); left out (None) it keeps the
   stored one while the team stays, else it takes the team's. Any other value needs
   ``master.budget.edit``.
 * The line of the EM No (derived from the code) must run its process.
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 
-from procurement_api.models import EmNo, Team
+from procurement_api.models import EmNo
 
 Row = dict[str, object]
 #: ``(key, field, code, message)``: one problem of a row.
@@ -21,13 +21,15 @@ AddError = Callable[[str, str | None, str, str], None]
 BUDGET_FIELDS = ("budget_code", "budget_name")
 PROCESS_NOT_ON_LINE = "PROCESS_NOT_ON_LINE"
 OUT_OF_SCOPE = "OUT_OF_SCOPE"
+#: Budget fields of each team (``budget_code``, ``budget_name``), by team code.
+TeamBudgets = Mapping[str, Mapping[str, str]]
 
 
-def _team_budget(team: Team | None, fld: str) -> str:
-    return str(getattr(team, fld)) if team is not None else ""
+def _team_budget(team: Mapping[str, str] | None, fld: str) -> str:
+    return team.get(fld, "") if team is not None else ""
 
 
-def fill_budget(rows: Mapping[str, Row], existing: Mapping[str, EmNo], teams: Mapping[str, Team]) -> None:
+def fill_budget(rows: Mapping[str, Row], existing: Mapping[str, EmNo], teams: TeamBudgets) -> None:
     """Fill the Budget Team fields left empty or out (see the module docstring)."""
     for key, row in rows.items():
         team, stored = teams.get(str(row["team"])), existing.get(key)
@@ -40,7 +42,7 @@ def fill_budget(rows: Mapping[str, Row], existing: Mapping[str, EmNo], teams: Ma
 
 
 def budget_changes(rows: Mapping[str, Row], existing: Mapping[str, EmNo],
-                   teams: Mapping[str, Team]) -> list[str]:
+                   teams: TeamBudgets) -> list[str]:
     """Keys whose Budget Team is neither their team's nor the stored one."""
     changed: list[str] = []
     for key, row in rows.items():

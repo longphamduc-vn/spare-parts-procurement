@@ -10,7 +10,6 @@ import { saveError } from './locales/saveError';
 import { people } from './locales/people';
 import { personnel } from './locales/personnel';
 import { setup } from './locales/setup';
-import { org } from './locales/org';
 import { auth } from './locales/auth';
 import { ssoDiag } from './locales/ssoDiag';
 import { users } from './locales/users';
@@ -59,7 +58,6 @@ export const translations = {
     people: people.en,
     personnel: personnel.en,
     setup: setup.en,
-    org: org.en,
     auth: auth.en,
     ssoDiag: ssoDiag.en,
     users: users.en,
@@ -107,7 +105,6 @@ export const translations = {
     people: people.vi,
     personnel: personnel.vi,
     setup: setup.vi,
-    org: org.vi,
     auth: auth.vi,
     ssoDiag: ssoDiag.vi,
     users: users.vi,

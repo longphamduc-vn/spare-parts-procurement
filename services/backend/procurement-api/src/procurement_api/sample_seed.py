@@ -8,7 +8,8 @@ and purchase orders are not here: they come from (simulated) EMS.
 The seed only adds what is missing, so it never overwrites what was saved and may run again:
 a master-data row, person, contact, user or requisition whose key is stored is left as it is;
 settings are loaded key by key; replenishment data and the login log only into empty tables.
-Master data goes through the same checks as a save from the web (``apply_batch``); a sample row
+Master data goes through the same checks as a save from the web (``apply_batch``, the
+organisation ``org_save``); a sample row
 those checks refuse against what is stored (an EM No on a line set up without its process) is
 skipped and counted, the rest is added. The CLI refuses a database bound to the real EMS.
 """
@@ -33,17 +34,19 @@ from procurement_api.models import (
     Contact,
     ItemNote,
     LoginEvent,
+    Org,
     ReplenishmentDoc,
     Requisition,
 )
 from procurement_api.models.app_config import CONFIG_KEYS
+from procurement_api.org_save import save as save_org
 from procurement_api.personnel import upsert_many
 from procurement_api.replenishment import import_sample
 from procurement_api.requisitions import import_documents
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed" / "sample"
-# Master-data kinds in load order: each refers to the ones before.
-MASTER_ORDER = ("departments", "processes", "lines", "teams", "parts", "units", "em-nos")
+# Master-data files in load order: each refers to the ones before ("org" is the organisation tree).
+MASTER_ORDER = ("processes", "lines", "org", "em-nos")
 SEED_USER = "seed-sample"
 
 
@@ -99,8 +102,20 @@ async def _save_valid(db: AsyncSession, name: str, rows: list[dict[str, Any]]) -
     return refused
 
 
+async def _seed_org(db: AsyncSession, seed_dir: Path) -> int:
+    """The sample tree, nodes not stored yet; it must pass the checks as a whole (no row skipped)."""
+    stored = set(await db.scalars(select(Org.code)))
+    rows = [r for r in _rows(seed_dir, "org") if str(r.get("code", "")).strip().upper() not in stored]
+    if rows:
+        await save_org(db, rows, [], SEED_USER)
+    return len(rows)
+
+
 async def _seed_master(db: AsyncSession, seed_dir: Path, result: SeedResult) -> None:
     for name in MASTER_ORDER:
+        if name == "org":
+            result.loaded[name] = await _seed_org(db, seed_dir)
+            continue
         kind = KINDS[name]
         stored = {str(k) for k in await db.scalars(select(getattr(kind.model, kind.key)))}
         rows = [r for r in _rows(seed_dir, name) if str(r.get(kind.key, "")).strip() not in stored]

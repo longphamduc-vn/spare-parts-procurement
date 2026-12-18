@@ -1,0 +1,162 @@
+import React from 'react';
+import { ChevronDown, ChevronRight, Network, Plus, Trash2, Undo2 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { EmptyState } from '../../common/EmptyState';
+import { buttonClass } from '../../common/Drawer';
+import { childLevel, isChanged, type TreeLine } from './orgDraft';
+import { BudgetCell, LevelBadge, NodeFields, ProcessCell, smallInput } from './orgCells';
+import type { OrgEditor } from './useOrgEditor';
+
+const COLUMNS = 6;
+/** Indent per depth, plant to unit (the error line under the code adds the fold button's width). */
+const INDENT = ['pl-0', 'pl-5', 'pl-10', 'pl-[60px]', 'pl-20'] as const;
+const ERROR_INDENT = ['pl-6', 'pl-11', 'pl-16', 'pl-[84px]', 'pl-[104px]'] as const;
+
+interface RowProps {
+  line: TreeLine;
+  editor: OrgEditor;
+  canEdit: boolean;
+  canEditBudget: boolean;
+}
+
+/** The first cell: fold, level and code (typed on a new node). */
+const CodeCell: React.FC<RowProps> = ({ line, editor, canEdit }) => {
+  const { t } = useLanguage();
+  const { node, depth, hasChildren } = line;
+  const open = !editor.folded.has(node.key);
+  const problem = editor.problems.get(node.key);
+  return (
+    <div className={`flex items-center gap-1.5 min-w-0 ${INDENT[depth] ?? INDENT[INDENT.length - 1]}`}>
+      {hasChildren ? (
+        <button
+          type="button"
+          onClick={() => editor.toggle(node.key)}
+          aria-label={t('setup.org.toggle', { name: node.code })}
+          aria-expanded={open}
+          className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
+        >
+          {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+        </button>
+      ) : (
+        <span className="w-[18px] shrink-0" />
+      )}
+      <LevelBadge level={node.level} />
+      {node.isNew && canEdit ? (
+        <input
+          value={node.code}
+          onChange={(e) => editor.update(node.key, { code: e.target.value.trim().toUpperCase() })}
+          placeholder={t('setup.org.codePlaceholder')}
+          aria-label={t('setup.org.codeOf', { level: t(`setup.org.level.${node.level}`) })}
+          aria-invalid={!!problem}
+          className={`${smallInput} !w-32 font-mono ${problem ? '!border-rose-500' : ''}`}
+          autoFocus
+        />
+      ) : (
+        <span className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-100 truncate" title={node.code}>
+          {node.code}
+        </span>
+      )}
+    </div>
+  );
+};
+
+/** Add a node below, delete, or take a deletion back. */
+const RowActions: React.FC<RowProps & { deleted: boolean }> = ({ line, editor, deleted }) => {
+  const { t } = useLanguage();
+  const { node } = line;
+  if (deleted) {
+    return (
+      <button type="button" onClick={() => editor.restore(node.key)} className={buttonClass.ghost} title={t('setup.org.restore')} aria-label={t('setup.org.restore')}>
+        <Undo2 className="w-3.5 h-3.5" />
+      </button>
+    );
+  }
+  const below = childLevel(node.level);
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      {below && (
+        <button
+          type="button"
+          onClick={() => editor.add(node.key)}
+          className={buttonClass.ghost}
+          title={t('setup.org.addBelow', { level: t(`setup.org.level.${below}`) })}
+          aria-label={t('setup.org.addBelowOf', { level: t(`setup.org.level.${below}`), code: node.code })}
+        >
+          <Plus className="w-3.5 h-3.5" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => editor.remove(node.key)}
+        className={`${buttonClass.ghost} hover:!text-rose-600`}
+        title={t('setup.org.delete')}
+        aria-label={t('setup.org.deleteOf', { code: node.code })}
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+      </button>
+    </span>
+  );
+};
+
+const OrgRow: React.FC<RowProps> = (props) => {
+  const { t } = useLanguage();
+  const { line, editor, canEdit, canEditBudget } = props;
+  const { node } = line;
+  const nodes = editor.draft.nodes;
+  const deleted = editor.draft.deleted.has(node.key);
+  const changed = !deleted && isChanged(editor.draft, node.key);
+  const error = editor.errors.get(node.key) ?? (editor.problems.has(node.key) ? t(`setup.org.problem.${editor.problems.get(node.key)}`) : undefined);
+  const editable = canEdit && !deleted;
+  const set = (patch: Parameters<OrgEditor['update']>[1]) => editor.update(node.key, patch);
+  const tint = deleted ? 'opacity-50 line-through' : changed ? 'bg-blue-50/60 dark:bg-blue-950/30' : '';
+  return (
+    <tr className={`align-top ${tint}`}>
+      <td className="py-1.5 pl-3 pr-2">
+        <CodeCell {...props} />
+        {error && (
+          <p role="alert" className={`mt-1 text-[11px] text-rose-600 dark:text-rose-300 ${ERROR_INDENT[line.depth] ?? ERROR_INDENT[ERROR_INDENT.length - 1]}`}>
+            {error}
+          </p>
+        )}
+      </td>
+      <td className="py-1.5 px-2">
+        <ProcessCell nodes={nodes} node={node} disabled={!editable} onChange={set} catalog={editor.catalog} />
+      </td>
+      <td className="py-1.5 px-2">
+        <BudgetCell nodes={nodes} node={node} disabled={!editable || !canEditBudget} onChange={set} />
+      </td>
+      <NodeFields node={node} disabled={!editable} onChange={set} />
+      <td className="py-1.5 px-2 text-right">{canEdit && <RowActions {...props} deleted={deleted} />}</td>
+    </tr>
+  );
+};
+
+/** Plant › Department › Team › Part › Unit, every cell edited in place. */
+export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canEditBudget: boolean; emptyText: string }> = ({ editor, canEdit, canEditBudget, emptyText }) => {
+  const { t } = useLanguage();
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full table-fixed text-left text-xs" aria-label={t('setup.org.tab')}>
+        <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <tr>
+            <th className="py-2 pl-3 pr-2 w-80">{t('setup.org.col.code')}</th>
+            <th className="py-2 px-2">{t('setup.org.col.processes')}</th>
+            <th className="py-2 px-2 w-44">{t('setup.org.col.budget')}</th>
+            <th className="py-2 px-2 w-28">{t('setup.org.col.emsCode')}</th>
+            <th className="py-2 px-2 w-56">{t('setup.org.col.activeNote')}</th>
+            <th className="py-2 px-2 w-20" aria-label={t('setup.org.col.actions')} />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {editor.lines.length === 0 ? (
+            <EmptyState icon={Network} colSpan={COLUMNS}>
+              {emptyText}
+            </EmptyState>
+          ) : (
+            editor.lines.map((line) => <OrgRow key={line.node.key} line={line} editor={editor} canEdit={canEdit} canEditBudget={canEditBudget} />)
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+};

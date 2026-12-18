@@ -23,7 +23,8 @@ from procurement_api.models.item import (
     ItemWatch,
 )
 from procurement_api.models.login_event import LoginEvent
-from procurement_api.models.master_data import Department, EmNo, Line, Part, Process, Team, Unit
+from procurement_api.models.master_data import EmNo, Line, Process
+from procurement_api.models.org import Org, OrgProcess
 from procurement_api.models.personnel import Personnel
 from procurement_api.models.replenishment import CommonItem, ItemNote, ReplenishmentDoc
 from procurement_api.models.requisition import Requisition, RequisitionCounter, RequisitionEvent
@@ -35,11 +36,12 @@ __all__ = [
     "Base",
     "CommonItem",
     "Contact",
-    "Department",
     "DrawingImage",
     "EmsBinding",
     "EmsIssue",
     "LoginEvent",
+    "Org",
+    "OrgProcess",
     "EmsPoChange",
     "EmsPoCorrection",
     "EmsPoLine",
@@ -54,7 +56,6 @@ __all__ = [
     "ItemTeamStock",
     "ItemWatch",
     "Line",
-    "Part",
     "Personnel",
     "Process",
     "ReplenishmentDoc",
@@ -62,7 +63,5 @@ __all__ = [
     "Requisition",
     "RequisitionCounter",
     "RequisitionEvent",
-    "Team",
-    "Unit",
     "UserSession",
 ]
