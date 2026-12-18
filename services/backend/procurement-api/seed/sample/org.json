@@ -3,6 +3,7 @@
   "code": "20001",
   "level": "PLANT",
   "parent_code": null,
+  "ems_name": "SITE-A Plant",
   "ems_code": "A13",
   "note": "Sample plant (EMS organizationId of the simulator)"
  },
@@ -10,30 +11,35 @@
   "code": "TECH-1",
   "level": "DEPARTMENT",
   "parent_code": "20001",
+  "ems_name": "Technology Department 1",
   "note": ""
  },
  {
   "code": "TECH-2",
   "level": "DEPARTMENT",
   "parent_code": "20001",
+  "ems_name": "Technology Department 2",
   "note": ""
  },
  {
   "code": "PURCHASE",
   "level": "DEPARTMENT",
   "parent_code": "20001",
+  "ems_name": "Purchasing Department",
   "note": ""
  },
  {
   "code": "COST",
   "level": "DEPARTMENT",
   "parent_code": "20001",
+  "ems_name": "Cost Control Department",
   "note": ""
  },
  {
   "code": "62074",
   "level": "TEAM",
   "parent_code": "TECH-1",
+  "ems_name": "SITE-A Assy Technology Team 2",
   "processes": [
    "PA",
    "PB",
@@ -48,6 +54,7 @@
   "code": "TEAM-TECH-01",
   "level": "TEAM",
   "parent_code": "TECH-1",
+  "ems_name": "Assembly Technology Team 1",
   "processes": [
    "PA",
    "PB"
@@ -58,6 +65,7 @@
   "code": "TEAM-BC-01",
   "level": "TEAM",
   "parent_code": "TECH-1",
+  "ems_name": "Bonding & Curing Technology Team",
   "processes": [
    "PB",
    "PC"
@@ -68,6 +76,7 @@
   "code": "TEAM-D-01",
   "level": "TEAM",
   "parent_code": "TECH-1",
+  "ems_name": "Dispensing Technology Team",
   "processes": [
    "PD",
    "PA"
@@ -79,6 +88,7 @@
   "code": "TEAM-EF-01",
   "level": "TEAM",
   "parent_code": "TECH-1",
+  "ems_name": "Etching & Finishing Technology Team",
   "processes": [
    "PE",
    "PF"
@@ -89,6 +99,7 @@
   "code": "62763",
   "level": "PART",
   "parent_code": "62074",
+  "ems_name": "SITE-A Assy Technology PD/PA Part",
   "processes": [
    "PD",
    "PA"
@@ -99,6 +110,7 @@
   "code": "62729",
   "level": "PART",
   "parent_code": "62074",
+  "ems_name": "SITE-A Assy Technology PE/PF Part",
   "processes": [
    "PE",
    "PF"
@@ -109,6 +121,7 @@
   "code": "62320",
   "level": "PART",
   "parent_code": "62074",
+  "ems_name": "SITE-A Assy Technology PB/PC Part",
   "processes": [
    "PB",
    "PC"
@@ -116,51 +129,99 @@
   "note": ""
  },
  {
+  "code": "PART-BC-B",
+  "level": "PART",
+  "parent_code": "TEAM-BC-01",
+  "ems_name": "Bonding Part",
+  "processes": [
+   "PB"
+  ],
+  "note": ""
+ },
+ {
+  "code": "PART-BC-C",
+  "level": "PART",
+  "parent_code": "TEAM-BC-01",
+  "ems_name": "Curing Part",
+  "processes": [
+   "PC"
+  ],
+  "note": ""
+ },
+ {
+  "code": "PART-EF-E",
+  "level": "PART",
+  "parent_code": "TEAM-EF-01",
+  "ems_name": "Etching Part",
+  "processes": [
+   "PE"
+  ],
+  "note": ""
+ },
+ {
+  "code": "PART-EF-F",
+  "level": "PART",
+  "parent_code": "TEAM-EF-01",
+  "ems_name": "",
+  "processes": [
+   "PF"
+  ],
+  "note": "Typed in: no EMS name"
+ },
+ {
   "code": "62016",
   "level": "UNIT",
   "parent_code": "62763",
+  "ems_name": "PD/PA Unit A1",
   "note": ""
  },
  {
   "code": "62325",
   "level": "UNIT",
   "parent_code": "62763",
+  "ems_name": "PD/PA Unit A2",
   "note": ""
  },
  {
   "code": "62013",
   "level": "UNIT",
   "parent_code": "62763",
+  "ems_name": "PD/PA Unit A3",
   "note": ""
  },
  {
   "code": "62786",
   "level": "UNIT",
   "parent_code": "62763",
+  "ems_name": "PD/PA Unit A4",
   "note": ""
  },
  {
   "code": "62762",
   "level": "UNIT",
   "parent_code": "62729",
+  "ems_name": "PE/PF Unit B1",
   "note": ""
  },
  {
   "code": "62014",
   "level": "UNIT",
   "parent_code": "62729",
+  "ems_name": "PE/PF Unit B2",
   "note": ""
  },
  {
   "code": "62328",
   "level": "UNIT",
   "parent_code": "62729",
+  "ems_name": "PE/PF Unit B3",
   "note": ""
  },
  {
   "code": "62789",
   "level": "UNIT",
   "parent_code": "62729",
+  "ems_name": "PE/PF Unit B4",
   "note": ""
  }
 ]

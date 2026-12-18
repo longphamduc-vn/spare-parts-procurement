@@ -38,7 +38,8 @@ describe('orgDraft tree', () => {
   it('shows a part in its team order, and a department its teams', () => {
     expect(shownProcesses(draft.nodes, 'P1')).toEqual(['PB', 'PA']);
     expect(shownProcesses(draft.nodes, 'D1')).toEqual(['PB', 'PA', 'PC']);
-    expect(processChoices(draft.nodes, 'U1', ['X'])).toEqual(['PB', 'PA', 'PC']);
+    expect(processChoices(draft.nodes, 'U1', ['X'])).toEqual(['PB', 'PA']);
+    expect(processChoices(draft.nodes, 'P1', ['X'])).toEqual(['PB', 'PA', 'PC']);
     expect(processChoices(draft.nodes, 'T1', ['X'])).toEqual(['X']);
   });
 

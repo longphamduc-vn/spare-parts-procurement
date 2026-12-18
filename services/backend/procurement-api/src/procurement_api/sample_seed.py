@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from procurement_api import personnel_save
 from procurement_api.db import create_engine, create_sessionmaker, utcnow
 from procurement_api.errors import AppError
 from procurement_api.master_data import KINDS, BatchChange, apply_batch
@@ -35,12 +36,12 @@ from procurement_api.models import (
     ItemNote,
     LoginEvent,
     Org,
+    Personnel,
     ReplenishmentDoc,
     Requisition,
 )
 from procurement_api.models.app_config import CONFIG_KEYS
 from procurement_api.org_save import save as save_org
-from procurement_api.personnel import upsert_many
 from procurement_api.replenishment import import_sample
 from procurement_api.requisitions import import_documents
 
@@ -48,6 +49,8 @@ SEED_DIR = Path(__file__).resolve().parents[2] / "seed" / "sample"
 # Master-data files in load order: each refers to the ones before ("org" is the organisation tree).
 MASTER_ORDER = ("processes", "lines", "org", "em-nos")
 SEED_USER = "seed-sample"
+# Every sample address is on example.com: the CC of the sample people is checked against it.
+SAMPLE_MAIL_DOMAINS = ("example.com",)
 
 
 @dataclass
@@ -124,8 +127,13 @@ async def _seed_master(db: AsyncSession, seed_dir: Path, result: SeedResult) -> 
 
 
 async def _seed_people(db: AsyncSession, seed_dir: Path) -> int:
-    result = await upsert_many(db, _rows(seed_dir, "personnel"), overwrite=False, source="SAMPLE")
-    return len(result.created)
+    """The sample people not stored yet, saved as People saves a batch: every row must pass
+    (team and part on the sample tree, tasks, CC inside ``SAMPLE_MAIL_DOMAINS``)."""
+    stored = set(await db.scalars(select(Personnel.employee_no)))
+    rows = [r for r in _rows(seed_dir, "personnel") if str(r.get("employee_no", "")).strip().upper() not in stored]
+    if rows:
+        await personnel_save.save(db, rows, [], domains=SAMPLE_MAIL_DOMAINS)
+    return len(rows)
 
 
 async def _seed_contacts(db: AsyncSession, seed_dir: Path) -> int:

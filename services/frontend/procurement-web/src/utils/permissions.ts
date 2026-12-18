@@ -17,17 +17,19 @@ export const roleLabel = (role: string): string => ROLE_LABELS[role as UserRole]
 
 /**
  * Shown names of the workflow roles of People (not the app roles above). A Technician sees the
- * whole part and only reads: their app role stays Viewer.
+ * whole part and only reads: their app role stays Viewer. None: purchase-side people with no step
+ * in the requisition flow (their tasks are in duties).
  */
 export const PERSONNEL_ROLE_LABELS: Readonly<Record<PersonnelRole, string>> = {
   ENGINEER: 'Requestor',
   LEC: 'LEC',
   LEADER: 'Leader',
   TECHNICIAN: 'Technician',
+  NONE: 'None',
 };
 
 /** Workflow roles in the order they are offered. */
-export const PERSONNEL_ROLE_ORDER: readonly PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN'];
+export const PERSONNEL_ROLE_ORDER: readonly PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN', 'NONE'];
 
 export const personnelRoleLabel = (role: string): string => PERSONNEL_ROLE_LABELS[role as PersonnelRole] ?? role;
 

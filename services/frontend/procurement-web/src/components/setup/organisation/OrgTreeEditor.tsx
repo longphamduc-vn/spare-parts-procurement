@@ -168,9 +168,9 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
         <thead className="sticky top-0 z-[2] bg-slate-50 dark:bg-slate-800 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
           <tr>
             <th className="py-2 pl-3 pr-2 w-72 sticky left-0 z-[3] bg-slate-50 dark:bg-slate-800 border-r border-slate-100 dark:border-slate-800">{t('setup.org.col.codeName')}</th>
-            <th className="py-2 px-2 w-72">{t('setup.org.col.parent')}</th>
+            <th className="py-2 px-2 w-80">{t('setup.org.col.parent')}</th>
             <th className="py-2 px-2">{t('setup.org.col.processes')}</th>
-            <th className="py-2 px-2 w-72">{t('setup.org.col.budget')}</th>
+            <th className="py-2 px-2 w-52">{t('setup.org.col.budget')}</th>
             <th className="py-2 px-2 w-24">{t('setup.org.col.emsCode')}</th>
             <th className="py-2 px-2 w-16 text-center">{t('setup.org.col.active')}</th>
             <th className="py-2 px-2 w-36">{t('setup.org.col.note')}</th>

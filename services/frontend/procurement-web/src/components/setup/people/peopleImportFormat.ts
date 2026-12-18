@@ -10,8 +10,8 @@ export const PEOPLE_IMPORT_COLUMNS = ['Name', 'Employee no.', 'Team', 'E-mail', 
 
 export const PEOPLE_TEMPLATE: readonly (readonly string[])[] = [
   PEOPLE_IMPORT_COLUMNS,
-  ['Nguyen Van An', 'EMP-S001', 'Assembly Technology Team 1', 'an.nguyen@example.com', '0900000001', 'Engineer', 'BD, DB', 'ENGINEER'],
-  ['Tran Thi Binh', 'EMP-S002', 'Assembly Technology Team 1', '', '', 'Technician', '', 'TECHNICIAN'],
+  ['Nguyen Van An', 'EMP-S001', 'TEAM-01', 'an.nguyen@example.com', '0900000001', 'Engineer', 'BD, DB', 'ENGINEER'],
+  ['Tran Thi Binh', 'EMP-S002', 'TEAM-01', '', '', 'Technician', '', 'TECHNICIAN'],
 ];
 
 /** The template file, the same from the toolbar and from the import dialog. */

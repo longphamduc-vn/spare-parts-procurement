@@ -20,7 +20,7 @@ const SectionLine = ({ name, sections }: { name: string; sections?: SectionTabs 
     <h3>{name}</h3>
     <nav aria-label={sections?.ariaLabel}>
       {sections?.tabs.map((tab) => (
-        <button key={tab.id} data-lead={tab.before ? 'yes' : undefined} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
+        <button key={tab.id} type="button" aria-pressed={tab.id === sections.active} onClick={() => sections.onChange(tab.id)}>
           {tab.label}
         </button>
       ))}
@@ -115,13 +115,12 @@ describe('SetupView sections by group and role', () => {
   it('groups the sections under chips; a chip opens the first section of its group', () => {
     renderAt('/setup/organisation');
     const chips = screen.getByRole('group', { name: 'Settings groups' });
-    expect(Array.from(chips.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Master data 4', 'Purchasing 3', 'System 1']);
-    expect(Array.from(document.querySelectorAll('[data-lead]')).map((b) => b.textContent)).toEqual(['Organisation']);
+    expect(Array.from(chips.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Master data', 'Purchasing', 'System']);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Purchasing 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purchasing' }));
     expect(screen.getByTestId('path').textContent).toBe('/setup/contacts');
     expect(screen.getByRole('navigation', { name: 'Settings sections' }).textContent).toBe('ContactsSG targetsPolicy');
-    expect(screen.getByRole('button', { name: 'Purchasing 3' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Purchasing' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('hides a group none of whose sections the user may open', () => {

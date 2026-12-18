@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CloudDownload, Download, FileUp, Network, Save, Undo2 } from 'lucide-react';
+import { AlertTriangle, CloudDownload, Download, FileSpreadsheet, FileUp, Network, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
+import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
@@ -11,6 +12,7 @@ import { buttonClass } from '../../common/Drawer';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { stampedFileName } from '../../../utils/csv';
 import type { SectionTabs } from '../sectionTabs';
+import { useReportUnsaved } from '../unsavedChanges';
 import { OrgTreeEditor } from './OrgTreeEditor';
 import { OrgEmsModal } from './OrgEmsModal';
 import { OrgImportModal } from './OrgImportModal';
@@ -33,8 +35,8 @@ const Problem: React.FC<{ text: string; onRetry?: () => void }> = ({ text, onRet
   );
 };
 
-/** The tree as an Excel file, every column; unsaved changes are in it as shown. */
-const ExportButton: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
+/** Excel: the tree as a file (every column; unsaved changes as shown) and, for editors, the import. */
+const ExcelMenu: React.FC<{ editor: OrgEditor; onImport?: () => void }> = ({ editor, onImport }) => {
   const { t } = useLanguage();
   const download = useDownloadTable();
   const rows = exportRows(editor.draft);
@@ -44,15 +46,15 @@ const ExportButton: React.FC<{ editor: OrgEditor }> = ({ editor }) => {
       [EXPORT_COLUMNS.map((c) => t(`setup.org.export.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
       t('setup.org.tab'),
     );
-  return (
-    <button type="button" onClick={save} disabled={!rows.length} title={rows.length ? undefined : t('setup.exportEmpty')} className={`${buttonClass.secondary} whitespace-nowrap`}>
-      <Download className="w-3.5 h-3.5" /> {t('common.export')}
-    </button>
-  );
+  const items: MenuItem[] = [
+    { id: 'export', label: t('setup.menu.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: save, disabled: !rows.length, title: rows.length ? undefined : t('setup.exportEmpty') },
+    ...(onImport ? [{ id: 'import', label: t('setup.menu.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport }] : []),
+  ];
+  return <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={items} />;
 };
 
-/** Import, plants from EMS, take the changes back, save them: the save is the one primary action. */
-const EditActions: React.FC<{ editor: OrgEditor; onEms: () => void; onImport: () => void }> = ({ editor, onEms, onImport }) => {
+/** Nodes from EMS, take the changes back, save them: the save is the one primary action. */
+const EditActions: React.FC<{ editor: OrgEditor; onEms: () => void }> = ({ editor, onEms }) => {
   const { t } = useLanguage();
   const notify = useToast();
   const blocked = editor.problems.size > 0;
@@ -61,11 +63,8 @@ const EditActions: React.FC<{ editor: OrgEditor; onEms: () => void; onImport: ()
   };
   return (
     <>
-      <button type="button" onClick={onImport} className={`${buttonClass.secondary} whitespace-nowrap`}>
-        <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
-      </button>
-      <button type="button" onClick={onEms} className={`${buttonClass.secondary} whitespace-nowrap`}>
-        <CloudDownload className="w-3.5 h-3.5" /> {t('common.addFromEms')}
+      <button type="button" onClick={onEms} title={t('common.addFromEms')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+        <CloudDownload className="w-3.5 h-3.5" /> {t('setup.menu.addEms')}
       </button>
       <button type="button" onClick={editor.discard} disabled={!editor.changes} className={`${buttonClass.secondary} whitespace-nowrap`}>
         <Undo2 className="w-3.5 h-3.5" /> {t('setup.org.discard')}
@@ -91,6 +90,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
   const { t } = useLanguage();
   const can = usePermissions();
   const editor = useOrgEditor();
+  useReportUnsaved(sections?.active, editor.changes);
   // The server lets a LEC edit their department's nodes and an ADMIN edit every node.
   const canEdit = can.editMasterData || can.editDepartments;
   // The node to add below from EMS; null: plants at the top; undefined: the search is closed.
@@ -112,8 +112,8 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         onReset={editor.find ? () => editor.setFind('') : undefined}
         actions={
           <>
-            <ExportButton editor={editor} />
-            {canEdit && <EditActions editor={editor} onEms={() => setEmsFor(null)} onImport={() => setImporting(true)} />}
+            <ExcelMenu editor={editor} onImport={canEdit ? () => setImporting(true) : undefined} />
+            {canEdit && <EditActions editor={editor} onEms={() => setEmsFor(null)} />}
           </>
         }
       />

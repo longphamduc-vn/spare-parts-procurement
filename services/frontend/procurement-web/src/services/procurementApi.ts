@@ -284,13 +284,15 @@ export interface ApiPerson {
   department_code: string;
   ems_user_id: string;
   ems_person_id: string;
-  role: 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN';
+  role: 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN' | 'NONE';
   /** Process worked on now: "" or one of `processes`. */
   process: string;
   processes: string[];
   team: string;
-  /** Part code; "" = the whole team. Set through the user's position, not here. */
+  /** PART node code; "" = the whole team. */
   part: string;
+  duties: string[];
+  cc: string;
   notes: string;
   is_active: boolean;
   source: 'MANUAL' | 'EMS' | 'IMPORT';
@@ -301,6 +303,32 @@ export interface ApiPerson {
   is_super_admin: boolean;
   app_role_granted: boolean;
   last_login_at: string | null;
+}
+
+/** A person of a People batch: workflow fields; a new person also its name, login and EMS fields. */
+export interface ApiPersonBatchIn {
+  employee_no: string;
+  team: string;
+  part: string;
+  role: ApiPerson['role'];
+  processes: string[];
+  process: string;
+  duties: string[];
+  cc: string;
+  notes: string;
+  is_active: boolean;
+  /** As read, for a stored person. */
+  updated_at?: string;
+  name?: string;
+  sso_id?: string | null;
+  email?: string;
+  phone?: string;
+  title?: string;
+  department?: string;
+  department_code?: string;
+  ems_user_id?: string;
+  ems_person_id?: string;
+  source?: ApiPerson['source'];
 }
 
 /** Fields an admin sets (create: employee_no and name required). */
@@ -386,6 +414,9 @@ export const personnelApi = {
     request<UpsertResult>('/api/v1/personnel/ems/import', { method: 'POST', token, body: { employees, ...defaults } }),
   emsRefresh: (token: string) =>
     request<EmsRefreshResult>('/api/v1/personnel/ems/refresh', { method: 'POST', token }),
+  /** People edited in place: add, change, delete in one batch (all or nothing; 422 PERSONNEL_INVALID). */
+  saveBatch: (token: string, upserts: ApiPersonBatchIn[], deletes: string[]) =>
+    request<{ created: string[]; updated: string[]; deleted: string[] }>('/api/v1/personnel/batch', { method: 'POST', token, body: { upserts, deletes } }),
 };
 
 const TOKEN_KEY = 'procurement_api_session';

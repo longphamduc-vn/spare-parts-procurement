@@ -18,6 +18,8 @@ const person: ApiPerson = {
   processes: ['DB', 'BD'],
   team: 'T1',
   part: 'P1',
+  duties: [],
+  cc: '',
   notes: '',
   is_active: true,
   source: 'MANUAL',

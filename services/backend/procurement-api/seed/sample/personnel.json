@@ -9,7 +9,17 @@
     "phone": "0900000000",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "62729",
+    "processes": [
+      "PE",
+      "PF"
+    ],
+    "source": "EMS",
+    "department": "SITE-A Assy Technology PE/PF Part",
+    "department_code": "62729",
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900001",
@@ -21,7 +31,14 @@
     "phone": "0900000001",
     "title": "Senior Engineer",
     "notes": "Senior Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "",
+    "processes": [
+      "PD",
+      "PA"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900002",
@@ -33,7 +50,13 @@
     "phone": "0900000002",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-EF-E",
+    "processes": [
+      "PE"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900003",
@@ -45,7 +68,14 @@
     "phone": "0900000003",
     "title": "Part Leader",
     "notes": "Part Leader - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "",
+    "processes": [
+      "PE",
+      "PF"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900004",
@@ -57,7 +87,13 @@
     "phone": "0900000004",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-EF-F",
+    "processes": [
+      "PF"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900005",
@@ -69,7 +105,16 @@
     "phone": "0900000005",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "62729",
+    "processes": [
+      "PE"
+    ],
+    "source": "EMS",
+    "department": "PE/PF Unit B2",
+    "department_code": "62014",
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900006",
@@ -81,19 +126,35 @@
     "phone": "0900000006",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-EF-F",
+    "processes": [
+      "PF"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900007",
     "name": "Bui Thi Hoa",
     "role": "ENGINEER",
-    "process": "PE",
+    "process": "PA",
     "team": "62074",
     "email": "buithihoa@example.com",
     "phone": "0900000007",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "62763",
+    "processes": [
+      "PD",
+      "PA"
+    ],
+    "source": "EMS",
+    "department": "SITE-A Assy Technology PD/PA Part",
+    "department_code": "62763",
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900008",
@@ -105,19 +166,32 @@
     "phone": "0900000008",
     "title": "Senior Engineer",
     "notes": "Senior Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-EF-F",
+    "processes": [
+      "PF"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900009",
     "name": "Duong Thi Lan",
     "role": "ENGINEER",
-    "process": "PE",
+    "process": "PF",
     "team": "62074",
     "email": "duongthilan@example.com",
     "phone": "0900000009",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "62729",
+    "processes": [
+      "PE",
+      "PF"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900010",
@@ -129,7 +203,13 @@
     "phone": "0900000010",
     "title": "Engineer",
     "notes": "Engineer - SITE-A Assy Technology PE/PF Part",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-BC-C",
+    "processes": [
+      "PC"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900011",
@@ -141,19 +221,35 @@
     "phone": "0900000011",
     "title": "Team Leader",
     "notes": "Team Leader - Assembly Technology Team 2",
-    "is_active": true
+    "is_active": true,
+    "part": "",
+    "processes": [
+      "PA",
+      "PD"
+    ],
+    "source": "EMS",
+    "department": "SITE-A Assy Technology Team 2",
+    "department_code": "62074",
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900012",
     "name": "Employee 016",
-    "role": "ENGINEER",
+    "role": "TECHNICIAN",
     "process": "PB",
     "team": "TEAM-BC-01",
     "email": "",
     "phone": "0900000012",
     "title": "Technician",
     "notes": "Technician - Assembly Technology Team 2",
-    "is_active": true
+    "is_active": true,
+    "part": "PART-BC-B",
+    "processes": [
+      "PB"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900013",
@@ -165,7 +261,13 @@
     "phone": "0900000013",
     "title": "Engineer",
     "notes": "Engineer - Assembly Technology Team 2",
-    "is_active": true
+    "is_active": true,
+    "part": "",
+    "processes": [
+      "PA"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900014",
@@ -177,7 +279,13 @@
     "phone": "0900000014",
     "title": "Technician",
     "notes": "Technician - SITE-A Assy Technology PE/PF Unit B2",
-    "is_active": true
+    "is_active": true,
+    "part": "",
+    "processes": [
+      "PE"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900015",
@@ -189,7 +297,13 @@
     "phone": "",
     "title": "Engineer",
     "notes": "Left the company: kept for old requisitions",
-    "is_active": false
+    "is_active": false,
+    "part": "62729",
+    "processes": [
+      "PE"
+    ],
+    "duties": [],
+    "cc": ""
   },
   {
     "employee_no": "VH900016",
@@ -201,6 +315,168 @@
     "phone": "",
     "title": "New engineer",
     "notes": "Not placed in a team or process yet",
+    "is_active": true,
+    "part": "",
+    "processes": [],
+    "duties": [],
+    "cc": ""
+  },
+  {
+    "employee_no": "VH900020",
+    "name": "Hoang Thi Xuan",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "hoangthixuan@example.com",
+    "phone": "",
+    "title": "Master Code staff",
+    "department": "Purchasing Department",
+    "duties": [
+      "MASTER_CODE.ACTIVE_CODE"
+    ],
+    "cc": "",
+    "notes": "",
     "is_active": true
+  },
+  {
+    "employee_no": "VH900021",
+    "name": "Lam Van Yen",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "lamvanyen@example.com",
+    "phone": "",
+    "title": "Master Code staff",
+    "department": "Purchasing Department",
+    "duties": [
+      "MASTER_CODE.ACTIVE_CODE"
+    ],
+    "cc": "phamthidung@example.com",
+    "notes": "Moved to another plant",
+    "is_active": false
+  },
+  {
+    "employee_no": "VH900022",
+    "name": "Quach Thi Thu",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "quachthithu@example.com",
+    "phone": "",
+    "title": "Buyer",
+    "department": "Purchasing Department",
+    "duties": [
+      "PURCHASER.ASSIGN",
+      "PURCHASER.QUOTE"
+    ],
+    "cc": "",
+    "notes": "",
+    "is_active": true
+  },
+  {
+    "employee_no": "VH900023",
+    "name": "Ton Van Tam",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "tonvantam@example.com",
+    "phone": "",
+    "title": "Buyer",
+    "department": "Purchasing Department",
+    "duties": [
+      "PURCHASER.ASSIGN",
+      "PURCHASER.ACTIVE_PRICE"
+    ],
+    "cc": "tonvantam.backup@example.com; quachthithu@example.com",
+    "notes": "",
+    "is_active": true
+  },
+  {
+    "employee_no": "VH900024",
+    "name": "Kieu Thi Uyen",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "kieuthiuyen@example.com",
+    "phone": "",
+    "title": "Buyer",
+    "department": "Purchasing Department",
+    "duties": [
+      "PURCHASER.QUOTE"
+    ],
+    "cc": "",
+    "notes": "",
+    "is_active": false
+  },
+  {
+    "employee_no": "VH900025",
+    "name": "Vo Thi Van",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "vothivan@example.com",
+    "phone": "",
+    "title": "Cost controller",
+    "department": "Cost Control Department",
+    "duties": [
+      "APPRAISAL.REVIEW"
+    ],
+    "cc": "",
+    "notes": "",
+    "is_active": true
+  },
+  {
+    "employee_no": "VH900026",
+    "name": "Chu Van Vinh",
+    "role": "NONE",
+    "process": "",
+    "processes": [],
+    "team": "",
+    "part": "",
+    "email": "chuvanvinh@example.com",
+    "phone": "",
+    "title": "Senior buyer",
+    "department": "Purchasing Department",
+    "duties": [
+      "PURCHASER.ACTIVE_PRICE",
+      "MASTER_CODE.ACTIVE_CODE"
+    ],
+    "cc": "",
+    "notes": "Covers Master Code during leave",
+    "is_active": true
+  },
+  {
+    "employee_no": "VH900039",
+    "name": "Employee 039",
+    "role": "LEC",
+    "process": "PE",
+    "team": "62074",
+    "email": "ops_user@example.corp",
+    "phone": "0900000039",
+    "title": "Technician",
+    "notes": "The simulator's sign-in user; reviews the sample requisitions",
+    "is_active": true,
+    "part": "62729",
+    "processes": [
+      "PE",
+      "PF"
+    ],
+    "source": "EMS",
+    "department": "SITE-A Assy Technology PE/PF Unit B2",
+    "department_code": "62328",
+    "duties": [],
+    "cc": ""
   }
 ]

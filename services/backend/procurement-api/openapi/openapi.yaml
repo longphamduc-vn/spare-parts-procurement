@@ -433,6 +433,29 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/personnel/batch:
+    post:
+      tags:
+      - Personnel
+      summary: Save people edited in place (add, change, delete; all or nothing)
+      operationId: save_batch_api_v1_personnel_batch_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonnelBatchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonnelBatchOut'
+        '422':
+          description: 'PERSONNEL_INVALID with errors: [{key, field, code, message}]'
+      security:
+      - HTTPBearer: []
   /api/v1/personnel/{employee_no}:
     put:
       tags:
@@ -3413,6 +3436,126 @@ components:
       - updated
       - deleted
       title: BatchOut
+    BatchPersonIn:
+      properties:
+        employee_no:
+          type: string
+          maxLength: 50
+          title: Employee No
+        team:
+          type: string
+          maxLength: 50
+          title: Team
+          description: TEAM node code; "" = not placed
+          default: ''
+        part:
+          type: string
+          maxLength: 50
+          title: Part
+          description: PART node code of the team; "" = the whole team
+          default: ''
+        role:
+          type: string
+          title: Role
+          description: ENGINEER, LEC, LEADER or TECHNICIAN
+          default: ENGINEER
+        processes:
+          items:
+            type: string
+          type: array
+          maxItems: 100
+          title: Processes
+        process:
+          type: string
+          maxLength: 50
+          title: Process
+          description: 'Process worked on now: one of processes'
+          default: ''
+        duties:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          title: Duties
+          description: '"FUNCTION.TASK" codes'
+        cc:
+          type: string
+          maxLength: 1000
+          title: Cc
+          description: Extra recipients, ";"-separated, inside the company
+          default: ''
+        notes:
+          type: string
+          maxLength: 1000
+          title: Notes
+          default: ''
+        is_active:
+          type: boolean
+          title: Is Active
+          default: true
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        name:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Name
+        sso_id:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Sso Id
+        email:
+          type: string
+          maxLength: 200
+          title: Email
+          default: ''
+        phone:
+          type: string
+          maxLength: 100
+          title: Phone
+          default: ''
+        title:
+          type: string
+          maxLength: 100
+          title: Title
+          default: ''
+        department:
+          type: string
+          maxLength: 200
+          title: Department
+          default: ''
+        department_code:
+          type: string
+          maxLength: 50
+          title: Department Code
+          default: ''
+        ems_user_id:
+          type: string
+          maxLength: 50
+          title: Ems User Id
+          default: ''
+        ems_person_id:
+          type: string
+          maxLength: 50
+          title: Ems Person Id
+          default: ''
+        source:
+          type: string
+          title: Source
+          description: MANUAL, EMS or IMPORT
+          default: MANUAL
+      type: object
+      required:
+      - employee_no
+      title: BatchPersonIn
+      description: 'A person of a batch: workflow fields; a new person also its name,
+        login and EMS fields.'
     BlockIn:
       properties:
         source:
@@ -6054,6 +6197,14 @@ components:
         part:
           type: string
           title: Part
+        duties:
+          items:
+            type: string
+          type: array
+          title: Duties
+        cc:
+          type: string
+          title: Cc
         notes:
           type: string
           title: Notes
@@ -6111,6 +6262,8 @@ components:
       - processes
       - team
       - part
+      - duties
+      - cc
       - notes
       - is_active
       - source
@@ -6204,6 +6357,45 @@ components:
           title: Is Active
       type: object
       title: PersonPatch
+    PersonnelBatchIn:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/BatchPersonIn'
+          type: array
+          maxItems: 5000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Deletes
+      type: object
+      title: PersonnelBatchIn
+    PersonnelBatchOut:
+      properties:
+        created:
+          items:
+            type: string
+          type: array
+          title: Created
+        updated:
+          items:
+            type: string
+          type: array
+          title: Updated
+        deleted:
+          items:
+            type: string
+          type: array
+          title: Deleted
+      type: object
+      required:
+      - created
+      - updated
+      - deleted
+      title: PersonnelBatchOut
     PersonnelList:
       properties:
         roles:
@@ -6211,6 +6403,13 @@ components:
             type: string
           type: array
           title: Roles
+        duties:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Duties
         personnel:
           items:
             $ref: '#/components/schemas/PersonOut'
@@ -6219,6 +6418,7 @@ components:
       type: object
       required:
       - roles
+      - duties
       - personnel
       title: PersonnelList
     PositionIn:

@@ -7,8 +7,8 @@ export interface TabDef<T extends string> {
   count?: number;
   /** Shown after the label, e.g. a lock for a read-only tab. */
   trailing?: React.ReactNode;
-  /** Shown before the tab, outside it, e.g. the arrow that leads into a group's tabs. */
-  before?: React.ReactNode;
+  /** On screens under 1440 px a tab that is not selected shows only its icon (its name on hover). */
+  compact?: boolean;
 }
 
 /**
@@ -61,14 +61,23 @@ export function Tabs<T extends string>({
           : `px-4 py-2 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap ${
               selected
                 ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-slate-600 hover:text-slate-800 dark:hover:text-slate-200'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`;
+        // Only a tab with an icon can fold; the selected one keeps its name, so the screen is named.
+        const folds = !!t.compact && !!t.icon && !selected;
         return (
           <React.Fragment key={t.id}>
-            {t.before}
-            <button type="button" role="tab" aria-selected={selected} onClick={() => onChange(t.id)} className={className}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-label={folds ? t.label : undefined}
+              title={folds ? t.label : undefined}
+              onClick={() => onChange(t.id)}
+              className={className}
+            >
               {t.icon}
-              {t.label}
+              {folds ? <span className="hidden min-[1440px]:inline">{t.label}</span> : t.label}
               {t.count !== undefined && (t.count > 0 || showZeroCount) && (
                 <span className="px-1.5 rounded-full text-[10px] font-mono font-bold bg-slate-200/70 dark:bg-slate-700">{t.count}</span>
               )}

@@ -25,7 +25,8 @@ export function parsePersonnelRows(
   ctx: { teams: readonly TeamConfig[]; processes: readonly string[]; existing: ReadonlySet<string> },
 ): PersonnelImport {
   const rows = parseDelimited(text);
-  const teamByName = new Map(ctx.teams.map((t) => [t.name.trim().toLowerCase(), t]));
+  // A team is written by its code (the TEAM node) or its EMS name; the code is saved.
+  const teamByName = new Map(ctx.teams.flatMap((t) => [[t.name.trim().toLowerCase(), t], [t.id.trim().toLowerCase(), t]] as const));
   const seen = new Set<string>();
   const members: Omit<PersonnelMember, 'id'>[] = [];
   const errors: string[] = [];
@@ -54,7 +55,7 @@ export function parsePersonnelRows(
       name: name.trim(),
       role,
       ...withProcesses(processes, ''),
-      team: team.name,
+      team: team.id,
       email: email.trim(),
       phone: phone.trim(),
       title: title.trim(),

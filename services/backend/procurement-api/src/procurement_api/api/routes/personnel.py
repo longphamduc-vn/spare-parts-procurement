@@ -19,14 +19,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api import personnel as svc
+from procurement_api import personnel_save
 from procurement_api.api.auth import CurrentUser, PersonnelEditor
+from procurement_api.auth import permissions as perms
 from procurement_api.auth.roles import normalize, role_info
 from procurement_api.auth.sessions import as_utc
 from procurement_api.db import get_session
 from procurement_api.directory import EmployeeSearch, EmsEmployee, OpsflowDirectory
 from procurement_api.errors import AppError, ForbiddenError
 from procurement_api.models import AppUser, Personnel
-from procurement_api.models.personnel import PERSONNEL_ROLES
+from procurement_api.models.personnel import DUTIES, PERSONNEL_ROLES
 from procurement_api.org_tree import load as load_org
 from procurement_api.settings import Settings
 
@@ -90,6 +92,9 @@ class PersonOut(BaseModel):
     team: str
     #: Part code; "" = the whole team. Read-only here: set with PUT /api/v1/users/{sso_id}/position.
     part: str
+    #: Purchase-side tasks, "FUNCTION.TASK" (PersonnelList.duties lists them).
+    duties: list[str]
+    cc: str
     notes: str
     is_active: bool
     source: str
@@ -106,6 +111,8 @@ class PersonOut(BaseModel):
 
 class PersonnelList(BaseModel):
     roles: list[str]
+    #: The purchase-side functions and their tasks.
+    duties: dict[str, list[str]]
     personnel: list[PersonOut]
 
 
@@ -119,6 +126,45 @@ class UpsertOut(BaseModel):
     created: list[str]
     updated: list[str]
     skipped: list[str]
+
+
+class BatchPersonIn(BaseModel):
+    """A person of a batch: workflow fields; a new person also its name, login and EMS fields."""
+
+    employee_no: str = Field(..., max_length=50)
+    team: str = Field("", max_length=50, description="TEAM node code; \"\" = not placed")
+    part: str = Field("", max_length=50, description="PART node code of the team; \"\" = the whole team")
+    role: str = Field("ENGINEER", description="ENGINEER, LEC, LEADER or TECHNICIAN")
+    processes: list[str] = Field(default_factory=list, max_length=100)
+    process: str = Field("", max_length=50, description="Process worked on now: one of processes")
+    duties: list[str] = Field(default_factory=list, max_length=50, description="\"FUNCTION.TASK\" codes")
+    cc: str = Field("", max_length=1000, description="Extra recipients, \";\"-separated, inside the company")
+    notes: str = Field("", max_length=1000)
+    is_active: bool = True
+    #: ``updated_at`` as read (stored people); another value on the server is a conflict.
+    updated_at: str | None = None
+    # New people only; ignored for a stored person.
+    name: str | None = Field(None, max_length=200)
+    sso_id: str | None = Field(None, max_length=100)
+    email: str = Field("", max_length=200)
+    phone: str = Field("", max_length=100)
+    title: str = Field("", max_length=100)
+    department: str = Field("", max_length=200)
+    department_code: str = Field("", max_length=50)
+    ems_user_id: str = Field("", max_length=50)
+    ems_person_id: str = Field("", max_length=50)
+    source: str = Field("MANUAL", description="MANUAL, EMS or IMPORT")
+
+
+class PersonnelBatchIn(BaseModel):
+    upserts: list[BatchPersonIn] = Field(default_factory=list, max_length=5000)
+    deletes: list[str] = Field(default_factory=list, max_length=5000)
+
+
+class PersonnelBatchOut(BaseModel):
+    created: list[str]
+    updated: list[str]
+    deleted: list[str]
 
 
 class EmsSearchIn(BaseModel):
@@ -195,6 +241,8 @@ async def _out(db: AsyncSession, settings: Settings, rows: list[Personnel]) -> l
             processes=list(r.processes or []),
             team=r.team,
             part=r.part,
+            duties=list(r.duties or []),
+            cc=r.cc,
             notes=r.notes,
             is_active=r.is_active,
             source=r.source,
@@ -222,7 +270,8 @@ def _settings(request: Request) -> Settings:
 @router.get("", response_model=PersonnelList, summary="People and the app role of their login")
 async def list_people(request: Request, _user: CurrentUser, db: Db) -> PersonnelList:
     rows = await svc.list_personnel(db)
-    return PersonnelList(roles=list(PERSONNEL_ROLES), personnel=await _out(db, _settings(request), rows))
+    return PersonnelList(roles=list(PERSONNEL_ROLES), duties={f: list(t) for f, t in DUTIES.items()},
+                         personnel=await _out(db, _settings(request), rows))
 
 
 async def _check_dept(request: Request, db: AsyncSession, user: Any, *teams: str | None) -> None:
@@ -262,6 +311,19 @@ async def bulk(request: Request, body: BulkIn, editor: PersonnelEditor, db: Db) 
         db, [i.model_dump() for i in body.items], overwrite=body.overwrite
     )
     return UpsertOut(created=result.created, updated=result.updated, skipped=result.skipped)
+
+
+@router.post("/batch", response_model=PersonnelBatchOut,
+             summary="Save people edited in place (add, change, delete; all or nothing)",
+             responses={422: {"description": "PERSONNEL_INVALID with errors: [{key, field, code, message}]"}})
+async def save_batch(request: Request, body: PersonnelBatchIn, editor: PersonnelEditor, db: Db) -> PersonnelBatchOut:
+    from procurement_api.api.routes.requisitions import current_actor
+
+    actor = await current_actor(request, db, editor)
+    dept = actor.dept_code if actor.scoped and actor.scope("personnel.edit") == perms.DEPT else None
+    upserts = [u.model_dump() for u in body.upserts]
+    domains = _settings(request).mail_domains
+    return PersonnelBatchOut(**await personnel_save.save(db, upserts, body.deletes, dept, domains))
 
 
 @router.put("/{employee_no}", response_model=PersonOut, summary="Change a person")

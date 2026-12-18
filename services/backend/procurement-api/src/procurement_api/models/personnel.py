@@ -1,4 +1,5 @@
-"""People of the procurement workflow (Settings > People): engineers, LEC reviewers, leaders.
+"""People of the procurement workflow (Settings > People): engineers, LEC reviewers, leaders, and
+the purchase side (Purchaser, Master Code, Appraisal tasks in ``duties``).
 
 Loaded from the EMS employee directory or entered by hand. EMS fields (name, e-mail, phone,
 title, department, EMS ids) are refreshed from EMS; the workflow fields (role, processes, team,
@@ -15,9 +16,17 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from procurement_api.db import Base, TimestampMixin
 
-# TECHNICIAN sees the whole part and only reads: their app role stays VIEWER.
-PERSONNEL_ROLES = ("ENGINEER", "LEC", "LEADER", "TECHNICIAN")
+# TECHNICIAN sees the whole part and only reads: their app role stays VIEWER. NONE: purchase-side
+# people with no step in the requisition flow (their tasks are in ``duties``).
+PERSONNEL_ROLES = ("ENGINEER", "LEC", "LEADER", "TECHNICIAN", "NONE")
 SOURCES = ("MANUAL", "EMS", "IMPORT")
+# Purchase-side functions and the tasks each holds; a person's ``duties`` are "FUNCTION.TASK" codes.
+DUTIES: dict[str, tuple[str, ...]] = {
+    "PURCHASER": ("ASSIGN", "QUOTE", "ACTIVE_PRICE"),
+    "MASTER_CODE": ("ACTIVE_CODE",),
+    "APPRAISAL": ("REVIEW",),
+}
+DUTY_CODES = tuple(f"{function}.{task}" for function, tasks in DUTIES.items() for task in tasks)
 
 
 class Personnel(TimestampMixin, Base):
@@ -45,6 +54,10 @@ class Personnel(TimestampMixin, Base):
     team: Mapped[str] = mapped_column(String(200), default="", index=True, nullable=False)
     # PART node (``Org.code``) of the person inside the team; "" = the whole team (a team Lead).
     part: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
+    # Purchase-side tasks ("PURCHASER.QUOTE"…, ``DUTY_CODES``); empty: none.
+    duties: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False, server_default="[]")
+    # Extra mail recipients (";"-separated, inside the company) when the person is mailed for a task.
+    cc: Mapped[str] = mapped_column(String(1000), default="", nullable=False, server_default="")
     notes: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     source: Mapped[str] = mapped_column(String(20), default="MANUAL", nullable=False)

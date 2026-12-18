@@ -2,7 +2,7 @@ import { ProcessType, FactoryLineType } from './equipment';
 import type { BudgetTeam } from './masterData';
 
 /** Workflow role. TECHNICIAN sees the whole part and only reads (app role VIEWER). */
-export type PersonnelRole = 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN';
+export type PersonnelRole = 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN' | 'NONE';
 
 export interface PersonnelMember {
   id: string;
@@ -13,9 +13,14 @@ export interface PersonnelMember {
   process: ProcessType; // PA, PB, PC, PD, PE, PF
   /** Processes of the person (an Engineer's: within their part's); empty: none. Left out on a write: kept. */
   processes?: ProcessType[];
-  team: string; // team name from Settings
-  /** Part code within the team; "" = the whole team. Read only: set through the user's position. */
+  /** TEAM node code of the organisation; "" = not placed yet. */
+  team: string;
+  /** PART node code within the team; "" = the whole team. */
   part?: string;
+  /** Purchase-side tasks, "FUNCTION.TASK" (utils/duties.ts); empty: none. */
+  duties?: string[];
+  /** Extra mail recipients, ";"-separated. */
+  cc?: string;
   email?: string;
   phone?: string;
   title?: string;
@@ -33,6 +38,10 @@ export interface PersonnelMember {
   /** false: the default role (nobody granted one). */
   appRoleGranted?: boolean;
   lastLoginAt?: string | null;
+  /** As read from the server: sent back with a batch so a change made since is refused. */
+  updatedAt?: string;
+  /** EMS department code of the person. */
+  departmentCode?: string;
 }
 
 export interface TeamConfig extends BudgetTeam {

@@ -3,11 +3,12 @@ import React from 'react';
 export interface FilterChip<T extends string> {
   id: T;
   label: string;
-  count: number;
+  /** Left out: the chip shows no count (groups, not filters). */
+  count?: number;
   title?: string;
 }
 
-/** The quick filter row of a list (one chip active, each with its count), as in Part lookup. */
+/** The quick filter row of a list (one chip active, each with its count when given), as in Part lookup. */
 export function FilterChips<T extends string>({
   chips,
   active,
@@ -37,7 +38,8 @@ export function FilterChips<T extends string>({
                 }`
           }`}
         >
-          {c.label} <span className="tabular-nums opacity-80">{c.count}</span>
+          {c.label}
+          {c.count !== undefined && <span className="tabular-nums opacity-80"> {c.count}</span>}
         </button>
       ))}
     </div>

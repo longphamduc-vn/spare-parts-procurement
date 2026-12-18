@@ -117,11 +117,16 @@ export function withRestored(draft: Draft, key: string): Draft {
   return { ...draft, deleted };
 }
 
-/** Processes a part or unit may pick: its team's, in the team's order; a team picks from all. */
+/**
+ * Processes a node may pick, in the team's order: a team from all, a part from its team's, a unit
+ * from its part's (its team's while the part picked none).
+ */
 export function processChoices(nodes: ReadonlyMap<string, DraftNode>, key: string, catalog: readonly string[]): string[] {
   const node = nodes.get(key);
   if (node?.level === 'TEAM') return [...catalog];
-  return teamOf(nodes, key)?.ownProcesses ?? [];
+  const team = teamOf(nodes, key)?.ownProcesses ?? [];
+  const part = node?.level === 'UNIT' && node.parentKey ? nodes.get(node.parentKey) : undefined;
+  return part?.level === 'PART' && part.ownProcesses.length ? team.filter((p) => part.ownProcesses.includes(p)) : team;
 }
 
 /** The processes shown for a node: a team's own; a part's or unit's in the team's order; above: its teams'. */

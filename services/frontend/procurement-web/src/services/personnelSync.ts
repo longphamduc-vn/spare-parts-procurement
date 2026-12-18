@@ -12,6 +12,8 @@ export const fromApi = (p: ApiPerson): PersonnelMember => ({
   processes: p.processes,
   team: p.team,
   part: p.part,
+  duties: p.duties ?? [],
+  cc: p.cc || undefined,
   email: p.email || undefined,
   phone: p.phone || undefined,
   title: p.title || undefined,
@@ -25,6 +27,8 @@ export const fromApi = (p: ApiPerson): PersonnelMember => ({
   isSuperAdmin: p.is_super_admin,
   appRoleGranted: p.app_role_granted,
   lastLoginAt: p.last_login_at,
+  updatedAt: p.updated_at,
+  departmentCode: p.department_code || undefined,
 });
 
 const FIELDS: [keyof PersonnelMember, keyof ApiPersonInput][] = [
