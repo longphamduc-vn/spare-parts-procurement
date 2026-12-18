@@ -79,6 +79,8 @@ red, off-palette colours and coloured shadows; a count may only go down.
   copies drift in titles, widths and cells (e.g. Suggestions vs Part lookup's `QCodeLookupView` table). Table rows: two lines at most (value + muted note), `table-fixed` widths, long
   text truncated with a `title`, actions on one line; short column titles (`L/T`, `Stock`). Check a
   screenshot at 1440 px (sidebar open) and 1920 px: stacked chips and 4-line rows were judged cluttered.
+- Several values picked in a table cell (processes): a drop-down of ticks reading the picked names
+  when closed (`setup/ProcessPicker.tsx`), never a row of toggle chips: chips made rows 3-4 lines tall.
 - Actions on selected rows live only in the floating `SelectionBar` (`common/SelectionBar.tsx`),
   never in a strip above the table: order primary, secondary, danger, then Clear; show only actions
   that apply to the selection (no Resume when nothing selected is paused). Whole-list actions
