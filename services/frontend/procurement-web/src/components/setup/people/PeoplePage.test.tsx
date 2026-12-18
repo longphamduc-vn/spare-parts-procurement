@@ -198,7 +198,7 @@ it('downloads the people template from the toolbar, the same file as in the impo
     expect(download).toHaveBeenCalledWith(expect.stringMatching(/^people_template_\d{8}-\d{4}\.xlsx$/), PEOPLE_TEMPLATE, 'Import people');
     fireEvent.click(screen.getByRole('button', { name: /^Import$/ }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Import people' })).getByRole('button', { name: /^Download template$/ }));
-    expect(download).toHaveBeenLastCalledWith(expect.stringMatching(/^people_template_\d{8}-\d{4}\.xlsx$/), PEOPLE_TEMPLATE, 'Import people');
+    expect(download).toHaveBeenLastCalledWith(expect.stringMatching(/^people_template_\d{8}-\d{4}\.xlsx$/), PEOPLE_TEMPLATE, 'Import people', undefined);
   });
 
   it('keeps the import open with the error when the save is refused', async () => {

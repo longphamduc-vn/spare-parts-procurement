@@ -101,7 +101,7 @@ describe('previewRuleImport', () => {
     const groups: SubstituteGroup[] = [
       { id: 'g', name: 'OLD', direction: 'TWO_WAY', primaryCode: 'A', codes: ['A'], createdBy: 'x', updatedAt: '' },
     ];
-    const p = preview(['A\t\t\t\t5\t\t\t\t\t\tNEW\t\t'], ctx({ existingGroups: groups }));
+    const p = preview(['A\t\t\t\t5\t\t\t\t\tNEW\t\t'], ctx({ existingGroups: groups }));
     expect(p.rows[0].errors.join()).toMatch(/already in substitute group "OLD"/);
   });
 });
@@ -170,7 +170,7 @@ describe('applyRuleImport', () => {
   };
 
   it('merges rules and creates groups with the explicit primary', () => {
-    const p = preview(['A\t\t\t\t5\t\t\t\t\t\tHOSE\t\t', 'B\t\t\t\t5\t\t\t\t\t\tHOSE\tY\t']);
+    const p = preview(['A\t\t\t\t5\t\t\t\t\tHOSE\t\t', 'B\t\t\t\t5\t\t\t\t\tHOSE\tY\t']);
     const r = applyRuleImport(p, 'MERGE', [old], [], user, NOW, ids());
     expect(r.rules.map((x) => x.itemCode).sort()).toEqual(['A', 'B', 'C']);
     expect(r.groups).toEqual([expect.objectContaining({ id: 'id-1', name: 'HOSE', codes: ['A', 'B'], primaryCode: 'B' })]);
@@ -190,7 +190,7 @@ describe('applyRuleImport', () => {
     const groups: SubstituteGroup[] = [
       { id: 'g', name: 'HOSE', direction: 'TWO_WAY', primaryCode: 'C', codes: ['C'], createdBy: 'x', updatedAt: '' },
     ];
-    const p = preview(['A\t\t\t\t5\t\t\t\t\t\tHOSE\t\t'], ctx({ existingGroups: groups }));
+    const p = preview(['A\t\t\t\t5\t\t\t\t\tHOSE\t\t'], ctx({ existingGroups: groups }));
     const r = applyRuleImport(p, 'MERGE', [], groups, user, NOW, ids());
     expect(r.groups[0]).toMatchObject({ codes: ['C', 'A'], primaryCode: 'C' });
   });
