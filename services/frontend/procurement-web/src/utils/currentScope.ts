@@ -6,14 +6,15 @@ export const ANY_TEAM = 'ANY';
 export const isAnyTeam = (team?: string): boolean => team === ANY_TEAM;
 
 /**
- * How the header's process and team are chosen. Signed in, only an ADMIN picks them (all
- * included); every other role works in its own position's process and team. Signed out (tests,
- * offline) the role switcher decides: admin and LEC may pick all, the others one.
+ * How the header's process and team are chosen. Signed in, only an ADMIN acting as admin picks them
+ * (all included); every other role, and an admin viewing the app as one, works in the signed-in
+ * user's position. Signed out (tests, offline) the role switcher decides: admin and LEC may pick
+ * all, the others one.
  */
 export type ScopeMode = 'locked' | 'pick' | 'pickAll';
 
 export function scopeMode(sessionRole: string | undefined, currentRole: string): ScopeMode {
-  if (sessionRole) return sessionRole === 'ADMIN' ? 'pickAll' : 'locked';
+  if (sessionRole) return sessionRole === 'ADMIN' && currentRole === 'ADMIN' ? 'pickAll' : 'locked';
   return currentRole === 'ADMIN' || currentRole === 'APPROVER' ? 'pickAll' : 'pick';
 }
 

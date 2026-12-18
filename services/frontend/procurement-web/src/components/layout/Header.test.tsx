@@ -28,22 +28,24 @@ vi.mock('./OverdueAlerts', () => ({ OverdueAlerts: () => null }));
 
 import { Header } from './Header';
 
-describe('Header', () => {
-  afterEach(() => {
-    cleanup();
-    procurement.currentRole = 'ADMIN';
-    procurement.currentProcess = '*';
-    procurement.teamsList = [];
-    masterData.processes = [];
-    auth.session = null;
-  });
+afterEach(() => {
+  cleanup();
+  procurement.currentRole = 'ADMIN';
+  procurement.currentProcess = '*';
+  procurement.teamsList = [];
+  masterData.processes = [];
+  auth.session = null;
+});
 
+describe('Header', () => {
   it('titles Settings with its one-line subtitle', () => {
     render(<Header />);
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
     expect(screen.getByText('Master data, purchasing and system, one section per tab')).toBeTruthy();
   });
+});
 
+describe('Header process and team', () => {
   it('lets an admin pick among active teams and all teams, keeping the current one', () => {
     procurement.teamsList = [
       { id: 'T1', name: 'Team one', active: false },
@@ -73,5 +75,20 @@ describe('Header', () => {
     expect(screen.queryByRole('combobox', { name: 'Team' })).toBeNull();
     expect(screen.getByTestId('header-process').textContent).toContain('P2');
     expect(screen.getByTestId('header-team').textContent).toBe('Team one');
+  });
+
+  it('locks the process and team while an admin views the app as LEC, keeping the role switch', () => {
+    procurement.currentRole = 'APPROVER';
+    procurement.currentProcess = 'ANY';
+    procurement.teamsList = [{ id: 'T1', name: 'Team one', active: true }];
+    auth.session = {
+      role: 'ADMIN', position: { team_id: 'T1' },
+      user: { sso_id: 'admin-s001', employee_name: 'Admin' }, expires_at: '2099-01-01T00:00:00Z',
+    };
+    render(<Header />);
+    expect(screen.queryByRole('combobox', { name: 'Process' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Team' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'View as' })).toBeTruthy();
+    expect(screen.getByTestId('header-process').textContent).toBe('All processes');
   });
 });
