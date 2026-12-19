@@ -19,10 +19,23 @@ Updated after each step. Newest notes at the top of each section.
 |---|---|---|---|
 | 1 | Processes: `process` without `sort_order`, `is_active`; screen edited in place, one Save, Excel export/import | Done | 06a42db, 7543450 |
 | 2a | Backend `person` (merges personnel, app_users, contact), `role_level`, `person_process`, `contact_function` / `contact_duty` / `person_duty`, `person_category`, `person_role_log`; old APIs read from it | Written, not checked | |
-| 2b | People screen on the new API | To do | |
-| 2c | Users & roles screen | To do | |
-| 2d | Contacts screen | To do | |
+| 2b | People screen on the new API | Written, not checked | |
+| 2c | Users & roles screen | Written, not checked | |
+| 2d | Contacts screen | Written, not checked | |
 | 3 | Fix the failing checks (People, Organisation, SetupView tests; mypy; sample data) | To do | |
+
+## Steps 2b-2d notes
+- Written, not committed, no checks run (no tsc, lint or tests).
+- 2b People: the role column is the app role (Requestor, LEC, Viewer, Admin) with a Lead tick;
+  a Lead chip; tasks are v7 codes (Purchaser: Assign, Quote, Active price; Cost: Appraise; Master
+  Code: Active code); the web keeps its field names and `personnelSync` maps them to v7 names.
+  People's EMS department is the code only (`ems_dept_code`); `utils/orgMap` matches it to nodes by code.
+- 2c Users & roles: the Lead chip on a user (`is_lead` added to `/api/v1/users`); the role history
+  lists role and lead changes by employee number.
+- 2d Contacts: the screen keeps its Master Code / Purchaser lists, read from people with those
+  tasks; saving or removing one role keeps the person's other tasks (`services/contactsApi.ts`);
+  Active in the drawer sets the person active (`is_active` on `PUT /api/v1/contacts/{no}`).
+  Cost (Appraise) contacts are set in People only for now.
 
 ## Step 2a notes
 - 2a web written, not committed, no checks run: the AUDITOR role is gone from the web types;
@@ -60,4 +73,4 @@ Updated after each step. Newest notes at the top of each section.
   hex colours in `BrandLogo.tsx`, another session's file.
 
 ## Waiting for the user
-- Nothing yet. A stack restart with a new database will be asked at the end of 2a.
+- A stack restart with a new database (migrations 0044, 0045 drop the old people and contacts).
