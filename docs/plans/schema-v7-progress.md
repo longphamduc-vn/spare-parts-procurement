@@ -97,6 +97,11 @@ Updated after each step. Newest notes at the top of each section.
   - Contacts' Excel menu keeps only Export, one row per person as the grid shows it (tasks, contact
     e-mail, CC, EMS ID, active); Template, Import, `ContactsImportModal` and `contactsImportFormat`
     are gone (contacts are added from EMS and edited in place). EMS helpers moved to `contactsEms.ts`.
+  - Master data tabs filter by team and process (`setup/ScopeFilter.tsx`), starting from the header's
+    and following it; Reset goes back to the header's. Organisation: the team's branch and the nodes
+    working on the process (with the nodes above). Processes: team only (the processes it runs).
+    Equipment: the EM No's team and process, table and tree. People: stored team and processes (a row
+    being edited stays), people just added from EMS always shown.
 
 ## Checks
 - Step 1: Processes tests, i18n guard, tsc, eslint pass. Still failing from before: PeoplePage,
