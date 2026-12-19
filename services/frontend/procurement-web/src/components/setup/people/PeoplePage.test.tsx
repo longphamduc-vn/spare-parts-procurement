@@ -102,7 +102,7 @@ describe('PeoplePage', () => {
   it('has an Excel menu (export, template, import) and an EMS menu', async () => {
     render(<PeoplePage />);
     await within(grid()).findByText('Nguyen Van An');
-    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Export', 'Template', 'Import']);
     fireEvent.click(screen.getByRole('menuitem', { name: /Template/ }));
     expect(download).toHaveBeenCalled();

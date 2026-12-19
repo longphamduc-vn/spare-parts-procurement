@@ -180,8 +180,8 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
         onReset={editor.reset}
         actions={<PeopleActions editor={editor} canEdit={canEdit} onExport={() => exportRows(shown)} onDialog={setDialog} />}
       />
-      <Panel className="p-3 flex items-center gap-3">
-        <div className="flex-1 max-w-md">
+      <Panel className="p-3 flex flex-wrap items-center gap-3">
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
           <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.people.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
         <ScopeFilter filter={editor.filter} />

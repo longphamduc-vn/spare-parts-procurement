@@ -94,7 +94,7 @@ describe('ContactsPage menus and rights', () => {
   it('has an Excel menu with Export only, an EMS menu and the mail templates', async () => {
     render(<ContactsPage />);
     await within(grid()).findByText('Tran Buyer');
-    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Export']);
     expect(screen.getByRole('button', { name: /^\s*EMS\s*$/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Mail/ }));

@@ -16,6 +16,43 @@ export const HIERARCHY_LEVELS: readonly HierarchyLevel[] = [
 
 export type HierarchyPath = readonly [string, string, string, string, string, string];
 
+export interface HierarchyConfig {
+  /** Display order of all 6 levels. */
+  order: HierarchyLevel[];
+  /** Levels the user turned on (order is read from `order`). */
+  enabled: HierarchyLevel[];
+}
+
+export const HIERARCHY_STORAGE_KEY = 'ops_procurement_hierarchy_v1';
+
+export const DEFAULT_HIERARCHY_CONFIG: HierarchyConfig = {
+  order: [...HIERARCHY_LEVELS],
+  enabled: [...HIERARCHY_LEVELS],
+};
+
+/**
+ * Levels actually used to build the tree: respects the user's order and toggles, and
+ * automatically hides `team` / `process` when filtered to a single value.
+ */
+export function effectiveHierarchyLevels(
+  config: HierarchyConfig,
+  filters: { teamFiltered?: boolean; processFiltered?: boolean } = {},
+): HierarchyLevel[] {
+  const enabled = new Set(config.enabled);
+  const seen = new Set<HierarchyLevel>();
+  const merged = [...config.order, ...HIERARCHY_LEVELS].filter((lvl) => {
+    if (seen.has(lvl)) return false;
+    seen.add(lvl);
+    return true;
+  });
+  return merged.filter((lvl) => {
+    if (!enabled.has(lvl)) return false;
+    if (lvl === 'team' && filters.teamFiltered) return false;
+    if (lvl === 'process' && filters.processFiltered) return false;
+    return true;
+  });
+}
+
 export interface HierarchyLookupContext {
   teamName: (id: string) => string;
   emIndex: ReadonlyMap<string, EmNoRecord>;
@@ -85,17 +122,21 @@ function compareGroupLabels(a: string, b: string, unassignedLabel: string): numb
   return a.localeCompare(b);
 }
 
-/** Build a 6-level hierarchy tree from rows, sorting groups alphabetically (unassigned last). */
+/** Build a hierarchy tree from rows following `levels` (defaults to all 6 levels), sorting groups alphabetically (unassigned last). */
 export function buildHierarchyTree<T>(
   rows: readonly T[],
   getPath: (row: T) => HierarchyPath,
   unassignedLabel = '—',
+  levels: readonly HierarchyLevel[] = HIERARCHY_LEVELS,
 ): HierarchyGroupNode<T>[] {
+  if (rows.length === 0 || levels.length === 0) return [];
+  const levelIndex = levels.map((lvl) => HIERARCHY_LEVELS.indexOf(lvl));
   const buildLevel = (items: readonly T[], depth: number, prefix: string): HierarchyGroupNode<T>[] => {
-    const level = HIERARCHY_LEVELS[depth];
+    const level = levels[depth];
+    const pathIdx = levelIndex[depth];
     const buckets = new Map<string, T[]>();
     for (const item of items) {
-      const label = getPath(item)[depth] || unassignedLabel;
+      const label = getPath(item)[pathIdx] || unassignedLabel;
       const list = buckets.get(label);
       if (list) list.push(item);
       else buckets.set(label, [item]);
@@ -104,7 +145,7 @@ export function buildHierarchyTree<T>(
     return labels.map((label) => {
       const groupItems = buckets.get(label)!;
       const key = prefix ? `${prefix}\0${label}` : label;
-      const isLeaf = depth === HIERARCHY_LEVELS.length - 1;
+      const isLeaf = depth === levels.length - 1;
       return {
         key,
         level,
@@ -117,7 +158,7 @@ export function buildHierarchyTree<T>(
     });
   };
 
-  return rows.length === 0 ? [] : buildLevel(rows, 0, '');
+  return buildLevel(rows, 0, '');
 }
 
 /** Merge single-child chains into a single breadcrumb node so 1-item branches don't render 6 stacked header rows. */

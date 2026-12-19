@@ -32,12 +32,13 @@ describe('SubstituteGroupsTab', () => {
   });
   afterEach(cleanup);
 
-  it('offers Export, Template and Import in that order; Import opens the import dialog', () => {
+  it('offers Export, Template and Import in the Spreadsheet menu; Import opens the import dialog', () => {
     render(<SubstituteGroupsTab />);
-    expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true);
-    const names = screen.getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(names.slice(0, 4)).toEqual(['Export', 'Template', 'Import', 'New group']);
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
+    expect((screen.getByRole('menuitem', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true);
+    const names = screen.getAllByRole('menuitem').map((b) => b.textContent?.trim());
+    expect(names).toEqual(['Export', 'Template', 'Import']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import' }));
     expect(screen.getByText('Substitute import dialog')).toBeTruthy();
   });
 

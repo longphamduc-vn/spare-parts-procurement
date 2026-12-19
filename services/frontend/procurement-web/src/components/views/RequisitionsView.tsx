@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Calendar, ClipboardList, Download, FileText, ShieldCheck, Upload, UserCheck, Workflow, Zap } from 'lucide-react';
+import { Calendar, ClipboardList, Download, FileSpreadsheet, FileText, ShieldCheck, Upload, UserCheck, Workflow, Zap } from 'lucide-react';
+import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useMasterData } from '../../context/MasterDataContext';
@@ -221,32 +222,38 @@ export const RequisitionsView: React.FC = () => {
           perspective !== 'LEADER_SESSION' && (
             <div className="flex items-center gap-2">
               {perspective === 'APPRAISAL' && (
-                <>
-                  <button
-                    type="button"
-                    disabled={filteredItems.length === 0}
-                    onClick={() => {
-                      const table = buildCostExportRows(filteredItems);
-                      const editable = new Set(['Cost Decision', 'Agreed Unit Price', 'Cost Reviewer', 'Cost Feedback']);
-                      const hints = Object.fromEntries(
-                        (table[0] ?? []).map((h, i) => [i, editable.has(String(h)) ? `Editable: ${h}.` : `Read-only (${h}).`]),
-                      );
-                      downloadTable(stampedFileName('appraisal_for_cost', 'xlsx'), table, 'CostAppraisal', { columnHints: true, hints, textCols: [0] });
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5" /> {t('reviewList.costExchange.exportBtn')}
-                  </button>
-                  {canReview && (
-                    <button
-                      type="button"
-                      onClick={() => setCostImportOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-xs font-semibold text-white whitespace-nowrap"
-                    >
-                      <Upload className="w-3.5 h-3.5" /> {t('reviewList.costExchange.importBtn')}
-                    </button>
-                  )}
-                </>
+                <MenuButton
+                  label={t('setup.menu.excel')}
+                  icon={<FileSpreadsheet className="w-3.5 h-3.5" />}
+                  items={[
+                    {
+                      id: 'export',
+                      label: t('setup.menu.export'),
+                      title: t('reviewList.costExchange.exportBtn'),
+                      icon: <Download className="w-3.5 h-3.5" />,
+                      disabled: filteredItems.length === 0,
+                      onSelect: () => {
+                        const table = buildCostExportRows(filteredItems);
+                        const editable = new Set(['Cost Decision', 'Agreed Unit Price', 'Cost Reviewer', 'Cost Feedback']);
+                        const hints = Object.fromEntries(
+                          (table[0] ?? []).map((h, i) => [i, editable.has(String(h)) ? `Editable: ${h}.` : `Read-only (${h}).`]),
+                        );
+                        downloadTable(stampedFileName('appraisal_for_cost', 'xlsx'), table, 'CostAppraisal', { columnHints: true, hints, textCols: [0] });
+                      },
+                    },
+                    ...(canReview
+                      ? [
+                          {
+                            id: 'import',
+                            label: t('setup.menu.import'),
+                            title: t('reviewList.costExchange.importBtn'),
+                            icon: <Upload className="w-3.5 h-3.5" />,
+                            onSelect: () => setCostImportOpen(true),
+                          } satisfies MenuItem,
+                        ]
+                      : []),
+                  ]}
+                />
               )}
               <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
                 {t('reviewList.shown', { shown: filteredItems.length, total: scopedItems.length })}

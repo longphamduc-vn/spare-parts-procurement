@@ -6,10 +6,20 @@ import { useProcurement } from '../../context/ProcurementContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../common/Toast';
-import { buttonClass, inputClass } from '../common/Drawer';
+import { buttonClass } from '../common/Drawer';
 import { FilterChips } from '../common/FilterChips';
 import { FindInput } from '../common/FindInput';
 import { ChipStrip, FilterBar } from '../common/FilterBar';
+import { OrgViewSwitch } from '../setup/organisation/orgUi';
+import { ScopeFilter, useScopeFilter } from '../setup/ScopeFilter';
+import { HierarchyConfigPopover } from './HierarchyConfigPopover';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import {
+  DEFAULT_HIERARCHY_CONFIG,
+  HIERARCHY_STORAGE_KEY,
+  effectiveHierarchyLevels,
+  type HierarchyConfig,
+} from '../../utils/replenishmentGrouping';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { SelectionBar, selectionButton } from '../common/SelectionBar';
@@ -17,7 +27,6 @@ import { lookupQCode, type NexacroItemInfo } from '../../data/nexacroItems';
 import { isSsoDataMode } from '../../data/dataMode';
 import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';
 import { useViewState } from '../../hooks/useViewState';
-import { useFollowedState } from '../../hooks/useFollowedState';
 import { verdictOf } from '../../utils/qcodeVerdict';
 import { displayPrice } from '../../utils/displayPrice';
 import { stampedFileName } from '../../utils/csv';
@@ -43,7 +52,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
   onOpenRules,
   actionsSlot,
 }) => {
-  const { currentUser, currentRole, currentTeam, teamsList, setActiveView } = useProcurement();
+  const { currentUser, setActiveView } = useProcurement();
   const can = usePermissions();
   const { suggestions, ruleById, addToCart, snooze, skipCycle, customNames, rules, upsertRules, leadTimeFor, teamName } = useReplenishment();
   const notify = useToast();
@@ -60,8 +69,17 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
   const [sort, setSort] = useViewState<SortState<SuggestionSortField>>('suggestions:sort', { field: null, direction: 'asc' });
   const [onlyMine, setOnlyMine] = useState(false);
   const [grouped, setGrouped] = useViewState('suggestions:grouped', true);
-  // Engineers follow the header's team (all teams until it is known); LEC sees all teams.
-  const [teamFilter, setTeamFilter] = useFollowedState(currentRole === 'REQUESTOR' && currentTeam ? currentTeam : 'ALL');
+  const scopeFilter = useScopeFilter();
+  const [hierarchyConfig, setHierarchyConfig] = usePersistentState<HierarchyConfig>(
+    HIERARCHY_STORAGE_KEY,
+    DEFAULT_HIERARCHY_CONFIG,
+  );
+  const teamFiltered = Boolean(scopeFilter.scope.team);
+  const processFiltered = Boolean(scopeFilter.scope.process);
+  const activeLevels = useMemo(
+    () => effectiveHierarchyLevels(hierarchyConfig, { teamFiltered, processFiltered }),
+    [hierarchyConfig, teamFiltered, processFiltered],
+  );
   const [hideHandled, setHideHandled] = useState(true);
   const [qtyOverride, setQtyOverride] = useState<Record<string, number>>({});
   const [editRule, setEditRule] = useState<string | null>(null);
@@ -73,7 +91,8 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
     const rows: SuggestionRow[] = [];
     for (const s of suggestions) {
       if (onlyMine && ruleById.get(s.ruleId)?.ownerId !== currentUser.employeeId) continue;
-      if (teamFilter !== 'ALL' && s.team !== teamFilter) continue;
+      if (scopeFilter.scope.team && s.team !== scopeFilter.scope.team) continue;
+      if (scopeFilter.scope.process && (ruleById.get(s.ruleId)?.processStep ?? s.processStep) !== scopeFilter.scope.process) continue;
       if (hideHandled && (s.inPrepList || s.hasOpenRequisition)) continue;
       const item = lookupQCode(s.purchaseCode);
       if (!item || !ruleById.get(s.ruleId)) continue;
@@ -88,7 +107,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
       if (matchesFind(row, find)) rows.push(row);
     }
     return rows;
-  }, [suggestions, onlyMine, teamFilter, hideHandled, ruleById, currentUser.employeeId, customNames, statusByCode, ssoMode, qtyOverride, leadTimeFor, find]);
+  }, [suggestions, onlyMine, scopeFilter.scope.team, scopeFilter.scope.process, hideHandled, ruleById, currentUser.employeeId, customNames, statusByCode, ssoMode, qtyOverride, leadTimeFor, find]);
 
   const shown = useMemo(
     () => sortSuggestions(urgencyFilter === 'ALL' ? visible : visible.filter((r) => r.s.urgency === urgencyFilter), sort),
@@ -204,36 +223,38 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
 
       {actionsSlot ? createPortal(actions, actionsSlot) : <div className="flex flex-wrap items-center justify-end gap-2 text-xs">{actions}</div>}
       <FilterBar>
-        <FindInput
-          className="w-full sm:w-72"
-          value={find}
-          onChange={setFind}
-          clearLabel={t('qcode.clearSearch')}
-          placeholder={t('qcode.searchPlaceholder')}
-          aria-label={t('qcode.searchPlaceholder')}
-        />
-        <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} className={`${inputClass} !w-48`} aria-label={t('common.team')}>
-          <option value="ALL">{t('suggestions.allTeams')}</option>
-          {teamsList.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-        </select>
-        <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.onlyMineTip')}>
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
+          <FindInput
+            value={find}
+            onChange={setFind}
+            clearLabel={t('qcode.clearSearch')}
+            placeholder={t('qcode.searchPlaceholder')}
+            aria-label={t('qcode.searchPlaceholder')}
+          />
+        </div>
+        <ScopeFilter filter={scopeFilter} />
+        <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 dark:text-slate-300" title={t('suggestions.onlyMineTip')}>
           <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('suggestions.onlyMine')}
         </label>
-        <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.hideHandledTip')}>
+        <label className="inline-flex items-center gap-1.5 whitespace-nowrap text-slate-700 dark:text-slate-300" title={t('suggestions.hideHandledTip')}>
           <input type="checkbox" checked={hideHandled} onChange={(e) => setHideHandled(e.target.checked)} /> {t('suggestions.hideHandled')}
-        </label>
-        <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300" title={t('suggestions.groupByHierarchyTip')}>
-          <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> {t('suggestions.groupByHierarchy')}
         </label>
       </FilterBar>
 
       <div className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
         <ChipStrip>
           <FilterChips chips={chips} active={urgencyFilter} onChange={setUrgencyFilter} ariaLabel={t('suggestions.colReason')} />
+          <div className="ml-auto flex items-center gap-2">
+            {grouped && (
+              <HierarchyConfigPopover
+                config={hierarchyConfig}
+                onChange={setHierarchyConfig}
+                teamFiltered={teamFiltered}
+                processFiltered={processFiltered}
+              />
+            )}
+            <OrgViewSwitch value={grouped ? 'tree' : 'table'} onChange={(v) => setGrouped(v === 'tree')} />
+          </div>
         </ChipStrip>
         {shown.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -244,6 +265,7 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
           <SuggestionsTable
             rows={shown}
             grouped={grouped}
+            levels={activeLevels}
             sort={sort}
             onSort={(field) => setSort((cur) => nextSort(cur, field, SUGGESTION_DESC_FIRST.includes(field)))}
             selected={selected}

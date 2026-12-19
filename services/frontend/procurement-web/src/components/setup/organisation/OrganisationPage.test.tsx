@@ -127,7 +127,7 @@ describe('OrganisationPage', () => {
   it('exports the tree with every column', async () => {
     render(<OrganisationPage />);
     await screen.findAllByTitle('T1');
-    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Export/ }));
     const [name, rows] = download.mock.calls[0] as [string, string[][]];
     expect(name).toMatch(/^organisation_\d{8}-\d{4}\.xlsx$/);

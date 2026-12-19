@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileUp } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
+import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { PageToolbar } from '../common/PageToolbar';
 import type { SectionTabs } from '../setup/sectionTabs';
 import { FindInput } from '../common/FindInput';
@@ -71,19 +72,20 @@ const ExcelButtons: React.FC<{ po: PoLines; onImport?: () => void }> = ({ po, on
   const { t } = useLanguage();
   const excel = usePoExport(po.filters);
   const empty = !po.page?.total;
-  return (
-    <>
-      <button type="button" onClick={() => void excel.run()} disabled={empty || excel.exporting} className={SECONDARY}
-        title={empty ? t('poTracking.export.empty', 'No line to export.') : t('poTracking.export.hint', 'Every line of the filters, all pages.')}>
-        <Download className="h-3.5 w-3.5" /> {excel.exporting ? t('poTracking.export.running', 'Exporting…') : t('common.export')}
-      </button>
-      {onImport && (
-        <button type="button" onClick={onImport} className={SECONDARY}>
-          <FileUp className="h-3.5 w-3.5" /> {t('common.import')}
-        </button>
-      )}
-    </>
-  );
+  const items: MenuItem[] = [
+    {
+      id: 'export',
+      label: excel.exporting ? t('poTracking.export.running', 'Exporting…') : t('setup.menu.export'),
+      icon: <Download className="h-3.5 w-3.5" />,
+      onSelect: () => void excel.run(),
+      disabled: empty || excel.exporting,
+      title: empty ? t('poTracking.export.empty', 'No line to export.') : t('poTracking.export.hint', 'Every line of the filters, all pages.'),
+    },
+    ...(onImport
+      ? [{ id: 'import', label: t('setup.menu.import'), icon: <FileUp className="h-3.5 w-3.5" />, onSelect: onImport }]
+      : []),
+  ];
+  return <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="h-3.5 w-3.5" />} items={items} />;
 };
 
 const Filters: React.FC<{ po: PoLines }> = ({ po }) => {

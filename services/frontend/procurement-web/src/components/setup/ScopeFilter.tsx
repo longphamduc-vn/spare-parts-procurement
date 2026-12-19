@@ -35,7 +35,8 @@ export function useScopeFilter() {
 
 export type ScopeFilterState = ReturnType<typeof useScopeFilter>;
 
-const SELECT = `${inputClass} !w-56`;
+const TEAM_SELECT = `${inputClass} !w-full sm:!w-64 xl:!w-72`;
+const PROCESS_SELECT = `${inputClass} !w-full sm:!w-44`;
 
 /** The two selects, next to the find of a page; `process: false` leaves the process out. */
 export const ScopeFilter: React.FC<{ filter: ScopeFilterState; process?: boolean }> = ({ filter, process = true }) => {
@@ -49,12 +50,12 @@ export const ScopeFilter: React.FC<{ filter: ScopeFilterState; process?: boolean
   const selectedProcessTitle = selectedProcess ? selectedProcess.name || selectedProcess.code : undefined;
   return (
     <>
-      <select value={filter.scope.team} onChange={(e) => filter.setTeam(e.target.value)} title={selectedTeamTitle} aria-label={t('setup.scope.team')} className={SELECT}>
+      <select value={filter.scope.team} onChange={(e) => filter.setTeam(e.target.value)} title={selectedTeamTitle} aria-label={t('setup.scope.team')} className={TEAM_SELECT}>
         <option value="">{t('header.allTeams')}</option>
         {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name ? `${tm.id} · ${tm.name}` : tm.id}</option>)}
       </select>
       {process && (
-        <select value={filter.scope.process} onChange={(e) => filter.setProcess(e.target.value)} title={selectedProcessTitle} aria-label={t('setup.scope.process')} className={SELECT}>
+        <select value={filter.scope.process} onChange={(e) => filter.setProcess(e.target.value)} title={selectedProcessTitle} aria-label={t('setup.scope.process')} className={PROCESS_SELECT}>
           <option value="">{t('header.allProcesses')}</option>
           {processes.filter((p) => p.active || p.code === filter.scope.process).map((p) => <option key={p.code} value={p.code}>{p.name || p.code}</option>)}
         </select>

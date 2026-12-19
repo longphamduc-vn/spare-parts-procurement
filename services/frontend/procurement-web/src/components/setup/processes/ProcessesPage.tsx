@@ -140,8 +140,8 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
           </>
         }
       />
-      <Panel className="p-3 flex items-center gap-3">
-        <div className="flex-1 max-w-md">
+      <Panel className="p-3 flex flex-wrap items-center gap-3">
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
           <FindInput value={find} onChange={setFind} placeholder={t('setup.processes.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
         <ScopeFilter filter={filter} process={false} />

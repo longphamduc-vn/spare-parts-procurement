@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Download, Edit3, FileDown, FileUp, Pause, Play, Plus, Repeat, Trash2 } from 'lucide-react';
+import { Download, Edit3, FileDown, FileSpreadsheet, FileUp, Pause, Play, Plus, Repeat, Trash2 } from 'lucide-react';
+import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useToast } from '../common/Toast';
@@ -34,12 +35,20 @@ import { RuleDrawer } from './RuleDrawer';
 import { RuleImportModal } from './RuleImportModal';
 import { ReadOnlyNotice } from '../common/Tabs';
 import {
+  DEFAULT_HIERARCHY_CONFIG,
+  HIERARCHY_STORAGE_KEY,
   buildHierarchyTree,
+  effectiveHierarchyLevels,
   flattenHierarchy,
   formatAuditDateTime,
   resolveRuleHierarchy,
+  type HierarchyConfig,
 } from '../../utils/replenishmentGrouping';
 import { HierarchyGroupRow } from './HierarchyGroupRow';
+import { HierarchyConfigPopover } from './HierarchyConfigPopover';
+import { OrgViewSwitch } from '../setup/organisation/orgUi';
+import { ScopeFilter, useScopeFilter } from '../setup/ScopeFilter';
+import { usePersistentState } from '../../hooks/usePersistentState';
 
 
 type TypeFilter = 'ALL' | 'PERIODIC' | 'MIN_STOCK';
@@ -85,11 +94,22 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
   const [pageSize, setPageSize] = useViewState('rules:pageSize', 50);
   const [onlyMine, setOnlyMine] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [teamFilter, setTeamFilter] = useState('ALL');
-  const [processFilter, setProcessFilter] = useState('ALL');
+  const scopeFilter = useScopeFilter();
+  const teamFilter = scopeFilter.scope.team || 'ALL';
+  const processFilter = scopeFilter.scope.process || 'ALL';
   const [modelFilter, setModelFilter] = useState('ALL');
   const [machineFilter, setMachineFilter] = useState('ALL');
   const [grouped, setGrouped] = useViewState('rules:grouped', true);
+  const [hierarchyConfig, setHierarchyConfig] = usePersistentState<HierarchyConfig>(
+    HIERARCHY_STORAGE_KEY,
+    DEFAULT_HIERARCHY_CONFIG,
+  );
+  const teamFiltered = Boolean(scopeFilter.scope.team);
+  const processFiltered = Boolean(scopeFilter.scope.process);
+  const activeLevels = useMemo(
+    () => effectiveHierarchyLevels(hierarchyConfig, { teamFiltered, processFiltered }),
+    [hierarchyConfig, teamFiltered, processFiltered],
+  );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   /** Drawer target: new rules for codes, or existing rules by id. */
   const [drawer, setDrawer] = useState<{ codes?: string[]; ruleIds?: string[] } | null>(null);
@@ -159,11 +179,8 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       return next;
     });
 
-  // Any filter shows a flat list: the hierarchy groups are for browsing the whole list.
-  const filtering =
-    query.trim() !== '' || typeFilter !== 'ALL' || onlyMine || chip !== 'ALL' ||
-    [teamFilter, processFilter, modelFilter, machineFilter].some((f) => f !== 'ALL');
-  const showGroups = grouped && !filtering;
+  // When in Tree mode, automatically drop filtered Team/Process levels instead of shutting grouping off.
+  const showGroups = grouped && activeLevels.length > 0;
 
   const displayItems = useMemo(() => {
     if (!showGroups) return pageRows.map((row) => ({ kind: 'row' as const, row }));
@@ -171,9 +188,10 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       pageRows,
       (r) => resolveRuleHierarchy(r.rule, { team: r.rule.team, processStep: r.rule.processStep }, hierarchyCtx),
       '—',
+      activeLevels,
     );
     return flattenHierarchy(tree, collapsed);
-  }, [showGroups, pageRows, hierarchyCtx, collapsed]);
+  }, [showGroups, pageRows, hierarchyCtx, collapsed, activeLevels]);
 
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.rule.id));
   const selectedRules = rules.filter((r) => selected.has(r.id));
@@ -202,30 +220,41 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
     machine: placeById.get(r.id)?.machine,
   });
 
+  const spreadsheetItems: MenuItem[] = [
+    {
+      id: 'export',
+      label: t('setup.menu.export'),
+      icon: <Download className="w-3.5 h-3.5" />,
+      onSelect: () => download(stampedFileName('replenishment_rules', 'xlsx'), exportRulesTable(rules, leadTimeFor, (c) => customNames[c], ruleInfo), 'Rules', sheetOptions),
+      disabled: rules.length === 0,
+    },
+    ...(canEdit
+      ? [
+          {
+            id: 'template',
+            label: t('setup.menu.template'),
+            icon: <FileDown className="w-3.5 h-3.5" />,
+            onSelect: () => download(stampedFileName('replenishment_rules_template', 'xlsx'), ruleTemplateTable(example), 'Rules', sheetOptions),
+          },
+          {
+            id: 'import',
+            label: t('setup.menu.import'),
+            icon: <FileUp className="w-3.5 h-3.5" />,
+            onSelect: () => setImportOpen(true),
+          },
+        ]
+      : []),
+  ];
+
   // The screen's actions sit on the tab line, as in Part lookup; the card below finds and filters.
   const actions = (
     <>
       <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('rules.shown', { shown: rows.length, total: rules.length })}</span>
-      <button
-        type="button"
-        onClick={() => download(stampedFileName('replenishment_rules', 'xlsx'), exportRulesTable(rules, leadTimeFor, (c) => customNames[c], ruleInfo), 'Rules', sheetOptions)}
-        disabled={rules.length === 0}
-        className={`${buttonClass.secondary} whitespace-nowrap`}
-      >
-        <Download className="w-3.5 h-3.5" /> {t('common.export')}
-      </button>
+      <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={spreadsheetItems} />
       {canEdit && (
-        <>
-          <button type="button" onClick={() => download(stampedFileName('replenishment_rules_template', 'xlsx'), ruleTemplateTable(example), 'Rules', sheetOptions)} className={`${buttonClass.secondary} whitespace-nowrap`}>
-            <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
-          </button>
-          <button type="button" onClick={() => setImportOpen(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>
-            <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
-          </button>
-          <button type="button" onClick={() => setAskCodes(true)} className={`${buttonClass.primary} whitespace-nowrap`}>
-            <Plus className="w-3.5 h-3.5" /> {t('rules.newRule')}
-          </button>
-        </>
+        <button type="button" onClick={() => setAskCodes(true)} className={`${buttonClass.primary} whitespace-nowrap`}>
+          <Plus className="w-3.5 h-3.5" /> {t('rules.newRule')}
+        </button>
       )}
     </>
   );
@@ -233,48 +262,36 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
   return (
     <div className="space-y-3">
       {actionsSlot ? createPortal(actions, actionsSlot) : <div className="flex flex-wrap items-center justify-end gap-2 text-xs">{actions}</div>}
-      <section className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm flex items-center justify-between gap-3 flex-wrap text-xs">
-        <div className="flex items-center gap-2 flex-wrap">
+      <section className="bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center gap-3 flex-wrap text-xs">
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
           <FindInput
             value={query}
             onChange={setQuery}
             placeholder={t('rules.findPlaceholder')}
             aria-label={t('rules.find')}
             clearLabel={t('qcode.clearSearch')}
-            className="w-full sm:w-72"
           />
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as TypeFilter)} className={`${inputClass} !w-28`} aria-label={t('rules.typeFilter')}>
-            <option value="ALL">{t('rules.allTypes')}</option>
-            <option value="PERIODIC">{t('rules.periodic')}</option>
-            <option value="MIN_STOCK">{t('rules.minStock')}</option>
-          </select>
-          <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} className={`${inputClass} !w-44`} aria-label={t('rules.teamFilter')}>
-            <option value="ALL">{t('rules.allTeams')}</option>
-            {teamsList.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
+        </div>
+        <ScopeFilter filter={scopeFilter} />
+        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as TypeFilter)} className={`${inputClass} !w-28`} aria-label={t('rules.typeFilter')}>
+          <option value="ALL">{t('rules.allTypes')}</option>
+          <option value="PERIODIC">{t('rules.periodic')}</option>
+          <option value="MIN_STOCK">{t('rules.minStock')}</option>
+        </select>
+        {[
+          { label: t('rules.modelFilter'), all: t('rules.allModels'), value: modelFilter, set: setModelFilter, options: modelOptions },
+          { label: t('rules.machineFilter'), all: t('rules.allMachines'), value: machineFilter, set: setMachineFilter, options: machineOptions },
+        ].map((f) => (
+          <select key={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} className={`${inputClass} !w-40`} aria-label={f.label}>
+            <option value="ALL">{f.all}</option>
+            {f.options.map((o) => (
+              <option key={o} value={o}>{o}</option>
             ))}
           </select>
-          {[
-            { label: t('rules.processFilter'), all: t('rules.allProcesses'), value: processFilter, set: setProcessFilter, options: processOptions },
-            { label: t('rules.modelFilter'), all: t('rules.allModels'), value: modelFilter, set: setModelFilter, options: modelOptions },
-            { label: t('rules.machineFilter'), all: t('rules.allMachines'), value: machineFilter, set: setMachineFilter, options: machineOptions },
-          ].map((f) => (
-            <select key={f.label} value={f.value} onChange={(e) => f.set(e.target.value)} className={`${inputClass} !w-40`} aria-label={f.label}>
-              <option value="ALL">{f.all}</option>
-              {f.options.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          ))}
-          <label className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('rules.mine')}
-          </label>
-          <label className="inline-flex items-center gap-1.5 whitespace-nowrap" title={filtering ? t('rules.groupOffWhileFiltering') : t('suggestions.groupByHierarchyTip')}>
-            <input type="checkbox" checked={showGroups} disabled={filtering} onChange={(e) => setGrouped(e.target.checked)} /> {t('suggestions.groupByHierarchy')}
-          </label>
-        </div>
+        ))}
+        <label className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('rules.mine')}
+        </label>
       </section>
 
       {!canEdit && <ReadOnlyNotice>{t('rules.readOnly')}</ReadOnlyNotice>}
@@ -312,6 +329,17 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
               setPage(0);
             }}
           />
+          <div className="ml-auto flex items-center gap-2">
+            {grouped && (
+              <HierarchyConfigPopover
+                config={hierarchyConfig}
+                onChange={setHierarchyConfig}
+                teamFiltered={teamFiltered}
+                processFiltered={processFiltered}
+              />
+            )}
+            <OrgViewSwitch value={grouped ? 'tree' : 'table'} onChange={(v) => setGrouped(v === 'tree')} />
+          </div>
         </div>
         <div className="overflow-x-auto">
         <table className="w-full table-fixed text-xs">

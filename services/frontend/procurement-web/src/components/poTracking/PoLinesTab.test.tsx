@@ -65,7 +65,8 @@ describe('PoLinesTab Excel', () => {
     api.importCorrections.mockResolvedValue({ set: 1, cleared: 1, unchanged: 0 });
     renderPage();
     await screen.findByText('WO-0001');
-    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import/ }));
     fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: 'WO No\tBudget team\nWO-0001\tTeam B\nWO-0002\t' } });
     fireEvent.click(screen.getByText('Check rows'));
     fireEvent.click(screen.getByRole('button', { name: 'Import 2 correction(s)' }));
@@ -84,7 +85,8 @@ describe('PoLinesTab Excel', () => {
       { errors: [{ row: 2, wo_no: 'WO-9999', field: 'budget_dept', message: 'No line WO-9999' }] }));
     renderPage();
     await screen.findByText('WO-0001');
-    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import/ }));
     fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: 'WO No\tBudget team\nWO-0001\tTeam B\nWO-9999\tTeam C' } });
     fireEvent.click(screen.getByText('Check rows'));
     fireEvent.click(screen.getByRole('button', { name: 'Import 2 correction(s)' }));
@@ -99,7 +101,8 @@ describe('PoLinesTab Excel', () => {
       .mockResolvedValueOnce({ total: 501, lines: [line({ wo_no: 'WO-LAST' })] });
     renderPage();
     await screen.findByText('WO-0001');
-    fireEvent.click(screen.getByRole('button', { name: /Export/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Export/ }));
     await waitFor(() => expect(download).toHaveBeenCalled());
     expect(api.lines).toHaveBeenLastCalledWith('token', expect.objectContaining({ limit: 500, offset: 500 }));
     const rows = download.mock.calls[0][1] as unknown[][];
@@ -115,7 +118,8 @@ describe('PoLinesTab rights', () => {
     api.lines.mockResolvedValue({ total: 1, lines: [line()] });
     renderPage();
     await screen.findByText('WO-0001');
-    expect(screen.getByRole('button', { name: /Export/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Spreadsheet/ }));
+    expect(screen.getByRole('menuitem', { name: /Export/ })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Import/ })).toBeNull();
   });
 });

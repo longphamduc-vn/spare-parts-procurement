@@ -33,12 +33,12 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
   const { master } = useMasterData();
   const download = useDownloadTable();
   const excelItems: MenuItem[] = [
-    { id: 'export', label: t('common.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: onExport, disabled: !eq.rows.length, title: eq.rows.length ? undefined : t('setup.exportEmpty') },
+    { id: 'export', label: t('setup.menu.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: onExport, disabled: !eq.rows.length, title: eq.rows.length ? undefined : t('setup.exportEmpty') },
     ...(onImport
       ? [
           {
             id: 'template',
-            label: t('common.template'),
+            label: t('setup.menu.template'),
             icon: <FileDown className="w-3.5 h-3.5" />,
             onSelect: () =>
               download(
@@ -48,7 +48,7 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
                 mergeSheetOptionsFromColumns(emNoColumnHelp(t), { textCols: [0] }),
               ),
           },
-          { id: 'import', label: t('common.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport },
+          { id: 'import', label: t('setup.menu.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport },
         ]
       : []),
   ];
@@ -151,8 +151,8 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
       {!canEditEmNo && !can.editLines && <ReadOnlyNotice>{t('settings.readOnlyEquipment')}</ReadOnlyNotice>}
       <EquipmentToolbar eq={eq} sections={sections} onImport={canEditEmNo ? () => setImportOpen(true) : undefined} onExport={() => exportRows(eq.rows)} />
-      <Panel className="p-3 flex items-center gap-3">
-        <div className="flex-1 max-w-lg">
+      <Panel className="p-3 flex flex-wrap items-center gap-3">
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
           <FindInput value={eq.find} onChange={eq.setFind} placeholder={t('setup.equipment.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
         <ScopeFilter filter={eq.filter} />

@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { FindInput } from '../common/FindInput';
 import { usePermissions } from '../../hooks/usePermissions';
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Download, Edit3, FileDown, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Download, Edit3, FileDown, FileSpreadsheet, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { SubstituteImportModal } from './SubstituteImportModal';
 import { useProcurement } from '../../context/ProcurementContext';
 import { newId, useReplenishment } from '../../context/ReplenishmentContext';
@@ -184,53 +185,60 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
     updatedAt: new Date().toISOString(),
   });
 
-  // The screen's actions sit on the tab line, as in Part lookup; the card below finds.
-  const actions = (
-    <>
-      <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('groups.shown', { shown: visible.length, total: groups.length })}</span>
-      <button
-        type="button"
-        onClick={() => {
-          const table = exportGroupsTable(groups);
-          const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
-          download(stampedFileName('substitute_groups', 'xlsx'), table, 'Substitute groups', {
-            columnHints: true,
-            required: [0, 1],
-            hints,
-          });
-        }}
-        disabled={groups.length === 0}
-        className={`${buttonClass.secondary} whitespace-nowrap`}
-      >
-        <Download className="w-3.5 h-3.5" /> {t('common.export')}
-      </button>
-      {canEdit && (
-        <>
-          <button
-            type="button"
-            onClick={() => {
+  const spreadsheetItems: MenuItem[] = [
+    {
+      id: 'export',
+      label: t('setup.menu.export'),
+      icon: <Download className="w-3.5 h-3.5" />,
+      onSelect: () => {
+        const table = exportGroupsTable(groups);
+        const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
+        download(stampedFileName('substitute_groups', 'xlsx'), table, 'Substitute groups', {
+          columnHints: true,
+          required: [0, 1],
+          hints,
+        });
+      },
+      disabled: groups.length === 0,
+    },
+    ...(canEdit
+      ? [
+          {
+            id: 'template',
+            label: t('setup.menu.template'),
+            icon: <FileDown className="w-3.5 h-3.5" />,
+            onSelect: () => {
               const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
               download(stampedFileName('substitute_groups_template', 'xlsx'), SUBSTITUTE_TEMPLATE, 'Substitute groups', {
                 columnHints: true,
                 required: [0, 1],
                 hints,
               });
-            }}
-            className={`${buttonClass.secondary} whitespace-nowrap`}
-          >
-            <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
-          </button>
-          <button type="button" onClick={() => setImporting(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>
-            <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDraft({ name: '', direction: 'TWO_WAY', codesText: '', primaryCode: '', note: '' })}
-            className={`${buttonClass.primary} whitespace-nowrap`}
-          >
+            },
+          },
+          {
+            id: 'import',
+            label: t('setup.menu.import'),
+            icon: <FileUp className="w-3.5 h-3.5" />,
+            onSelect: () => setImporting(true),
+          },
+        ]
+      : []),
+  ];
+
+  // The screen's actions sit on the tab line, as in Part lookup; the card below finds.
+  const actions = (
+    <>
+      <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('groups.shown', { shown: visible.length, total: groups.length })}</span>
+      <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={spreadsheetItems} />
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => setDraft({ name: '', direction: 'TWO_WAY', codesText: '', primaryCode: '', note: '' })}
+          className={`${buttonClass.primary} whitespace-nowrap`}
+        >
             <Plus className="w-3.5 h-3.5" /> {t('groups.newGroup')}
           </button>
-        </>
       )}
     </>
   );

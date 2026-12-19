@@ -416,9 +416,10 @@ export const LeaderSessionPanel: React.FC = () => {
             download(stampedFileName(`${sessionCode}-leader-review`, 'xlsx'), table, 'Leader review', { columnHints: true, hints });
           }}
           disabled={!agenda.length}
-          className="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-100 hover:bg-slate-700 dark:hover:bg-slate-200 font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+          title={t('lecOverview.downloadAgenda')}
+          className="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-100 hover:bg-slate-700 dark:hover:bg-slate-200 font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
         >
-          <Download className="w-3.5 h-3.5" /> {t('lecOverview.downloadAgenda')}
+          <Download className="w-3.5 h-3.5" /> {t('common.export')}
         </button>
         {canRecord && (
           <button

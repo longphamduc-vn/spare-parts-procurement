@@ -9,6 +9,7 @@ import {
   flattenHierarchy,
   formatAuditDateTime,
   resolveRuleHierarchy,
+  type HierarchyLevel,
 } from '../../utils/replenishmentGrouping';
 import { HierarchyGroupRow } from './HierarchyGroupRow';
 import type { ItemStatus } from '../../services/itemsApi';
@@ -73,6 +74,7 @@ const iconButton =
 export const SuggestionsTable: React.FC<{
   rows: SuggestionRow[];
   grouped?: boolean;
+  levels?: readonly HierarchyLevel[];
   sort: SortState<SuggestionSortField>;
   onSort: (field: SuggestionSortField) => void;
   selected: ReadonlySet<string>;
@@ -87,7 +89,7 @@ export const SuggestionsTable: React.FC<{
   onSnooze: (s: ReplenishmentSuggestion) => void;
   onSkip: (s: ReplenishmentSuggestion) => void;
   onEditRule: (ruleId: string) => void;
-}> = ({ rows, grouped = true, sort, onSort, selected, onToggle, onToggleAll, statusFor, ssoMode, verdictFor, onOpen, onQty, onAdd, onSnooze, onSkip, onEditRule }) => {
+}> = ({ rows, grouped = true, levels, sort, onSort, selected, onToggle, onToggleAll, statusFor, ssoMode, verdictFor, onOpen, onQty, onAdd, onSnooze, onSkip, onEditRule }) => {
   const { t } = useLanguage();
   const can = usePermissions();
   const { ruleById, teamName, leadTimeFor, openReqsByCode, rulesByCode, groupByCode, cartCountByCode, customNames } = useReplenishment();
@@ -104,7 +106,7 @@ export const SuggestionsTable: React.FC<{
     });
 
   const items = useMemo(() => {
-    if (!grouped) return rows.map((row) => ({ kind: 'row' as const, row }));
+    if (!grouped || (levels && levels.length === 0)) return rows.map((row) => ({ kind: 'row' as const, row }));
     const ctx = {
       teamName,
       emIndex,
@@ -116,9 +118,10 @@ export const SuggestionsTable: React.FC<{
       rows,
       (r) => resolveRuleHierarchy(ruleById.get(r.s.ruleId), { team: r.s.team, processStep: r.s.processStep }, ctx),
       '—',
+      levels,
     );
     return flattenHierarchy(tree, collapsed);
-  }, [grouped, rows, ruleById, teamName, emIndex, lines, t, collapsed]);
+  }, [grouped, levels, rows, ruleById, teamName, emIndex, lines, t, collapsed]);
 
   return (
     <div className="overflow-x-auto">

@@ -112,15 +112,16 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
           </>
         }
       />
-      <Panel className="p-3 flex items-center gap-3">
-        <div className="flex-1 max-w-md">
+      <Panel className="p-3 flex flex-wrap items-center gap-3">
+        <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
           <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.org.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
         <ScopeFilter filter={editor.filter} />
-        <div className="flex-1" />
-        <OrgViewSwitch value={editor.view} onChange={editor.setView} />
       </Panel>
       <Panel className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+          <OrgViewSwitch value={editor.view} onChange={editor.setView} />
+        </div>
         {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
         {editor.saveError && <ProblemBanner text={t('setup.org.saveFailed', { error: editor.saveError })} />}
         <OrgTreeEditor editor={editor} canEdit={canEdit} canEditBudget={can.editBudget} emptyText={emptyText} onEms={setEmsFor} />

@@ -53,7 +53,7 @@ export const MenuButton: React.FC<{ label: string; icon?: React.ReactNode; items
                 setOpen(false);
                 item.onSelect();
               }}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:hover:bg-transparent"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-700 disabled:opacity-50 disabled:hover:bg-transparent"
             >
               {item.icon} {item.label}
             </button>
