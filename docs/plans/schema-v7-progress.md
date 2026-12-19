@@ -94,6 +94,9 @@ Updated after each step. Newest notes at the top of each section.
     0047 drops the table; contacts handle every group. Mails go to the first active contact of the
     role; the purchase team is the purchasers with the ASSIGN task; without EMS buyers no assignment
     is guessed. Import/export lost the "Catalog groups" column. Tests touching `scope` to fix in step 3.
+  - Contacts' Excel menu keeps only Export, one row per person as the grid shows it (tasks, contact
+    e-mail, CC, EMS ID, active); Template, Import, `ContactsImportModal` and `contactsImportFormat`
+    are gone (contacts are added from EMS and edited in place). EMS helpers moved to `contactsEms.ts`.
 
 ## Checks
 - Step 1: Processes tests, i18n guard, tsc, eslint pass. Still failing from before: PeoplePage,
