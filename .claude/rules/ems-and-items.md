@@ -22,6 +22,11 @@ paths:
 - EMS search by conditions (planned): item popup `purchasing.item.popup_retrieve` takes `item`
   (with `%`), `itemDescription`, `maker`, `makerPart`, `itemCategoryId`, `itemType` in `ds_Search`;
   stock-status only a category or a code list. Check `%` on real EMS first.
+- An EM No's level is its length: 10 characters a machine, 12 a unit, 14 an assembly (its
+  description reads machine-unit-assembly, the machine name holding the line number). Element is
+  not an EMS level, only an app label that splits an assembly.
+- Q4 catalog groups (categories) are one flat level; item `model` is the maker's part model, not a
+  production model.
 
 ## Item catalogue
 - Only price status UP001 is a price; every other status is "no price": use `hasPrice()`
