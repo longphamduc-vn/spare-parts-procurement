@@ -4,7 +4,7 @@ import type { SessionInfo } from '../services/procurementApi';
 
 /** Sample persona of a role (signed out); signed in, the session's user replaces it. The team is the current team. */
 function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Partial<UserProfile> {
-  if (role === 'APPROVER') {
+  if (role === 'LEC') {
     return {
       employeeId: reviewer ? reviewer.employeeId : 'VH900014',
       name: reviewer ? reviewer.name : 'Ha Van Son',
@@ -31,7 +31,7 @@ function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Par
 
 function initialUser(role: UserRole, lecReviewers: LecReviewerConfig[], team: CurrentTeam): UserProfile {
   const reviewer = lecReviewers.find((r) => r.id === 'lec-1') || lecReviewers[0];
-  if (role === 'APPROVER' && reviewer) {
+  if (role === 'LEC' && reviewer) {
     return { employeeId: reviewer.employeeId, name: reviewer.name, role, team: team.id, teamLabel: reviewer.team || team.name, title: reviewer.title };
   }
   return { team: team.id, teamLabel: team.name, ...personaOf(role === 'ADMIN' ? 'ADMIN' : 'REQUESTOR', undefined) } as UserProfile;

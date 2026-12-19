@@ -155,7 +155,7 @@ def test_changed_by_someone_else(client: TestClient) -> None:
 def test_rights(client: TestClient) -> None:
     assert client.get(f"{M}/processes").status_code == 401
     boss = login(client, "boss01")
-    for name, role in (("lec01", "APPROVER"), ("adm01", "ADMIN")):
+    for name, role in (("lec01", "LEC"), ("adm01", "ADMIN")):
         assert client.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
     engineer, lec, admin = login(client, "alice01"), login(client, "lec01"), login(client, "adm01")
     assert client.get(f"{M}/lines", headers=engineer).status_code == 200
@@ -303,7 +303,7 @@ def test_em_no_scope_of_engineer_and_lec(scoped: TestClient) -> None:
     seed(c, boss)
     save_org(c, boss, tree(("A", "D1"), ("C", "D1"), ("B", "D2")))
     alice, lec = login(c, "alice01"), login(c, "lec01")
-    assert c.put("/api/v1/users/lec01/role", json={"role": "APPROVER"}, headers=boss).status_code == 200
+    assert c.put("/api/v1/users/lec01/role", json={"role": "LEC"}, headers=boss).status_code == 200
     for name in ("alice01", "lec01"):
         assert c.put(f"/api/v1/users/{name}/position", json={"team": "A"}, headers=boss).status_code == 200
 

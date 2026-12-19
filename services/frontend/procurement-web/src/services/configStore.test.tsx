@@ -62,7 +62,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const session = {
   user: { sso_id: 'lec01', user_id: '1', employee_number: 'VH000004', employee_name: 'Lec', department_code: 'D1', department_name: 'M', organization_id: '1' },
-  auth_method: 'sso', expires_at: '2030-01-01T00:00:00Z', role: 'APPROVER', is_super_admin: false,
+  auth_method: 'sso', expires_at: '2030-01-01T00:00:00Z', role: 'LEC', is_super_admin: false,
 };
 
 let puts: { url: string; body: any }[];

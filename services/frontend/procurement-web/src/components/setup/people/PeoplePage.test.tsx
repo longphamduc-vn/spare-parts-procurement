@@ -38,7 +38,7 @@ const people: PersonnelMember[] = [
   { id: 'EMP-S002', employeeId: 'EMP-S002', name: 'Le Thi Cuc', role: 'TECHNICIAN', process: '', processes: [], team: 'Assembly Team 1', isActive: true },
   {
     id: 'EMP-S003', employeeId: 'EMP-S003', name: 'Pham Van Dung', role: 'LEC', process: 'MD', processes: ['BD', 'MD'], team: 'Assembly Team 1', isActive: false,
-    email: 'dung.pham@example.com', phone: '0901', ssoId: 'dung_ops', appRole: 'APPROVER', source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00',
+    email: 'dung.pham@example.com', phone: '0901', ssoId: 'dung_ops', appRole: 'LEC', source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00',
   },
 ];
 const updatePersonnel = vi.fn(async () => undefined);

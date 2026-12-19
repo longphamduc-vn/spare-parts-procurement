@@ -71,7 +71,7 @@ class SessionInfo(BaseModel):
     #: "sso" or "windows"; "dev" only on a session opened before the dev login was removed.
     auth_method: Literal["sso", "windows", "dev"]
     expires_at: datetime
-    #: Role in procurement-web (ADMIN, REQUESTOR, APPROVER, AUDITOR, VIEWER), read on each call.
+    #: Role in procurement-web (ADMIN, REQUESTOR, LEC, AUDITOR, VIEWER), read on each call.
     role: str
     #: Listed in PROCUREMENT_API_SUPER_ADMINS: always ADMIN, may grant ADMIN.
     is_super_admin: bool = False

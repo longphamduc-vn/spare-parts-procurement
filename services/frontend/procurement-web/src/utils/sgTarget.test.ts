@@ -30,7 +30,7 @@ describe('leaderApprovalMonth', () => {
 
 describe('canEditSg', () => {
   it('lets only LEC and admin enter SG', () => {
-    expect(['APPROVER', 'ADMIN', 'REQUESTOR', 'AUDITOR', 'VIEWER'].map(canEditSg)).toEqual([true, true, false, false, false]);
+    expect(['LEC', 'ADMIN', 'REQUESTOR', 'AUDITOR', 'VIEWER'].map(canEditSg)).toEqual([true, true, false, false, false]);
   });
 });
 

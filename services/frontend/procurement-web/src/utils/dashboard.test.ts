@@ -50,7 +50,7 @@ describe('dashboard', () => {
 
   it('lists the work of the current role', () => {
     const list = [req({ status: 'FEEDBACK_PENDING' }), req({ status: 'SUBMITTED' }), req({ reviewStage: 'LEADER' })];
-    const lec = myWork(list, 'APPROVER', 'VH900039');
+    const lec = myWork(list, 'LEC', 'VH900039');
     expect(lec.find((w) => w.label === 'Reason group missing')?.count).toBe(1);
     expect(myWork(list, 'REQUESTOR', 'VH900001')[0]).toMatchObject({ label: 'Feedback needed from me', count: 1 });
     expect(myWork(list, 'REQUESTOR', 'VH000000')[0].count).toBe(0);

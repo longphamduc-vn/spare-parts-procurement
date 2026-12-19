@@ -176,8 +176,8 @@ describe('requestor process', () => {
   it('lets a requestor register only for their own process or any process; admin for every process', () => {
     expect(requestableProcesses('REQUESTOR', 'PE')).toEqual(['PE', ANY_PROCESS]);
     expect(requestableProcesses('ADMIN', 'PE')).toBeUndefined();
-    expect(requestableProcesses('APPROVER', ANY_PROCESS)).toBeUndefined();
-    expect(requestableProcesses('APPROVER', 'PE')).toEqual(['PE', ANY_PROCESS]);
+    expect(requestableProcesses('LEC', ANY_PROCESS)).toBeUndefined();
+    expect(requestableProcesses('LEC', 'PE')).toEqual(['PE', ANY_PROCESS]);
     const allowed = requestableProcesses('REQUESTOR', 'PE');
     expect(checkLine(line(), item(), { ...ctx, allowedProcesses: allowed }).level).toBe('OK');
     expect(checkLine(line({ processStep: ANY_PROCESS }), item(), { ...ctx, allowedProcesses: allowed }).level).toBe('OK');

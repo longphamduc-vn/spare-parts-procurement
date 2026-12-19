@@ -103,11 +103,11 @@ describe('usage plan and delivery risk', () => {
 describe('permissionsFor', () => {
   it('lets engineers edit rules, engineers and LEC edit groups, LEC edit delivery', () => {
     expect(permissionsFor('REQUESTOR')).toMatchObject({ editRules: true, editSubstituteGroups: true, editDelivery: false });
-    expect(permissionsFor('APPROVER')).toMatchObject({ editRules: false, editSubstituteGroups: true, editDelivery: true });
+    expect(permissionsFor('LEC')).toMatchObject({ editRules: false, editSubstituteGroups: true, editDelivery: true });
     expect(permissionsFor('AUDITOR')).toMatchObject({ editRules: false, editSubstituteGroups: false, editDelivery: false });
     // docs/plans/permissions-plan.md: ADMIN keeps processes and lines; LEC the organisation; EM Nos LEC + engineers.
     expect(permissionsFor('ADMIN')).toMatchObject({ editLines: true, editMasterData: false, editEmNo: false });
-    expect(permissionsFor('APPROVER')).toMatchObject({ editLines: false, editMasterData: true, editEmNo: true });
+    expect(permissionsFor('LEC')).toMatchObject({ editLines: false, editMasterData: true, editEmNo: true });
     expect(permissionsFor('REQUESTOR')).toMatchObject({ editLines: false, editMasterData: false, editEmNo: true });
     expect(Object.values(permissionsFor('VIEWER')).some(Boolean)).toBe(false);
   });

@@ -6488,13 +6488,9 @@ components:
           maxLength: 200
           title: Name
           default: ''
-        sort_order:
-          type: integer
-          title: Sort Order
-          default: 0
-        active:
+        is_active:
           type: boolean
-          title: Active
+          title: Is Active
           default: true
         note:
           type: string

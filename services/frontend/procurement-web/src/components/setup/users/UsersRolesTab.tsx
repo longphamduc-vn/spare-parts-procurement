@@ -39,7 +39,7 @@ export const UsersRolesTab: React.FC = () => {
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [newSsoId, setNewSsoId] = useState('');
-  const [newRole, setNewRole] = useState<AppRole>('APPROVER');
+  const [newRole, setNewRole] = useState<AppRole>('LEC');
   const [history, setHistory] = useState<RoleChange[] | null>(null);
   const loadHistory = async () => {
     const token = getToken();

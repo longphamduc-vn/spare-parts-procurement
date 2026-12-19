@@ -4,14 +4,14 @@ import type { PersonnelRole } from '../types/personnel';
 /** Shown names of the roles (docs/plans/permissions-plan.md); the codes stay as stored. */
 export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
   ADMIN: 'Admin',
-  APPROVER: 'LEC',
+  LEC: 'LEC',
   REQUESTOR: 'Engineer',
   AUDITOR: 'Lead',
   VIEWER: 'Viewer',
 };
 
 /** Roles in the order they are offered. */
-export const ROLE_ORDER: readonly UserRole[] = ['REQUESTOR', 'APPROVER', 'AUDITOR', 'VIEWER', 'ADMIN'];
+export const ROLE_ORDER: readonly UserRole[] = ['REQUESTOR', 'LEC', 'AUDITOR', 'VIEWER', 'ADMIN'];
 
 export const roleLabel = (role: string): string => ROLE_LABELS[role as UserRole] ?? role;
 
@@ -36,7 +36,7 @@ export const personnelRoleLabel = (role: string): string => PERSONNEL_ROLE_LABEL
 /** Scope of a permission: which rows it covers (procurement-api auth/permissions.py). */
 export type Scope = 'ALL' | 'DEPT' | 'TEAM' | 'PART' | 'PROCESS' | 'OWN';
 
-const A = 'ADMIN', L = 'APPROVER', E = 'REQUESTOR', D = 'AUDITOR';
+const A = 'ADMIN', L = 'LEC', E = 'REQUESTOR', D = 'AUDITOR';
 /**
  * The permission table of procurement-api (auth/permissions.py): permission -> role -> scope.
  * Signed in, the session's own list wins; this copy serves offline use and "view as".
@@ -93,7 +93,7 @@ export function grantedTo(role: UserRole): Record<string, Scope> {
 }
 
 /**
- * What the screens offer. REQUESTOR is the line engineer, APPROVER is LEC, AUDITOR the Lead.
+ * What the screens offer. REQUESTOR is the line engineer, LEC the reviewer, AUDITOR the Lead.
  * ADMIN sets up (master data, roles, settings) and reads; it does not work requisitions.
  */
 export interface Permissions {

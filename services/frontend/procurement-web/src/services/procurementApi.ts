@@ -38,7 +38,7 @@ export interface SessionUser {
 }
 
 /** Same names as the web's UserRole. */
-export type AppRole = 'ADMIN' | 'REQUESTOR' | 'APPROVER' | 'AUDITOR' | 'VIEWER';
+export type AppRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'AUDITOR' | 'VIEWER';
 
 export interface SessionInfo {
   user: SessionUser;

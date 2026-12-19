@@ -61,12 +61,12 @@ def test_super_admin_grants_and_the_role_applies_at_once(client: TestClient) -> 
     boss, _ = login(client, "boss01")
     alice, _ = login(client, "alice01")
 
-    res = client.put("/api/v1/users/alice01/role", json={"role": "approver"}, headers=boss)
+    res = client.put("/api/v1/users/alice01/role", json={"role": "lec"}, headers=boss)
     assert res.status_code == 200, res.text
-    assert res.json()["role"] == "APPROVER"
+    assert res.json()["role"] == "LEC"
     assert res.json()["role_granted_by"] == "boss01"
     # The session reads the role on each call: no new login needed.
-    assert client.get("/api/v1/auth/session", headers=alice).json()["role"] == "APPROVER"
+    assert client.get("/api/v1/auth/session", headers=alice).json()["role"] == "LEC"
 
     listed = client.get("/api/v1/users", headers=boss).json()
     assert listed["default_role"] == "REQUESTOR"
@@ -152,7 +152,7 @@ def test_the_session_lists_the_permissions(client: TestClient) -> None:
     # The test settings make the default role REQUESTOR (Engineer).
     assert body["permissions"]["requisition.create"] == "PROCESS"
     assert "requisition.review" not in body["permissions"]
-    client.put("/api/v1/users/alice01/role", json={"role": "APPROVER"}, headers=boss)
+    client.put("/api/v1/users/alice01/role", json={"role": "LEC"}, headers=boss)
     perms = client.get("/api/v1/auth/session", headers=alice).json()["permissions"]
     assert perms["requisition.review"] == "DEPT" and "requisition.create" not in perms
     assert client.get("/api/v1/auth/session", headers=boss).json()["permissions"]["users.role.grant"] == "ALL"
@@ -165,7 +165,7 @@ def test_positions(client: TestClient) -> None:
     lec, _ = login(client, "lec03")
     alice, _ = login(client, "alice01")
     login(client, "carl04")
-    client.put("/api/v1/users/lec03/role", json={"role": "APPROVER"}, headers=boss)
+    client.put("/api/v1/users/lec03/role", json={"role": "LEC"}, headers=boss)
 
     def place(h: dict[str, str], who: str, **body: str) -> Any:
         return client.put(f"/api/v1/users/{who}/position", json=body, headers=h)
@@ -254,7 +254,7 @@ def test_common_items(client: TestClient, migrated: str) -> None:
     make_org(client, boss)
     lec, _ = login(client, "lec03")
     alice, _ = login(client, "alice01")
-    client.put("/api/v1/users/lec03/role", json={"role": "APPROVER"}, headers=boss)
+    client.put("/api/v1/users/lec03/role", json={"role": "LEC"}, headers=boss)
     url = "/api/v1/common-items"
     # Not placed yet: no department to mark for.
     assert client.put(f"{url}/QCOM0001", json={}, headers=lec).json()["code"] == "COMMON_NO_DEPARTMENT"
@@ -276,10 +276,10 @@ def test_common_items(client: TestClient, migrated: str) -> None:
 def test_role_changes_are_kept(client: TestClient) -> None:
     boss, _ = login(client, "boss01")
     alice, _ = login(client, "alice01")
-    client.put("/api/v1/users/alice01/role", json={"role": "APPROVER"}, headers=boss)
-    client.put("/api/v1/users/alice01/role", json={"role": "APPROVER"}, headers=boss)  # no change
+    client.put("/api/v1/users/alice01/role", json={"role": "LEC"}, headers=boss)
+    client.put("/api/v1/users/alice01/role", json={"role": "LEC"}, headers=boss)  # no change
     client.delete("/api/v1/users/alice01/role", headers=boss)
     changes = client.get("/api/v1/users/role-history", headers=boss).json()["changes"]
     assert [(c["old_role"], c["new_role"], c["changed_by"]) for c in changes] == [
-        ("APPROVER", "REQUESTOR", "boss01"), ("REQUESTOR", "APPROVER", "boss01")]
+        ("LEC", "REQUESTOR", "boss01"), ("REQUESTOR", "LEC", "boss01")]
     assert client.get("/api/v1/users/role-history", headers=alice).status_code == 403

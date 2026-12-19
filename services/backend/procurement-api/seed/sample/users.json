@@ -20,7 +20,7 @@
     "employee_number": "VH900003",
     "employee_name": "Pham Thi Dung",
     "department_name": "Assembly Technology",
-    "role": "APPROVER",
+    "role": "LEC",
     "last_login_days_ago": 2
   },
   {
@@ -28,7 +28,7 @@
     "employee_number": "VH900014",
     "employee_name": "Ha Van Son",
     "department_name": "Assembly Technology",
-    "role": "APPROVER",
+    "role": "LEC",
     "last_login_days_ago": 0
   },
   {

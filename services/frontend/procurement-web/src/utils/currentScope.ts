@@ -15,7 +15,7 @@ export type ScopeMode = 'locked' | 'pick' | 'pickAll';
 
 export function scopeMode(sessionRole: string | undefined, currentRole: string): ScopeMode {
   if (sessionRole) return sessionRole === 'ADMIN' && currentRole === 'ADMIN' ? 'pickAll' : 'locked';
-  return currentRole === 'ADMIN' || currentRole === 'APPROVER' ? 'pickAll' : 'pick';
+  return currentRole === 'ADMIN' || currentRole === 'LEC' ? 'pickAll' : 'pick';
 }
 
 /**

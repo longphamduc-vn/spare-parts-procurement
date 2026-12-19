@@ -57,7 +57,7 @@ describe('registered unit price', () => {
       r,
       'COST_DECISION',
       { outcome: 'APPROVE', onBehalfOf: 'Cost team B', unitPrice: 24 },
-      { employeeId: 'VH900039', name: 'LEC A', role: 'APPROVER' },
+      { employeeId: 'VH900039', name: 'LEC A', role: 'LEC' },
       { now: new Date('2026-11-25T00:00:00Z'), reviewers: [], makeId: () => 'e1' },
     );
     expect(res.ok && res.req).toMatchObject({ estimatedPrice: 24, registeredUnitPrice: 20 });

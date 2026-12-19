@@ -64,7 +64,7 @@ function installFetch() {
       if (url === '/papi/api/v1/auth/session') return json(sessionBody);
       if (url === '/papi/api/v1/users' && method === 'GET') {
         return json({
-          roles: ['ADMIN', 'REQUESTOR', 'APPROVER', 'AUDITOR', 'VIEWER'],
+          roles: ['ADMIN', 'REQUESTOR', 'LEC', 'AUDITOR', 'VIEWER'],
           default_role: 'REQUESTOR',
           users: [
             entry('boss01', 'Boss One', 'ADMIN', { is_super_admin: true }),
@@ -134,8 +134,8 @@ describe('signed-in user and roles', () => {
     // The super admin's own role is fixed.
     expect(within(screen.getByTestId('user-row-boss01')).queryByRole('combobox')).toBeNull();
 
-    fireEvent.change(within(row).getByLabelText('Role of alice01'), { target: { value: 'APPROVER' } });
+    fireEvent.change(within(row).getByLabelText('Role of alice01'), { target: { value: 'LEC' } });
     expect(await screen.findByText('alice01: LEC')).toBeTruthy();
-    expect(puts).toEqual([{ url: '/papi/api/v1/users/alice01/role', body: { role: 'APPROVER' } }]);
+    expect(puts).toEqual([{ url: '/papi/api/v1/users/alice01/role', body: { role: 'LEC' } }]);
   });
 });

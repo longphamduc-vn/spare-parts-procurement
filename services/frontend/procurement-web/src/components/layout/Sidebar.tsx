@@ -39,7 +39,7 @@ export const Sidebar: React.FC = () => {
     (r) => r.status === 'UNDER_REVIEW' || r.status === 'FEEDBACK_PENDING' || r.status === 'SUBMITTED' || r.status === 'PENDING'
   ).length;
 
-  const isReviewerRole = currentRole === 'APPROVER' || currentRole === 'ADMIN' || currentRole === 'AUDITOR';
+  const isReviewerRole = currentRole === 'LEC' || currentRole === 'ADMIN' || currentRole === 'AUDITOR';
 
   const can = usePermissions();
   const lateCount = requisitions.filter(

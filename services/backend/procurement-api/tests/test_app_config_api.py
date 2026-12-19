@@ -1,4 +1,4 @@
-"""Shared settings: read by everyone, saved by LEC (APPROVER) or ADMIN with the version read."""
+"""Shared settings: read by everyone, saved by LEC or ADMIN with the version read."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -32,7 +32,7 @@ def client(settings: Settings, migrated: str) -> Iterator[TestClient]:
                      Authenticator(settings.auth, sso=SimSso(), ems=fake_ems))
     with TestClient(app) as c:
         boss = login(c, "boss01")
-        assert c.put("/api/v1/users/lec01/role", json={"role": "APPROVER"}, headers=boss).status_code == 200
+        assert c.put("/api/v1/users/lec01/role", json={"role": "LEC"}, headers=boss).status_code == 200
         yield c
 
 

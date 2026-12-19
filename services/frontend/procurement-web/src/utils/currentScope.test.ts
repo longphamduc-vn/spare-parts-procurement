@@ -11,10 +11,10 @@ const teams = [
 describe('scopeMode', () => {
   it('lets only an admin acting as admin pick when signed in; signed out the role switcher decides', () => {
     expect(scopeMode('ADMIN', 'ADMIN')).toBe('pickAll');
-    expect(scopeMode('ADMIN', 'APPROVER')).toBe('locked');
-    expect(scopeMode('APPROVER', 'APPROVER')).toBe('locked');
+    expect(scopeMode('ADMIN', 'LEC')).toBe('locked');
+    expect(scopeMode('LEC', 'LEC')).toBe('locked');
     expect(scopeMode('REQUESTOR', 'REQUESTOR')).toBe('locked');
-    expect(scopeMode(undefined, 'APPROVER')).toBe('pickAll');
+    expect(scopeMode(undefined, 'LEC')).toBe('pickAll');
     expect(scopeMode(undefined, 'REQUESTOR')).toBe('pick');
   });
 });

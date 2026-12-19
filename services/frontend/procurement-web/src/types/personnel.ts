@@ -33,7 +33,7 @@ export interface PersonnelMember {
   source?: 'MANUAL' | 'EMS' | 'IMPORT';
   emsSyncedAt?: string | null;
   /** App role of the login (procurement-api), null without a login name. */
-  appRole?: 'ADMIN' | 'REQUESTOR' | 'APPROVER' | 'AUDITOR' | 'VIEWER' | null;
+  appRole?: 'ADMIN' | 'REQUESTOR' | 'LEC' | 'AUDITOR' | 'VIEWER' | null;
   isSuperAdmin?: boolean;
   /** false: the default role (nobody granted one). */
   appRoleGranted?: boolean;

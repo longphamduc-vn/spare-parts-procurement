@@ -131,7 +131,7 @@ def test_rights(settings: Settings, migrated: str) -> None:
         alice = login(c, "alice01")
         assert c.get("/api/v1/ems-po/lines", headers=alice).status_code == 403
         assert c.get("/api/v1/ems-po/sync", headers=alice).status_code == 403
-    with make_client(settings, Engine(), default_role="APPROVER") as c:
+    with make_client(settings, Engine(), default_role="LEC") as c:
         lec = login(c, "alice01")
         assert c.get("/api/v1/ems-po/lines", headers=lec).status_code == 200
         assert c.get("/api/v1/ems-po/sync", headers=lec).status_code == 403
@@ -201,7 +201,7 @@ def test_an_import_applies_all_rows_or_none(settings: Settings, migrated: str) -
 def test_lec_sets_a_line_aside_with_a_reason(settings: Settings, migrated: str) -> None:
     with make_client(settings, Engine()) as c:
         load_january(c, login(c, "boss01"))
-    with make_client(settings, Engine(), default_role="APPROVER") as c:
+    with make_client(settings, Engine(), default_role="LEC") as c:
         lec = login(c, "alice01")
         no_note = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec, json={"ignored": True})
         assert no_note.status_code == 422 and no_note.json()["code"] == "NOTE_REQUIRED"

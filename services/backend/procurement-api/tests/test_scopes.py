@@ -47,7 +47,7 @@ def org(client: TestClient) -> dict[str, H]:
     make_org(client, boss)
     people: dict[str, H] = {"boss": boss}
     for name, role, place in (
-        ("lec03", "APPROVER", {"team": "A"}),
+        ("lec03", "LEC", {"team": "A"}),
         ("alice01", None, {"team": "A", "part": "P1", "process": "PA"}),
         ("bob02", None, {"team": "A", "process": "PB"}),
         ("carl04", None, {"team": "B", "process": "PA"}),

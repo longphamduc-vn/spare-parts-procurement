@@ -6,7 +6,7 @@ describe('permissions', () => {
     const engineer = permissionsFor('REQUESTOR');
     expect(engineer.registerPurchases && engineer.editRules && engineer.editEmNo).toBe(true);
     expect(engineer.reviewRequisitions || engineer.markCommon).toBe(false);
-    const lec = permissionsFor('APPROVER');
+    const lec = permissionsFor('LEC');
     expect(lec.reviewRequisitions && lec.markCommon && lec.editMasterData && lec.editPersonnel).toBe(true);
     expect(lec.registerPurchases || lec.grantRoles).toBe(false);
     // ADMIN sets up and reads: no requisition work.
@@ -25,7 +25,7 @@ describe('permissions', () => {
   });
 
   it('opens Operations to super admins only', () => {
-    for (const role of ['ADMIN', 'APPROVER', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) {
+    for (const role of ['ADMIN', 'LEC', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) {
       const p = permissionsFor(role);
       expect(p.readOps || p.runOps || p.readOpsDatabase).toBe(false);
     }
@@ -36,14 +36,14 @@ describe('permissions', () => {
 
   it('lets only ADMIN change the Budget Team', () => {
     expect(permissionsFor('ADMIN').editBudget).toBe(true);
-    for (const role of ['APPROVER', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).editBudget).toBe(false);
+    for (const role of ['LEC', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).editBudget).toBe(false);
     expect(readOnly(permissionsFor('ADMIN')).editBudget).toBe(false);
   });
 
   it('gives the EMS PO sync and corrections to ADMIN, the reading and ignoring to LEC too', () => {
     const admin = permissionsFor('ADMIN');
     expect(admin.syncEmsPo && admin.correctEmsPo && admin.readEmsPo && admin.ignoreEmsPo).toBe(true);
-    const lec = permissionsFor('APPROVER');
+    const lec = permissionsFor('LEC');
     expect(lec.readEmsPo && lec.ignoreEmsPo).toBe(true);
     expect(lec.syncEmsPo || lec.correctEmsPo).toBe(false);
     for (const role of ['REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).readEmsPo).toBe(false);
@@ -61,7 +61,7 @@ describe('personnelRoleLabel', () => {
 
 describe('readOnly', () => {
   it('keeps what may be read, nothing that changes', () => {
-    const p = readOnly(permissionsFor('APPROVER'));
+    const p = readOnly(permissionsFor('LEC'));
     expect(p.readRequisitions && p.readReplenishment).toBe(true);
     expect(p.reviewRequisitions || p.markCommon || p.editMasterData).toBe(false);
   });

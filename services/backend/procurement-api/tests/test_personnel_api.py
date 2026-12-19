@@ -244,14 +244,14 @@ def test_person_shows_the_app_role_and_login_links_the_person(client: TestClient
                 headers=boss)
     client.post("/api/v1/personnel", json={"employee_no": "VH000001", "name": "Boss"},
                 headers=boss)
-    assert client.put("/api/v1/users/alice01/role", json={"role": "APPROVER"},
+    assert client.put("/api/v1/users/alice01/role", json={"role": "LEC"},
                       headers=boss).status_code == 200
     login(client, "alice01")  # links VH000002 -> alice01 (EMS employee number)
     login(client, "boss01")
     people = {p["employee_no"]: p for p in
               client.get("/api/v1/personnel", headers=boss).json()["personnel"]}
     assert (people["VH000002"]["sso_id"], people["VH000002"]["app_role"]) == \
-        ("alice01", "APPROVER")
+        ("alice01", "LEC")
     assert people["VH000002"]["app_role_granted"] is True
     assert people["VH000001"]["is_super_admin"] is True
     assert people["VH000001"]["app_role"] == "ADMIN"

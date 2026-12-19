@@ -4,7 +4,7 @@ import type { RequisitionItem } from '../types/requisition';
 import { Actor, ReviewEnv, allowedActions, applyReview, editableFields, pickReviewer, reviewPosition, stageOf } from './review';
 
 const engineer: Actor = { employeeId: 'VH900001', name: 'Engineer', role: 'REQUESTOR' };
-const lec: Actor = { employeeId: 'VH900039', name: 'LEC A', role: 'APPROVER' };
+const lec: Actor = { employeeId: 'VH900039', name: 'LEC A', role: 'LEC' };
 const admin: Actor = { employeeId: 'VH900038', name: 'Admin', role: 'ADMIN' };
 
 const reviewers: LecReviewerConfig[] = [

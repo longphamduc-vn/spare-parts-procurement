@@ -319,7 +319,7 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const closeQuoted = (current: RequisitionItem): string | null => {
     const block = quoteCloseBlock(current);
     if (block) return block === 'noPrice' ? `${current.code}: the price is not known yet` : `${current.code} cannot be closed as quoted`;
-    if (currentRole !== 'APPROVER' && currentRole !== 'ADMIN') return 'Only LEC closes a requisition as quoted';
+    if (currentRole !== 'LEC' && currentRole !== 'ADMIN') return 'Only LEC closes a requisition as quoted';
     const closed = closeAsQuoted(current, purposeStep(current));
     requisitionsRef.current = requisitionsRef.current.map((r) => (r.id === current.id ? closed : r));
     setRequisitions((prev) => prev.map((r) => (r.id === current.id ? closed : r)));

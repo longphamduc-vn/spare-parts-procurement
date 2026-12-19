@@ -39,7 +39,7 @@ import type {
  *    purchaser to quote a code without a price. APPROVE at the LEC review (into the monthly appraisal)
  *    needs the code active and a price; an urgent requisition may go without the price.
  *
- * Only LEC (APPROVER) and ADMIN act for the reviewers, never on their own request.
+ * Only LEC and ADMIN act for the reviewers, never on their own request.
  * How long a step may wait is the ADMIN's overdue alert thresholds (utils/overdue.ts).
  */
 
@@ -156,7 +156,7 @@ export interface ReviewEnv {
 
 export type ReviewResult = { ok: true; req: RequisitionItem } | { ok: false; error: string };
 
-const isReviewerRole = (role: UserRole) => role === 'APPROVER' || role === 'ADMIN';
+const isReviewerRole = (role: UserRole) => role === 'LEC' || role === 'ADMIN';
 const isOwner = (req: RequisitionItem, a: Actor) => Boolean(req.requestorEmployeeId) && req.requestorEmployeeId === a.employeeId;
 
 /** Actions the actor may take on the requisition now. */
@@ -318,7 +318,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
         const qty = payload.approvedQty ?? req.approvedQuantity ?? req.quantity;
         const err = qty === (req.approvedQuantity ?? req.quantity) ? null : checkQty(qty);
         if (err) return fail(err);
-        if (actor.role === 'APPROVER') {
+        if (actor.role === 'LEC') {
           const limit = env.reviewers.find((r) => r.employeeId === actor.employeeId)?.approvalLimitUSD;
           const amount = qty * req.estimatedPrice;
           if (limit !== undefined && amount > limit) {

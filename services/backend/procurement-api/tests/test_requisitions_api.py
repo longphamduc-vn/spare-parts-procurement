@@ -34,7 +34,7 @@ def client(settings: Settings, migrated: str) -> Iterator[TestClient]:
                      Authenticator(settings.auth, sso=SimSso(), ems=fake_ems))
     with TestClient(app) as c:
         boss = login(c, "boss01")
-        for name, role in (("lec01", "APPROVER"), ("audit01", "AUDITOR")):
+        for name, role in (("lec01", "LEC"), ("audit01", "AUDITOR")):
             assert c.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
         yield c
 

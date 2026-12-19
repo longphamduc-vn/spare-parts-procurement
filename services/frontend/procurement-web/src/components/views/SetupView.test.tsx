@@ -6,7 +6,7 @@ import type { SectionTabs } from '../setup/sectionTabs';
 import { permissionsFor } from '../../utils/permissions';
 import type { UserRole } from '../../types/navigation';
 
-const who = vi.hoisted(() => ({ role: 'APPROVER' as UserRole }));
+const who = vi.hoisted(() => ({ role: 'LEC' as UserRole }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permissionsFor(who.role) }));
 
 vi.mock('../../context/LanguageContext', async () => {
@@ -64,7 +64,7 @@ const renderAt = (path: string) =>
 describe('SetupView', () => {
   afterEach(() => {
     cleanup();
-    who.role = 'APPROVER';
+    who.role = 'LEC';
   });
 
   it('renders each section with the tabs of its group on the toolbar', () => {
@@ -109,7 +109,7 @@ describe('SetupView', () => {
 describe('SetupView sections by group and role', () => {
   afterEach(() => {
     cleanup();
-    who.role = 'APPROVER';
+    who.role = 'LEC';
   });
 
   it('groups the sections under chips; a chip opens the first section of its group', () => {
@@ -134,7 +134,7 @@ describe('SetupView sections by group and role', () => {
     renderAt('/setup/users');
     expect(screen.getByTestId('path').textContent).toBe('/setup/organisation');
     cleanup();
-    who.role = 'APPROVER';
+    who.role = 'LEC';
     renderAt('/setup/users');
     expect(await screen.findByText(REBUILDING)).toBeTruthy();
   });

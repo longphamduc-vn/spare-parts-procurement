@@ -8,9 +8,9 @@ Rights (as utils/permissions.ts of the web):
 
 * reading: any logged-in user; prep lines: only one's own cart;
 * rules: REQUESTOR, ADMIN;
-* substitute groups: REQUESTOR, APPROVER, ADMIN; a code belongs to at most one group;
+* substitute groups: REQUESTOR, LEC, ADMIN; a code belongs to at most one group;
 * prep lines: REQUESTOR, ADMIN, each in their own cart;
-* custom names and lead times: REQUESTOR, APPROVER, ADMIN.
+* custom names and lead times: REQUESTOR, LEC, ADMIN.
 """
 
 from __future__ import annotations

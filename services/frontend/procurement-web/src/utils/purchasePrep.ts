@@ -69,7 +69,7 @@ export type OpenRequisitionScope = PurchaseScope & { code: string; quantity?: nu
  * or for "any process"; admin for every process (undefined = no limit).
  */
 export function requestableProcesses(role: UserRole, ownProcess: string): string[] | undefined {
-  if (role === 'ADMIN' || (role === 'APPROVER' && isAnyProcess(ownProcess))) return undefined;
+  if (role === 'ADMIN' || (role === 'LEC' && isAnyProcess(ownProcess))) return undefined;
   return ownProcess && !isAnyProcess(ownProcess) ? [ownProcess, ANY_PROCESS] : [ANY_PROCESS];
 }
 

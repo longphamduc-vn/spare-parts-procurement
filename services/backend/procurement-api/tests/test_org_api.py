@@ -144,7 +144,7 @@ def test_changed_by_someone_else(client: TestClient) -> None:
 def test_rights(client: TestClient) -> None:
     boss = login(client, "boss01")
     seed(client, boss)
-    for name, role in (("lec01", "APPROVER"), ("adm01", "ADMIN")):
+    for name, role in (("lec01", "LEC"), ("adm01", "ADMIN")):
         assert client.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
     lec, admin, alice = login(client, "lec01"), login(client, "adm01"), login(client, "alice01")
     assert client.put("/api/v1/users/lec01/position", json={"team": "T1"}, headers=boss).status_code == 200

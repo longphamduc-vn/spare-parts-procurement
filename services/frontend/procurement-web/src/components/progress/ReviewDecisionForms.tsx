@@ -147,7 +147,7 @@ const ApproveForm: React.FC<DecisionProps & { stage: ReviewStage }> = ({ req, fo
         </div>
         <div className="pb-1.5 font-mono">
           ${amount.toFixed(2)}
-          {confirming && limit !== undefined && currentRole === 'APPROVER' && (
+          {confirming && limit !== undefined && currentRole === 'LEC' && (
             <span className={amount > limit ? 'text-rose-600' : 'text-slate-500 dark:text-slate-400'}> / {t('reviewPanel.approve.limit', { amount: limit.toFixed(0) })}</span>
           )}
         </div>

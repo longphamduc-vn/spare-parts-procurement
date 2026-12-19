@@ -57,8 +57,8 @@ export type SgStore = Record<string, Record<string, SgMonth>>;
 
 export const emptySgMonth = (): SgMonth => ({ teamTarget: null, targets: {}, overReasons: {} });
 
-/** Only LEC (APPROVER) and admin enter SG targets and over reasons. */
-export const canEditSg = (role: string) => role === 'APPROVER' || role === 'ADMIN';
+/** Only LEC and admin enter SG targets and over reasons. */
+export const canEditSg = (role: string) => role === 'LEC' || role === 'ADMIN';
 
 const qtyOf = (r: RequisitionItem) => r.approvedQuantity ?? r.quantity;
 const price = (r: RequisitionItem) => r.estimatedPrice || 0;

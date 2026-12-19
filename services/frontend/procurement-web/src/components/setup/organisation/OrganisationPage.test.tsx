@@ -9,7 +9,7 @@ vi.mock('../../../context/LanguageContext', async () => {
   const { translator } = await import('../../../i18n/translate');
   return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
 });
-let perms = permissionsFor('APPROVER');
+let perms = permissionsFor('LEC');
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
 vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 const getToken = () => 'tok';
@@ -40,7 +40,7 @@ const TREE = [node('20001', 'PLANT', null), node('D1', 'DEPARTMENT', '20001'), n
 
 describe('OrganisationPage', () => {
   beforeEach(() => {
-    perms = permissionsFor('APPROVER');
+    perms = permissionsFor('LEC');
     list.mockResolvedValue({ items: TREE });
     save.mockResolvedValue({ created: [], updated: [], deleted: [] });
   });

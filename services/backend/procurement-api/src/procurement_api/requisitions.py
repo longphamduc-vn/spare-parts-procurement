@@ -37,7 +37,7 @@ EVENT_ROLES = ("REQUESTOR", "REVIEWER", "ADMIN")
 # Fields of an event the API sets itself; a value sent for them is ignored.
 _STAMPED = ("by", "byEmployeeId", "at")
 _EVENT_COLUMNS = ("id", "action", "role", "stage", "note")
-# Who the requisition is for: kept as registered unless APPROVER / ADMIN change it.
+# Who the requisition is for: kept as registered unless LEC / ADMIN change it.
 _REQUESTOR_FIELDS = ("requestorEmployeeId", "requestorName", "requestedBy")
 _CODE = re.compile(r"^REQ-(\d{4})-(\d+)$")
 # A quote-only requisition never reaches these.
@@ -266,7 +266,7 @@ async def list_requisitions(
 
 
 def _set_requestor(doc: dict[str, Any], actor: Actor) -> None:
-    """A REQUESTOR registers for themself; APPROVER / ADMIN may name someone else."""
+    """A REQUESTOR registers for themself; LEC / ADMIN may name someone else."""
     named = _text(doc, "requestorEmployeeId")
     if named and named != actor.employee_id and not actor.manages:
         raise ForbiddenError("A REQUESTOR registers requisitions only for themself.",

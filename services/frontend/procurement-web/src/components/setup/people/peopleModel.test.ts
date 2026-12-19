@@ -49,7 +49,7 @@ describe('peopleModel', () => {
   it('exports every column of the table under the given titles', () => {
     const labels = { title: (c: string) => `T:${c}`, role: (r: string) => r.toLowerCase(), source: (x: string) => `src:${x}`, part: (p: PersonnelMember) => p.part ?? '', duty: (d: string) => `duty:${d}` };
     const full = person({
-      processes: ['BD', 'DB'], email: 'an@example.com', phone: '0123', ssoId: 'an_ops', appRole: 'APPROVER', isSuperAdmin: true,
+      processes: ['BD', 'DB'], email: 'an@example.com', phone: '0123', ssoId: 'an_ops', appRole: 'LEC', isSuperAdmin: true,
       source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00', lastLoginAt: '2026-03-05T07:08:00', title: 'Engineer II', part: 'P1',
       duties: ['PURCHASER.QUOTE'], cc: 'boss@example.com',
     });

@@ -26,7 +26,7 @@ OWN: Final = "OWN"
 SCOPES = (ALL, DEPT, TEAM, PART, PROCESS, OWN)
 
 # Codes stored for the roles (shown in the web as Admin, LEC, Engineer, Lead, Viewer).
-ADMIN, LEC, ENGINEER, LEAD, VIEWER = "ADMIN", "APPROVER", "REQUESTOR", "AUDITOR", "VIEWER"
+ADMIN, LEC, ENGINEER, LEAD, VIEWER = "ADMIN", "LEC", "REQUESTOR", "AUDITOR", "VIEWER"
 
 MATRIX: Final[dict[str, dict[str, str]]] = {
     # Requisitions

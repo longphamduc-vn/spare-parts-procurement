@@ -188,7 +188,7 @@ describe('purchase registration flow', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
 
     // LEC re-schedules and enters ETD / ETA later than the usage start.
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
+    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     fireEvent.click((await screen.findAllByText(/^REQ-2026-/))[0]);
     fireEvent.change(await screen.findByLabelText('Re-scheduled start'), { target: { value: '2027-03-05' } });
     fireEvent.change(screen.getByLabelText('ETD'), { target: { value: '2027-03-01' } });
@@ -239,7 +239,7 @@ describe('purchase registration flow', () => {
     // The header cart is for engineers; LEC does not register purchases, so it is not shown.
     expect(screen.getByTitle('Purchase prep')).toBeTruthy();
     // LEC: rules are read-only, substitute groups are editable.
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
+    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     await screen.findByText(/Rules are maintained by engineers/);
     expect(screen.queryByRole('button', { name: /^Import$/ })).toBeNull();
     expect(screen.queryByTitle('Purchase prep')).toBeNull();
@@ -347,7 +347,7 @@ describe('purchase registration flow', () => {
     closeDrawer();
 
     // LEC asks about the quantity only; it waits for the requestor.
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
+    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     review = await openReq('REQ-2026-101');
     fireEvent.click(within(review).getByRole('button', { name: 'Request info' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Fields to correct' })).getByRole('button', { name: 'Quantity' }));
@@ -373,7 +373,7 @@ describe('purchase registration flow', () => {
     closeDrawer();
 
     // Step 2 done: LEC passes the corrected requisition to the leader review.
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
+    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     review = await openReq('REQ-2026-101');
     const step = (name: RegExp) => within(within(review).getByRole('list', { name: 'Review steps' })).getByText(name).closest('li')!;
     expect(step(/LEC review/).getAttribute('aria-current')).toBe('step');
@@ -403,7 +403,7 @@ describe('purchase registration flow', () => {
     closeDrawer();
 
     // Step 4: cost team through LEC, then LEC confirms.
-    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'APPROVER' } });
+    fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     review = await openReq('REQ-2026-101');
     fireEvent.click(within(review).getByRole('button', { name: /Enter cost team decision/ }));
     fireEvent.change(within(review).getByLabelText('Cost team member'), { target: { value: 'Cost team (Lan)' } });
@@ -434,7 +434,7 @@ describe('purchase registration flow', () => {
 
   it('records a leader review meeting for every item waiting for the leader', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Review'));
     fireEvent.click(await screen.findByRole('tab', { name: /3\. Meeting/ }));
     const section = await screen.findByRole('region', { name: 'Leader review session' });
@@ -471,7 +471,7 @@ describe('purchase registration flow', () => {
 
   it('lets the leader filter processes and reasons, group the items and keep the month within its SG target', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     // The team LEC enters a tiny department SG for every team in Settings > SG targets: the month is over.
     fireEvent.click(await nav('Settings'));
     fireEvent.click(await screen.findByRole('button', { name: /^Purchasing/ }, { timeout: 5000 }));
@@ -532,7 +532,7 @@ describe('purchase registration flow', () => {
   // Settings › Contacts only shows its title while it is rebuilt on the organisation tree.
   it.skip('lets the LEC register Master Code and Purchaser contacts and the mail templates', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Settings'));
     // Purchasing opens on Contacts; the mail templates open from its toolbar.
     fireEvent.click(await screen.findByRole('button', { name: /^Purchasing/ }, { timeout: 5000 }));
@@ -545,7 +545,7 @@ describe('purchase registration flow', () => {
 
   it('gives the LEC the whole picture: processes, reasons, SG, and reclassifies selected requisitions', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Review'));
     fireEvent.click(await screen.findByRole('tab', { name: /Prep meeting/ }));
     // Compact KPI strip starts collapsed; expanding "Details" reveals the Split Executive overview card.
@@ -584,7 +584,7 @@ describe('purchase registration flow', () => {
       JSON.stringify({ MASTER_CODE: [], PURCHASER: [{ employeeId: 'P1', name: 'Pat', email: 'pat@x', scope: [], active: true }] }),
     );
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Review'));
     fireEvent.click(await screen.findByRole('tab', { name: /1\. Review/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Price [1-9][0-9]*$/ }));
@@ -613,7 +613,7 @@ describe('purchase registration flow', () => {
 
   it('runs the LEC workbench through the review rules: drawer review, real fulfilment options, honest batch results', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Review'));
     expect(await screen.findByRole('tab', { name: /1\. Review/, selected: true })).toBeTruthy();
     // LEC check lists readiness for the monthly appraisal and filters on it.
@@ -749,7 +749,7 @@ describe('purchase registration flow', () => {
 
   it('shows feedbacks, accurate PO-waiting status, Part & Details tab, and working late filter in Progress Tracking', async () => {
     render(<App />);
-    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'APPROVER' } });
+    fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });
     fireEvent.click(await nav('Progress'));
 
     // Approved without PO must show "Waiting for PO", not "PO issued".

@@ -68,7 +68,7 @@ export function useProgressFilters() {
   const needsAction = useCallback(
     (r: RequisitionItem) => {
       if (currentRole === 'REQUESTOR') return r.status === 'FEEDBACK_PENDING';
-      if (currentRole === 'APPROVER' || currentRole === 'ADMIN') {
+      if (currentRole === 'LEC' || currentRole === 'ADMIN') {
         return r.status === 'SUBMITTED' || r.status === 'PENDING' || r.status === 'UNDER_REVIEW';
       }
       return r.status === 'FEEDBACK_PENDING' || r.status === 'APPROVED';

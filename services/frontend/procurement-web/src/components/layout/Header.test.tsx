@@ -78,7 +78,7 @@ describe('Header process and team', () => {
   });
 
   it('locks the process and team while an admin views the app as LEC, keeping the role switch', () => {
-    procurement.currentRole = 'APPROVER';
+    procurement.currentRole = 'LEC';
     procurement.currentProcess = 'ANY';
     procurement.teamsList = [{ id: 'T1', name: 'Team one', active: true }];
     auth.session = {

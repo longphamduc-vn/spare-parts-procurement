@@ -18,7 +18,7 @@ import {
 } from './leaderReview';
 import { applyReview } from './review';
 
-const lec: Actor = { employeeId: 'VH900039', name: 'LEC A', role: 'APPROVER' };
+const lec: Actor = { employeeId: 'VH900039', name: 'LEC A', role: 'LEC' };
 const env: ReviewEnv = { now: new Date('2026-11-24T09:00:00Z'), reviewers: [], makeId: () => 'e1' };
 let n = 0;
 const req = (o: Partial<RequisitionItem> = {}): RequisitionItem => ({

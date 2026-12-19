@@ -70,7 +70,7 @@ const mine = (r: RequisitionItem, employeeId: string) => r.requestorEmployeeId =
 /** What waits for the current user, by role. */
 export function myWork(reqs: readonly RequisitionItem[], role: UserRole, employeeId: string): WorkItem[] {
   const n = (f: (r: RequisitionItem) => boolean) => reqs.filter(f).length;
-  if (role === 'APPROVER' || role === 'ADMIN') {
+  if (role === 'LEC' || role === 'ADMIN') {
     const queue = leaderQueue(reqs);
     return [
       { label: 'Waiting for LEC check', count: n((r) => r.status === 'SUBMITTED' || r.status === 'PENDING'), link: { perspective: 'LEC_WORKBENCH' } },
