@@ -102,6 +102,13 @@ Updated after each step. Newest notes at the top of each section.
     working on the process (with the nodes above). Processes: team only (the processes it runs).
     Equipment: the EM No's team and process, table and tree. People: stored team and processes (a row
     being edited stays), people just added from EMS always shown.
+  - Settings › Models (master group): one row per line × process × model with a "planned" flag
+    (yes/no only, the user's answer to v7's open question). API `GET /master/production-models` and
+    `POST /master/production-models/bulk` (all or nothing, 422 `MODELS_INVALID`: LINE_UNKNOWN,
+    PROCESS_UNKNOWN, PROCESS_NOT_ON_LINE, MODEL_REQUIRED, DUPLICATE). Grid like People: new rows pick
+    line then a process it runs, flag edited in place, Excel export/import, team and process filters,
+    planned / not planned chips. The line drawer in Equipment shows models read only with a link;
+    `PUT /lines/{id}/models` and `set_models` are gone. Sample: two lines have a model not planned.
 
 ## Checks
 - Step 1: Processes tests, i18n guard, tsc, eslint pass. Still failing from before: PeoplePage,
