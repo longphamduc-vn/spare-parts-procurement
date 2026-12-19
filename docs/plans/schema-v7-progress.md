@@ -82,10 +82,19 @@ Updated after each step. Newest notes at the top of each section.
     requisitions tests that used AUDITOR (now `is_lead`), then 2a-3 (contacts into `person`).
   - ruff and mypy pass on `src`.
 
+- Screens after the reset, written, not committed, no tests run:
+  - Equipment: the derived Factory, Shop, Group line, Floor and the line's Models as table columns;
+    the tree's line row says them once.
+  - Contacts rebuilt like People: one row per person (tasks, catalog groups, contact e-mail and CC,
+    active) edited in place, Save sends the changed rows (`PUT` / `DELETE` per person); Excel and EMS
+    menus, Mail, selection bar. The drawer, toolbar, `useContacts` and `usePersonLookup` are gone;
+    `DutyChips` is shared with People. Export and Import keep the one-row-per-role file.
+    `ContactsPage.test` and `contactModel.test` to rewrite in step 3.
+
 ## Checks
 - Step 1: Processes tests, i18n guard, tsc, eslint pass. Still failing from before: PeoplePage,
   OrganisationPage, SetupView, personnelImport tests (fixed in 2b / 3); the conventions guard counts
   hex colours in `BrandLogo.tsx`, another session's file.
 
 ## Waiting for the user
-- A stack restart with a new database (migrations 0044-0046 drop the old people, contacts, EM Nos and lines).
+- Step 3 (tests and checks) when the user asks.
