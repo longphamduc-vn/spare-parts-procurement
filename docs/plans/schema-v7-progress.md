@@ -18,13 +18,19 @@ Updated after each step. Newest notes at the top of each section.
 | # | Step | State | Commits |
 |---|---|---|---|
 | 1 | Processes: `process` without `sort_order`, `is_active`; screen edited in place, one Save, Excel export/import | Done | 06a42db, 7543450 |
-| 2a | Backend `person` (merges personnel, app_users, contact), `role_level`, `person_process`, `contact_function` / `contact_duty` / `person_duty`, `person_category`, `person_role_log`; old APIs read from it | In progress | |
+| 2a | Backend `person` (merges personnel, app_users, contact), `role_level`, `person_process`, `contact_function` / `contact_duty` / `person_duty`, `person_category`, `person_role_log`; old APIs read from it | Written, not checked | |
 | 2b | People screen on the new API | To do | |
 | 2c | Users & roles screen | To do | |
 | 2d | Contacts screen | To do | |
 | 3 | Fix the failing checks (People, Organisation, SetupView tests; mypy; sample data) | To do | |
 
 ## Step 2a notes
+- 2a web written, not committed, no checks run: the AUDITOR role is gone from the web types;
+  the permission table copy has a `LEAD` row used when the session says `is_lead` (as the API);
+  the Header's "whole team" box and the Sidebar's Review entry follow `session.is_lead`
+  (Sidebar edited on one line: another session's edits are in that file, commit with `--as`).
+  Web tests still naming AUDITOR (permissions, progress, sgTarget, App.roles, App.smoke) are left
+  for later. People / Users / Contacts types move in 2b / 2c / 2d.
 - 2a-3 written, not committed, no tests run:
   - The `contact` table goes (migration 0045). A contact is a person with tasks (`person_duty`);
     item categories in `person_category`; `person.contact_email` / `contact_cc` for addresses.
