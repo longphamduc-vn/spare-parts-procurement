@@ -58,3 +58,6 @@ ems-endpoints*.yaml
 
 # Vite dependency cache
 .vite/
+
+# Design reviews in the browser (HTML + the feedback written back): local only
+.claude/reviews/
