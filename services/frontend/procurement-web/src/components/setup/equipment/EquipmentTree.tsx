@@ -53,7 +53,7 @@ const NameCell: React.FC<{ kind: EquipmentKind; name: string; note: string; open
             }}
             aria-label={t('setup.org.toggle', { name })}
             aria-expanded={open}
-            className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400"
+            className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>

@@ -83,7 +83,14 @@ const ProcessRow: React.FC<{ line: ProcessLine; editor: ProcessEditor; canEdit: 
         <input type="checkbox" checked={values.active} disabled={!editable} onChange={(e) => editor.update(key, { active: e.target.checked })} aria-label={t('setup.processes.activeOf', { name: label })} />
       </td>
       <td className="py-1.5 px-2">
-        <input value={values.note} disabled={!editable} onChange={(e) => editor.update(key, { note: e.target.value })} aria-label={t('setup.processes.noteOf', { name: label })} className={small} />
+        <input
+          value={values.note}
+          disabled={!editable}
+          onChange={(e) => editor.update(key, { note: e.target.value })}
+          title={values.note || undefined}
+          aria-label={t('setup.processes.noteOf', { name: label })}
+          className={`${small} ${values.note ? '' : '!border-transparent !bg-transparent hover:!border-slate-300 dark:hover:!border-slate-700 focus:!border-blue-500 focus:!bg-surface dark:focus:!bg-slate-900'}`}
+        />
       </td>
       <UpdatedCell line={line} />
       <td className="py-1.5 px-2 text-right">{canEdit && <RowActions line={line} editor={editor} used={used} label={label} />}</td>

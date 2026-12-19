@@ -34,7 +34,7 @@ export function FilterChips<T extends string>({
             active === c.id
               ? 'bg-blue-600 text-white'
               : `bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 ${
-                  c.count === 0 ? 'opacity-45' : ''
+                  c.count === 0 ? 'opacity-45 hover:opacity-100' : ''
                 }`
           }`}
         >

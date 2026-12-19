@@ -32,6 +32,9 @@ interface CellProps {
   onChange: (patch: Partial<DraftNode>) => void;
 }
 
+const ghostInput = (hasValue: boolean) =>
+  `${smallInput} ${hasValue ? '' : '!border-transparent !bg-transparent hover:!border-slate-300 dark:hover:!border-slate-700 focus:!border-blue-500 focus:!bg-surface dark:focus:!bg-slate-900'}`;
+
 /**
  * Processes by level: a team orders its own from the catalog, a part picks among its team's and a
  * unit among its part's; above team they are its teams', read only.
@@ -39,7 +42,13 @@ interface CellProps {
 export const ProcessCell: React.FC<CellProps & { catalog: readonly string[] }> = ({ nodes, node, disabled, onChange, catalog }) => {
   const { t } = useLanguage();
   const { level } = node;
-  if (level !== 'TEAM' && level !== 'PART' && level !== 'UNIT') return <ProcessTags codes={shownProcesses(nodes, node.key)} max={6} />;
+  if (level !== 'TEAM' && level !== 'PART' && level !== 'UNIT') {
+    return (
+      <div className="opacity-85" title={t('setup.org.col.processes')}>
+        <ProcessTags codes={shownProcesses(nodes, node.key)} max={6} />
+      </div>
+    );
+  }
   const choices = processChoices(nodes, node.key, catalog);
   if (level !== 'TEAM' && !choices.length && !node.ownProcesses.length) {
     return <span className="text-slate-500 dark:text-slate-400">{t('setup.org.teamHasNoProcess')}</span>;
@@ -91,7 +100,7 @@ export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled,
           disabled={disabled}
           onChange={(e) => onChange({ emsCode: e.target.value.trim() })}
           aria-label={t('setup.org.emsCodeOf', { code: node.code })}
-          className={`${smallInput} font-mono`}
+          className={`${ghostInput(Boolean(node.emsCode))} font-mono`}
         />
       </td>
       <td className="py-1.5 px-2 text-center">
@@ -108,8 +117,9 @@ export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled,
           value={node.note}
           disabled={disabled}
           onChange={(e) => onChange({ note: e.target.value })}
+          title={node.note || undefined}
           aria-label={t('setup.org.noteOf', { code: node.code })}
-          className={smallInput}
+          className={ghostInput(Boolean(node.note))}
         />
       </td>
       <td className="py-1.5 px-2 text-slate-600 dark:text-slate-300">

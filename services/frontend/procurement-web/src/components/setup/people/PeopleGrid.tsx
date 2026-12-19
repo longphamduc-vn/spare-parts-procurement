@@ -69,7 +69,7 @@ export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; empt
   const allSelected = rows.length > 0 && rows.every((l) => selection.selected.has(l.key));
   return (
     <div className="overflow-auto max-h-[calc(100vh-260px)]">
-      <table className="w-full min-w-[1640px] table-fixed text-left text-xs" aria-label={t('setup.people.tab')}>
+      <table className="w-full min-w-[1720px] table-fixed text-left text-xs" aria-label={t('setup.people.tab')}>
         <thead className="sticky top-0 z-[2] bg-slate-50 dark:bg-slate-800 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
           <tr>
             {canEdit && (
@@ -78,12 +78,12 @@ export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; empt
               </th>
             )}
             <th className="py-2 px-2 w-72 sticky left-0 z-[3] bg-slate-50 dark:bg-slate-800 border-r border-slate-100 dark:border-slate-800">{t('setup.people.edit.col.person')}</th>
-            <th className="py-2 px-2 w-48">{t('setup.people.edit.col.place')}</th>
+            <th className="py-2 px-2 w-56">{t('setup.people.edit.col.place')}</th>
             <th className="py-2 px-2 w-28">{t('setup.people.col.role')}</th>
             <th className="py-2 px-2 w-56">{t('setup.people.col.processes')}</th>
             <th className="py-2 px-2 w-80">{t('setup.people.edit.col.duties')}</th>
             <th className="py-2 px-2 w-40">{t('setup.people.edit.col.notes')}</th>
-            <th className="py-2 px-2 w-64">{t('setup.people.edit.col.login')}</th>
+            <th className="py-2 px-2 w-72">{t('setup.people.edit.col.login')}</th>
             <th className="py-2 px-2 w-12" aria-label={t('setup.org.col.actions')} />
           </tr>
         </thead>

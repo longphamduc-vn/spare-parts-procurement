@@ -31,7 +31,7 @@ export const SignatureBlock: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
   );
   const companyField = (f: keyof CompanySignature, label: string, rows = 1) =>
     field(`sig-${f}`, t(label), rows > 1 ? (
-      <textarea rows={rows} value={sig.company[f]} onChange={(e) => sig.setCompany(f, e.target.value)} disabled={!canEdit} className={inputClass} />
+      <textarea rows={rows} value={sig.company[f]} onChange={(e) => sig.setCompany(f, e.target.value)} disabled={!canEdit} className={`${inputClass} resize-y`} />
     ) : (
       <input value={sig.company[f]} onChange={(e) => sig.setCompany(f, e.target.value)} disabled={!canEdit} className={inputClass} />
     ));
@@ -56,7 +56,7 @@ export const SignatureBlock: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
           <div className="font-semibold">{t('sourcing.setup.signatureCompany')}</div>
           {companyField('company', 'sourcing.setup.sigCompany')}
           {companyField('address', 'sourcing.setup.sigAddress', 2)}
-          {companyField('notice', 'sourcing.setup.sigNotice', 4)}
+          {companyField('notice', 'sourcing.setup.sigNotice', 7)}
         </div>
       </div>
       <div className={labelClass}>{t('sourcing.setup.signaturePreview')}</div>

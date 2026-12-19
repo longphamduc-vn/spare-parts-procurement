@@ -53,12 +53,12 @@ export function Tabs<T extends string>({
       {tabs.map((t) => {
         const selected = active === t.id;
         const className = segmented
-          ? `px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+          ? `px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
               selected
                 ? 'bg-surface dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
             }`
-          : `px-4 py-2 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap ${
+          : `px-4 py-2 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-inset ${
               selected
                 ? 'border-blue-600 text-blue-600 dark:text-blue-400'
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'

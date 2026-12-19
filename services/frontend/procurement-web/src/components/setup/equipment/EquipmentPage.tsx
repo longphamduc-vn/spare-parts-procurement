@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Cpu, Download, FileDown, FileUp, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Cpu, Download, FileDown, FileSpreadsheet, FileUp, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { downloadCsv, stampedFileName } from '../../../utils/csv';
+import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
@@ -25,12 +26,20 @@ import { ScopeFilter } from '../ScopeFilter';
 import { useEquipment } from './useEquipment';
 
 type Equipment = ReturnType<typeof useEquipment>;
-const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
 
 const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImport?: () => void; onExport: () => void }> = ({ eq, sections, onImport, onExport }) => {
   const { t } = useLanguage();
   const { master } = useMasterData();
   const download = useDownloadTable();
+  const excelItems: MenuItem[] = [
+    { id: 'export', label: t('common.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: onExport, disabled: !eq.rows.length, title: eq.rows.length ? undefined : t('setup.exportEmpty') },
+    ...(onImport
+      ? [
+          { id: 'template', label: t('common.template'), icon: <FileDown className="w-3.5 h-3.5" />, onSelect: () => download(emNoTemplateFile(), emNoTemplate(master), t('emNo.importTitle')) },
+          { id: 'import', label: t('common.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport },
+        ]
+      : []),
+  ];
   return (
     <PageToolbar
       tabs={sections?.tabs ?? [{ id: 'equipment', label: t('setup.equipment.tab'), icon: <Cpu className="w-4 h-4" /> }]}
@@ -42,21 +51,11 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
       onReset={eq.reset}
       actions={
         <>
-          <button type="button" onClick={onExport} disabled={!eq.rows.length} title={eq.rows.length ? undefined : t('setup.exportEmpty')} className={SECONDARY}>
-            <Download className="w-3.5 h-3.5" /> {t('common.export')}
-          </button>
+          <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={excelItems} />
           {onImport && (
-            <>
-              <button type="button" onClick={() => download(emNoTemplateFile(), emNoTemplate(master), t('emNo.importTitle'))} className={SECONDARY}>
-                <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
-              </button>
-              <button type="button" onClick={onImport} className={SECONDARY}>
-                <FileUp className="w-3.5 h-3.5" /> {t('common.import')}
-              </button>
-              <button type="button" onClick={eq.newEmNo} className={`${buttonClass.primary} whitespace-nowrap`}>
-                <Plus className="w-3.5 h-3.5" /> {t('emNo.new')}
-              </button>
-            </>
+            <button type="button" onClick={eq.newEmNo} className={`${buttonClass.primary} whitespace-nowrap`}>
+              <Plus className="w-3.5 h-3.5" /> {t('emNo.new')}
+            </button>
           )}
         </>
       }
@@ -133,7 +132,7 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
       {!canEditEmNo && !can.editLines && <ReadOnlyNotice>{t('settings.readOnlyEquipment')}</ReadOnlyNotice>}
       <EquipmentToolbar eq={eq} sections={sections} onImport={canEditEmNo ? () => setImportOpen(true) : undefined} onExport={() => exportRows(eq.rows)} />
       <Panel className="p-3 flex items-center gap-3">
-        <div className="flex-1 max-w-md">
+        <div className="flex-1 max-w-lg">
           <FindInput value={eq.find} onChange={eq.setFind} placeholder={t('setup.equipment.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
         <ScopeFilter filter={eq.filter} />

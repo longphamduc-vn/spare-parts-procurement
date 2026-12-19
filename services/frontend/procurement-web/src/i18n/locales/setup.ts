@@ -19,6 +19,8 @@ export const setup = {
     processes: {
       tab: 'Processes',
       count: '{{count}} processes',
+      countShown: '{{shown}} of {{total}} processes',
+      findPlaceholder: 'Code, name, note…',
       new: 'New process',
       empty: 'No process yet: add the first one.',
       readOnly: 'Only someone who may edit processes and lines changes this list.',
@@ -294,6 +296,8 @@ export const setup = {
     processes: {
       tab: 'Công đoạn',
       count: '{{count}} công đoạn',
+      countShown: '{{shown}} / {{total}} công đoạn',
+      findPlaceholder: 'Mã, tên, ghi chú…',
       new: 'Thêm công đoạn',
       empty: 'Chưa có công đoạn: thêm công đoạn đầu tiên.',
       readOnly: 'Chỉ người có quyền sửa công đoạn và line mới đổi được danh sách này.',

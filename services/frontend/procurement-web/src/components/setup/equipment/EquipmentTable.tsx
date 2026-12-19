@@ -21,8 +21,8 @@ const CELL = 'py-2 px-3 truncate';
 const MUTED = `${CELL} text-slate-600 dark:text-slate-300`;
 // Factory, shop, group line, floor and line are read from the EM No; models are the line's.
 const COLUMNS = [
-  ['factory', 'w-16'], ['shop', 'w-14'], ['groupLine', 'w-20'], ['floor', 'w-14'], ['line', 'w-20'], ['models', 'w-36'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', 'w-40'],
-  ['team', 'w-40'], ['budget', 'w-40'], ['links', 'w-24'],
+  ['factory', 'w-14'], ['shop', 'w-12'], ['groupLine', 'w-16'], ['floor', 'w-12'], ['line', 'w-16'], ['models', 'w-44'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', 'w-48'],
+  ['team', 'w-44'], ['budget', 'w-36'], ['links', 'w-20'],
 ] as const;
 
 const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; selection?: RowSelection }> = ({ row, onOpen, selection }) => {

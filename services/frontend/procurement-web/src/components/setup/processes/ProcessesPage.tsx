@@ -8,6 +8,7 @@ import { stampedFileName } from '../../../utils/csv';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
+import { FindInput } from '../../common/FindInput';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
@@ -76,13 +77,33 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
   const all = useProcessEditor();
   useReportUnsaved(sections?.active, all.changes);
   const filter = useScopeFilter();
+  const [find, setFind] = useState('');
   const { teamsList } = useProcurement();
   // A team shows the processes it runs; rows being added stay in view.
   const teamProcesses = filter.scope.team ? teamsList.find((tm) => tm.id === filter.scope.team)?.assignedProcesses ?? [] : null;
-  const editor: ProcessEditor = teamProcesses ? { ...all, lines: all.lines.filter((l) => l.isNew || teamProcesses.includes(l.code)) } : all;
+  const query = find.trim().toLowerCase();
+  const filteredLines = all.lines.filter((l) => {
+    if (l.isNew) return true;
+    if (teamProcesses && !teamProcesses.includes(l.code)) return false;
+    if (query) {
+      return (
+        l.code.toLowerCase().includes(query) ||
+        l.values.name.toLowerCase().includes(query) ||
+        l.values.note.toLowerCase().includes(query)
+      );
+    }
+    return true;
+  });
+  const editor: ProcessEditor = teamProcesses || query ? { ...all, lines: filteredLines } : all;
   const [importing, setImporting] = useState(false);
   const canEdit = can.editLines;
   const emptyText = editor.loading ? t('common.loading') : editor.loadError ?? t('setup.processes.empty');
+  const hasFilter = filter.changed || Boolean(query);
+  const isFiltered = Boolean(teamProcesses || query);
+  const reset = () => {
+    filter.reset();
+    setFind('');
+  };
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
@@ -92,9 +113,9 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
         active={sections?.active ?? 'processes'}
         onChange={sections?.onChange}
         ariaLabel={sections?.ariaLabel}
-        count={t('setup.processes.count', { count: editor.total })}
+        count={isFiltered ? t('setup.processes.countShown', { shown: filteredLines.length, total: editor.total }) : t('setup.processes.count', { count: editor.total })}
         loading={editor.loading}
-        onReset={filter.changed ? filter.reset : undefined}
+        onReset={hasFilter ? reset : undefined}
         actions={
           <>
             <ExcelMenu editor={editor} onImport={canEdit ? () => setImporting(true) : undefined} />
@@ -103,6 +124,9 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
         }
       />
       <Panel className="p-3 flex items-center gap-3">
+        <div className="flex-1 max-w-md">
+          <FindInput value={find} onChange={setFind} placeholder={t('setup.processes.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+        </div>
         <ScopeFilter filter={filter} process={false} />
       </Panel>
       <Panel className="overflow-hidden">

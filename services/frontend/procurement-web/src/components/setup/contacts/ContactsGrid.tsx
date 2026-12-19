@@ -45,7 +45,16 @@ const MailCell: React.FC<CellProps> = ({ line, disabled, onChange }) => {
   return (
     <div className="space-y-1">
       <input value={contactEmail} disabled={disabled} onChange={(e) => onChange({ contactEmail: e.target.value })} title={contactEmail || line.contact.email} placeholder={line.contact.email || t('sourcing.setup.edit.noEmail')} aria-label={t('sourcing.setup.edit.emailOf', { name })} className={smallInput} />
-      <input value={contactCc} disabled={disabled} onChange={(e) => onChange({ contactCc: e.target.value })} title={contactCc || undefined} placeholder="CC" aria-label={t('setup.people.edit.ccOf', { name })} className={smallInput} />
+      <textarea
+        rows={contactCc.includes(';') ? 2 : 1}
+        value={contactCc}
+        disabled={disabled}
+        onChange={(e) => onChange({ contactCc: e.target.value })}
+        title={contactCc || undefined}
+        placeholder="CC"
+        aria-label={t('setup.people.edit.ccOf', { name })}
+        className={`${smallInput} resize-y break-all leading-snug`}
+      />
     </div>
   );
 };

@@ -38,13 +38,13 @@ const AppShell: React.FC = () => {
         <Header />
 
         {/* Page Content */}
-        <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-[1750px] w-full mx-auto animate-fadeIn">
+        <main className="flex-1 p-5 sm:p-6 lg:p-8 pb-20 max-w-[1750px] w-full mx-auto animate-fadeIn">
           <SaveErrorBanner />
           <AppRoutes />
         </main>
 
         {/* Clean Minimalist Footer */}
-        <footer className="border-t border-slate-200 dark:border-slate-800 bg-surface/70 dark:bg-slate-900/70 backdrop-blur-sm py-3 px-6 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors mt-auto">
+        <footer className="border-t border-slate-200 dark:border-slate-800 bg-surface/70 dark:bg-slate-900/70 backdrop-blur-sm py-3 px-6 sm:pr-48 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors mt-auto">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-700 dark:text-slate-300">{t('footer.appName', 'Procurement Operations')}</span>
             <span>—</span>

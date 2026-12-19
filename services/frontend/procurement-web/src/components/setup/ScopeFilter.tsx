@@ -35,7 +35,7 @@ export function useScopeFilter() {
 
 export type ScopeFilterState = ReturnType<typeof useScopeFilter>;
 
-const SELECT = `${inputClass} !w-48`;
+const SELECT = `${inputClass} !w-56`;
 
 /** The two selects, next to the find of a page; `process: false` leaves the process out. */
 export const ScopeFilter: React.FC<{ filter: ScopeFilterState; process?: boolean }> = ({ filter, process = true }) => {
@@ -43,14 +43,18 @@ export const ScopeFilter: React.FC<{ filter: ScopeFilterState; process?: boolean
   const { teamsList } = useProcurement();
   const { processes } = useMasterData();
   const teams = [...teamsList].sort((a, b) => a.id.localeCompare(b.id));
+  const selectedTeam = teams.find((tm) => tm.id === filter.scope.team);
+  const selectedTeamTitle = selectedTeam ? (selectedTeam.name ? `${selectedTeam.id} · ${selectedTeam.name}` : selectedTeam.id) : undefined;
+  const selectedProcess = processes.find((p) => p.code === filter.scope.process);
+  const selectedProcessTitle = selectedProcess ? selectedProcess.name || selectedProcess.code : undefined;
   return (
     <>
-      <select value={filter.scope.team} onChange={(e) => filter.setTeam(e.target.value)} aria-label={t('setup.scope.team')} className={SELECT}>
+      <select value={filter.scope.team} onChange={(e) => filter.setTeam(e.target.value)} title={selectedTeamTitle} aria-label={t('setup.scope.team')} className={SELECT}>
         <option value="">{t('header.allTeams')}</option>
         {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name ? `${tm.id} · ${tm.name}` : tm.id}</option>)}
       </select>
       {process && (
-        <select value={filter.scope.process} onChange={(e) => filter.setProcess(e.target.value)} aria-label={t('setup.scope.process')} className={SELECT}>
+        <select value={filter.scope.process} onChange={(e) => filter.setProcess(e.target.value)} title={selectedProcessTitle} aria-label={t('setup.scope.process')} className={SELECT}>
           <option value="">{t('header.allProcesses')}</option>
           {processes.filter((p) => p.active || p.code === filter.scope.process).map((p) => <option key={p.code} value={p.code}>{p.name || p.code}</option>)}
         </select>

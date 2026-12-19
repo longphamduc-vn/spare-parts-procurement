@@ -105,7 +105,7 @@ export const ProcessesCell: React.FC<CellProps> = ({ line, org, disabled, onChan
     <>
       <ProcessPicker value={processes} choices={choices} disabled={disabled} onChange={(next) => onChange({ processes: next })} label={t('setup.people.edit.processesOf', { name: line.person.name })} />
       {processes.length > 1 && (
-        <select value={process} disabled={disabled} onChange={(e) => onChange({ process: e.target.value })} aria-label={t('setup.people.currentProcess')} className={`${smallInput} mt-1`}>
+        <select value={process} disabled={disabled} onChange={(e) => onChange({ process: e.target.value })} title={t('setup.people.currentProcess')} aria-label={t('setup.people.currentProcess')} className={`${smallInput} mt-1`}>
           {processes.map((p) => <option key={p} value={p}>{t('setup.people.now', { process: nameOf(p) })}</option>)}
         </select>
       )}

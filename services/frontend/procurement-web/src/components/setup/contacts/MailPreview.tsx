@@ -9,7 +9,7 @@ export const MailPreview: React.FC<{ mail: ListMail }> = ({ mail }) => {
   return (
     <div className="space-y-1" aria-label={t('sourcing.setup.previewTitle')}>
       <div className={labelClass}>{t('sourcing.setup.previewTitle')}</div>
-      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-black dark:bg-slate-100 dark:text-black overflow-auto max-h-[32rem]">
+      <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white text-black dark:bg-slate-100 dark:text-black overflow-auto max-h-[38rem]">
         <div className="px-3 py-1.5 border-b border-slate-200 text-xs">
           <span className="text-slate-500">{t('sourcing.subject')}: </span>
           <span className="font-semibold" data-testid="preview-subject">{mail.subject}</span>

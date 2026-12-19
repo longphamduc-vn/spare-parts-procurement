@@ -189,7 +189,11 @@ export const Header: React.FC = () => {
               title={t('common.team')}
             >
               <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span data-testid="header-team" className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
+              <span
+                data-testid="header-team"
+                className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] xl:max-w-[260px] truncate"
+                title={teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
+              >
                 {teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
               </span>
               {session?.is_lead && session.position?.part && (
@@ -209,7 +213,8 @@ export const Header: React.FC = () => {
                 aria-label={t('common.team')}
                 value={currentTeam}
                 onChange={(e) => setCurrentTeam(e.target.value as TeamType)}
-                className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[170px] truncate"
+                title={teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
+                className="bg-transparent font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer text-xs max-w-[170px] xl:max-w-[260px] truncate"
               >
                 {teams.map((t) => (
                   <option key={t.code} value={t.code} className="bg-surface dark:bg-slate-900 text-slate-900 dark:text-slate-100">
@@ -272,14 +277,17 @@ export const Header: React.FC = () => {
                   {session.user.employee_number && (
                     <span className="font-mono text-blue-700 dark:text-blue-300">{session.user.employee_number}</span>
                   )}
-                  <span className="max-w-[130px] truncate">{session.user.employee_name || session.user.sso_id}</span>
+                  <span className="max-w-[130px] xl:max-w-[200px] truncate">{session.user.employee_name || session.user.sso_id}</span>
                   {session.is_super_admin && (
                     <span title={t('users.superAdmin', 'Super admin')}>
                       <Crown className="w-3 h-3 text-amber-700 dark:text-amber-400" aria-label={t('users.superAdmin', 'Super admin')} />
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 max-w-[170px] truncate">
+                <div
+                  className="text-[10px] text-slate-500 dark:text-slate-400 max-w-[170px] xl:max-w-[260px] truncate"
+                  title={[session.user.sso_id, session.user.department_name].filter(Boolean).join(' · ')}
+                >
                   <span className="font-mono">{session.user.sso_id}</span>
                   {session.user.department_name && <span> · {session.user.department_name}</span>}
                 </div>
