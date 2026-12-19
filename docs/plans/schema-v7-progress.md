@@ -25,6 +25,15 @@ Updated after each step. Newest notes at the top of each section.
 | 3 | Fix the failing checks (People, Organisation, SetupView tests; mypy; sample data) | To do | |
 
 ## Step 2a notes
+- 2a-3 written, not committed, no tests run:
+  - The `contact` table goes (migration 0045). A contact is a person with tasks (`person_duty`);
+    item categories in `person_category`; `person.contact_email` / `contact_cc` for addresses.
+  - Contacts API: `GET /api/v1/contacts` returns the contacts and the task catalog (functions >
+    tasks); `PUT /api/v1/contacts/{employee_no}` sets tasks, categories and addresses (a person not
+    in People is added as a Viewer from the EMS pick); `DELETE` removes the tasks, the person stays.
+  - Sample data: `contacts.json` merged into `personnel.json` (`categories`), file deleted.
+  - Tests left for later at the user's request: `test_contacts_api`, `test_sample_seed` (names list
+    still has "contacts"), `test_personnel_api`, `test_users_api`, the requisitions tests (AUDITOR).
 - 2a-2 written, not committed, no tests run (the user runs tests only on request):
   - `person` replaces `personnel`, `app_users`, `role_change` (migration 0044); processes in
     `person_process` (default flag), tasks in `person_duty`, role and lead changes in `person_role_log`.
