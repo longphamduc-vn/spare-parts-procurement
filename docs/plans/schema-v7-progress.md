@@ -115,5 +115,13 @@ Updated after each step. Newest notes at the top of each section.
   OrganisationPage, SetupView, personnelImport tests (fixed in 2b / 3); the conventions guard counts
   hex colours in `BrandLogo.tsx`, another session's file.
 
+## Step 3 test plan (when the user asks)
+- Simulate a first release on an empty database, in the Setup order, through the API: Processes →
+  Organisation → People → Equipment → Models → Contacts → Users & roles. At each step try the
+  out-of-order and broken cases and expect a refusal with its code: a team without processes, a
+  person on an unknown node, an EM No with an unknown team or process, a model on a line that does
+  not run the process, deleting a process or node still used (people, equipment, models), a contact
+  without a task.
+
 ## Waiting for the user
 - Step 3 (tests and checks) when the user asks.
