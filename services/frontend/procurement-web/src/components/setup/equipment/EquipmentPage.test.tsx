@@ -49,7 +49,7 @@ vi.mock('../../../context/MasterDataContext', () => ({
     sync: { mode: 'server', error: null, problems: [], saving: false },
   }),
 }));
-const processes = [{ code: 'PA', name: 'Assembly', sortOrder: 1, active: true }, { code: 'PB', name: 'Bonding', sortOrder: 2, active: true }];
+const processes = [{ code: 'PA', name: 'Assembly', active: true }, { code: 'PB', name: 'Bonding', active: true }];
 const emIndex = indexEmNos(emNos);
 
 const table = () => screen.getByRole('table', { name: 'Table' });

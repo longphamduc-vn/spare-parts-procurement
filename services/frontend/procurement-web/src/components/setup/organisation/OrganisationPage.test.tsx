@@ -15,8 +15,8 @@ vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 const getToken = () => 'tok';
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
 const processes = [
-  { code: 'PA', name: 'Press', sortOrder: 1, active: true },
-  { code: 'PB', name: 'Bond', sortOrder: 2, active: true },
+  { code: 'PA', name: 'Press', active: true },
+  { code: 'PB', name: 'Bond', active: true },
 ];
 const reload = vi.fn(async () => undefined);
 vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => ({ processes, reload }) }));

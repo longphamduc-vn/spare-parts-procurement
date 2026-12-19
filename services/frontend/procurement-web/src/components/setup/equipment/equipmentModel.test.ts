@@ -14,7 +14,7 @@ const lines: LineConfig[] = [
   { id: '#202', factoryId: 'HW', processes: ['PB'], active: true },
   { id: '#201', factoryId: 'HW', processes: ['PA', 'PB'], models: ['M1', 'M2'], active: true },
 ];
-const processes = [{ code: 'PA', name: 'Assembly', sortOrder: 1, active: true }, { code: 'PB', name: 'Bonding', sortOrder: 2, active: true }];
+const processes = [{ code: 'PA', name: 'Assembly', active: true }, { code: 'PB', name: 'Bonding', active: true }];
 const rows = equipmentRows(
   [em('1'), em('2', { budgetCode: 'X9' }), em('3', { team: 'GONE', process: 'PC' }), em('4', { line: '#299' })],
   [team],

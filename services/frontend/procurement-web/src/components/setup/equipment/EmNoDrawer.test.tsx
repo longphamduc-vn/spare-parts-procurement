@@ -18,7 +18,7 @@ const stored: EmNoRecord = {
 };
 const saveBatch = vi.fn<(kind: string, upserts: Record<string, unknown>[], deletes: string[]) => Promise<MasterError[]>>();
 const master = {
-  processes: [{ code: 'PA', name: 'Process A', sortOrder: 1, active: true }, { code: 'PE', name: 'Process E', sortOrder: 5, active: true }],
+  processes: [{ code: 'PA', name: 'Process A', active: true }, { code: 'PE', name: 'Process E', active: true }],
   lines: [{ id: '#201', factoryId: 'HW', processes: ['PA'], active: true }],
   teams: [team('T1', '62700'), team('T2', '62800')],
   emNos: [stored],
