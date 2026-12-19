@@ -132,5 +132,15 @@ Updated after each step. Newest notes at the top of each section.
   not run the process, deleting a process or node still used (people, equipment, models), a contact
   without a task.
 
+## Step 3 done (commit b3ddf65)
+- Sample data out of the app: personas and processes come from test fixtures (`offlineData`);
+  `emNoMasterData.ts` replaced by `src/test/fixtures/em-nos.json` (37 EM Nos).
+- Web: tsc clean, 674 tests pass; only the conventions guard fails, on another session's
+  `BrandLogo.tsx` and `Sidebar.tsx` edits. Backend: ruff, limits, mypy, openapi, 270 tests pass.
+- `tests/test_first_release.py` runs the Setup order on an empty database. Every broken case is
+  refused with its code. It found one gap, now closed: deleting the last EM No of a line, or moving
+  it to another process, left that line's models without the process (now `IN_USE`).
+- Fixed on the way: a login name used twice in a People batch gave a 500 (now `SSOID_TAKEN`).
+
 ## Waiting for the user
-- Step 3 (tests and checks) when the user asks.
+- A fresh database without sample seed, to try the release order by hand (needs a restart).
