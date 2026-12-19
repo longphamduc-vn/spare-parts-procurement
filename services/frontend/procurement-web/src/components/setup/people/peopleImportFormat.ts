@@ -1,4 +1,6 @@
 import { stampedFileName } from '../../../utils/csv';
+import { PERSONNEL_ROLE_ORDER } from '../../../utils/permissions';
+import type { XlsxSheetOptions } from '../../../utils/xlsx';
 import type { PersonnelMember } from '../../../types/personnel';
 import { parseDelimited } from '../../../utils/csv';
 import { errorRowsTable } from '../../../utils/importErrors';
@@ -15,8 +17,17 @@ export const PEOPLE_TEMPLATE: readonly (readonly string[])[] = [
 ];
 
 /** The template file, the same from the toolbar and from the import dialog. */
-/** The template and its file name, stamped with the time it is saved. */
-export const peopleTemplateFile = () => ({ fileName: stampedFileName('people_template', 'xlsx'), rows: PEOPLE_TEMPLATE });
+/** The template and its file name, stamped with the time it is saved, shared by toolbar and modal. */
+export const peopleTemplateFile = (hints?: Readonly<Record<number, string>>) => ({
+  fileName: stampedFileName('people_template', 'xlsx'),
+  rows: PEOPLE_TEMPLATE,
+  sheet: {
+    required: [0, 1, 2],
+    lists: { 7: [...PERSONNEL_ROLE_ORDER] },
+    textCols: [1, 4],
+    ...(hints ? { hints } : {}),
+  } satisfies XlsxSheetOptions,
+});
 
 export interface PeopleImportRow {
   line: number;

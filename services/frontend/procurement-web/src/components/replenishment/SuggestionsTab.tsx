@@ -20,6 +20,7 @@ import { useViewState } from '../../hooks/useViewState';
 import { useFollowedState } from '../../hooks/useFollowedState';
 import { verdictOf } from '../../utils/qcodeVerdict';
 import { displayPrice } from '../../utils/displayPrice';
+import { stampedFileName } from '../../utils/csv';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import {
   SUGGESTION_DESC_FIRST,
@@ -162,15 +163,15 @@ export const SuggestionsTab: React.FC<{ onOpenCart: () => void; onOpenRules: () 
 
   const dueList = visible.map((r) => r.s).filter((s) => s.urgency !== 'UPCOMING' && !s.inPrepList && !s.blocked);
 
-  const exportShown = () =>
-    download(
-      `purchase_suggestions_${new Date().toISOString().slice(0, 10)}.xlsx`,
-      suggestionsTable(shown, {
-        header: EXPORT_COLUMNS.map((k) => t(`suggestions.export.${k}`)),
-        urgency: (u) => t(`suggestions.urgency${u}`),
-        team: teamName,
-      }),
-    );
+  const exportShown = () => {
+    const table = suggestionsTable(shown, {
+      header: EXPORT_COLUMNS.map((k) => t(`suggestions.export.${k}`)),
+      urgency: (u) => t(`suggestions.urgency${u}`),
+      team: teamName,
+    });
+    const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Suggestion field: ${h} (read-only).`]));
+    download(stampedFileName('purchase_suggestions', 'xlsx'), table, 'Suggestions', { columnHints: true, hints, textCols: [0, 1] });
+  };
 
   // The screen's actions sit on the tab line, as in Part lookup; the card below finds and filters.
   const actions = (

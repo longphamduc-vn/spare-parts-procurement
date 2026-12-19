@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
-import { stampedFileName } from '../../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../../utils/csv';
+import { errorRowsTable } from '../../../utils/importErrors';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
 import { IMPORT_COLUMNS, parseModelImport, type ImportRow } from './modelsFile';
 
@@ -20,11 +21,22 @@ export const ModelsImportModal: React.FC<{ onApply: (rows: ImportRow[]) => void;
   const columns: ImportColumnHelp[] = IMPORT_COLUMNS.map((c) => ({ title: t(`models.col.${c}`), required: c !== 'planned', values: t(`models.import.col.${c}`) }));
   const describe = (r: ImportRow) => r.problems.map((p) => t(`models.import.problem.${p}`)).join(' · ');
 
+  const table = useMemo(() => (text.trim() ? parseDelimited(text.trim()) : []), [text]);
+  const errorRows = useMemo(() => {
+    const byLine = new Map<number, string[]>();
+    for (const r of bad) byLine.set(r.line, r.problems.map((p) => t(`models.import.problem.${p}`)));
+    return errorRowsTable(table, byLine);
+  }, [bad, table, t]);
+
   return (
     <ImportDialog
       title={t('models.import.title')}
       intro={t('models.import.intro')}
-      template={{ fileName: stampedFileName('models_template', 'xlsx'), rows: template }}
+      template={{
+        fileName: stampedFileName('models_template', 'xlsx'),
+        rows: template,
+        sheet: { lists: { 3: ['Y', 'N'] } },
+      }}
       columns={columns}
       placeholder={header.join('\t')}
       text={text}
@@ -42,8 +54,8 @@ export const ModelsImportModal: React.FC<{ onApply: (rows: ImportRow[]) => void;
           <p className="text-slate-600 dark:text-slate-300">{t('models.import.ready', { n: good })}</p>
         )
       }
-      errorRows={bad.length ? [[t('importer.colLine'), ...header, t('setup.processes.import.problems')], ...bad.map((r) => [String(r.line), r.lineId, r.process, r.model, r.isPlanned ? 'Y' : 'N', describe(r)])] : []}
-      errorFileName="models_import_errors.xlsx"
+      errorRows={errorRows}
+      errorFileName={stampedFileName('models_import_errors', 'xlsx')}
       applyLabel={t('models.import.apply', { n: good })}
       canApply={good > 0}
       onApply={() => {

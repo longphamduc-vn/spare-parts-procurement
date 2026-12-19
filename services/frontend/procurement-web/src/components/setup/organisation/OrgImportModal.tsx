@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { stampedFileName } from '../../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../../utils/csv';
+import { errorRowsTable } from '../../../utils/importErrors';
+import { ORG_LEVELS } from '../../../services/orgApi';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
 import type { Draft } from './orgDraft';
 import { IMPORT_COLUMNS, importTemplate, parseOrgImport, type ImportRow } from './orgImport';
@@ -48,15 +50,25 @@ export const OrgImportModal: React.FC<{ draft: Draft; onApply: (rows: ImportRow[
     required: REQUIRED.has(c),
     values: t(`setup.org.import.col.${c}`),
   }));
-  const errorRows = bad.length
-    ? [[t('importer.colLine'), t('setup.org.col.code'), t('setup.org.import.problems')], ...bad.map((r) => [String(r.line), r.code, r.problems.map((p) => t(`setup.org.import.problem.${p}`)).join(' · ')])]
-    : [];
+  const table = useMemo(() => (text.trim() ? parseDelimited(text.trim()) : []), [text]);
+  const errorRows = useMemo(() => {
+    const byLine = new Map<number, string[]>();
+    for (const r of bad) byLine.set(r.line, r.problems.map((p) => t(`setup.org.import.problem.${p}`)));
+    return errorRowsTable(table, byLine);
+  }, [bad, table, t]);
 
   return (
     <ImportDialog
       title={t('setup.org.import.title')}
       intro={t('setup.org.import.intro')}
-      template={{ fileName: stampedFileName('organisation_template', 'xlsx'), rows: template }}
+      template={{
+        fileName: stampedFileName('organisation_template', 'xlsx'),
+        rows: template,
+        sheet: {
+          lists: { 0: [...ORG_LEVELS], 6: ['Y', 'N'] },
+          textCols: [1, 2, 3],
+        },
+      }}
       columns={columns}
       notes={<p>{t('setup.org.import.note')}</p>}
       placeholder={template[0].join('\t')}
@@ -73,7 +85,7 @@ export const OrgImportModal: React.FC<{ draft: Draft; onApply: (rows: ImportRow[
       }
       status={parsed.headerOk ? t('setup.org.import.status', { rows: parsed.rows.length, errors: bad.length }) : undefined}
       errorRows={errorRows}
-      errorFileName="organisation_import_errors.xlsx"
+      errorFileName={stampedFileName('organisation_import_errors', 'xlsx')}
       applyLabel={t('setup.org.import.apply', { n: good })}
       canApply={parsed.headerOk && good > 0}
       onApply={() => {

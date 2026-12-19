@@ -17,7 +17,8 @@ import { DrawingCompareProvider } from '../qcode/drawingCompare';
 import { DetailTarget } from '../qcode/ItemBadges';
 import { QCodeDetailDrawer } from '../qcode/QCodeDetailDrawer';
 import { RuleDrawer } from '../replenishment/RuleDrawer';
-import { downloadCsv } from '../../utils/csv';
+import { useDownloadTable } from '../../hooks/useDownloadTable';
+import { stampedFileName } from '../../utils/csv';
 import { parseCodeList } from '../../utils/qcodeFilters';
 import { useQCodeEmsData } from '../../hooks/useQCodeEmsData';
 import { useCodeList, useDrawingThumbs, useQCodeResults, useQCodeSelection } from '../qcode/lookup/useQCodeLookup';
@@ -35,6 +36,7 @@ export const QCodeLookupView: React.FC = () => {
   const can = usePermissions();
   const { customNames, setCustomName, rulesByCode, groupByCode, addToCart, openReqsByCode } = useReplenishment();
   const notify = useToast();
+  const download = useDownloadTable();
 
   const list = useCodeList();
   const { parsedCodes } = list;
@@ -104,8 +106,11 @@ export const QCodeLookupView: React.FC = () => {
     });
   };
 
-  const exportCsv = (items: NexacroItemInfo[]) =>
-    downloadCsv(`qcode_export_${new Date().toISOString().slice(0, 10)}.csv`, qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode }));
+  const exportCsv = (items: NexacroItemInfo[]) => {
+    const table = qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode });
+    const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Item field: ${h} (read-only).`]));
+    download(stampedFileName('qcode_export', 'xlsx'), table, 'Q-Codes', { columnHints: true, hints, textCols: [0] });
+  };
 
   const rowActions: QCodeRowActions = {
     openDetail,

@@ -13,7 +13,8 @@ import { useSgStore } from '../../hooks/useSgStore';
 import { useToast } from '../common/Toast';
 import { EmptyState } from '../common/EmptyState';
 import { lookupQCode } from '../../data/nexacroItems';
-import { downloadCsv } from '../../utils/csv';
+import { useDownloadTable } from '../../hooks/useDownloadTable';
+import { stampedFileName } from '../../utils/csv';
 import { groupName, totalOf } from './ReasonMatrix';
 import {
   agendaRows,
@@ -39,6 +40,7 @@ const DETAILS_OPEN_KEY = 'ops_procurement_leader_details_open';
 export const LeaderSessionPanel: React.FC = () => {
   const { requisitions, currentTeam, teamsList, demandReasons, recordLeaderSession } = useProcurement();
   const notify = useToast();
+  const download = useDownloadTable();
   const navigate = useNavigate();
   const perms = usePermissions();
   const canRecord = perms.recordLeaderStep;
@@ -408,7 +410,11 @@ export const LeaderSessionPanel: React.FC = () => {
         </button>
         <button
           type="button"
-          onClick={() => downloadCsv(`${sessionCode}-leader-review.csv`, agendaRows(agenda, session, demandLabel, stockOf))}
+          onClick={() => {
+            const table = agendaRows(agenda, session, demandLabel, stockOf);
+            const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Review field: ${h} (read-only).`]));
+            download(stampedFileName(`${sessionCode}-leader-review`, 'xlsx'), table, 'Leader review', { columnHints: true, hints });
+          }}
           disabled={!agenda.length}
           className="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-100 hover:bg-slate-700 dark:hover:bg-slate-200 font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
         >

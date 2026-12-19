@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { CloudDownload, Download, FileDown, FileSpreadsheet, FileUp, RefreshCw, Save, Trash2, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import { translator } from '../../../i18n/translate';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { usePermissions } from '../../../hooks/usePermissions';
 import type { Translate } from '../../../i18n/translate';
 import type { PersonnelMember, PersonnelRole } from '../../../types/personnel';
-import { downloadCsv, stampedFileName } from '../../../utils/csv';
+import { stampedFileName } from '../../../utils/csv';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel } from '../../../utils/permissions';
 import { DUTY_FUNCTIONS, type DutyFunction } from '../../../utils/duties';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
@@ -24,7 +25,8 @@ import type { SectionTabs } from '../sectionTabs';
 import { useReportUnsaved } from '../unsavedChanges';
 import { lineAsPerson, nodeText, type OrgIndex } from './peopleDraft';
 import { PEOPLE_CHIPS, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from './peopleModel';
-import { PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
+import { mergeSheetOptionsFromColumns } from '../../common/ImportDialog';
+import { PEOPLE_IMPORT_COLUMNS, PEOPLE_IMPORT_KEYS, PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
 import { PeopleEmsModal } from './PeopleEmsModal';
 import { PeopleGrid } from './PeopleGrid';
 import { dutyLabel } from './peopleCells';
@@ -87,7 +89,15 @@ const PeopleActions: React.FC<ToolbarProps> = ({ editor, canEdit, onExport, onDi
     { id: 'export', label: t('setup.menu.export'), icon: icon(Download), onSelect: onExport, disabled: empty, title: empty ? t('setup.exportEmpty') : undefined },
     ...(canEdit
       ? [
-          { id: 'template', label: t('setup.menu.template'), icon: icon(FileDown), onSelect: () => download(peopleTemplateFile().fileName, PEOPLE_TEMPLATE, t('setup.people.import.title')) },
+          { id: 'template', label: t('setup.menu.template'), icon: icon(FileDown), onSelect: () => {
+        const tpl = peopleTemplateFile();
+        const cols = PEOPLE_IMPORT_COLUMNS.map((title, i) => ({
+          title,
+          required: i < 3,
+          values: t(`setup.people.import.col.${PEOPLE_IMPORT_KEYS[i]}`),
+        }));
+        download(tpl.fileName, tpl.rows, t('setup.people.import.title'), mergeSheetOptionsFromColumns(cols, tpl.sheet));
+      } },
           { id: 'import', label: t('setup.menu.import'), icon: icon(FileUp), onSelect: () => onDialog('import') },
         ]
       : []),
@@ -147,9 +157,15 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const editor = usePeopleEditor();
   useReportUnsaved(sections?.active, editor.changes);
   const [dialog, setDialog] = useState<'ems' | 'import' | null>(null);
+  const download = useDownloadTable();
   const canEdit = can.editPersonnel;
   const { selected } = editor.selection;
-  const exportRows = (rows: readonly PersonnelMember[]) => downloadCsv(stampedFileName('people_export', 'csv'), peopleCsvRows(rows, csvLabels(t, editor.org)));
+  const en = translator('en');
+  const exportRows = (rows: readonly PersonnelMember[]) => {
+    const table = peopleCsvRows(rows, csvLabels(en, editor.org));
+    const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Exported column: ${h}`]));
+    download(stampedFileName('people_export', 'xlsx'), table, en('setup.people.tab'), { columnHints: true, hints, textCols: [0] });
+  };
   const shown = editor.rows.map(lineAsPerson);
 
   return (

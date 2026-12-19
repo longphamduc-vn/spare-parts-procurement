@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
-import { downloadCsv, stampedFileName } from '../../../utils/csv';
+import { stampedFileName } from '../../../utils/csv';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
@@ -21,7 +21,8 @@ import { EquipmentTable } from './EquipmentTable';
 import { EquipmentTree } from './EquipmentTree';
 import { LineDrawer } from './LineDrawer';
 import { EmNoImportModal } from './EmNoImportModal';
-import { emNoTemplate, emNoTemplateFile } from './emNoImportFormat';
+import { emNoColumnHelp, emNoTemplate, emNoTemplateFile } from './emNoImportFormat';
+import { mergeSheetOptionsFromColumns } from '../../common/ImportDialog';
 import { ScopeFilter } from '../ScopeFilter';
 import { useEquipment } from './useEquipment';
 
@@ -35,7 +36,18 @@ const EquipmentToolbar: React.FC<{ eq: Equipment; sections?: SectionTabs; onImpo
     { id: 'export', label: t('common.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: onExport, disabled: !eq.rows.length, title: eq.rows.length ? undefined : t('setup.exportEmpty') },
     ...(onImport
       ? [
-          { id: 'template', label: t('common.template'), icon: <FileDown className="w-3.5 h-3.5" />, onSelect: () => download(emNoTemplateFile(), emNoTemplate(master), t('emNo.importTitle')) },
+          {
+            id: 'template',
+            label: t('common.template'),
+            icon: <FileDown className="w-3.5 h-3.5" />,
+            onSelect: () =>
+              download(
+                emNoTemplateFile(),
+                emNoTemplate(master),
+                t('emNo.importTitle'),
+                mergeSheetOptionsFromColumns(emNoColumnHelp(t), { textCols: [0] }),
+              ),
+          },
           { id: 'import', label: t('common.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport },
         ]
       : []),
@@ -122,10 +134,18 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
   const { t } = useLanguage();
   const can = usePermissions();
   const eq = useEquipment();
+  const download = useDownloadTable();
   const [importOpen, setImportOpen] = useState(false);
   const canEditEmNo = can.editEmNo;
   const { selected } = eq.selection;
-  const exportRows = (rows: readonly EquipmentRow[]) => downloadCsv(stampedFileName('em_no_export', 'csv'), equipmentCsvRows(rows));
+  const exportRows = (rows: readonly EquipmentRow[]) => {
+    const table = equipmentCsvRows(rows);
+    const derived = new Set(['Factory', 'Shop', 'Group Line', 'Floor', 'Line']);
+    const hints = Object.fromEntries(
+      (table[0] ?? []).map((h, i) => [i, derived.has(h) ? 'Derived from EM No (read-only).' : h === 'EM No' ? 'Required. 14-char equipment code.' : `EM No field: ${h}.`]),
+    );
+    download(stampedFileName('em_no_export', 'xlsx'), table, t('setup.equipment.tab'), { columnHints: true, hints, required: [0], textCols: [0] });
+  };
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">

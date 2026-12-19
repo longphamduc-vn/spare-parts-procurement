@@ -129,7 +129,8 @@ describe('EquipmentPage: delete, import, read-only', () => {
 
   it('imports pasted EM Nos: preview with row errors, then saves the good rows', async () => {
     render(<EquipmentPage />);
-    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Import/ }));
     const paste = 'em_no\tprocess\tmachine\tteam\nHWBMTL21EC0104\tPA\tCLEAN\tAssembly Team 1\nHWBMTL21EC0105\tZZ\tCLEAN\tT1';
     fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: paste } });
     fireEvent.click(screen.getByText('Check rows'));
@@ -144,9 +145,11 @@ describe('EquipmentPage: delete, import, read-only', () => {
     perms = permissionsFor('VIEWER');
     render(<EquipmentPage />);
     expect(screen.getByText('Lines are maintained by LEC; EM Nos by engineers and LEC.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /New EM No/ })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.getByRole('button', { name: /Export/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    expect(screen.getByRole('menuitem', { name: /Export/ })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /Import/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Template/ })).toBeNull();
   });
 });

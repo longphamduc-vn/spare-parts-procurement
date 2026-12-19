@@ -21,6 +21,7 @@ import { ReassignDialog } from '../requisitions/ReassignDialog';
 import { ReviewBatchBar } from '../requisitions/ReviewBatchBar';
 import { CostFeedbackImportDialog } from '../requisitions/CostFeedbackImportDialog';
 import { matchesPoCheck, type PoCheckFilter } from '../requisitions/poCheck';
+import { stampedFileName } from '../../utils/csv';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import { buildCostExportRows } from '../../utils/costFeedback';
 import { money, sortRequisitions, type Perspective, type RequisitionSortField } from '../requisitions/requisitionList';
@@ -224,7 +225,14 @@ export const RequisitionsView: React.FC = () => {
                   <button
                     type="button"
                     disabled={filteredItems.length === 0}
-                    onClick={() => downloadTable(`appraisal-for-cost-${new Date().toISOString().slice(0, 10)}.xlsx`, buildCostExportRows(filteredItems), 'CostAppraisal')}
+                    onClick={() => {
+                      const table = buildCostExportRows(filteredItems);
+                      const editable = new Set(['Cost Decision', 'Agreed Unit Price', 'Cost Reviewer', 'Cost Feedback']);
+                      const hints = Object.fromEntries(
+                        (table[0] ?? []).map((h, i) => [i, editable.has(String(h)) ? `Editable: ${h}.` : `Read-only (${h}).`]),
+                      );
+                      downloadTable(stampedFileName('appraisal_for_cost', 'xlsx'), table, 'CostAppraisal', { columnHints: true, hints, textCols: [0] });
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5" /> {t('reviewList.costExchange.exportBtn')}
@@ -392,9 +400,14 @@ export const RequisitionsView: React.FC = () => {
           isPoRequest={perspective === 'PO_REQUEST'}
           poCheckFilter={poCheckFilter}
           poReadyCount={perspective === 'PO_REQUEST' ? poReady.length : undefined}
-          onExportSelectedCost={() =>
-            downloadTable(`appraisal-for-cost-${new Date().toISOString().slice(0, 10)}.xlsx`, buildCostExportRows(selectedVisible), 'CostAppraisal')
-          }
+          onExportSelectedCost={() => {
+            const table = buildCostExportRows(selectedVisible);
+            const editable = new Set(['Cost Decision', 'Agreed Unit Price', 'Cost Reviewer', 'Cost Feedback']);
+            const hints = Object.fromEntries(
+              (table[0] ?? []).map((h, i) => [i, editable.has(String(h)) ? `Editable: ${h}.` : `Read-only (${h}).`]),
+            );
+            downloadTable(stampedFileName('appraisal_for_cost', 'xlsx'), table, 'CostAppraisal', { columnHints: true, hints, textCols: [0] });
+          }}
           confirmApprove={b.confirmApprove}
           onConfirmApprove={b.setConfirmApprove}
           onApprove={b.handlers.handleApprove}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CloudDownload, Download, FileSpreadsheet, FileUp, Network, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { translator } from '../../../i18n/translate';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
@@ -27,11 +28,18 @@ const ExcelMenu: React.FC<{ editor: OrgEditor; onImport?: () => void }> = ({ edi
   const { t } = useLanguage();
   const download = useDownloadTable();
   const rows = exportRows(editor.draft);
+  const en = translator('en');
   const save = () =>
     download(
       stampedFileName('organisation', 'xlsx'),
-      [EXPORT_COLUMNS.map((c) => t(`setup.org.export.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
-      t('setup.org.tab'),
+      [EXPORT_COLUMNS.map((c) => en(`setup.org.export.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
+      en('setup.org.tab'),
+      {
+        columnHints: true,
+        required: [0, 1, 2],
+        textCols: [1, 2, 3],
+        hints: Object.fromEntries(EXPORT_COLUMNS.map((c, i) => [i, en(`setup.org.import.col.${c}`)])),
+      },
     );
   const items: MenuItem[] = [
     { id: 'export', label: t('setup.menu.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: save, disabled: !rows.length, title: rows.length ? undefined : t('setup.exportEmpty') },

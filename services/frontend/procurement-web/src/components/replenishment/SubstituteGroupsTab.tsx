@@ -14,6 +14,7 @@ import { NEXACRO_ITEMS_DB, lookupQCode } from '../../data/nexacroItems';
 import type { SubstituteDirection, SubstituteGroup } from '../../types/replenishment';
 import { parseCodeList } from '../../utils/qcodeFilters';
 import { SUBSTITUTE_TEMPLATE, exportGroupsTable, findGroupConflicts, proposeGroupsFromEms } from '../../utils/substitutes';
+import { stampedFileName } from '../../utils/csv';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import { ReadOnlyNotice } from '../common/Tabs';
 
@@ -189,7 +190,15 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
       <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('groups.shown', { shown: visible.length, total: groups.length })}</span>
       <button
         type="button"
-        onClick={() => download(`substitute_groups_${new Date().toISOString().slice(0, 10)}.xlsx`, exportGroupsTable(groups), 'Substitute groups')}
+        onClick={() => {
+          const table = exportGroupsTable(groups);
+          const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
+          download(stampedFileName('substitute_groups', 'xlsx'), table, 'Substitute groups', {
+            columnHints: true,
+            required: [0, 1],
+            hints,
+          });
+        }}
         disabled={groups.length === 0}
         className={`${buttonClass.secondary} whitespace-nowrap`}
       >
@@ -197,7 +206,18 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
       </button>
       {canEdit && (
         <>
-          <button type="button" onClick={() => download('substitute_groups_template.xlsx', SUBSTITUTE_TEMPLATE, 'Substitute groups')} className={`${buttonClass.secondary} whitespace-nowrap`}>
+          <button
+            type="button"
+            onClick={() => {
+              const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
+              download(stampedFileName('substitute_groups_template', 'xlsx'), SUBSTITUTE_TEMPLATE, 'Substitute groups', {
+                columnHints: true,
+                required: [0, 1],
+                hints,
+              });
+            }}
+            className={`${buttonClass.secondary} whitespace-nowrap`}
+          >
             <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
           </button>
           <button type="button" onClick={() => setImporting(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>

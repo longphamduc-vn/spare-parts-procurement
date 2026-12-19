@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { stampedFileName } from '../../utils/csv';
+import { ERRORS_COLUMN } from '../../utils/importErrors';
 import { ImportDialog } from '../common/ImportDialog';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../common/Toast';
@@ -28,7 +30,7 @@ export const CostFeedbackImportDialog: React.FC<Props> = ({ requisitions, onRevi
   const errorRows = useMemo(() => {
     if (!invalid.length) return [];
     return [
-      [...COST_TEMPLATE_HEADERS, 'Errors'],
+      [...COST_TEMPLATE_HEADERS, ERRORS_COLUMN],
       ...invalid.map((r) => [
         r.code,
         r.outcome ?? (r.raw[1] ?? ''),
@@ -68,12 +70,13 @@ export const CostFeedbackImportDialog: React.FC<Props> = ({ requisitions, onRevi
       title={t('reviewList.costExchange.importTitle')}
       intro={t('reviewList.costExchange.importIntro')}
       template={{
-        fileName: 'cost-feedback-template.xlsx',
+        fileName: stampedFileName('cost_feedback_template', 'xlsx'),
         rows: [
           [...COST_TEMPLATE_HEADERS],
           ['REQ-2026-001', 'APPROVE', '95', 'Cost Team', 'Agreed unit price'],
           ['REQ-2026-002', 'CHANGES', '', 'Cost Team', 'Please clarify requested quantity'],
         ],
+        sheet: { lists: { 1: ['APPROVE', 'CHANGES', 'REJECT'] }, textCols: [0] },
       }}
       columns={[
         { title: 'REQ', required: true, values: t('reviewList.costExchange.colReq') },
@@ -86,7 +89,7 @@ export const CostFeedbackImportDialog: React.FC<Props> = ({ requisitions, onRevi
       text={text}
       onText={setText}
       errorRows={errorRows}
-      errorFileName="cost-feedback-errors.xlsx"
+      errorFileName={stampedFileName('cost_feedback_errors', 'xlsx')}
       applyLabel={t('reviewList.costExchange.apply', { count: valid.length })}
       canApply={valid.length > 0}
       onApply={apply}

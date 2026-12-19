@@ -531,11 +531,12 @@ export function ruleTemplateTable(example: TemplateExample): string[][] {
  * How the template and the export look in Excel: the instruction row, dropdowns for the columns with
  * fixed values, locked information columns, and the required columns' headers highlighted.
  */
-export function ruleSheetOptions(example: TemplateExample, notice: string): XlsxSheetOptions {
+export function ruleSheetOptions(example: TemplateExample, notice: string, hints?: Readonly<Record<number, string>>): XlsxSheetOptions {
   const at = (key: RuleColumn) => RULE_TEMPLATE_LAYOUT.findIndex((c) => c.key === key);
   const all = RULE_TEMPLATE_LAYOUT.map((c, i) => ({ c, i }));
   return {
-    notice,
+    // Prefer the per-column hint row when provided so instructions are not duplicated across two yellow rows.
+    ...(hints ? { hints, columnHints: true } : { notice }),
     lists: {
       [at('team')]: example.teams,
       [at('process')]: example.processes,

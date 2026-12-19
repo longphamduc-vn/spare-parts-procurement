@@ -8,7 +8,7 @@ import { useToast } from '../common/Toast';
 import { ImportDialog, ImportColumnHelp } from '../common/ImportDialog';
 import { lookupQCode } from '../../data/nexacroItems';
 import { useItemCheck } from '../../hooks/useItemCheck';
-import { parseDelimited } from '../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../utils/csv';
 import { errorRowsTable } from '../../utils/importErrors';
 import { ImportMode, ImportPreview, RULE_TEMPLATE_LAYOUT, applyRuleImport, dropNoticeRows, noticeRowCount, previewRuleImport, ruleSheetOptions, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
 
@@ -168,10 +168,11 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
     </>
   );
 
+  const hints = Object.fromEntries(RULE_TEMPLATE_LAYOUT.map((c, i) => [i, t(`ruleImport.col.${c.key}`)]));
   return (
     <ImportDialog
       title={t('ruleImport.title')}
-      template={{ fileName: 'replenishment_rules_template.xlsx', rows: ruleTemplateTable(example), sheet: ruleSheetOptions(example, t('ruleImport.sheetNotice')) }}
+      template={{ fileName: stampedFileName('replenishment_rules_template', 'xlsx'), rows: ruleTemplateTable(example), sheet: ruleSheetOptions(example, t('ruleImport.sheetNotice'), hints) }}
       columns={columns}
       notes={<p>{t('ruleImport.notes')}</p>}
       placeholder={RULE_TEMPLATE_LAYOUT.map((c) => c.title).join('\t')}
@@ -180,7 +181,7 @@ export const RuleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
       preview={previewBody}
       status={check.checking ? t('importer.checkingCodes', { n: unknownCodes.length }) : null}
       errorRows={errorRows}
-      errorFileName="replenishment_rules_errors.xlsx"
+      errorFileName={stampedFileName('replenishment_rules_errors', 'xlsx')}
       applyLabel={t('ruleImport.apply', { n: valid })}
       canApply={valid > 0 && !check.checking}
       onApply={apply}

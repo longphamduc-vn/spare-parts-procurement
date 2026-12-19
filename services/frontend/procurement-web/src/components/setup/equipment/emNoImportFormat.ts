@@ -12,6 +12,14 @@ import { stampedFileName } from '../../../utils/csv';
 /** The template's file name, stamped with the time it is saved. */
 export const emNoTemplateFile = () => stampedFileName('em_no_template', 'xlsx');
 
+type Column = (typeof EM_NO_INPUT_COLUMNS)[number];
+const REQUIRED: readonly Column[] = ['em_no', 'process', 'machine', 'team'];
+/** Title Case labels for Excel export/template; parser normalizes spaces to '_' so old snake_case files keep importing. */
+const HEADER_LABEL: Record<Column, string> = {
+  em_no: 'EM No', process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly', element: 'Element',
+  maker: 'Maker', team: 'Team',
+};
+
 /** The header and one example row, with a process and a team that exist, so the example imports as it is. */
 export function emNoTemplate(master: Pick<MasterData, 'processes' | 'teams'>): string[][] {
   const process = master.processes.find((p) => p.active)?.name ?? 'Assembly';
@@ -19,11 +27,8 @@ export function emNoTemplate(master: Pick<MasterData, 'processes' | 'teams'>): s
   const example = emNoRecord({
     emNo: 'HWBMTL21EC0101', process, machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1', element: '', maker: 'MAKER-01', team,
   });
-  return [[...EM_NO_INPUT_COLUMNS], emNoInputRow(example)];
+  return [EM_NO_INPUT_COLUMNS.map((c) => HEADER_LABEL[c]), emNoInputRow(example)];
 }
-
-type Column = (typeof EM_NO_INPUT_COLUMNS)[number];
-const REQUIRED: readonly Column[] = ['em_no', 'process', 'machine', 'team'];
 
 /** Help text key (`setup.equipment.import.col.<key>`) of each column. */
 const HELP_KEY: Record<Column, string> = {
@@ -32,7 +37,7 @@ const HELP_KEY: Record<Column, string> = {
 };
 
 export const emNoColumnHelp = (t: (key: string) => string) =>
-  EM_NO_INPUT_COLUMNS.map((title) => ({ title, required: REQUIRED.includes(title), values: t(`setup.equipment.import.col.${HELP_KEY[title]}`) }));
+  EM_NO_INPUT_COLUMNS.map((col) => ({ title: HEADER_LABEL[col], required: REQUIRED.includes(col), values: t(`setup.equipment.import.col.${HELP_KEY[col]}`) }));
 
 type SaveBatch = (kind: MasterKind, upserts: ApiRow[], deletes: string[]) => Promise<MasterError[]>;
 

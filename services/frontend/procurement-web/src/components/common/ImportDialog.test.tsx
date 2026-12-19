@@ -54,4 +54,24 @@ describe('ImportDialog', () => {
     expect(await screen.findByText(/File not read: Not an Excel/)).toBeTruthy();
     expect(onText).not.toHaveBeenCalled();
   });
+
+  it('clears the file input after reading so the same file can be chosen again', async () => {
+    const onText = vi.fn();
+    const { container } = renderDialog(onText);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['Q-Code\nQCAC06726'], 'same.csv');
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(onText).toHaveBeenCalledTimes(1));
+    expect(input.value).toBe('');
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(onText).toHaveBeenCalledTimes(2));
+  });
+
+  it('strips an auto-generated HOW TO FILL IN row when loading a file', async () => {
+    const onText = vi.fn();
+    const { container } = renderDialog(onText);
+    const csv = 'HOW TO FILL IN: Amber headers must not be empty.\nQ-Code\nQCAC06726';
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File([csv], 'tpl.csv')] } });
+    await waitFor(() => expect(onText).toHaveBeenCalledWith('Q-Code\nQCAC06726'));
+  });
 });

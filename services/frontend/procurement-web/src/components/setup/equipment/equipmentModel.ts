@@ -110,4 +110,12 @@ export function equipmentTree({ lines, processes, rows, showEmpty }: TreeInput):
 }
 
 /** The export in the import's columns, so a file goes back in as it is. */
-export const equipmentCsvRows = (rows: readonly EquipmentRow[]): string[][] => [[...EM_NO_COLUMNS], ...rows.map((r) => emNoCsvRow(r.record))];
+const EM_NO_EXPORT_HEADER: Record<(typeof EM_NO_COLUMNS)[number], string> = {
+  em_no: 'EM No', factory: 'Factory', shop: 'Shop', group_line: 'Group Line', floor: 'Floor', line: 'Line',
+  process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly', element: 'Element', maker: 'Maker', team: 'Team',
+};
+
+export const equipmentCsvRows = (rows: readonly EquipmentRow[]): string[][] => [
+  EM_NO_COLUMNS.map((c) => EM_NO_EXPORT_HEADER[c]),
+  ...rows.map((r) => emNoCsvRow(r.record)),
+];

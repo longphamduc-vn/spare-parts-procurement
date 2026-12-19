@@ -4,7 +4,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../common/Toast';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import { emsPoApi, type EmsPoLine } from '../../services/emsPoApi';
-import { exportFileName, exportRows } from './poExcel';
+import { EXPORT_HEADER, exportFileName, exportRows } from './poExcel';
+import { CORRECTABLE_FIELDS } from '../../services/emsPoApi';
 import { queryOf, type PoFilters } from './poLines';
 import { SIGNED_OUT, poErrorText } from './poErrors';
 
@@ -40,7 +41,16 @@ export function usePoExport(filters: PoFilters) {
     setExporting(true);
     try {
       const { lines, total } = await readAll(token, filters);
-      download(exportFileName(), exportRows(lines), 'PO lines');
+      const firstFact = 1 + CORRECTABLE_FIELDS.length;
+      const readOnly = Array.from({ length: EXPORT_HEADER.length - firstFact }, (_, i) => firstFact + i);
+      const hints: Record<number, string> = { 0: 'Required. WO No of a stored line.' };
+      CORRECTABLE_FIELDS.forEach((f, i) => {
+        hints[1 + i] = `Editable (${f}). Leave blank to revert to EMS value.`;
+      });
+      readOnly.forEach((col) => {
+        hints[col] = 'Read-only (from EMS)';
+      });
+      download(exportFileName(), exportRows(lines), 'PO lines', { required: [0], readOnly, textCols: [0, 3], hints, columnHints: true });
       if (total > lines.length) {
         notify(t('poTracking.export.cut', 'Only the first {{n}} of {{total}} lines were exported: narrow the filters.', { n: lines.length, total }), { tone: 'warning' });
       }

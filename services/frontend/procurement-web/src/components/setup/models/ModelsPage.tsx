@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Boxes, Download, FileSpreadsheet, FileUp, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { translator } from '../../../i18n/translate';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { stampedFileName } from '../../../utils/csv';
@@ -31,8 +32,26 @@ const ExcelMenu: React.FC<{ editor: ModelsEditor; onImport?: () => void }> = ({ 
   const { t } = useLanguage();
   const download = useDownloadTable();
   const rows = exportRows(editor.rows);
+  const en = translator('en');
   const save = () =>
-    download(stampedFileName('models', 'xlsx'), [EXPORT_COLUMNS.map((c) => t(`models.col.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))], t('models.tab'));
+    download(
+      stampedFileName('models', 'xlsx'),
+      [EXPORT_COLUMNS.map((c) => en(`models.col.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
+      en('models.tab'),
+      {
+        columnHints: true,
+        required: [0, 1, 2],
+        lists: { 3: ['Y', 'N'] },
+        hints: {
+          0: en('models.import.col.line'),
+          1: en('models.import.col.process'),
+          2: en('models.import.col.model'),
+          3: en('models.import.col.planned'),
+          4: 'Read-only (last editor).',
+          5: 'Read-only (last saved time).',
+        },
+      },
+    );
   const items: MenuItem[] = [
     { id: 'export', label: t('setup.menu.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: save, disabled: !rows.length, title: rows.length ? undefined : t('setup.exportEmpty') },
     ...(onImport ? [{ id: 'import', label: t('setup.menu.import'), icon: <FileUp className="w-3.5 h-3.5" />, onSelect: onImport }] : []),

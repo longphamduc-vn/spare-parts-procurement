@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Translate } from '../../i18n/translate';
+import { stampedFileName } from '../../utils/csv';
 import { CORRECTABLE_FIELDS } from '../../services/emsPoApi';
 import { ImportDialog, type ImportColumnHelp } from '../common/ImportDialog';
 import { CORRECTION_COLUMN, TEMPLATE_ROWS, WO_COLUMN, templateFileName, type RowProblem } from './poExcel';
@@ -52,7 +53,7 @@ export const PoImportModal: React.FC<{ onDone: () => void; onClose: () => void }
     <ImportDialog
       title={t('poTracking.import.title', 'Import corrections')}
       intro={t('poTracking.import.intro', 'Edit the correction columns of an exported file (or the template) and import it. EMS is not changed.')}
-      template={{ fileName: templateFileName(), rows: TEMPLATE_ROWS }}
+      template={{ fileName: templateFileName(), rows: TEMPLATE_ROWS, sheet: { textCols: [0, 3] } }}
       columns={columns}
       notes={
         <>
@@ -70,7 +71,7 @@ export const PoImportModal: React.FC<{ onDone: () => void; onClose: () => void }
         })
         : undefined}
       errorRows={errorRows}
-      errorFileName="po_corrections_errors.xlsx"
+      errorFileName={stampedFileName('po_corrections_errors', 'xlsx')}
       applyLabel={imp.applying ? t('poTracking.import.applying', 'Importing…') : t('poTracking.import.apply', 'Import {{n}} correction(s)', { n: imp.corrections })}
       canApply={imp.canApply}
       onApply={() => void imp.apply()}

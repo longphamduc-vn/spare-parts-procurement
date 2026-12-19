@@ -22,8 +22,9 @@ import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { CodeCell, DescriptionCell } from '../qcode/table/QCodeCells';
 import { GREY_CHIP } from '../qcode/ItemBadges';
 import type { ReplenishmentRule } from '../../types/replenishment';
+import { stampedFileName } from '../../utils/csv';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
-import { exportRulesTable, ruleSheetOptions, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
+import { RULE_TEMPLATE_LAYOUT, exportRulesTable, ruleSheetOptions, ruleTemplateTable, templateExample } from '../../utils/ruleImport';
 import { useMasterData } from '../../context/MasterDataContext';
 import { NewRuleDialog } from './NewRuleDialog';
 import { periodicSchedule } from '../../utils/replenishment';
@@ -192,7 +193,10 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
   };
 
   const example = useMemo(() => templateExample(teamsList, processes, currentTeam), [teamsList, processes, currentTeam]);
-  const sheetOptions = useMemo(() => ruleSheetOptions(example, t('ruleImport.sheetNotice')), [example, t]);
+  const sheetOptions = useMemo(() => {
+    const hints = Object.fromEntries(RULE_TEMPLATE_LAYOUT.map((c, i) => [i, t(`ruleImport.col.${c.key}`)]));
+    return ruleSheetOptions(example, t('ruleImport.sheetNotice'), hints);
+  }, [example, t]);
   const ruleInfo = (r: ReplenishmentRule) => ({
     description: lookupQCode(r.itemCode)?.description,
     machine: placeById.get(r.id)?.machine,
@@ -204,7 +208,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       <span className="text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">{t('rules.shown', { shown: rows.length, total: rules.length })}</span>
       <button
         type="button"
-        onClick={() => download(`replenishment_rules_${now.toISOString().slice(0, 10)}.xlsx`, exportRulesTable(rules, leadTimeFor, (c) => customNames[c], ruleInfo), 'Rules', sheetOptions)}
+        onClick={() => download(stampedFileName('replenishment_rules', 'xlsx'), exportRulesTable(rules, leadTimeFor, (c) => customNames[c], ruleInfo), 'Rules', sheetOptions)}
         disabled={rules.length === 0}
         className={`${buttonClass.secondary} whitespace-nowrap`}
       >
@@ -212,7 +216,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
       </button>
       {canEdit && (
         <>
-          <button type="button" onClick={() => download('replenishment_rules_template.xlsx', ruleTemplateTable(example), 'Rules', sheetOptions)} className={`${buttonClass.secondary} whitespace-nowrap`}>
+          <button type="button" onClick={() => download(stampedFileName('replenishment_rules_template', 'xlsx'), ruleTemplateTable(example), 'Rules', sheetOptions)} className={`${buttonClass.secondary} whitespace-nowrap`}>
             <FileDown className="w-3.5 h-3.5" /> {t('common.template')}
           </button>
           <button type="button" onClick={() => setImportOpen(true)} className={`${buttonClass.secondary} whitespace-nowrap`}>

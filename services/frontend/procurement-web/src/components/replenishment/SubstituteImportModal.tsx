@@ -6,7 +6,7 @@ import { useToast } from '../common/Toast';
 import { ImportDialog, ImportColumnHelp } from '../common/ImportDialog';
 import { lookupQCode } from '../../data/nexacroItems';
 import { useItemCheck } from '../../hooks/useItemCheck';
-import { parseDelimited } from '../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../utils/csv';
 import { errorRowsTable } from '../../utils/importErrors';
 import type { SubstituteGroup } from '../../types/replenishment';
 import { SUBSTITUTE_TEMPLATE, previewSubstituteImport } from '../../utils/substitutes';
@@ -135,7 +135,7 @@ export const SubstituteImportModal: React.FC<{ onClose: () => void }> = ({ onClo
           : t('substituteImport.canImport', { n: valid.length, total: preview.length })
       }
       errorRows={errorRows}
-      errorFileName="substitute_groups_errors.xlsx"
+      errorFileName={stampedFileName('substitute_groups_errors', 'xlsx')}
       applyLabel={t('substituteImport.apply', { n: valid.length })}
       canApply={valid.length > 0 && !check.checking}
       onApply={apply}

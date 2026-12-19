@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Download, FileSpreadsheet, FileUp, Plus, Save, Undo2, Workflow } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { translator } from '../../../i18n/translate';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
@@ -25,11 +26,27 @@ const ExcelMenu: React.FC<{ editor: ProcessEditor; onImport?: () => void }> = ({
   const { t } = useLanguage();
   const download = useDownloadTable();
   const rows = exportRows(editor.lines, editor.usedBy);
+  const en = translator('en');
   const save = () =>
     download(
       stampedFileName('processes', 'xlsx'),
-      [EXPORT_COLUMNS.map((c) => t(`setup.processes.col.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
-      t('setup.processes.tab'),
+      [EXPORT_COLUMNS.map((c) => en(`setup.processes.col.${c}`)), ...rows.map((r) => EXPORT_COLUMNS.map((c) => r[c]))],
+      en('setup.processes.tab'),
+      {
+        columnHints: true,
+        required: [1],
+        lists: { 2: ['Y', 'N'] },
+        textCols: [0],
+        hints: {
+          0: en('setup.processes.import.col.code'),
+          1: en('setup.processes.import.col.name'),
+          2: en('setup.processes.import.col.active'),
+          3: en('setup.processes.import.col.note'),
+          4: 'Read-only (usage count).',
+          5: 'Read-only (last editor).',
+          6: 'Read-only (last saved time).',
+        },
+      },
     );
   const items: MenuItem[] = [
     { id: 'export', label: t('setup.menu.export'), icon: <Download className="w-3.5 h-3.5" />, onSelect: save, disabled: !rows.length, title: rows.length ? undefined : t('setup.exportEmpty') },

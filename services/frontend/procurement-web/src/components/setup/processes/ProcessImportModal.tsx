@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { stampedFileName } from '../../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../../utils/csv';
+import { errorRowsTable } from '../../../utils/importErrors';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
 import { IMPORT_COLUMNS, parseProcessImport, type ImportRow } from './processDraft';
 
@@ -16,11 +17,22 @@ export const ProcessImportModal: React.FC<{ onApply: (rows: ImportRow[]) => void
   const columns: ImportColumnHelp[] = IMPORT_COLUMNS.map((c) => ({ title: t(`setup.processes.col.${c}`), required: c === 'name', values: t(`setup.processes.import.col.${c}`) }));
   const describe = (r: ImportRow) => r.problems.map((p) => t(`setup.processes.problem.${p}`)).join(' · ');
 
+  const table = useMemo(() => (text.trim() ? parseDelimited(text.trim()) : []), [text]);
+  const errorRows = useMemo(() => {
+    const byLine = new Map<number, string[]>();
+    for (const r of bad) byLine.set(r.line, r.problems.map((p) => t(`setup.processes.problem.${p}`)));
+    return errorRowsTable(table, byLine);
+  }, [bad, table, t]);
+
   return (
     <ImportDialog
       title={t('setup.processes.import.title')}
       intro={t('setup.processes.import.intro')}
-      template={{ fileName: stampedFileName('processes_template', 'xlsx'), rows: template }}
+      template={{
+        fileName: stampedFileName('processes_template', 'xlsx'),
+        rows: template,
+        sheet: { lists: { 2: ['Y', 'N'] }, textCols: [0] },
+      }}
       columns={columns}
       placeholder={header.join('\t')}
       text={text}
@@ -38,8 +50,8 @@ export const ProcessImportModal: React.FC<{ onApply: (rows: ImportRow[]) => void
           <p className="text-slate-600 dark:text-slate-300">{t('setup.processes.import.ready', { n: good })}</p>
         )
       }
-      errorRows={bad.length ? [[t('importer.colLine'), t('setup.processes.col.code'), t('setup.processes.import.problems')], ...bad.map((r) => [String(r.line), r.code, describe(r)])] : []}
-      errorFileName="processes_import_errors.xlsx"
+      errorRows={errorRows}
+      errorFileName={stampedFileName('processes_import_errors', 'xlsx')}
       applyLabel={t('setup.processes.import.apply', { n: good })}
       canApply={good > 0}
       onApply={() => {

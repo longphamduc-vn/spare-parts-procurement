@@ -175,49 +175,110 @@ export function columnName(index: number): string {
 const isNumberCell = (v: XlsxCell): v is number | string =>
   typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && NUMBER_TEXT.test(v) && v.replace(/\D/g, '').length <= MAX_NUMBER_DIGITS;
 
-/** What a sheet can add on top of plain rows: an instruction row, dropdown, locked and required columns. */
+/** What a sheet can add on top of plain rows: an instruction row, dropdown, hints, locked, required and text columns. */
 export interface XlsxSheetOptions {
   /** Instruction text in a merged first row; the header row moves to row 2. */
   notice?: string;
   /** Columns (0-based) whose cells are picked from a list. */
   lists?: Readonly<Record<number, readonly string[]>>;
+  /** Columns (0-based) that show an Excel Input Message tooltip when selected (up to 255 chars). */
+  hints?: Readonly<Record<number, string>>;
+  /** When true, renders a yellow per-column guidance row directly above the header using `hints`. */
+  columnHints?: boolean;
   /** Columns that only show information: greyed and locked (the sheet is protected, without a password). */
   readOnly?: readonly number[];
   /** Columns that must not be left empty: their header is highlighted. */
   required?: readonly number[];
+  /** Columns (0-based) forced to Text format ('@') so Excel keeps leading zeros. */
+  textCols?: readonly number[];
 }
 
-// Cell styles (see STYLES_XML): header, header of a required column, editable body, locked body, notice.
-const STYLE = { header: 1, headerRequired: 2, editable: 3, locked: 4, notice: 5 } as const;
-/** Rows a dropdown reaches below the header, so a user can add rows. */
+// Cell styles (see STYLES_XML): header, header of a required column, editable body, locked body, notice, text body, unlocked text body, per-column hint.
+const STYLE = { header: 1, headerRequired: 2, editable: 3, locked: 4, notice: 5, text: 6, editableText: 7, hint: 8 } as const;
+/** Rows a dropdown / hint reaches below the header, so a user can add rows. */
 const LIST_ROWS = 2000;
+/** Excel's hard limit for inline dataValidation list formulas and input prompt text. */
+const MAX_EXCEL_VALIDATION_LEN = 255;
+
+function noticeHeight(text: string, totalColsWidth: number): number {
+  const charsPerLine = Math.max(60, Math.floor(totalColsWidth * 0.92));
+  const lines = text.split(/\r?\n/).reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / charsPerLine)), 0);
+  return Math.max(30, Math.min(144, lines * 16 + 12));
+}
+
+function hasColumnHintRow(options: XlsxSheetOptions): boolean {
+  return Boolean(options.columnHints && options.hints && Object.values(options.hints).some((v) => v.trim()));
+}
+
+function hintRowHeight(hintRow: readonly XlsxCell[], widths: readonly number[]): number {
+  let maxLines = 1;
+  hintRow.forEach((cell, c) => {
+    const text = String(cell ?? '').trim();
+    if (!text) return;
+    const perLine = Math.max(10, Math.floor((widths[c] ?? MIN_WIDTH) * 1.15));
+    const lines = text.split(/\r?\n/).reduce((sum, l) => sum + Math.max(1, Math.ceil(l.length / perLine)), 0);
+    if (lines > maxLines) maxLines = lines;
+  });
+  return Math.max(28, Math.min(96, maxLines * 13 + 8));
+}
 
 function sheetXml(rows: readonly (readonly XlsxCell[])[], options: XlsxSheetOptions = {}): string {
-  const header = options.notice ? 1 : 0;
+  const noticeCount = options.notice ? 1 : 0;
+  const hintCount = hasColumnHintRow(options) ? 1 : 0;
+  const header = noticeCount + hintCount;
   const width = Math.max(1, ...rows.map((r) => r.length));
   const readOnly = new Set(options.readOnly);
   const required = new Set(options.required);
+  const textCols = new Set(options.textCols);
   const protect = readOnly.size > 0;
+  // Bold header cells also hold the AutoFilter button (~3-4 chars wide), so give the header row extra padding.
+  // When a per-column hint row is shown, ensure narrow columns are at least 14 chars wide so hints read nicely.
   const widths = Array.from({ length: width }, (_, c) =>
-    Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, ...rows.slice(header).map((r) => String(r[c] ?? '').length + 2))),
+    Math.min(
+      MAX_WIDTH,
+      Math.max(
+        hintCount ? 14 : MIN_WIDTH,
+        ...rows.slice(header).map((r, idx) => String(r[c] ?? '').length + (idx === 0 ? 6 : 3)),
+      ),
+    ),
   );
-  const bodyStyle = (c: number) => (readOnly.has(c) ? STYLE.locked : protect ? STYLE.editable : 0);
+  const totalColsWidth = widths.reduce((sum, w) => sum + w, 0);
+  const bodyStyle = (c: number) =>
+    readOnly.has(c)
+      ? STYLE.locked
+      : protect
+        ? textCols.has(c) ? STYLE.editableText : STYLE.editable
+        : textCols.has(c) ? STYLE.text : 0;
   const cols = widths
     .map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${bodyStyle(i) ? ` style="${bodyStyle(i)}"` : ''}/>`)
     .join('');
   const body = rows
     .map((row, r) => {
+      const isNotice = r < noticeCount;
+      const isHint = r >= noticeCount && r < header;
       const cells = row
         .map((v, c) => {
           const ref = `${columnName(c)}${r + 1}`;
-          const style = r === header ? (required.has(c) ? STYLE.headerRequired : STYLE.header) : r > header ? bodyStyle(c) : STYLE.notice;
+          const style = isNotice
+            ? STYLE.notice
+            : isHint
+              ? STYLE.hint
+              : r === header
+                ? (required.has(c) ? STYLE.headerRequired : STYLE.header)
+                : bodyStyle(c);
           const s = style ? ` s="${style}"` : '';
-          if (v === undefined || v === null || v === '') return r > header && style ? `<c r="${ref}"${s}/>` : '';
-          if (r > header && isNumberCell(v)) return `<c r="${ref}"${s}><v>${Number(v)}</v></c>`;
+          if (v === undefined || v === null || v === '') return (r > header || isHint) && style ? `<c r="${ref}"${s}/>` : '';
+          if (r > header && !textCols.has(c) && isNumberCell(v)) return `<c r="${ref}"${s}><v>${Number(v)}</v></c>`;
           return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escapeXml(String(v))}</t></is></c>`;
         })
         .join('');
-      const height = r < header ? ' ht="96" customHeight="1"' : '';
+      const height = isNotice && options.notice
+        ? ` ht="${noticeHeight(options.notice, totalColsWidth)}" customHeight="1"`
+        : isHint
+          ? ` ht="${hintRowHeight(row, widths)}" customHeight="1"`
+          : r === header
+            ? ' ht="22" customHeight="1"'
+            : '';
       return `<row r="${r + 1}"${height}>${cells}</row>`;
     })
     .join('');
@@ -230,16 +291,33 @@ function sheetXml(rows: readonly (readonly XlsxCell[])[], options: XlsxSheetOpti
     ? '<sheetProtection sheet="1" objects="1" scenarios="1" formatColumns="0" formatRows="0" sort="0" autoFilter="0"/>'
     : '';
   const merge = options.notice ? `<mergeCells count="1"><mergeCell ref="A1:${columnName(width - 1)}1"/></mergeCells>` : '';
-  const lists = Object.entries(options.lists ?? {}).filter(([, values]) => values.length > 0);
-  const validations = lists.length
-    ? `<dataValidations count="${lists.length}">${lists
-        .map(
-          ([c, values]) =>
-            `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${columnName(Number(c))}${header + 2}:${columnName(Number(c))}${header + 1 + LIST_ROWS}">` +
-            `<formula1>"${escapeXml(values.join(','))}"</formula1></dataValidation>`,
-        )
-        .join('')}</dataValidations>`
-    : '';
+  const headerRow = rows[header] ?? [];
+  const validationCols = new Set<number>([
+    ...Object.keys(options.lists ?? {}).map(Number),
+    ...Object.keys(options.hints ?? {}).map(Number),
+  ]);
+  const validationXml = [...validationCols]
+    .sort((a, b) => a - b)
+    .flatMap((col) => {
+      const rawList = options.lists?.[col] ?? [];
+      const joinedList = rawList.join(',');
+      const hasList = rawList.length > 0 && joinedList.length <= MAX_EXCEL_VALIDATION_LEN;
+      const rawHint = (options.hints?.[col] ?? '').trim();
+      const hint = rawHint.length > MAX_EXCEL_VALIDATION_LEN ? `${rawHint.slice(0, MAX_EXCEL_VALIDATION_LEN - 1)}…` : rawHint;
+      const hasHint = hint.length > 0;
+      if (!hasList && !hasHint) return [];
+      const sqref = `${columnName(col)}${header + 2}:${columnName(col)}${header + 1 + LIST_ROWS}`;
+      const colTitle = String(headerRow[col] ?? '').trim().slice(0, 32);
+      const attrs = [
+        hasList ? 'type="list"' : 'type="none"',
+        'allowBlank="1"',
+        ...(hasList ? ['showErrorMessage="1"'] : []),
+        ...(hasHint ? ['showInputMessage="1"', ...(colTitle ? [`promptTitle="${escapeXml(colTitle)}"`] : []), `prompt="${escapeXml(hint)}"`] : []),
+        `sqref="${sqref}"`,
+      ].join(' ');
+      return [`<dataValidation ${attrs}>${hasList ? `<formula1>"${escapeXml(joinedList)}"</formula1>` : ''}</dataValidation>`];
+    });
+  const validations = validationXml.length ? `<dataValidations count="${validationXml.length}">${validationXml.join('')}</dataValidations>` : '';
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
@@ -251,25 +329,38 @@ function sheetXml(rows: readonly (readonly XlsxCell[])[], options: XlsxSheetOpti
 const STYLES_XML =
   '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+  '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="9"/><color rgb="FF334155"/><name val="Calibri"/></font></fonts>' +
   `<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="${HEADER_FILL_ARGB}"/></patternFill></fill>` +
   `<fill><patternFill patternType="solid"><fgColor rgb="${REQUIRED_FILL_ARGB}"/></patternFill></fill>` +
   `<fill><patternFill patternType="solid"><fgColor rgb="${LOCKED_FILL_ARGB}"/></patternFill></fill>` +
   `<fill><patternFill patternType="solid"><fgColor rgb="${NOTICE_FILL_ARGB}"/></patternFill></fill></fills>` +
-  '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+  '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-  '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
-  '<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+  '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyProtection="1"><protection locked="0"/></xf>' +
-  '<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/>' +
-  '<xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyProtection="1"><protection locked="0"/></xf>' +
+  '<xf numFmtId="0" fontId="2" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
   '</cellXfs>' +
   '</styleSheet>';
 
 /** One-sheet workbook: the first row is the header. Strings that are plain numbers become numbers. */
 export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1', options: XlsxSheetOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
-  const sheetRows = options.notice ? [[options.notice], ...rows] : rows;
+  const width = Math.max(1, ...rows.map((r) => r.length));
+  const hintRow = hasColumnHintRow(options)
+    ? Array.from({ length: width }, (_, c) => options.hints?.[c] ?? '')
+    : null;
+  const sheetRows = [
+    ...(options.notice ? [[options.notice]] : []),
+    ...(hintRow ? [hintRow] : []),
+    ...rows,
+  ];
+  const headerRowNum = (options.notice ? 1 : 0) + (hintRow ? 1 : 0) + 1;
   const enc = new TextEncoder();
   const name = escapeXml(sheetName.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31));
   const files = [
@@ -293,8 +384,8 @@ export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetNam
       xml:
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
         `<sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets>` +
-        (sheetRows.length > 1
-          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$${options.notice ? 2 : 1}:$${columnName(Math.max(1, ...sheetRows.map((r) => r.length)) - 1)}$${sheetRows.length}</definedName></definedNames>`
+        (sheetRows.length > headerRowNum
+          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$${headerRowNum}:$${columnName(width - 1)}$${sheetRows.length}</definedName></definedNames>`
           : '') +
         '</workbook>',
     },

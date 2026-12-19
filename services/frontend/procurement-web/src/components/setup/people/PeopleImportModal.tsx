@@ -4,6 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { useProcurement } from '../../../context/ProcurementContext';
 import { ApiError } from '../../../services/procurementApi';
+import { stampedFileName } from '../../../utils/csv';
 import { PERSONNEL_ROLE_ORDER } from '../../../utils/permissions';
 import { parsePersonnelRows } from '../../../utils/personnelImport';
 import { ImportDialog, type ImportColumnHelp } from '../../common/ImportDialog';
@@ -124,7 +125,7 @@ export const PeopleImportModal: React.FC<{ onClose: () => void }> = ({ onClose }
       onText={setText}
       preview={<PeoplePreview preview={preview} applyError={applyError} />}
       errorRows={errorRows}
-      errorFileName="people_errors.xlsx"
+      errorFileName={stampedFileName('people_errors', 'xlsx')}
       applyLabel={applying ? t('setup.people.import.applying') : t('setup.people.import.apply', { n: preview.members.length })}
       canApply={preview.members.length > 0 && !applying}
       onApply={() => void apply()}

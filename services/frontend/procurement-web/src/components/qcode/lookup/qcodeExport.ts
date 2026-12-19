@@ -18,10 +18,10 @@ export interface QCodeCsvContext {
 }
 
 const HEADER = [
-  'item_code', 'verdict', 'verdict_reasons', 'item_status', 'catalog_group_Q4', 'model', 'maker', 'vendor', 'custom_name', 'description', 'uom',
-  'unit_price_po_usd', 'ref_price', 'unit_price_status', 'moq', 'lead_time_days', 'onhand_total', 'onhand_allocation', 'onhand_available',
-  'request_qty', 'po_standby_qty', 'po_remained_qty',
-  'stop_po', 'disuse', 'aging', 'transfer', 'wait_repair', 'ci', 'open_requisition', 'rule', 'substitute_group',
+  'Item Code', 'Verdict', 'Verdict Reasons', 'Item Status', 'Catalog Group Q4', 'Model', 'Maker', 'Vendor', 'Custom Name', 'Description', 'UOM',
+  'Unit Price PO USD', 'Ref Price', 'Unit Price Status', 'MOQ', 'Lead Time Days', 'On-hand Total', 'On-hand Allocation', 'On-hand Available',
+  'Request Qty', 'PO Standby Qty', 'PO Remained Qty',
+  'Stop PO', 'Disuse', 'Aging', 'Transfer', 'Wait Repair', 'CI', 'Open Requisition', 'Rule', 'Substitute Group',
 ];
 
 const yn = (v: boolean | undefined) => (v ? 'Y' : 'N');

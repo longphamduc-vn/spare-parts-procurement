@@ -15,6 +15,6 @@ describe('EM No template', () => {
   it('has only the typed columns: what the code says is worked out on save', () => {
     const [header] = emNoTemplate({ processes: [], teams: [] });
     for (const derived of ['factory', 'shop', 'zone', 'group_line', 'floor', 'line']) expect(header).not.toContain(derived);
-    expect(header.slice(0, 2)).toEqual(['em_no', 'process']);
+    expect(header.slice(0, 2)).toEqual(['EM No', 'Process']);
   });
 });

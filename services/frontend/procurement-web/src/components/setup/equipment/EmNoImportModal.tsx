@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
-import { parseDelimited } from '../../../utils/csv';
+import { parseDelimited, stampedFileName } from '../../../utils/csv';
 import { previewEmNoImport, type EmNoImportRow } from '../../../utils/masterData';
 import { ImportDialog } from '../../common/ImportDialog';
 import { useToast } from '../../common/Toast';
@@ -107,7 +107,7 @@ export const EmNoImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
     <ImportDialog
       title={t('emNo.importTitle')}
       intro={t('setup.equipment.import.intro')}
-      template={{ fileName: emNoTemplateFile(), rows: template }}
+      template={{ fileName: emNoTemplateFile(), rows: template, sheet: { textCols: [0] } }}
       columns={emNoColumnHelp(t)}
       notes={<p>{t('setup.equipment.import.note')}</p>}
       placeholder={template.map((r) => r.join('\t')).join('\n')}
@@ -116,7 +116,7 @@ export const EmNoImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
       preview={<EmNoImportPreview imp={imp} />}
       status={preview && !preview.missingColumns.length ? t('setup.equipment.import.status', { added, updated: ok.length - added, errors: bad.length }) : undefined}
       errorRows={errorRows}
-      errorFileName="em_no_errors.xlsx"
+      errorFileName={stampedFileName('em_no_errors', 'xlsx')}
       applyLabel={imp.applying ? t('setup.equipment.import.applying') : t('emNo.importRows', { count: ok.length })}
       canApply={ok.length > 0 && !imp.applying}
       onApply={() => void imp.apply()}

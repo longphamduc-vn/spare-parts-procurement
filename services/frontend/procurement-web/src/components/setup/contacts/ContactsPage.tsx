@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { CloudDownload, Contact, Download, FileSpreadsheet, Mail, RefreshCw, Save, Trash2, Undo2 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
+import { translator } from '../../../i18n/translate';
 import { usePermissions } from '../../../hooks/usePermissions';
-import { downloadCsv, stampedFileName } from '../../../utils/csv';
+import { useDownloadTable } from '../../../hooks/useDownloadTable';
+import { stampedFileName } from '../../../utils/csv';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
@@ -110,11 +112,16 @@ export const ContactsPage: React.FC<{ sections?: SectionTabs }> = ({ sections })
   const canEdit = usePermissions().editSourcing;
   const editor = useContactsEditor();
   useReportUnsaved(sections?.active, editor.changes);
+  const download = useDownloadTable();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
   const { selected } = editor.selection;
-  const exportRows = (lines: readonly ContactLine[]) =>
-    downloadCsv(stampedFileName('contacts_export', 'csv'), contactCsvRows(lines, (c) => t(`sourcing.setup.csv.${c}`), (code) => dutyLabel(code, t)));
+  const en = translator('en');
+  const exportRows = (lines: readonly ContactLine[]) => {
+    const table = contactCsvRows(lines, (c) => en(`sourcing.setup.csv.${c}`), (code) => dutyLabel(code, en));
+    const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Contact field: ${h}.`]));
+    download(stampedFileName('contacts_export', 'xlsx'), table, en('sourcing.setup.tab'), { columnHints: true, hints, textCols: [0] });
+  };
   const emptyText = editor.loading ? t('common.loading') : editor.total ? t('sourcing.setup.noMatch') : t('sourcing.setup.empty');
 
   return (
