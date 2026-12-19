@@ -75,15 +75,15 @@ export const departmentToApi = (d: DepartmentConfig): ApiRow => ({
 export const processFromApi = (r: ApiRow): ProcessConfig => ({
   code: str(r.code),
   name: str(r.name),
-  sortOrder: Number(r.sort_order ?? 0),
-  active: r.active !== false,
+  active: r.is_active !== false,
   note: str(r.note) || undefined,
+  updatedBy: str(r.updated_by) || undefined,
+  updatedAt: str(r.updated_at) || undefined,
 });
 export const processToApi = (p: ProcessConfig): ApiRow => ({
   code: p.code,
   name: p.name,
-  sort_order: p.sortOrder,
-  active: p.active,
+  is_active: p.active,
   note: p.note ?? '',
 });
 

@@ -77,8 +77,8 @@ def codes(body: dict) -> set[tuple]:
 
 
 def seed(c: TestClient, h: dict[str, str]) -> None:
-    save(c, h, "processes", [{"code": "pa", "name": "Process A", "sort_order": 1},
-                             {"code": "PB", "name": "Process B bonding", "sort_order": 2}])
+    save(c, h, "processes", [{"code": "pa", "name": "Process A"},
+                             {"code": "PB", "name": "Process B bonding"}])
     save(c, h, "lines", [{"id": "#201", "factory_id": "fa", "processes": "PA; pb", "models": "A1, a2; A1"}])
 
 
@@ -97,7 +97,7 @@ def test_batch_add_change_delete(client: TestClient) -> None:
     seed(client, boss)
     procs = items(client, boss, "processes")
     assert [p["code"] for p in procs] == ["PA", "PB"]
-    assert procs[0]["updated_by"] == "boss01"
+    assert procs[0]["updated_by"] == "VH000001"  # the employee number, as v7 keeps it
     line = items(client, boss, "lines")[0]
     assert (line["factory_id"], line["processes"], line["models"]) == ("FA", ["PA", "PB"], ["A1", "a2"])
     body = save(client, boss, "lines", [{**line, "floor": "2"}])

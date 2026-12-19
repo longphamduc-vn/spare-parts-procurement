@@ -6,7 +6,7 @@ JSON arrays; references are checked by ``procurement_api.master_data`` when a ba
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, Boolean, Integer, String
+from sqlalchemy import JSON, Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from procurement_api.db import Base, TimestampMixin
@@ -17,8 +17,8 @@ class Process(TimestampMixin, Base):
 
     code: Mapped[str] = mapped_column(String(20), primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # No order of its own: a team orders its processes (``org_process.sort_order``).
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     note: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 

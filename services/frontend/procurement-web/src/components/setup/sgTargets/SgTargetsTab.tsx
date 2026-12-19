@@ -74,7 +74,7 @@ export const SgTargetsTab: React.FC = () => {
         width: 110,
         options: [
           { value: SG_DEPT_ROW, label: SG_DEPT_ROW },
-          ...processes.filter((p) => p.active).sort((a, b) => a.sortOrder - b.sortOrder).map((p) => ({ value: p.code, label: p.code })),
+          ...processes.filter((p) => p.active).sort((a, b) => a.code.localeCompare(b.code)).map((p) => ({ value: p.code, label: p.code })),
         ],
         get: (r) => r.process,
       },

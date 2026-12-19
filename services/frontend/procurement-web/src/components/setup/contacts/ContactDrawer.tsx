@@ -3,7 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { useToast } from '../../common/Toast';
 import { useConfirm } from '../../common/Confirm';
 import { Drawer, inputClass, labelClass } from '../../common/Drawer';
-import { DrawerFooter } from '../processes/ProcessDrawer';
+import { DrawerFooter } from '../../common/DrawerFooter';
 import type { ContactRow } from './contactModel';
 import { CONTACT_ROLES } from './contactModel';
 import { ROLE_LABEL, draftOf, type ContactDraft } from './useContacts';

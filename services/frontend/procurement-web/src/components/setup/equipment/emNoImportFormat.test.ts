@@ -3,7 +3,7 @@ import type { ProcessConfig } from '../../../types/masterData';
 import type { TeamConfig } from '../../../types/personnel';
 import { emNoTemplate } from './emNoImportFormat';
 
-const processes = [{ code: 'OLD', name: 'Old', sortOrder: 1, active: false }, { code: 'DB', name: 'Die bond', sortOrder: 2, active: true }] as ProcessConfig[];
+const processes = [{ code: 'OLD', name: 'Old', active: false }, { code: 'DB', name: 'Die bond', active: true }] as ProcessConfig[];
 const teams = [{ id: 'T1', name: 'Bonding Team' }] as TeamConfig[];
 
 describe('EM No template', () => {

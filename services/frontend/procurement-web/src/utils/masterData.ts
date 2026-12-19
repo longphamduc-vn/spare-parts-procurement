@@ -17,12 +17,12 @@ export interface MasterData {
 }
 
 export const DEFAULT_PROCESSES: ProcessConfig[] = [
-  { code: 'PA', name: 'Process A', sortOrder: 1, active: true },
-  { code: 'PB', name: 'Process B', sortOrder: 2, active: true },
-  { code: 'PC', name: 'Process C', sortOrder: 3, active: true },
-  { code: 'PD', name: 'Process D', sortOrder: 4, active: true },
-  { code: 'PE', name: 'Process E', sortOrder: 5, active: true },
-  { code: 'PF', name: 'Process F', sortOrder: 6, active: true },
+  { code: 'PA', name: 'Process A', active: true },
+  { code: 'PB', name: 'Process B', active: true },
+  { code: 'PC', name: 'Process C', active: true },
+  { code: 'PD', name: 'Process D', active: true },
+  { code: 'PE', name: 'Process E', active: true },
+  { code: 'PF', name: 'Process F', active: true },
 ];
 
 /** Earlier default names, replaced by the current ones in saved settings (names a user typed are kept). */
@@ -57,7 +57,7 @@ export const EM_NO_PATTERN = /^[A-Z0-9]{14}$/;
 export const normalizeEmNo = (v: string) => v.trim().toUpperCase();
 
 export function sortProcesses<T extends ProcessConfig>(list: readonly T[]): T[] {
-  return [...list].sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+  return [...list].sort((a, b) => a.code.localeCompare(b.code));
 }
 
 export function indexEmNos(records: readonly EmNoRecord[]): Map<string, EmNoRecord> {

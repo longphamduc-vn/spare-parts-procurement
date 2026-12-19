@@ -79,8 +79,7 @@ def _names(value: Any) -> list[str]:
 
 def _clean_process(r: Row) -> Row:
     return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
-            "sort_order": int(r.get("sort_order") or 0), "active": bool(r.get("active", True)),
-            "note": _text(r.get("note"))}
+            "is_active": bool(r.get("is_active", True)), "note": _text(r.get("note"))}
 
 
 def _clean_line(r: Row) -> Row:
@@ -145,10 +144,7 @@ async def list_rows(db: AsyncSession, kind: Kind) -> list[Row]:
 
 
 def _order(kind: Kind) -> list[Any]:
-    m = kind.model
-    if kind.name == "processes":
-        return [m.sort_order, m.code]
-    return [getattr(m, kind.key)]
+    return [getattr(kind.model, kind.key)]
 
 
 async def _all(db: AsyncSession, model: type[Any]) -> list[Any]:

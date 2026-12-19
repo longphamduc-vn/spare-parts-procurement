@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../common/Toast';
 import { Drawer } from '../common/Drawer';
 import { Badge } from '../common/Badge';
-import { DrawerFooter } from '../setup/processes/ProcessDrawer';
+import { DrawerFooter } from '../common/DrawerFooter';
 import { CORRECTABLE_FIELDS, emsPoApi, type CorrectableField, type EmsPoLine } from '../../services/emsPoApi';
 import { STATUS_LABEL, STATUS_VARIANT } from './poLines';
 import { CorrectionFields } from './CorrectionFields';

@@ -10,13 +10,15 @@ export interface DepartmentConfig {
   note?: string;
 }
 
-/** Production process (PA, PB, ...) configured in Settings. */
+/** Production process (PA, PB, ...) configured in Settings; a team orders its own (Organisation). */
 export interface ProcessConfig {
   code: string;
   name: string;
-  sortOrder: number;
   active: boolean;
   note?: string;
+  /** Employee number of who saved it last; signed in only. */
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 /**

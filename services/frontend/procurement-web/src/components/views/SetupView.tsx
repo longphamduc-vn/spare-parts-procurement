@@ -8,6 +8,7 @@ import type { SectionTabs } from '../setup/sectionTabs';
 import { FilterChips } from '../common/FilterChips';
 import { OrganisationPage } from '../setup/organisation/OrganisationPage';
 import { PeoplePage } from '../setup/people/PeoplePage';
+import { ProcessesPage } from '../setup/processes/ProcessesPage';
 import { EmsSyncPage } from '../setup/emsSync/EmsSyncPage';
 import { PolicyPage } from '../setup/policy/PolicyPage';
 import { SectionPage } from '../setup/SectionPage';
@@ -61,7 +62,7 @@ function useVisibleSections(): SetupSection[] {
 }
 
 /** Sections being rebuilt on the new organisation tree: only their title shows until each is done. */
-const REBUILDING: readonly SetupSection[] = ['processes', 'equipment', 'contacts', 'users'];
+const REBUILDING: readonly SetupSection[] = ['equipment', 'contacts', 'users'];
 
 const UNSAVED_DOT = <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />;
 
@@ -129,6 +130,7 @@ const SetupSectionView: React.FC<{ section: SetupSection; visible: SetupSection[
     <div className="animate-fadeIn space-y-2">
       <GroupChips visible={visible} active={group} onOpen={(next) => void leave(next)} />
       {section === 'organisation' && <OrganisationPage sections={sections} />}
+      {section === 'processes' && <ProcessesPage sections={sections} />}
       {section === 'people' && <PeoplePage sections={sections} />}
       {REBUILDING.includes(section) && (
         <SectionPage sections={sections}>

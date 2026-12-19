@@ -50,7 +50,7 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
 });
 
 const master: MasterData = {
-  processes: [...DEFAULT_PROCESSES, { code: 'OLD', name: 'Retired', sortOrder: 9, active: false }],
+  processes: [...DEFAULT_PROCESSES, { code: 'OLD', name: 'Retired', active: false }],
   lines: [
     { id: '#201', factoryId: 'FA', processes: ['PA', 'PB'], active: true },
     { id: '#202', factoryId: 'FA', processes: ['PE'], active: true },

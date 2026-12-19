@@ -42,8 +42,7 @@ class _Row(BaseModel):
 class ProcessIn(_Row):
     code: str = Field(..., max_length=20)
     name: str = Field("", max_length=200)
-    sort_order: int = 0
-    active: bool = True
+    is_active: bool = True
     note: str = Field("", max_length=1000)
 
 
@@ -125,7 +124,7 @@ def _routes(kind_name: str, row_model: type[_Row]) -> None:
         change = svc.BatchChange([r.model_dump() for r in body.upserts], body.deletes)
         if kind_name == "em-nos":
             change = await _limits(change, await current_actor(request, db, user), db)
-        result = await svc.apply_batch(db, kind, change, user.sso_id)
+        result = await svc.apply_batch(db, kind, change, user.employee_number or user.sso_id)
         return BatchOut(created=result.created, updated=result.updated, deleted=result.deleted)
 
     # Annotations are strings here (``from __future__``): give FastAPI the real body model.
