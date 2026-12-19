@@ -115,6 +115,15 @@ Updated after each step. Newest notes at the top of each section.
   OrganisationPage, SetupView, personnelImport tests (fixed in 2b / 3); the conventions guard counts
   hex colours in `BrandLogo.tsx`, another session's file.
 
+## Rules review (check:changed / check_py_changed --rules, no feature tests)
+- Fixed: import order (master_data routes), `log_role` / `set_role` over 5 parameters (now
+  `RoleChange`, `Granter`), a mypy `str | None` index, `useContactsEditor` over 50 lines (save in
+  `useContactsSave`), `setup.ts` over 600 lines (Models texts in `locales/models.ts`, keys `models.*`),
+  the `Problem` banner copied in 4 pages (`setup/ProblemBanner.tsx`), chip strips in Contacts and
+  Models on `ChipStrip`, the AUDITOR role still named in `.env.example`.
+- Left: 51 tsc errors in old tests (step 3); the conventions guard fails on another session's
+  `BrandLogo.tsx` (hex colours) and `Sidebar.tsx` (`nav.*` keys missing).
+
 ## Step 3 test plan (when the user asks)
 - Simulate a first release on an empty database, in the Setup order, through the API: Processes →
   Organisation → People → Equipment → Models → Contacts → Users & roles. At each step try the
