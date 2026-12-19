@@ -36,3 +36,4 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
   "ALL 4 SERVICES HAVE STARTED SUCCESSFULLY". From my shell, run it in its own window
   (`Start-Process powershell -ArgumentList '-NoExit','-File','run.ps1','start','-NoBrowser'`): in a
   background task it cannot wait for Ctrl+C and stops every service. `.env` changes need it.
+  Its window is not readable from here: check procurement-api on :8100 (`/health`), not :8000 (ops-workflow).
