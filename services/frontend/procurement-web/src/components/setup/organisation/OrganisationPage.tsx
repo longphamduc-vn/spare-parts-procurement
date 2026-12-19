@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CloudDownload, Download, FileSpreadsheet, FileUp, Network, Save, Undo2 } from 'lucide-react';
+import { CloudDownload, Download, FileSpreadsheet, FileUp, Network, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
@@ -11,6 +11,8 @@ import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { stampedFileName } from '../../../utils/csv';
+import { ScopeFilter } from '../ScopeFilter';
+import { ProblemBanner } from '../ProblemBanner';
 import type { SectionTabs } from '../sectionTabs';
 import { useReportUnsaved } from '../unsavedChanges';
 import { OrgTreeEditor } from './OrgTreeEditor';
@@ -19,21 +21,6 @@ import { OrgImportModal } from './OrgImportModal';
 import { OrgViewSwitch } from './orgUi';
 import { EXPORT_COLUMNS, exportRows } from './orgDraft';
 import { useOrgEditor, type OrgEditor } from './useOrgEditor';
-
-const Problem: React.FC<{ text: string; onRetry?: () => void }> = ({ text, onRetry }) => {
-  const { t } = useLanguage();
-  return (
-    <div role="alert" className="flex items-center gap-2 px-3 py-2 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
-      <AlertTriangle className="w-4 h-4 shrink-0" />
-      <span className="flex-1">{text}</span>
-      {onRetry && (
-        <button type="button" onClick={onRetry} className="font-semibold hover:underline">
-          {t('setup.retry')}
-        </button>
-      )}
-    </div>
-  );
-};
 
 /** Excel: the tree as a file (every column; unsaved changes as shown) and, for editors, the import. */
 const ExcelMenu: React.FC<{ editor: OrgEditor; onImport?: () => void }> = ({ editor, onImport }) => {
@@ -109,7 +96,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         ariaLabel={sections?.ariaLabel}
         count={t('setup.org.count', { total })}
         loading={editor.loading}
-        onReset={editor.find ? () => editor.setFind('') : undefined}
+        onReset={editor.find || editor.filter.changed ? () => (editor.setFind(''), editor.filter.reset()) : undefined}
         actions={
           <>
             <ExcelMenu editor={editor} onImport={canEdit ? () => setImporting(true) : undefined} />
@@ -121,11 +108,13 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         <div className="flex-1 max-w-md">
           <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.org.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
         </div>
+        <ScopeFilter filter={editor.filter} />
+        <div className="flex-1" />
         <OrgViewSwitch value={editor.view} onChange={editor.setView} />
       </Panel>
       <Panel className="overflow-hidden">
-        {editor.loadError && <Problem text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
-        {editor.saveError && <Problem text={t('setup.org.saveFailed', { error: editor.saveError })} />}
+        {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
+        {editor.saveError && <ProblemBanner text={t('setup.org.saveFailed', { error: editor.saveError })} />}
         <OrgTreeEditor editor={editor} canEdit={canEdit} canEditBudget={can.editBudget} emptyText={emptyText} onEms={setEmsFor} />
       </Panel>
       {importing && <OrgImportModal draft={editor.draft} onApply={editor.importRows} onClose={() => setImporting(false)} />}

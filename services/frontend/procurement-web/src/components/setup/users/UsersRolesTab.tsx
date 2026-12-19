@@ -116,6 +116,7 @@ export const UsersRolesTab: React.FC = () => {
   };
 
   /** Only ADMIN grants roles; ADMIN by a super admin only; super admins are fixed. */
+  const leadText = (value: string) => (value === 'true' ? t('users.leadOn') : t('users.leadOff'));
   const locked = (u: UserRoleEntry) => !isAdmin || u.is_super_admin || (!isSuper && u.role === 'ADMIN');
   const roleOptions = (data?.roles ?? []).filter((r) => isSuper || r !== 'ADMIN');
 
@@ -226,6 +227,7 @@ export const UsersRolesTab: React.FC = () => {
                           <Crown className="w-3 h-3 text-amber-700 dark:text-amber-400" aria-label={t('users.superAdmin', 'Super admin')} />
                         </span>
                       )}
+                      {u.is_lead && <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300">{t('users.lead')}</span>}
                       {u.sso_id === me && <span className="text-[10px] text-slate-500 dark:text-slate-400">({t('users.you', 'you')})</span>}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -352,9 +354,17 @@ export const UsersRolesTab: React.FC = () => {
                 {history.map((c, i) => (
                   <tr key={`${c.changed_at}-${i}`} className="text-slate-600 dark:text-slate-300">
                     <td className="py-1 pr-3 whitespace-nowrap">{fmt(c.changed_at)}</td>
-                    <td className="py-1 pr-3 font-mono">{c.sso_id}</td>
+                    <td className="py-1 pr-3 font-mono">{c.employee_no}</td>
                     <td className="py-1 pr-3">
-                      {roleLabel(c.old_role)} → <b>{roleLabel(c.new_role)}</b>
+                      {c.field === 'is_lead' ? (
+                        <>
+                          {t('users.lead')}: {leadText(c.old_value)} → <b>{leadText(c.new_value)}</b>
+                        </>
+                      ) : (
+                        <>
+                          {c.old_value ? roleLabel(c.old_value) : '—'} → <b>{roleLabel(c.new_value)}</b>
+                        </>
+                      )}
                     </td>
                     <td className="py-1 text-slate-500 dark:text-slate-400">{c.changed_by}</td>
                   </tr>

@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import shutil
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,7 +15,6 @@ from typer.testing import CliRunner
 
 from procurement_api import cli
 from procurement_api.db import create_engine, create_sessionmaker
-from procurement_api.master_data import KINDS, BatchChange, apply_batch
 from procurement_api.models import Requisition
 from procurement_api.models.requisition import REQUISITION_STATUSES
 from procurement_api.sample_seed import MASTER_ORDER, SEED_DIR, seed_sample
@@ -28,28 +29,23 @@ def _seed(name: str) -> Any:
 
 def test_seed_loads_every_file_then_adds_nothing(migrated: str) -> None:
     first = asyncio.run(seed_sample(migrated)).loaded
-    for name in (*MASTER_ORDER, "personnel", "contacts", "users", "requisitions", "login-events"):
+    for name in (*MASTER_ORDER, "personnel", "requisitions", "login-events"):
         assert first[name] == len(_seed(name)) > 0, name
     again = asyncio.run(seed_sample(migrated))
     assert not any(again.loaded.values())
     assert again.line() == "Sample data: nothing to add."
 
 
-def test_rows_that_clash_with_stored_data_are_skipped(migrated: str) -> None:
-    async def store_line() -> None:
-        engine = create_engine(migrated)
-        async with create_sessionmaker(engine)() as db:
-            await apply_batch(db, KINDS["processes"], BatchChange([{"code": "PA", "name": "Process A"}]), "t")
-            await apply_batch(db, KINDS["lines"], BatchChange([{"id": "#201", "processes": ["PA"]}]), "t")
-        await engine.dispose()
-
-    asyncio.run(store_line())
-    result = asyncio.run(seed_sample(migrated))
-    on_201 = [e for e in _seed("em-nos") if e["line"] == "#201"]
-    assert result.skipped["em-nos"] == sum(1 for e in on_201 if e["process"] != "PA") > 0
-    assert result.loaded["em-nos"] == len(_seed("em-nos")) - result.skipped["em-nos"]
+def test_rows_the_checks_refuse_are_skipped(migrated: str, tmp_path: Path) -> None:
+    seed_dir = tmp_path / "sample"
+    shutil.copytree(SEED_DIR, seed_dir)
+    rows = _seed("equipment")
+    bad = {**rows[0], "em_no": "FABMTL29101199", "team_code": "NO-SUCH-TEAM"}
+    (seed_dir / "equipment.json").write_text(json.dumps([*rows, bad]), encoding="utf-8")
+    result = asyncio.run(seed_sample(migrated, seed_dir))
+    assert (result.loaded["equipment"], result.skipped["equipment"]) == (len(rows), 1)
     assert result.loaded["requisitions"] == len(_seed("requisitions"))
-    assert "Skipped (they clash with the stored data): em-nos" in result.line()
+    assert "Skipped (they clash with the stored data): equipment" in result.line()
 
 
 def test_requisitions_cover_every_status_and_purpose(migrated: str) -> None:

@@ -1,68 +1,112 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ApiContact } from '../../../services/contactsApi';
+import { ApiError } from '../../../services/procurementApi';
 import { ContactsPage } from './ContactsPage';
 
 vi.mock('../../../context/LanguageContext', async () => {
   const { translator } = await import('../../../i18n/translate');
   return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
 });
-vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => ({ editSourcing: true }) }));
+let canEdit = true;
+vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => ({ editSourcing: canEdit }) }));
+const getToken = () => 'tok';
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken, session: { user: {} } }) }));
 const notify = vi.fn();
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
-vi.mock('../../common/Confirm', () => ({ useConfirm: () => async () => true }));
-// Kept in memory: the test browser has no storage.
-vi.mock('../../../hooks/usePersistentState', async () => {
-  const { useState } = await import('react');
-  return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
-});
-const procurement = { personnelList: [] };
-vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => procurement }));
-vi.mock('../SavedBy', () => ({ SavedBy: () => null }));
+vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => vi.fn() }));
 vi.mock('./MailSettingsDrawer', () => ({ MailSettingsDrawer: () => <p>mail settings</p> }));
-vi.mock('./usePersonLookup', () => ({
-  usePersonLookup: () => async (no: string) =>
-    no === 'E7' ? { person: { name: 'Tran Buyer', email: 'buyer@example.com' }, ems: { ems_person_id: '777' } } : {},
-}));
+vi.mock('./ContactEmsModal', () => ({ ContactEmsModal: () => <p>ems search</p> }));
 
-describe('ContactsPage', () => {
-  afterEach(() => {
-    cleanup();
-    notify.mockClear();
+const contact = (employee_no: string, name: string, over: Partial<ApiContact> = {}): ApiContact => ({
+  employee_no, name, email: `${employee_no.toLowerCase()}@example.com`, job_title: '', ems_person_id: '', duties: ['QUOTE'],
+  contact_email: '', contact_cc: '', is_active: true, updated_at: '', ...over,
+});
+const list = vi.fn();
+const put = vi.fn();
+const del = vi.fn();
+vi.mock('../../../services/contactsApi', async (orig) => {
+  const real = await orig<typeof import('../../../services/contactsApi')>();
+  return {
+    ...real,
+    contactsApi: { ...real.contactsApi, list: (...a: unknown[]) => list(...a), put: (...a: unknown[]) => put(...a), delete: (...a: unknown[]) => del(...a) },
+  };
+});
+
+const grid = () => screen.getByRole('table', { name: 'Contacts' });
+
+beforeEach(() => {
+  canEdit = true;
+  list.mockResolvedValue({ items: [contact('EMP-S001', 'Tran Buyer', { ems_person_id: '777', duties: ['ASSIGN', 'QUOTE'] }), contact('EMP-S002', 'Le Cost', { duties: ['APPRAISE'] })] });
+  put.mockResolvedValue({});
+  del.mockResolvedValue(undefined);
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('ContactsPage editing', () => {
+  it('lists one row per person and filters by function and EMS link', async () => {
+    render(<ContactsPage />);
+    expect(await within(grid()).findByText('Tran Buyer')).toBeTruthy();
+    expect(within(grid()).getAllByRole('row')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: /^Cost/ }));
+    expect(within(grid()).queryByText('Tran Buyer')).toBeNull();
+    expect(within(grid()).getByText('Le Cost')).toBeTruthy();
   });
 
-  it('adds a purchaser filled from People and EMS, then removes it', async () => {
+  it('keeps edits and deletions until Save, then sends each changed person', async () => {
     render(<ContactsPage />);
-    expect(screen.getByText(/No contact yet/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /New contact/ }));
-    fireEvent.change(screen.getByLabelText('Employee ID'), { target: { value: 'e7' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Saved E7'));
-    const table = screen.getByRole('table', { name: 'Contacts' });
-    expect(within(table).getByText('Tran Buyer')).toBeTruthy();
-    expect(within(table).getByText('✓ 777')).toBeTruthy();
-
-    fireEvent.click(within(table).getByText('Tran Buyer'));
-    fireEvent.click(screen.getByRole('button', { name: /Delete/ }));
-    await waitFor(() => expect(screen.getByText(/No contact yet/)).toBeTruthy());
+    await within(grid()).findByText('Tran Buyer');
+    fireEvent.change(screen.getByLabelText('CC for Tran Buyer'), { target: { value: 'boss@example.com' } });
+    fireEvent.click(screen.getByLabelText('Delete Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Contacts saved'));
+    expect(put).toHaveBeenCalledWith('tok', 'EMP-S001', expect.objectContaining({ duties: ['ASSIGN', 'QUOTE'], contact_cc: 'boss@example.com' }));
+    expect(del).toHaveBeenCalledWith('tok', 'EMP-S002');
+    expect(list).toHaveBeenCalledTimes(2);
   });
 
-  it('says why a contact cannot be saved, and opens the mail templates', async () => {
+  it('keeps a refused line with its error, the other lines saved', async () => {
+    put.mockRejectedValueOnce(new ApiError(422, 'CONTACT_INVALID', 'Bad address', false));
     render(<ContactsPage />);
-    fireEvent.click(screen.getByRole('button', { name: /New contact/ }));
-    fireEvent.change(screen.getByLabelText('Employee ID'), { target: { value: 'X1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('X1 is not in People: type the name');
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(screen.getByRole('button', { name: /Mail templates/ }));
+    await within(grid()).findByText('Tran Buyer');
+    fireEvent.change(screen.getByLabelText('CC for Tran Buyer'), { target: { value: 'boss@example.com' } });
+    fireEvent.click(screen.getByLabelText('Delete Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
+    expect(await screen.findByText(/Bad address/)).toBeTruthy();
+    expect(del).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Save \(1\)/ })).toBeTruthy();
+  });
+
+  it('blocks the save of a person left without a task', async () => {
+    render(<ContactsPage />);
+    await within(grid()).findByText('Le Cost');
+    fireEvent.click(screen.getByRole('button', { name: /Remove .*Appraise/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save \(1\)/ }));
+    expect(await screen.findByText(/at least one task/i)).toBeTruthy();
+    expect(put).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContactsPage menus and rights', () => {
+  it('has an Excel menu with Export only, an EMS menu and the mail templates', async () => {
+    render(<ContactsPage />);
+    await within(grid()).findByText('Tran Buyer');
+    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Export']);
+    expect(screen.getByRole('button', { name: /^\s*EMS\s*$/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Mail/ }));
     expect(screen.getByText('mail settings')).toBeTruthy();
   });
 
-  it('has the People toolbar: export, template, import, then the mail and new contact', () => {
+  it('is read only without the right: no save, no EMS, inputs disabled', async () => {
+    canEdit = false;
     render(<ContactsPage />);
-    const names = screen.getAllByRole('button').map((b) => b.textContent?.trim());
-    expect(names).toEqual(expect.arrayContaining(['Export', 'Template', 'Import', 'Mail templates', 'New contact']));
-    expect((screen.getByRole('button', { name: /Export/ }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /Import/ }));
-    expect(screen.getByText('Import contacts')).toBeTruthy();
+    await within(grid()).findByText('Tran Buyer');
+    expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^\s*EMS\s*$/ })).toBeNull();
+    expect((screen.getByLabelText('CC for Tran Buyer') as HTMLInputElement).disabled).toBe(true);
   });
 });

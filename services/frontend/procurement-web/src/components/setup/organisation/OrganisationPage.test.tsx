@@ -11,6 +11,7 @@ vi.mock('../../../context/LanguageContext', async () => {
 });
 let perms = permissionsFor('LEC');
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
+vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => ({ currentTeam: 'ANY', currentProcess: 'ANY', teamsList: [] }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 const getToken = () => 'tok';
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ getToken }) }));
@@ -51,8 +52,8 @@ describe('OrganisationPage', () => {
 
   it('shows the tree from the server, plant to team', async () => {
     render(<OrganisationPage />);
-    expect(await screen.findByTitle('T1')).toBeTruthy();
-    expect(screen.getByTitle('20001')).toBeTruthy();
+    expect((await screen.findAllByTitle('T1')).length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('20001').length).toBeGreaterThan(0);
     expect(screen.getByText('3 nodes')).toBeTruthy();
   });
 
@@ -64,7 +65,8 @@ describe('OrganisationPage', () => {
     expect(screen.getByText('Type the code.')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Code of the new Part'), { target: { value: 'p9 ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Press' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Processes of P9' }));
+    fireEvent.click(screen.getByLabelText('Press'));
     fireEvent.click(saveButton);
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith('tok', [expect.objectContaining({ code: 'P9', level: 'PART', parent_code: 'T1', processes: ['PA'] })], []),
@@ -96,7 +98,7 @@ describe('OrganisationPage', () => {
   it('is read only without the edit rights', async () => {
     perms = permissionsFor('VIEWER');
     render(<OrganisationPage />);
-    await screen.findByTitle('T1');
+    await screen.findAllByTitle('T1');
     expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete T1' })).toBeNull();
   });
@@ -113,8 +115,8 @@ describe('OrganisationPage', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'five' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /Search EMS/ }));
-    fireEvent.click(await within(dialog).findByLabelText('Add P5'));
-    fireEvent.click(within(dialog).getByLabelText('Add U5'));
+    // Enabled departments come ticked.
+    expect((await within(dialog).findByLabelText('Add P5') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add 2' }));
     expect(search).toHaveBeenCalledWith('tok', { department: 'five', departmentCode: '' });
     expect((screen.getByLabelText('Code of the new Part') as HTMLInputElement).value).toBe('P5');
@@ -124,11 +126,12 @@ describe('OrganisationPage', () => {
 
   it('exports the tree with every column', async () => {
     render(<OrganisationPage />);
-    await screen.findByTitle('T1');
-    fireEvent.click(screen.getByRole('button', { name: /^Export$/ }));
+    await screen.findAllByTitle('T1');
+    fireEvent.click(screen.getByRole('button', { name: /Excel/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Export/ }));
     const [name, rows] = download.mock.calls[0] as [string, string[][]];
     expect(name).toMatch(/^organisation_\d{8}-\d{4}\.xlsx$/);
-    expect(rows[0]).toEqual(['Level', 'Code', 'Belongs to', 'Department', 'Team', 'EMS code', 'Budget (own)', 'Budget spent', 'Processes', 'Active', 'Note', 'Updated by', 'Updated at']);
+    expect(rows[0]).toEqual(['Level', 'Code', 'EMS name', 'Belongs to', 'Department', 'Team', 'EMS code', 'Budget (own)', 'Budget spent', 'Processes', 'Active', 'Note', 'Updated by', 'Updated at']);
     expect(rows.slice(1).map((r) => r[1])).toEqual(['20001', 'D1', 'T1']);
   });
 });

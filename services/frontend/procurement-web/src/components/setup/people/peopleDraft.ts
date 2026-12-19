@@ -13,10 +13,11 @@ export interface PersonValues {
   team: string;
   part: string;
   role: PersonnelRole;
+  isLead: boolean;
   processes: string[];
   /** The process worked on now: "" or one of `processes`. */
   process: string;
-  /** Purchase-side tasks, "FUNCTION.TASK". */
+  /** Purchase-side task codes. */
   duties: string[];
   cc: string;
   isActive: boolean;
@@ -64,6 +65,7 @@ export const valuesOf = (p: PersonnelMember): PersonValues => ({
   team: p.team,
   part: p.part ?? '',
   role: p.role,
+  isLead: !!p.isLead,
   processes: processesOf(p),
   process: p.process ?? '',
   duties: p.duties ?? [],
@@ -75,7 +77,7 @@ export const valuesOf = (p: PersonnelMember): PersonValues => ({
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 export function sameValues(a: PersonValues, b: PersonValues): boolean {
-  return a.team === b.team && a.part === b.part && a.role === b.role && sameList(a.processes, b.processes) &&
+  return a.team === b.team && a.part === b.part && a.role === b.role && a.isLead === b.isLead && sameList(a.processes, b.processes) &&
     a.process === b.process && sameList(a.duties, b.duties) && a.cc === b.cc &&
     a.isActive === b.isActive && a.notes === b.notes;
 }
@@ -153,9 +155,9 @@ export function withEmsPeople(draft: PeopleDraft, org: OrgIndex, employees: read
     const id = e.employee_no.trim().toUpperCase();
     if (!id || known.has(id) || added.has(id)) continue;
     const person: PersonnelMember = {
-      id, employeeId: id, name: e.name, role: 'ENGINEER', process: '', processes: [], team: '', isActive: true,
+      id, employeeId: id, name: e.name, role: 'REQUESTOR', isLead: false, process: '', processes: [], team: '', isActive: true,
       email: e.email || undefined, phone: e.phone || undefined, title: e.title || undefined, ssoId: e.sso_id || null,
-      department: e.department || undefined, departmentCode: e.department_code || undefined, source: 'EMS',
+      departmentCode: e.department_code || undefined, source: 'EMS',
     };
     added.set(id, { person, values: { ...valuesOf(person), ...placeOf(org, e.department_code) }, ems: { userId: e.ems_user_id, personId: e.ems_person_id } });
   }
@@ -163,15 +165,15 @@ export function withEmsPeople(draft: PeopleDraft, org: OrgIndex, employees: read
 }
 
 const batchValues = (v: PersonValues) => ({
-  team: v.team, part: v.part, role: v.role, processes: v.processes, process: v.process,
-  duties: v.duties, cc: v.cc, notes: v.notes, is_active: v.isActive,
+  team: v.team, part: v.part, role: v.role, is_lead: v.isLead, processes: v.processes, process: v.process,
+  duties: v.duties, contact_cc: v.cc, note: v.notes, is_active: v.isActive,
 });
 
 function newPersonIn(line: PersonLine): ApiPersonBatchIn {
   const p = line.person;
   return {
     employee_no: line.key, ...batchValues(line.values), name: p.name, sso_id: p.ssoId ?? null, email: p.email ?? '', phone: p.phone ?? '',
-    title: p.title ?? '', department: p.department ?? '', department_code: p.departmentCode ?? '',
+    job_title: p.title ?? '', ems_dept_code: p.departmentCode ?? '',
     ems_user_id: line.ems?.userId ?? '', ems_person_id: line.ems?.personId ?? '', source: p.source ?? 'MANUAL',
   };
 }

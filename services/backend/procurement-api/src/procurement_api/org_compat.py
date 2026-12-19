@@ -2,7 +2,7 @@
 
 Screens not moved to ``/api/v1/org`` yet read ``GET /api/v1/master/{departments,teams,parts,units}``;
 these rows are built from the tree, read only. A node has no name: ``name`` is its code. A team's
-lines are the lines of its EM Nos. Goes away once every screen reads the tree.
+lines are the lines of its machines (``equipment``). Goes away once every screen reads the tree.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api import org_save
-from procurement_api.models import EmNo
+from procurement_api.models import Equipment
 from procurement_api.models.org import DEPARTMENT, PART, TEAM, UNIT
 
 Row = dict[str, Any]
@@ -46,7 +46,8 @@ def _shape(kind: str, n: Row, lines: dict[str, list[str]]) -> Row:
 
 async def _team_lines(db: AsyncSession) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
-    for team, line in (await db.execute(select(EmNo.team, EmNo.line).distinct().order_by(EmNo.line))).all():
+    stmt = select(Equipment.team_code, Equipment.line_id).distinct().order_by(Equipment.line_id)
+    for team, line in (await db.execute(stmt)).all():
         if team and line:
             out.setdefault(team, []).append(line)
     return out

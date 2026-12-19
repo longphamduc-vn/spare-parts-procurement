@@ -21,6 +21,7 @@ import { EquipmentTree } from './EquipmentTree';
 import { LineDrawer } from './LineDrawer';
 import { EmNoImportModal } from './EmNoImportModal';
 import { emNoTemplate, emNoTemplateFile } from './emNoImportFormat';
+import { ScopeFilter } from '../ScopeFilter';
 import { useEquipment } from './useEquipment';
 
 type Equipment = ReturnType<typeof useEquipment>;
@@ -97,7 +98,7 @@ const EquipmentResults: React.FC<{ eq: Equipment; canEditEmNo: boolean }> = ({ e
 };
 
 /** The line drawer, with the line's EM Nos and teams. */
-const OpenLine: React.FC<{ eq: Equipment; canEdit: boolean }> = ({ eq, canEdit }) => {
+const OpenLine: React.FC<{ eq: Equipment }> = ({ eq }) => {
   const { master, processes } = useMasterData();
   const line = eq.openLineConfig;
   if (!line) return null;
@@ -105,11 +106,9 @@ const OpenLine: React.FC<{ eq: Equipment; canEdit: boolean }> = ({ eq, canEdit }
     <LineDrawer
       key={line.id}
       line={line}
-      emNos={master.emNos.filter((r) => r.line === line.id)}
+      emNos={master.emNos.filter((r) => r.line === line.id).length}
       teams={master.teams.filter((x) => x.assignedLines.includes(line.id)).map((x) => x.code || x.id)}
-      processOptions={processes}
-      canEdit={canEdit}
-      onSave={eq.saveLine}
+      processNames={new Map(processes.map((p) => [p.code, p.name]))}
       onClose={eq.close}
     />
   );
@@ -133,8 +132,11 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
     <div className="space-y-4 w-full max-w-full overflow-hidden text-xs">
       {!canEditEmNo && !can.editLines && <ReadOnlyNotice>{t('settings.readOnlyEquipment')}</ReadOnlyNotice>}
       <EquipmentToolbar eq={eq} sections={sections} onImport={canEditEmNo ? () => setImportOpen(true) : undefined} onExport={() => exportRows(eq.rows)} />
-      <Panel className="p-3">
-        <FindInput value={eq.find} onChange={eq.setFind} placeholder={t('setup.equipment.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+      <Panel className="p-3 flex items-center gap-3">
+        <div className="flex-1 max-w-md">
+          <FindInput value={eq.find} onChange={eq.setFind} placeholder={t('setup.equipment.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+        </div>
+        <ScopeFilter filter={eq.filter} />
       </Panel>
       <EquipmentResults eq={eq} canEditEmNo={canEditEmNo} />
 
@@ -148,9 +150,9 @@ export const EquipmentPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
           </button>
         </SelectionBar>
       )}
-      {eq.emNoDraft && <EmNoDrawer key={eq.emNoDraft.id ?? 'new'} initial={eq.emNoDraft} canEdit={canEditEmNo} canEditBudget={can.editBudget} onClose={eq.close} />}
-      <OpenLine eq={eq} canEdit={can.editLines} />
-      {importOpen && <EmNoImportModal canEditBudget={can.editBudget} canCreateLines={can.editLines} onClose={() => setImportOpen(false)} />}
+      {eq.emNoDraft && <EmNoDrawer key={eq.emNoDraft.id ?? 'new'} initial={eq.emNoDraft} canEdit={canEditEmNo} onClose={eq.close} />}
+      <OpenLine eq={eq} />
+      {importOpen && <EmNoImportModal onClose={() => setImportOpen(false)} />}
     </div>
   );
 };

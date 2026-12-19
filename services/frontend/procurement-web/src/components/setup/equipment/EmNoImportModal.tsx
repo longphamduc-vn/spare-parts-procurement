@@ -10,7 +10,7 @@ import { emNoCheckText, emNoErrorText } from './EmNoUi';
 import { emNoColumnHelp, emNoErrorRows, emNoTemplate, emNoTemplateFile, saveEmNoImport } from './emNoImportFormat';
 
 /** Paste → preview (web checks) → save the rows without errors; new EM Nos are added, others updated. */
-function useEmNoImport(canEditBudget: boolean, canCreateLines: boolean, onDone: () => void) {
+function useEmNoImport(onDone: () => void) {
   const { t } = useLanguage();
   const { master, emIndex, saveBatch } = useMasterData();
   const notify = useToast();
@@ -19,8 +19,8 @@ function useEmNoImport(canEditBudget: boolean, canCreateLines: boolean, onDone: 
   const [applyErrors, setApplyErrors] = useState<string[]>([]);
   const table = useMemo(() => (text.trim() ? parseDelimited(text) : []), [text]);
   const preview = useMemo(
-    () => (table.length ? previewEmNoImport(table, master, emIndex, { canEditBudget, canCreateLines }) : null),
-    [table, master, emIndex, canEditBudget, canCreateLines],
+    () => (table.length ? previewEmNoImport(table, master, emIndex) : null),
+    [table, master, emIndex],
   );
   const ok = preview?.rows.filter((r) => !r.errors.length) ?? [];
   const bad = preview?.rows.filter((r) => r.errors.length) ?? [];
@@ -28,7 +28,7 @@ function useEmNoImport(canEditBudget: boolean, canCreateLines: boolean, onDone: 
   const apply = async () => {
     setApplying(true);
     setApplyErrors([]);
-    const problems = await saveEmNoImport(saveBatch, preview?.newLines ?? [], ok.map((r) => r.record));
+    const problems = await saveEmNoImport(saveBatch, ok.map((r) => r.record));
     setApplying(false);
     if (problems.length) return setApplyErrors(problems.map((p) => (p.key ? `${p.key}: ${emNoErrorText(t, p)}` : emNoErrorText(t, p))));
     const added = ok.filter((r) => !r.existingId).length;
@@ -63,11 +63,6 @@ const EmNoImportPreview: React.FC<{ imp: EmNoImport }> = ({ imp }) => {
   return (
     <div className="space-y-3">
       {applyErrors.length > 0 && <Alert>{applyErrors.map((e) => <p key={e}>{t('setup.equipment.import.failed', { error: e })}</p>)}</Alert>}
-      {preview.newLines.length > 0 && (
-        <p className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200">
-          {t('setup.equipment.import.newLines', { lines: preview.newLines.map((l) => l.id).join(', ') })}
-        </p>
-      )}
       <table className="w-full table-fixed text-left" aria-label={t('emNo.importTitle')}>
         <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase text-slate-500 dark:text-slate-400">
           <tr>
@@ -97,11 +92,10 @@ const EmNoImportPreview: React.FC<{ imp: EmNoImport }> = ({ imp }) => {
 };
 
 /** Import EM Nos on the shared dialog: template, xlsx / csv or paste, preview with row errors, save. */
-/** `canCreateLines`: who may save lines; their import creates the lines that are not set up. */
-export const EmNoImportModal: React.FC<{ canEditBudget: boolean; canCreateLines: boolean; onClose: () => void }> = ({ canEditBudget, canCreateLines, onClose }) => {
+export const EmNoImportModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t } = useLanguage();
   const { master } = useMasterData();
-  const imp = useEmNoImport(canEditBudget, canCreateLines, onClose);
+  const imp = useEmNoImport(onClose);
   const { ok, bad, preview } = imp;
   const errorRows = useMemo(
     () => (preview ? emNoErrorRows(imp.table, preview.rows, (r) => r.errors.map((e) => emNoCheckText(t, e))) : []),

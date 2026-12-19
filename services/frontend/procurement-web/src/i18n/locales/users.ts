@@ -2,6 +2,9 @@ export const users = {
   en: {
     history: 'Role changes',
     noHistory: 'No change yet.',
+    lead: 'Lead',
+    leadOn: 'yes',
+    leadOff: 'no',
     loginHistory: 'Login history',
     loginHistoryEmpty: 'No sign-in recorded for this filter.',
     loginHistoryUser: 'Login name',
@@ -42,6 +45,9 @@ export const users = {
   vi: {
     history: 'Lịch sử đổi quyền',
     noHistory: 'Chưa có thay đổi nào.',
+    lead: 'Lead',
+    leadOn: 'có',
+    leadOff: 'không',
     loginHistory: 'Lịch sử đăng nhập',
     loginHistoryEmpty: 'Không có lần đăng nhập nào khớp bộ lọc.',
     loginHistoryUser: 'Tên đăng nhập',

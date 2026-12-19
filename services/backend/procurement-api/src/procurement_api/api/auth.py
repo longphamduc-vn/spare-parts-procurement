@@ -119,7 +119,7 @@ def require(*permissions: str) -> Any:
         db: Annotated[AsyncSession, Depends(get_session)],
     ) -> UserSession:
         info = await role_of(db, request.app.state.settings, user.sso_id)
-        if not any(perms.scope_of(info.role, p, super_admin=info.is_super_admin) for p in permissions):
+        if not any(perms.scope_of(info.role, p, super_admin=info.is_super_admin, is_lead=info.is_lead) for p in permissions):
             raise ForbiddenError(f"Your role ({info.role}) may not do this: needs {' or '.join(permissions)}.",
                                  code="PERMISSION_DENIED")
         return user

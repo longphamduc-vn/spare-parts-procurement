@@ -35,6 +35,7 @@ def client(settings: Settings, migrated: str) -> Iterator[TestClient]:
     with TestClient(app) as c:
         boss = login(c, "boss01")
         for name, role in (("lec01", "LEC"), ("buyer01", "VIEWER")):
+            login(c, name)
             assert c.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
         yield c
 

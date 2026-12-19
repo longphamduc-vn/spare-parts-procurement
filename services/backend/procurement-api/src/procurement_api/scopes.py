@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api.auth import permissions as perms
 from procurement_api.common_items import is_common
 from procurement_api.errors import ForbiddenError
-from procurement_api.models import Personnel
+from procurement_api.models import Person
 from procurement_api.org_tree import load as load_org
 from procurement_api.requisitions import Actor
 
@@ -62,8 +62,9 @@ async def reach(db: AsyncSession, actor: Actor, permission: str, *, wide: bool =
         return NOTHING
     team = frozenset({actor.team_id})
     if scope == perms.PART and actor.part and not wide:
-        people = await db.scalars(select(Personnel.employee_no)
-                                  .where(Personnel.team == actor.team_id, Personnel.part == actor.part))
+        tree = await load_org(db)
+        part_nodes = {actor.part, *tree.under(actor.part)}
+        people = await db.scalars(select(Person.employee_no).where(Person.org_code.in_(part_nodes)))
         return Reach(teams=team, requestors=frozenset(e.upper() for e in people))
     return Reach(teams=team)
 

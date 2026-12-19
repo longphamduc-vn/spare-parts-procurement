@@ -2,8 +2,6 @@
 
 from procurement_api.db import Base
 from procurement_api.models.app_config import AppConfig
-from procurement_api.models.app_user import AppUser, RoleChange
-from procurement_api.models.contact import Contact
 from procurement_api.models.drawing import DrawingImage
 from procurement_api.models.ems_binding import EmsBinding
 from procurement_api.models.ems_po import (
@@ -23,19 +21,27 @@ from procurement_api.models.item import (
     ItemWatch,
 )
 from procurement_api.models.login_event import LoginEvent
-from procurement_api.models.master_data import EmNo, Line, Process
+from procurement_api.models.master_data import Equipment, Process, ProductionModel
 from procurement_api.models.org import Org, OrgProcess
-from procurement_api.models.personnel import Personnel
+from procurement_api.models.person import (
+    ContactDuty,
+    ContactFunction,
+    Person,
+    PersonDuty,
+    PersonProcess,
+    PersonRoleLog,
+    RoleLevel,
+)
 from procurement_api.models.replenishment import CommonItem, ItemNote, ReplenishmentDoc
 from procurement_api.models.requisition import Requisition, RequisitionCounter, RequisitionEvent
 from procurement_api.models.user_session import UserSession
 
 __all__ = [
     "AppConfig",
-    "AppUser",
     "Base",
     "CommonItem",
-    "Contact",
+    "ContactDuty",
+    "ContactFunction",
     "DrawingImage",
     "EmsBinding",
     "EmsIssue",
@@ -47,7 +53,7 @@ __all__ = [
     "EmsPoLine",
     "EmsSyncBlock",
     "EmsSyncRun",
-    "EmNo",
+    "Equipment",
     "Item",
     "ItemCategory",
     "ItemNote",
@@ -55,11 +61,14 @@ __all__ = [
     "ItemStatusHistory",
     "ItemTeamStock",
     "ItemWatch",
-    "Line",
-    "Personnel",
+    "Person",
+    "PersonDuty",
+    "PersonProcess",
+    "PersonRoleLog",
     "Process",
+    "ProductionModel",
     "ReplenishmentDoc",
-    "RoleChange",
+    "RoleLevel",
     "Requisition",
     "RequisitionCounter",
     "RequisitionEvent",

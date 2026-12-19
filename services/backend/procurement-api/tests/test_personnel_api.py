@@ -106,38 +106,58 @@ def login(c: TestClient, name: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {res.json()['token']}"}
 
 
+def make_org(c: TestClient, boss: dict[str, str]) -> None:
+    """Teams T2 (PA, PE), T3 (PA) and T9 (PE) under one department: people sit on a node (design v7)."""
+    res = c.post("/api/v1/master/processes/bulk",
+                 json={"upserts": [{"code": "PA", "name": "Process A"}, {"code": "PE", "name": "Process E"}]}, headers=boss)
+    assert res.status_code == 200, res.text
+    nodes = [{"code": "PL", "level": "PLANT"}, {"code": "D1", "level": "DEPARTMENT", "parent_code": "PL"},
+             {"code": "T2", "level": "TEAM", "parent_code": "D1", "processes": ["PA", "PE"]},
+             {"code": "T3", "level": "TEAM", "parent_code": "D1", "processes": ["PA"]},
+             {"code": "T9", "level": "TEAM", "parent_code": "D1", "processes": ["PE"]}]
+    res = c.post("/api/v1/org/bulk", json={"upserts": nodes}, headers=boss)
+    assert res.status_code == 200, res.text
+
+
+def admin(c: TestClient) -> dict[str, str]:
+    boss = login(c, "boss01")
+    make_org(c, boss)
+    return boss
+
+
 PERSON = {"employee_no": "vh000009", "name": "Dave", "role": "lec", "process": "PA",
-          "team": "Team 2", "sso_id": "Dave09"}
+          "team": "T2", "sso_id": "Dave09"}
 
 
 def test_crud_and_validation(client: TestClient) -> None:
-    boss = login(client, "boss01")
+    boss = admin(client)
     res = client.post("/api/v1/personnel", json=PERSON, headers=boss)
     assert res.status_code == 201, res.text
     body = res.json()
     assert (body["employee_no"], body["role"], body["sso_id"]) == ("VH000009", "LEC", "dave09")
     assert (body["source"], body["part"]) == ("MANUAL", "")  # no part yet: the whole team
-    assert body["app_role"] == "REQUESTOR"  # default role of the login
+    assert body["app_role"] == "LEC"  # the person's role is their app role (design v7)
 
     assert client.post("/api/v1/personnel", json=PERSON, headers=boss).json()["code"] == \
         "EMPLOYEE_EXISTS"
     bad = client.post("/api/v1/personnel", json={**PERSON, "employee_no": "X1", "role": "BOSS"},
                       headers=boss)
-    assert bad.status_code == 422 and bad.json()["code"] == "PERSONNEL_ROLE_INVALID"
+    assert bad.status_code == 422 and bad.json()["code"] == "ROLE_INVALID"
 
-    res = client.put("/api/v1/personnel/VH000009", json={"team": "Team 3", "is_active": False},
+    res = client.put("/api/v1/personnel/VH000009", json={"team": "T3", "is_active": False},
                      headers=boss)
     assert res.status_code == 200, res.text
     assert (res.json()["team"], res.json()["is_active"], res.json()["name"]) == \
-        ("Team 3", False, "Dave")
+        ("T3", False, "Dave")
 
     assert client.delete("/api/v1/personnel/vh000009", headers=boss).status_code == 204
-    assert client.get("/api/v1/personnel", headers=boss).json()["personnel"] == []
+    # Left: the admin, added to People when they signed in.
+    assert [p["employee_no"] for p in client.get("/api/v1/personnel", headers=boss).json()["personnel"]] == ["VH000001"]
     assert client.delete("/api/v1/personnel/vh000009", headers=boss).status_code == 404
 
 
 def test_a_login_name_links_one_person(client: TestClient) -> None:
-    boss = login(client, "boss01")
+    boss = admin(client)
     assert client.post("/api/v1/personnel", json=PERSON, headers=boss).status_code == 201
     twin = client.post("/api/v1/personnel", json={**PERSON, "employee_no": "VH000010"}, headers=boss)
     assert twin.status_code == 409 and twin.json()["code"] == "SSOID_TAKEN"
@@ -153,15 +173,18 @@ def test_reading_needs_a_login_and_changes_need_admin(client: TestClient) -> Non
     alice = login(client, "alice01")
     res = client.get("/api/v1/personnel", headers=alice)
     assert res.status_code == 200
-    assert res.json()["roles"] == ["ENGINEER", "LEC", "LEADER", "TECHNICIAN"]
+    assert res.json()["roles"] == ["ADMIN", "REQUESTOR", "LEC", "VIEWER"]
     assert client.post("/api/v1/personnel", json=PERSON, headers=alice).status_code == 403
     assert client.post("/api/v1/personnel/ems/search", json={"employee_name": "a"},
                        headers=alice).status_code == 403
 
 
 def test_bulk_adds_new_people_and_overwrites_on_request(client: TestClient) -> None:
-    boss = login(client, "boss01")
-    items = [PERSON, {**PERSON, "employee_no": "VH000010", "name": "Eve"}]
+    boss = admin(client)
+    twins = [PERSON, {**PERSON, "employee_no": "VH000010", "name": "Eve"}]
+    res = client.post("/api/v1/personnel/bulk", json={"items": twins}, headers=boss)
+    assert res.status_code == 409 and res.json()["code"] == "SSOID_TAKEN"
+    items = [PERSON, {**PERSON, "employee_no": "VH000010", "name": "Eve", "sso_id": "eve10"}]
     res = client.post("/api/v1/personnel/bulk", json={"items": items}, headers=boss).json()
     assert res == {"created": ["VH000009", "VH000010"], "updated": [], "skipped": []}
     again = [{**PERSON, "name": "Dave B"}]
@@ -172,11 +195,11 @@ def test_bulk_adds_new_people_and_overwrites_on_request(client: TestClient) -> N
     assert res["updated"] == ["VH000009"]
     names = {p["employee_no"]: p["name"] for p in
              client.get("/api/v1/personnel", headers=boss).json()["personnel"]}
-    assert names == {"VH000009": "Dave B", "VH000010": "Eve"}
+    assert names == {"VH000001": "Boss", "VH000009": "Dave B", "VH000010": "Eve"}  # the admin signed in
 
 
 def test_ems_search_marks_people_in_the_list(client: TestClient, engine: FakeEngine) -> None:
-    boss = login(client, "boss01")
+    boss = admin(client)
     empty = client.post("/api/v1/personnel/ems/search", json={}, headers=boss)
     assert empty.status_code == 422 and empty.json()["code"] == "SEARCH_CRITERIA_REQUIRED"
 
@@ -196,12 +219,12 @@ def test_ems_search_marks_people_in_the_list(client: TestClient, engine: FakeEng
 
 
 def test_ems_import_then_refresh(client: TestClient, engine: FakeEngine) -> None:
-    boss = login(client, "boss01")
+    boss = admin(client)
     found = client.post("/api/v1/personnel/ems/search", json={"department": "Maintenance"},
                         headers=boss).json()["employees"]
     res = client.post(
         "/api/v1/personnel/ems/import",
-        json={"employees": found, "role": "ENGINEER", "process": "PE", "team": "PE/PF"},
+        json={"employees": found, "role": "REQUESTOR", "process": "PE", "team": "T9"},
         headers=boss,
     )
     assert res.status_code == 200, res.text
@@ -211,11 +234,11 @@ def test_ems_import_then_refresh(client: TestClient, engine: FakeEngine) -> None
               client.get("/api/v1/personnel", headers=boss).json()["personnel"]}
     alice = people["VH000002"]
     assert (alice["source"], alice["sso_id"], alice["team"], alice["process"]) == \
-        ("EMS", "alice01", "PE/PF", "PE")
+        ("EMS", "alice01", "T9", "PE")
     assert alice["email"] == "alice01@corp.test" and alice["ems_synced_at"]
 
     # Workflow fields stay; EMS fields follow EMS on a refresh.
-    assert client.put("/api/v1/personnel/VH000002", json={"team": "Team 9"},
+    assert client.put("/api/v1/personnel/VH000002", json={"team": "T2"},
                       headers=boss).status_code == 200
     # EMS data is not edited by hand (the same value back is fine).
     locked = client.put("/api/v1/personnel/VH000002", json={"phone": "old"}, headers=boss)
@@ -235,18 +258,18 @@ def test_ems_import_then_refresh(client: TestClient, engine: FakeEngine) -> None
     assert engine.searches == []  # a refresh reads the dataset: no search, no EMS call
     alice = next(p for p in client.get("/api/v1/personnel", headers=boss).json()["personnel"]
                  if p["employee_no"] == "VH000002")
-    assert (alice["team"], alice["phone"]) == ("Team 9", "0911")
+    assert (alice["team"], alice["phone"]) == ("T2", "0911")
 
 
 def test_person_shows_the_app_role_and_login_links_the_person(client: TestClient) -> None:
-    boss = login(client, "boss01")
+    boss = admin(client)
     client.post("/api/v1/personnel", json={"employee_no": "VH000002", "name": "Alice"},
                 headers=boss)
     client.post("/api/v1/personnel", json={"employee_no": "VH000001", "name": "Boss"},
                 headers=boss)
+    login(client, "alice01")  # links VH000002 -> alice01 (EMS employee number)
     assert client.put("/api/v1/users/alice01/role", json={"role": "LEC"},
                       headers=boss).status_code == 200
-    login(client, "alice01")  # links VH000002 -> alice01 (EMS employee number)
     login(client, "boss01")
     people = {p["employee_no"]: p for p in
               client.get("/api/v1/personnel", headers=boss).json()["personnel"]}

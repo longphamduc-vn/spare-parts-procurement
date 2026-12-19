@@ -18,7 +18,7 @@ from procurement_api import positions as pos
 from procurement_api.api.auth import CurrentUser, RoleGranter, require
 from procurement_api.api.routes.requisitions import current_actor
 from procurement_api.auth.login_log import history as login_history
-from procurement_api.auth.roles import RoleInfo, list_users, role_history, set_role
+from procurement_api.auth.roles import Granter, RoleInfo, list_users, role_history, set_role
 from procurement_api.auth.sessions import as_utc
 from procurement_api.db import get_session
 from procurement_api.models import UserSession
@@ -35,6 +35,8 @@ class UserRoleOut(BaseModel):
     is_super_admin: bool
     #: False: the default role (nobody granted one).
     granted: bool
+    #: A lead of their organisation node (set in People).
+    is_lead: bool = False
     employee_name: str
     employee_number: str
     department_name: str
@@ -87,6 +89,7 @@ def _out(info: RoleInfo, where: pos.Position | None = None) -> UserRoleOut:
         role=info.role,
         is_super_admin=info.is_super_admin,
         granted=info.granted,
+        is_lead=info.is_lead,
         employee_name=info.employee_name,
         employee_number=info.employee_number,
         department_name=info.department_name,
@@ -97,9 +100,12 @@ def _out(info: RoleInfo, where: pos.Position | None = None) -> UserRoleOut:
 
 
 class RoleChangeOut(BaseModel):
-    sso_id: str
-    old_role: str
-    new_role: str
+    employee_no: str
+    #: role | is_lead
+    field: str
+    old_value: str
+    new_value: str
+    #: Employee number (else login name) of who changed it.
     changed_by: str
     changed_at: datetime
 
@@ -112,12 +118,13 @@ class RoleHistory(BaseModel):
 async def roles_changed(
     _user: Annotated[UserSession, require("audit.read")],
     db: Annotated[AsyncSession, Depends(get_session)],
-    sso_id: str = "",
+    employee_no: str = "",
     limit: Annotated[int, Query(ge=1, le=1000)] = 200,
 ) -> RoleHistory:
-    rows = await role_history(db, sso_id, limit)
-    return RoleHistory(changes=[RoleChangeOut(sso_id=r.sso_id, old_role=r.old_role, new_role=r.new_role,
-                                              changed_by=r.changed_by, changed_at=r.changed_at) for r in rows])
+    rows = await role_history(db, employee_no, limit)
+    return RoleHistory(changes=[RoleChangeOut(employee_no=r.employee_no, field=r.field, old_value=r.old_value,
+                                              new_value=r.new_value, changed_by=r.changed_by,
+                                              changed_at=as_utc(r.changed_at)) for r in rows])
 
 
 class LoginEventOut(BaseModel):
@@ -204,7 +211,8 @@ async def grant(
     admin: RoleGranter,
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> UserRoleOut:
-    return _out(await set_role(db, request.app.state.settings, admin.sso_id, sso_id, body.role))
+    granter = Granter(admin.sso_id, admin.employee_number or "")
+    return _out(await set_role(db, request.app.state.settings, granter, sso_id, body.role))
 
 
 @router.delete(
@@ -218,4 +226,5 @@ async def revoke(
     admin: RoleGranter,
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> UserRoleOut:
-    return _out(await set_role(db, request.app.state.settings, admin.sso_id, sso_id, None))
+    granter = Granter(admin.sso_id, admin.employee_number or "")
+    return _out(await set_role(db, request.app.state.settings, granter, sso_id, None))

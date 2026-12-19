@@ -1,9 +1,9 @@
 """Where a user works: department > team > part > process (docs/plans/permissions-plan.md).
 
-Kept on the user's row of People (``Personnel``, matched by employee number): ``team`` (code of a
-TEAM node of the organisation tree), ``part`` (code of a PART node; "" = the whole team) and
-``process``, the process they work on now: "" or one of their ``processes``. The department is the
-DEPARTMENT node above the team (``OrgTree.dept_of``). Scopes of permissions are read from here.
+Kept on the user's row of ``person`` (matched by employee number): ``org_code``, the node they sit
+on, gives their team and part (``person_data.place_of``); the process they work on now is their
+default ``person_process``. The department is the DEPARTMENT node above the team
+(``OrgTree.dept_of``). Scopes of permissions are read from here.
 
 Who sets a position (``users.position.edit``):
 
@@ -24,10 +24,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.auth import permissions as perms
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
-from procurement_api.models import AppUser, Personnel, Process
+from procurement_api.models import Person, Process
 from procurement_api.models.org import PART, TEAM
 from procurement_api.org_tree import OrgTree
 from procurement_api.org_tree import load as load_org
+from procurement_api.person_data import (
+    all_processes,
+    org_for,
+    place_of,
+    processes_of,
+    set_processes,
+)
 from procurement_api.personnel import check_processes
 from procurement_api.requisitions import Actor
 
@@ -50,24 +57,25 @@ def _is(tree: OrgTree, code: str, level: str) -> bool:
     return node is not None and node.level == level
 
 
-def _position(tree: OrgTree, row: Personnel) -> Position:
-    team = row.team if _is(tree, row.team, TEAM) else ""
-    return Position(dept_code=tree.dept_of(team) if team else "", team=row.team, team_id=team,
-                    part=row.part, process=row.process)
+def _position(tree: OrgTree, row: Person, process: str) -> Position:
+    team, part = place_of(tree, row.org_code)
+    return Position(dept_code=tree.dept_of(team) if team else "", team=team, team_id=team, part=part, process=process)
 
 
 async def position_of(db: AsyncSession, employee_no: str) -> Position:
     """The user's position; empty when they are not in People."""
-    row = await db.get(Personnel, employee_no.strip().upper()) if employee_no else None
+    row = await db.get(Person, employee_no.strip().upper()) if employee_no else None
     if row is None:
         return Position()
-    return _position(await load_org(db), row)
+    return _position(await load_org(db), row, (await processes_of(db, row.employee_no))[1])
 
 
 async def positions(db: AsyncSession) -> dict[str, Position]:
     """Every person's position, by employee number."""
     tree = await load_org(db)
-    return {row.employee_no: _position(tree, row) for row in await db.scalars(select(Personnel))}
+    procs = await all_processes(db)
+    return {row.employee_no: _position(tree, row, procs.get(row.employee_no, ([], ""))[1])
+            for row in await db.scalars(select(Person))}
 
 
 def _invalid(detail: str) -> AppError:
@@ -100,15 +108,14 @@ async def set_position(
     *, team: str | None, part: str | None, process: str | None,
 ) -> Position:
     """Change what is given (None keeps it). Creates the user's People row when missing."""
-    scope = perms.scope_of(actor.role, "users.position.edit", super_admin=actor.super_admin)
+    scope = actor.scope("users.position.edit")
     if scope is None:
         raise ForbiddenError(f"Your role ({actor.role}) does not place people.", code="POSITION_FORBIDDEN")
-    user = await db.get(AppUser, sso_id.strip().lower())
-    if user is None or not user.employee_number:
-        raise NotFoundError(f"{sso_id} has not signed in yet: no employee number to place.",
+    row = (await db.scalars(select(Person).where(Person.sso_id == sso_id.strip().lower()))).first()
+    if row is None:
+        raise NotFoundError(f"{sso_id} is not in People yet: no employee number to place.",
                             code="USER_NOT_FOUND")
-    key = user.employee_number.strip().upper()
-    row = await db.get(Personnel, key)
+    key = row.employee_no
     current = await position_of(db, key)
 
     if scope == perms.OWN:
@@ -124,17 +131,14 @@ async def set_position(
         if not mine or current.dept_code not in ("", mine) or new_dept not in ("", mine):
             raise ForbiddenError("LEC places only people of their own department.", code="POSITION_FORBIDDEN")
 
-    processes = list(row.processes or []) if row else []
+    processes = (await processes_of(db, key))[0]
     if new_process and new_process not in processes:
         if scope == perms.OWN:
             raise _invalid(f"Process '{new_process}' is not one of your processes.")
         processes.append(new_process)
-    await check_processes(db, row.role if row else "ENGINEER", new_part, processes)
+    await check_processes(db, row.role, new_part, processes)
 
-    if row is None:
-        row = Personnel(employee_no=key, sso_id=user.sso_id, name=user.employee_name or user.sso_id,
-                        department=user.department_name, role="ENGINEER", source="MANUAL")
-        db.add(row)
-    row.team, row.part, row.process, row.processes = new_team, new_part, new_process, processes
+    row.org_code = org_for(new_team, new_part)
+    await set_processes(db, key, processes, new_process)
     await db.commit()
     return await position_of(db, key)

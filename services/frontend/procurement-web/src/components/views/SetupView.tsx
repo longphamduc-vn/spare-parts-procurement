@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { CloudDownload, Contact, Cpu, Network, ScrollText, Target, UserCog, Users, Workflow } from 'lucide-react';
+import { Boxes, CloudDownload, Contact, Cpu, Network, ScrollText, Target, UserCog, Users, Workflow } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { SETUP_SECTIONS, setupPath, setupSectionFromSlug, type SetupSection } from '../../routes/config';
@@ -9,18 +9,23 @@ import { FilterChips } from '../common/FilterChips';
 import { OrganisationPage } from '../setup/organisation/OrganisationPage';
 import { PeoplePage } from '../setup/people/PeoplePage';
 import { ProcessesPage } from '../setup/processes/ProcessesPage';
+import { EquipmentPage } from '../setup/equipment/EquipmentPage';
+import { ContactsPage } from '../setup/contacts/ContactsPage';
+import { ModelsPage } from '../setup/models/ModelsPage';
 import { EmsSyncPage } from '../setup/emsSync/EmsSyncPage';
 import { PolicyPage } from '../setup/policy/PolicyPage';
 import { SectionPage } from '../setup/SectionPage';
 import { UnsavedChangesProvider, useUnsavedCounts } from '../setup/unsavedChanges';
 import { useConfirm } from '../common/Confirm';
 
+const UsersRolesTab = React.lazy(() => import('../setup/users/UsersRolesTab').then((m) => ({ default: m.UsersRolesTab })));
 const SgTargetsTab = React.lazy(() => import('../setup/sgTargets/SgTargetsTab').then((m) => ({ default: m.SgTargetsTab })));
 
 const SECTION_ICONS: Record<SetupSection, React.ReactNode> = {
   organisation: <Network className="w-4 h-4" />,
   people: <Users className="w-4 h-4" />,
   equipment: <Cpu className="w-4 h-4" />,
+  models: <Boxes className="w-4 h-4" />,
   processes: <Workflow className="w-4 h-4" />,
   contacts: <Contact className="w-4 h-4" />,
   'sg-targets': <Target className="w-4 h-4" />,
@@ -33,6 +38,7 @@ const SECTION_LABEL_KEYS: Record<SetupSection, string> = {
   organisation: 'setup.org.tab',
   people: 'setup.people.tab',
   equipment: 'setup.equipment.tab',
+  models: 'models.tab',
   processes: 'setup.processes.tab',
   contacts: 'sourcing.setup.tab',
   'sg-targets': 'settings.tabSg',
@@ -46,7 +52,7 @@ type SetupGroup = (typeof SETUP_GROUPS)[number];
 
 /** The group chip a section sits under; the tab line shows the sections of one group. */
 const SECTION_GROUP: Record<SetupSection, SetupGroup> = {
-  organisation: 'master', processes: 'master', equipment: 'master', people: 'master',
+  organisation: 'master', processes: 'master', equipment: 'master', models: 'master', people: 'master',
   contacts: 'purchasing', 'sg-targets': 'purchasing', policy: 'purchasing',
   users: 'system', 'ems-sync': 'system',
 };
@@ -60,9 +66,6 @@ function useVisibleSections(): SetupSection[] {
   };
   return SETUP_SECTIONS.filter((id) => !hidden[id]);
 }
-
-/** Sections being rebuilt on the new organisation tree: only their title shows until each is done. */
-const REBUILDING: readonly SetupSection[] = ['equipment', 'contacts', 'users'];
 
 const UNSAVED_DOT = <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />;
 
@@ -132,17 +135,15 @@ const SetupSectionView: React.FC<{ section: SetupSection; visible: SetupSection[
       {section === 'organisation' && <OrganisationPage sections={sections} />}
       {section === 'processes' && <ProcessesPage sections={sections} />}
       {section === 'people' && <PeoplePage sections={sections} />}
-      {REBUILDING.includes(section) && (
-        <SectionPage sections={sections}>
-          <p className="py-12 text-center text-slate-500 dark:text-slate-400">{t('setup.rebuilding')}</p>
-        </SectionPage>
-      )}
+      {section === 'equipment' && <EquipmentPage sections={sections} />}
+      {section === 'models' && <ModelsPage sections={sections} />}
+      {section === 'contacts' && <ContactsPage sections={sections} />}
       {section === 'policy' && <PolicyPage sections={sections} />}
       {section === 'ems-sync' && <EmsSyncPage sections={sections} />}
-      {section === 'sg-targets' && (
+      {(section === 'sg-targets' || section === 'users') && (
         <SectionPage sections={sections}>
           <Suspense fallback={<p className="py-12 text-center text-slate-500 dark:text-slate-400">{t('common.loading')}</p>}>
-            <SgTargetsTab />
+            {section === 'sg-targets' ? <SgTargetsTab /> : <UsersRolesTab />}
           </Suspense>
         </SectionPage>
       )}

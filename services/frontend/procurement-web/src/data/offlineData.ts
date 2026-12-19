@@ -6,7 +6,7 @@
  * empty unless a test sets it (src/test/setup.ts, from src/test/sample). Under SSO it is always
  * empty.
  */
-import type { EmNoRecord, LecReviewerConfig, PersonnelMember, PurchasePrepItem, RequisitionItem, TeamConfig } from '../types';
+import type { EmNoRecord, LecReviewerConfig, PersonnelMember, PurchasePrepItem, RequisitionItem, TeamConfig, UserProfile, UserRole } from '../types';
 import type { LineConfig, PartConfig, ProcessConfig, UnitConfig } from '../types/masterData';
 import type { SgStore } from '../utils/sgTarget';
 import type { StockIssue } from '../utils/dashboard';
@@ -26,11 +26,13 @@ export interface OfflineData {
   /** Stock issues (xuất kho) of the dashboard. */
   stockIssues: (requisitions: RequisitionItem[]) => StockIssue[];
   purchasePrep: PurchasePrepItem[];
+  /** Who the app acts as for each role while signed out (LEC: the LEC reviewers instead). */
+  personas: Partial<Record<UserRole, Pick<UserProfile, 'employeeId' | 'name' | 'title'>>>;
 }
 
 const EMPTY: OfflineData = {
   processes: [], lines: [], parts: [], units: [], teams: [], personnel: [], lecReviewers: [], emNos: [],
-  sg: () => ({}), stockIssues: () => [], purchasePrep: [],
+  sg: () => ({}), stockIssues: () => [], purchasePrep: [], personas: {},
 };
 let offline: OfflineData = EMPTY;
 

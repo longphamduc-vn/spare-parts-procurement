@@ -16,22 +16,21 @@ const lines: LineConfig[] = [
 ];
 const processes = [{ code: 'PA', name: 'Assembly', active: true }, { code: 'PB', name: 'Bonding', active: true }];
 const rows = equipmentRows(
-  [em('1'), em('2', { budgetCode: 'X9' }), em('3', { team: 'GONE', process: 'PC' }), em('4', { line: '#299' })],
+  [em('1'), em('2'), em('3', { team: 'GONE', process: 'PC' }), em('4', { line: '#299' })],
   [team],
   [{ area: 'EM_NO', ref: 'HWBMTL21EC0103', message: 'broken' }],
   lines,
 );
 
 describe('equipmentModel', () => {
-  it('counts the chips: broken links, own Budget Team, no known team', () => {
-    expect(chipCounts(rows)).toEqual({ all: 4, broken: 1, budgetDiffers: 1, noTeam: 1 });
+  it('counts the chips: broken links, no known team', () => {
+    expect(chipCounts(rows)).toEqual({ all: 4, broken: 1, noTeam: 1 });
     expect(rows[0].teamName).toBe('Assembly Team 1');
   });
 
-  it('finds by machine, team name and Budget Team', () => {
+  it('finds by machine, team name and a model of the line', () => {
     expect(matchesFind(rows[0], 'clean')).toBe(true);
     expect(matchesFind(rows[0], 'assembly team')).toBe(true);
-    expect(matchesFind(rows[1], 'x9')).toBe(true);
     expect(matchesFind(rows[0], 'm2')).toBe(true); // a model of its line
     expect(matchesFind(rows[3], 'm2')).toBe(false);
     expect(matchesFind(rows[0], 'nothing')).toBe(false);

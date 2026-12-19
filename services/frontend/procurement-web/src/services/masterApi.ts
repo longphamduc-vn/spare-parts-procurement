@@ -1,5 +1,5 @@
 /**
- * Master data on procurement-api (processes, lines, teams, EM Nos): docs/data-grid-plan.md, section 5.
+ * Master data on procurement-api (processes, equipment and the lines read from it, teams): design v7.
  * Reading: any session. Saving: ADMIN, in batches (rows to add or change, keys to delete; all or
  * nothing). The web types stay camelCase; this file maps them to the API's rows.
  */
@@ -16,7 +16,8 @@ import type {
 } from '../types/masterData';
 import type { TeamConfig } from '../types/personnel';
 
-export type MasterKind = 'departments' | 'processes' | 'parts' | 'units' | 'lines' | 'teams' | 'em-nos';
+/** `lines` is read only: the lines are read from the equipment; their models are set in Settings › Models. */
+export type MasterKind = 'departments' | 'processes' | 'parts' | 'units' | 'lines' | 'teams' | 'equipment';
 
 /** A row as procurement-api stores it (snake_case), with its stamp. */
 export type ApiRow = Record<string, unknown> & { updated_at?: string | null };
@@ -137,23 +138,15 @@ export const unitToApi = (u: UnitConfig): ApiRow => ({
   ...budgetToApi(u),
 });
 
+/** A line as `/master/lines` reads it from the equipment: processes of its machines, its models. */
 export const lineFromApi = (r: ApiRow): LineConfig => ({
   id: str(r.id),
   factoryId: str(r.factory_id),
   floor: str(r.floor) || undefined,
   processes: list(r.processes),
   models: list(r.models),
-  active: r.active !== false,
-  note: str(r.note) || undefined,
-});
-export const lineToApi = (l: LineConfig): ApiRow => ({
-  id: l.id,
-  factory_id: l.factoryId,
-  floor: l.floor ?? '',
-  processes: l.processes,
-  models: l.models ?? [],
-  active: l.active,
-  note: l.note ?? '',
+  teams: list(r.teams),
+  active: true,
 });
 
 export const teamFromApi = (r: ApiRow): TeamConfig => ({
@@ -188,8 +181,9 @@ export const teamToApi = (t: TeamConfig): ApiRow => ({
 });
 
 /**
- * EM No: the record id is the EM No itself on the server. factory, shop, group line, floor and line
- * are read from the code by the server; a row without them (saved while signed out) is decoded here.
+ * EM No (`equipment`): the record id is the EM No itself on the server. factory, shop, group line,
+ * floor and line are read from the code by the server; a row without them is decoded here. Its
+ * budget is its team's (design v7).
  */
 export const emNoFromApi = (r: ApiRow): EmNoRecord => {
   const emNo = str(r.em_no);
@@ -200,36 +194,27 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
     factory: str(r.factory) || parts?.factory || '',
     groupLine: str(r.group_line) || parts?.groupLine || '',
     floor: str(r.floor) || parts?.floor || '',
-    line: str(r.line) || parts?.line || '',
+    line: str(r.line_id) || parts?.line || '',
     shop: str(r.shop) || parts?.shop || '',
-    process: str(r.process),
+    process: str(r.process_code),
     machine: str(r.machine),
     unit: str(r.unit),
     assembly: str(r.assembly),
     element: str(r.element),
     maker: str(r.maker) || undefined,
-    team: str(r.team),
-    budgetCode: str(r.budget_code) || undefined,
-    budgetName: str(r.budget_name) || undefined,
+    team: str(r.team_code),
   };
 };
-/**
- * The fields the server stores as sent; the ones read from the code are left out. Budget Team:
- * null (not touched) keeps the stored one, or takes the new team's when the team changes; "" is
- * the team's (anyone may send it); another value needs master.budget.edit. Callers leave
- * budgetCode undefined unless the user changed it.
- */
+/** The fields the server stores as sent; the ones read from the code are left out. */
 export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow => ({
   em_no: e.emNo,
-  shop: e.shop,
-  process: e.process,
+  process_code: e.process,
   machine: e.machine,
   unit: e.unit,
   assembly: e.assembly,
   element: e.element,
   maker: e.maker ?? '',
-  team: e.team,
-  ...budgetToApi(e),
+  team_code: e.team,
 });
 
 /** Key of a row of each kind (the server's primary key). */
@@ -240,7 +225,7 @@ export const rowKey: Record<MasterKind, (r: ApiRow) => string> = {
   units: (r) => str(r.code),
   lines: (r) => str(r.id),
   teams: (r) => str(r.id),
-  'em-nos': (r) => str(r.em_no),
+  equipment: (r) => str(r.em_no),
 };
 
 /** A department of the EMS list (Settings > Organisation): a part ("… Part") or a unit ("… Unit …"). */

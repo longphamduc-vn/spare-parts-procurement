@@ -14,12 +14,4 @@ describe('Tabs', () => {
     // The tabs stay inside the bar: none hangs below it.
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).not.toMatch(/-mb-px/);
   });
-
-  it('shows what comes before a tab outside the tab itself', () => {
-    const tabs = [{ id: 'a' as const, label: 'A', before: <span data-testid="lead">↳</span> }, { id: 'b' as const, label: 'B' }];
-    render(<Tabs tabs={tabs} active="a" onChange={() => undefined} />);
-    const lead = screen.getByTestId('lead');
-    expect(lead.closest('[role="tab"]')).toBeNull();
-    expect(lead.nextElementSibling?.textContent).toBe('A');
-  });
 });

@@ -10,7 +10,9 @@ vi.mock('../../../hooks/usePersistentState', async () => {
   const { useState } = await import('react');
   return { usePersistentState: <T,>(_key: string, value: T) => [...useState(value), () => undefined] };
 });
-const rows = [{ role: 'PURCHASER', employee_no: 'E7', name: 'Pat', email: 'pat@example.corp', cc: '', scope: [], active: true, ems_person_id: '7' }];
+const rows = [{
+  employee_no: 'E7', name: 'Pat', email: 'pat@example.com', job_title: '', ems_person_id: '7', duties: ['QUOTE'], contact_email: '', contact_cc: '', is_active: true, updated_at: '',
+}];
 const save = vi.fn(async (..._a: unknown[]) => rows[0]);
 const list = vi.fn(async () => ({ items: rows }));
 vi.mock('../../../services/contactsApi', async (orig) => ({
@@ -28,7 +30,7 @@ describe('useSourcingContacts', () => {
       failed = await result.current.save('MASTER_CODE', pat, { role: 'PURCHASER', contact: pat });
     });
     expect(failed).toBeNull();
-    expect(save).toHaveBeenCalledWith('t', expect.objectContaining({ role: 'MASTER_CODE', employee_no: 'E7', replacing: 'PURCHASER/E7' }));
+    expect(save).toHaveBeenCalledWith('t', 'MASTER_CODE', expect.objectContaining({ employeeId: 'E7' }), { role: 'PURCHASER', employeeId: 'E7' });
   });
 
   it('saves several contacts, names the ones refused and reads the list once after', async () => {

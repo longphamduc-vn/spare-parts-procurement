@@ -6,42 +6,43 @@ export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
   ADMIN: 'Admin',
   LEC: 'LEC',
   REQUESTOR: 'Engineer',
-  AUDITOR: 'Lead',
   VIEWER: 'Viewer',
 };
 
 /** Roles in the order they are offered. */
-export const ROLE_ORDER: readonly UserRole[] = ['REQUESTOR', 'LEC', 'AUDITOR', 'VIEWER', 'ADMIN'];
+export const ROLE_ORDER: readonly UserRole[] = ['REQUESTOR', 'LEC', 'VIEWER', 'ADMIN'];
 
 export const roleLabel = (role: string): string => ROLE_LABELS[role as UserRole] ?? role;
 
 /**
- * Shown names of the workflow roles of People (not the app roles above). A Technician sees the
- * whole part and only reads: their app role stays Viewer. None: purchase-side people with no step
- * in the requisition flow (their tasks are in duties).
+ * Shown names of the roles People sets (design v7: the app role is kept on the person). A lead is
+ * the flag `isLead`; purchase-side people are Viewers with tasks.
  */
 export const PERSONNEL_ROLE_LABELS: Readonly<Record<PersonnelRole, string>> = {
-  ENGINEER: 'Requestor',
+  REQUESTOR: 'Requestor',
   LEC: 'LEC',
-  LEADER: 'Leader',
-  TECHNICIAN: 'Technician',
-  NONE: 'None',
+  VIEWER: 'Viewer',
+  ADMIN: 'Admin',
 };
 
-/** Workflow roles in the order they are offered. */
-export const PERSONNEL_ROLE_ORDER: readonly PersonnelRole[] = ['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN', 'NONE'];
+/** People roles in the order they are offered. */
+export const PERSONNEL_ROLE_ORDER: readonly PersonnelRole[] = ['REQUESTOR', 'LEC', 'VIEWER', 'ADMIN'];
 
 export const personnelRoleLabel = (role: string): string => PERSONNEL_ROLE_LABELS[role as PersonnelRole] ?? role;
 
 /** Scope of a permission: which rows it covers (procurement-api auth/permissions.py). */
 export type Scope = 'ALL' | 'DEPT' | 'TEAM' | 'PART' | 'PROCESS' | 'OWN';
 
-const A = 'ADMIN', L = 'LEC', E = 'REQUESTOR', D = 'AUDITOR';
+/** Not a role: the row of a person flagged ``is_lead``, used where their role gives nothing. */
+export const LEAD = 'LEAD';
+type TableRow = UserRole | typeof LEAD;
+
+const A = 'ADMIN', L = 'LEC', E = 'REQUESTOR', D = LEAD;
 /**
  * The permission table of procurement-api (auth/permissions.py): permission -> role -> scope.
  * Signed in, the session's own list wins; this copy serves offline use and "view as".
  */
-export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, Scope>>>> = {
+export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<TableRow, Scope>>>> = {
   'requisition.read': { [A]: 'ALL', [L]: 'DEPT', [E]: 'TEAM', [D]: 'PART' },
   'requisition.create': { [E]: 'PROCESS' },
   'requisition.edit': { [E]: 'OWN' },
@@ -82,18 +83,18 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<UserRole, 
   'ops.database': {},
 };
 
-/** Every permission of ``role`` with its scope, from the table above. */
-export function grantedTo(role: UserRole): Record<string, Scope> {
+/** Every permission of ``role`` with its scope, from the table above; a lead's where the role gives none. */
+export function grantedTo(role: UserRole, isLead = false): Record<string, Scope> {
   const out: Record<string, Scope> = {};
   for (const [perm, roles] of Object.entries(PERMISSION_TABLE)) {
-    const scope = roles[role];
+    const scope = roles[role] ?? (isLead ? roles[LEAD] : undefined);
     if (scope) out[perm] = scope;
   }
   return out;
 }
 
 /**
- * What the screens offer. REQUESTOR is the line engineer, LEC the reviewer, AUDITOR the Lead.
+ * What the screens offer. REQUESTOR is the line engineer, LEC the reviewer; a lead (``is_lead``) reads their part.
  * ADMIN sets up (master data, roles, settings) and reads; it does not work requisitions.
  */
 export interface Permissions {
@@ -163,9 +164,9 @@ export interface Permissions {
   readOpsDatabase: boolean;
 }
 
-/** Flags for ``role``; ``granted`` (the session's permissions) wins when given. */
-export function permissionsFor(role: UserRole, granted?: Record<string, string>): Permissions {
-  const has = (perm: string) => !!(granted ?? grantedTo(role))[perm];
+/** Flags for ``role`` (and a lead's rows); ``granted`` (the session's permissions) wins when given. */
+export function permissionsFor(role: UserRole, granted?: Record<string, string>, isLead = false): Permissions {
+  const has = (perm: string) => !!(granted ?? grantedTo(role, isLead))[perm];
   return {
     editRules: has('replenishment.rule.edit'),
     editSubstituteGroups: has('replenishment.substitute.edit'),

@@ -25,8 +25,10 @@ PROCESS: Final = "PROCESS"
 OWN: Final = "OWN"
 SCOPES = (ALL, DEPT, TEAM, PART, PROCESS, OWN)
 
-# Codes stored for the roles (shown in the web as Admin, LEC, Engineer, Lead, Viewer).
-ADMIN, LEC, ENGINEER, LEAD, VIEWER = "ADMIN", "LEC", "REQUESTOR", "AUDITOR", "VIEWER"
+# Role codes (``role_level``; shown as Admin, LEC, Engineer, Viewer). LEAD is not a role: it is the
+# row of a person flagged ``is_lead``, used where their role gives nothing (design v7).
+ADMIN, LEC, ENGINEER, VIEWER = "ADMIN", "LEC", "REQUESTOR", "VIEWER"
+LEAD = "LEAD"
 
 MATRIX: Final[dict[str, dict[str, str]]] = {
     # Requisitions
@@ -83,20 +85,21 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
 PERMISSIONS: Final = tuple(MATRIX)
 
 
-def scope_of(role: str, permission: str, *, super_admin: bool = False) -> str | None:
-    """The scope ``role`` has for ``permission``; None when it may not."""
+def scope_of(role: str, permission: str, *, super_admin: bool = False, is_lead: bool = False) -> str | None:
+    """The scope ``role`` has for ``permission``, else a lead's (``is_lead``); None when it may not."""
     if permission not in MATRIX:
         raise KeyError(f"Unknown permission '{permission}'")
     if super_admin:
         return ALL
-    return MATRIX[permission].get(role)
+    row = MATRIX[permission]
+    return row.get(role) or (row.get(LEAD) if is_lead else None)
 
 
-def permissions_for(role: str, *, super_admin: bool = False) -> dict[str, str]:
-    """Every permission the role has, with its scope."""
+def permissions_for(role: str, *, super_admin: bool = False, is_lead: bool = False) -> dict[str, str]:
+    """Every permission the role (and the lead flag) gives, with its scope."""
     out: dict[str, str] = {}
     for permission in MATRIX:
-        scope = scope_of(role, permission, super_admin=super_admin)
+        scope = scope_of(role, permission, super_admin=super_admin, is_lead=is_lead)
         if scope:
             out[permission] = scope
     return out

@@ -9,7 +9,8 @@ import {
   type OrgIndex, type PeopleDraft, type PersonLine, type PersonValues,
 } from './peopleDraft';
 import type { PersonnelMember } from '../../../types/personnel';
-import { chipCounts, matchesChip, matchesFind, type PeopleChip } from './peopleModel';
+import { useScopeFilter } from '../ScopeFilter';
+import { chipCounts, matchesChip, matchesFind, matchesScope, type PeopleChip } from './peopleModel';
 
 const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
 
@@ -127,19 +128,22 @@ export function usePeopleEditor() {
   const [chip, setChip] = useState<PeopleChip>('all');
   const [find, setFind] = useState('');
   const placed = useCallback((code: string) => isTeam(org, code), [org]);
-  const found = useMemo(() => all.filter((l) => matchesFind(lineAsPerson(l), find)), [all, find]);
+  const filter = useScopeFilter();
+  const { scope } = filter;
+  // Matched on the stored team and processes, so a row being edited stays in view; people just added from EMS too.
+  const found = useMemo(() => all.filter((l) => (l.isNew || matchesScope(l.person, scope)) && matchesFind(lineAsPerson(l), find)), [all, find, scope]);
   const counts = useMemo(() => chipCounts(found.map(lineAsPerson), placed), [found, placed]);
   const rows = useMemo(() => found.filter((l) => matchesChip(lineAsPerson(l), chip, placed)), [found, chip, placed]);
   const selection = useRowSelection(useMemo(() => rows.map((l) => l.key), [rows]));
-  const filtered = chip !== 'all' || find.trim() !== '';
+  const filtered = chip !== 'all' || find.trim() !== '' || filter.changed;
 
   const discard = () => {
     edits.setDraft(EMPTY_DRAFT);
     saving.forget();
   };
   return {
-    org, rows, all, total: all.length, changes: changeCount(all), chip, setChip, find, setFind, counts, selection,
-    reset: filtered ? () => { setChip('all'); setFind(''); } : undefined,
+    org, rows, all, total: all.length, changes: changeCount(all), chip, setChip, find, setFind, filter, counts, selection,
+    reset: filtered ? () => { setChip('all'); setFind(''); filter.reset(); } : undefined,
     update: edits.update, remove: edits.remove, restore: edits.restore, addFromEms: edits.addFromEms, discard,
     loadError: personnelError ?? orgError, reload: reloadPersonnel,
     errors: saving.errors, saveError: saving.saveError, saving: saving.saving, save: saving.save,

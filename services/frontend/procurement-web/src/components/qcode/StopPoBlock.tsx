@@ -57,7 +57,7 @@ const UnusedStopPoMailAction: React.FC<{
   const [refreshNote, setRefreshNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const to = contactsFor(contacts, 'MASTER_CODE', item.catalog_group)[0];
+  const to = contactsFor(contacts, 'MASTER_CODE')[0];
   const reqPending = requisitions.find(
     (r) => (r.itemCode ?? r.code).trim().toUpperCase() === item.item_code.trim().toUpperCase() && r.activeCode?.status === 'REQUESTED',
   );

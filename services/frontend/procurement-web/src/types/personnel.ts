@@ -1,14 +1,16 @@
 import { ProcessType, FactoryLineType } from './equipment';
 import type { BudgetTeam } from './masterData';
 
-/** Workflow role. TECHNICIAN sees the whole part and only reads (app role VIEWER). */
-export type PersonnelRole = 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN' | 'NONE';
+/** The app role stored on the person (design v7); a lead is the flag `isLead`, not a role. */
+export type PersonnelRole = 'REQUESTOR' | 'LEC' | 'VIEWER' | 'ADMIN';
 
 export interface PersonnelMember {
   id: string;
   employeeId: string; // employees_id e.g. VH900001
   name: string;
   role: PersonnelRole;
+  /** A lead of their team or part: reads the whole part where the role gives nothing. */
+  isLead?: boolean;
   /** The process worked on now: "" or one of `processes`. */
   process: ProcessType; // PA, PB, PC, PD, PE, PF
   /** Processes of the person (an Engineer's: within their part's); empty: none. Left out on a write: kept. */
@@ -17,7 +19,7 @@ export interface PersonnelMember {
   team: string;
   /** PART node code within the team; "" = the whole team. */
   part?: string;
-  /** Purchase-side tasks, "FUNCTION.TASK" (utils/duties.ts); empty: none. */
+  /** Purchase-side task codes (utils/duties.ts); empty: none. */
   duties?: string[];
   /** Extra mail recipients, ";"-separated. */
   cc?: string;
@@ -28,12 +30,11 @@ export interface PersonnelMember {
   notes?: string;
   /** Login name (EMS ssoId): links the person to their sign-in and app role. */
   ssoId?: string | null;
-  department?: string;
-  /** Saved in procurement-api: where the person came from. */
-  source?: 'MANUAL' | 'EMS' | 'IMPORT';
+  /** Saved in procurement-api: where the person came from (LOGIN: added when they signed in). */
+  source?: 'MANUAL' | 'EMS' | 'IMPORT' | 'LOGIN';
   emsSyncedAt?: string | null;
-  /** App role of the login (procurement-api), null without a login name. */
-  appRole?: 'ADMIN' | 'REQUESTOR' | 'LEC' | 'AUDITOR' | 'VIEWER' | null;
+  /** The role that applies (the default role when none was granted), null without a login name. */
+  appRole?: 'ADMIN' | 'REQUESTOR' | 'LEC' | 'VIEWER' | null;
   isSuperAdmin?: boolean;
   /** false: the default role (nobody granted one). */
   appRoleGranted?: boolean;

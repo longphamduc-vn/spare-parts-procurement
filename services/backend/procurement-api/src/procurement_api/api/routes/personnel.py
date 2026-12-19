@@ -1,7 +1,7 @@
 """People of the procurement workflow (Settings > People), loaded from EMS or entered by hand.
 
-Reading: any signed-in user. Changes, EMS search and load: role ADMIN. Each person carries the
-app role of their login (``sso_id``); roles are granted with ``/api/v1/users``.
+Reading: any signed-in user. Changes, EMS search and load: ``personnel.edit``. A person's ``role``
+is their app role (design v7 ``person``), granted here or with ``/api/v1/users``.
 
 The EMS directory is read through ops-workflow (``directory``): a search runs the workflow
 employee-directory-search, a refresh reads the ems_employees dataset. procurement-api never
@@ -22,15 +22,17 @@ from procurement_api import personnel as svc
 from procurement_api import personnel_save
 from procurement_api.api.auth import CurrentUser, PersonnelEditor
 from procurement_api.auth import permissions as perms
-from procurement_api.auth.roles import normalize, role_info
+from procurement_api.auth.roles import is_super_admin, normalize, role_info
 from procurement_api.auth.sessions import as_utc
 from procurement_api.db import get_session
 from procurement_api.directory import EmployeeSearch, EmsEmployee, OpsflowDirectory
 from procurement_api.errors import AppError, ForbiddenError
-from procurement_api.models import AppUser, Personnel
-from procurement_api.models.personnel import DUTIES, PERSONNEL_ROLES
+from procurement_api.models import Person, UserSession
+from procurement_api.models.person import CONTACT_DUTIES
 from procurement_api.org_tree import load as load_org
-from procurement_api.settings import Settings
+from procurement_api.person_data import all_duties, all_processes, org_for, place_of
+from procurement_api.personnel import REQUESTOR
+from procurement_api.settings import ROLES, Settings
 
 router = APIRouter(prefix="/api/v1/personnel", tags=["Personnel"])
 
@@ -38,20 +40,24 @@ EmployeeNoPath = Annotated[str, Path(max_length=50, description="EMS employee nu
 Db = Annotated[AsyncSession, Depends(get_session)]
 
 
+ROLE_DOC = "App role: " + ", ".join(ROLES)
+
+
 class PersonFields(BaseModel):
     sso_id: str | None = Field(None, max_length=100, description="Login name (EMS ssoId)")
     name: str = Field(..., max_length=200)
     email: str = Field("", max_length=200)
     phone: str = Field("", max_length=100)
-    title: str = Field("", max_length=100)
-    department: str = Field("", max_length=200)
-    department_code: str = Field("", max_length=50)
-    role: str = Field("ENGINEER", description="ENGINEER, LEC, LEADER or TECHNICIAN")
-    process: str = Field("", max_length=50, description="Process worked on now: one of processes")
+    job_title: str = Field("", max_length=100)
+    ems_dept_code: str = Field("", max_length=50)
+    role: str = Field(REQUESTOR, description=ROLE_DOC)
+    is_lead: bool = False
+    process: str = Field("", max_length=50, description="Default process: one of processes")
     processes: list[str] | None = Field(None, max_length=100,
                                         description="Processes of the person; left out keeps them")
-    team: str = Field("", max_length=200)
-    notes: str = Field("", max_length=1000)
+    team: str = Field("", max_length=50, description="TEAM node code; \"\" = not placed")
+    part: str = Field("", max_length=50, description="PART node code of the team; \"\" = the whole team")
+    note: str = Field("", max_length=1000)
     is_active: bool = True
 
 
@@ -64,14 +70,16 @@ class PersonPatch(BaseModel):
     name: str | None = Field(None, max_length=200)
     email: str | None = Field(None, max_length=200)
     phone: str | None = Field(None, max_length=100)
-    title: str | None = Field(None, max_length=100)
-    department: str | None = Field(None, max_length=200)
-    department_code: str | None = Field(None, max_length=50)
+    job_title: str | None = Field(None, max_length=100)
+    ems_dept_code: str | None = Field(None, max_length=50)
     role: str | None = None
+    is_lead: bool | None = None
     process: str | None = Field(None, max_length=50)
     processes: list[str] | None = Field(None, max_length=100)
-    team: str | None = Field(None, max_length=200)
-    notes: str | None = Field(None, max_length=1000)
+    #: Team and part change together: give both ("" part = the whole team).
+    team: str | None = Field(None, max_length=50)
+    part: str | None = Field(None, max_length=50)
+    note: str | None = Field(None, max_length=1000)
     is_active: bool | None = None
 
 
@@ -81,27 +89,29 @@ class PersonOut(BaseModel):
     name: str
     email: str
     phone: str
-    title: str
-    department: str
-    department_code: str
+    job_title: str
+    ems_dept_code: str
     ems_user_id: str
     ems_person_id: str
+    #: The node the person sits on; team and part follow from it.
+    org_code: str | None
+    team: str
+    part: str
+    #: The role as stored; ``app_role`` is the one that applies (default role when not granted).
     role: str
+    is_lead: bool
+    #: Default process ("" = none), one of processes.
     process: str
     processes: list[str]
-    team: str
-    #: Part code; "" = the whole team. Read-only here: set with PUT /api/v1/users/{sso_id}/position.
-    part: str
-    #: Purchase-side tasks, "FUNCTION.TASK" (PersonnelList.duties lists them).
+    #: Purchase-side tasks (PersonnelList.duties lists them).
     duties: list[str]
-    cc: str
-    notes: str
+    contact_cc: str
+    note: str
     is_active: bool
     source: str
     ems_synced_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    #: App role of the login (None without sso_id).
     app_role: str | None
     is_super_admin: bool
     #: False: the default role (nobody granted one).
@@ -134,12 +144,13 @@ class BatchPersonIn(BaseModel):
     employee_no: str = Field(..., max_length=50)
     team: str = Field("", max_length=50, description="TEAM node code; \"\" = not placed")
     part: str = Field("", max_length=50, description="PART node code of the team; \"\" = the whole team")
-    role: str = Field("ENGINEER", description="ENGINEER, LEC, LEADER or TECHNICIAN")
+    role: str = Field(REQUESTOR, description=ROLE_DOC)
+    is_lead: bool = False
     processes: list[str] = Field(default_factory=list, max_length=100)
-    process: str = Field("", max_length=50, description="Process worked on now: one of processes")
-    duties: list[str] = Field(default_factory=list, max_length=50, description="\"FUNCTION.TASK\" codes")
-    cc: str = Field("", max_length=1000, description="Extra recipients, \";\"-separated, inside the company")
-    notes: str = Field("", max_length=1000)
+    process: str = Field("", max_length=50, description="Default process: one of processes")
+    duties: list[str] = Field(default_factory=list, max_length=50, description="Duty codes (contact_duty)")
+    contact_cc: str = Field("", max_length=1000, description="Extra recipients, \";\"-separated, inside the company")
+    note: str = Field("", max_length=1000)
     is_active: bool = True
     #: ``updated_at`` as read (stored people); another value on the server is a conflict.
     updated_at: str | None = None
@@ -148,9 +159,8 @@ class BatchPersonIn(BaseModel):
     sso_id: str | None = Field(None, max_length=100)
     email: str = Field("", max_length=200)
     phone: str = Field("", max_length=100)
-    title: str = Field("", max_length=100)
-    department: str = Field("", max_length=200)
-    department_code: str = Field("", max_length=50)
+    job_title: str = Field("", max_length=100)
+    ems_dept_code: str = Field("", max_length=50)
     ems_user_id: str = Field("", max_length=50)
     ems_person_id: str = Field("", max_length=50)
     source: str = Field("MANUAL", description="MANUAL, EMS or IMPORT")
@@ -200,9 +210,10 @@ class EmsSearchOut(BaseModel):
 
 class EmsImportIn(BaseModel):
     employees: list[EmsEmployeeModel] = Field(..., min_length=1, max_length=2000)
-    role: str = "ENGINEER"
+    role: str = REQUESTOR
     process: str = Field("", max_length=50)
-    team: str = Field("", max_length=200)
+    team: str = Field("", max_length=50)
+    part: str = Field("", max_length=50)
 
 
 class EmsRefreshOut(BaseModel):
@@ -216,45 +227,44 @@ class EmsRefreshOut(BaseModel):
     directory_synced_at: str | None = None
 
 
-async def _out(db: AsyncSession, settings: Settings, rows: list[Personnel]) -> list[PersonOut]:
-    logins = {r.sso_id for r in rows if r.sso_id}
-    users = {
-        u.sso_id: u
-        for u in (await db.execute(select(AppUser).where(AppUser.sso_id.in_(logins)))).scalars()
-    } if logins else {}
+async def _out(db: AsyncSession, settings: Settings, rows: list[Person]) -> list[PersonOut]:
+    tree = await load_org(db)
+    processes = await all_processes(db)
+    duties = await all_duties(db)
     out = []
     for r in rows:
-        info = role_info(settings, r.sso_id, users.get(r.sso_id)) if r.sso_id else None
+        info = role_info(settings, r.sso_id, r) if r.sso_id else None
+        team, part = place_of(tree, r.org_code)
+        listed, default = processes.get(r.employee_no, ([], ""))
         out.append(PersonOut(
-            employee_no=r.employee_no,
-            sso_id=r.sso_id,
-            name=r.name,
-            email=r.email,
-            phone=r.phone,
-            title=r.title,
-            department=r.department,
-            department_code=r.department_code,
-            ems_user_id=r.ems_user_id,
-            ems_person_id=r.ems_person_id,
-            role=r.role,
-            process=r.process,
-            processes=list(r.processes or []),
-            team=r.team,
-            part=r.part,
-            duties=list(r.duties or []),
-            cc=r.cc,
-            notes=r.notes,
-            is_active=r.is_active,
-            source=r.source,
+            employee_no=r.employee_no, sso_id=r.sso_id, name=r.name, email=r.email, phone=r.phone,
+            job_title=r.job_title, ems_dept_code=r.ems_dept_code, ems_user_id=r.ems_user_id,
+            ems_person_id=r.ems_person_id, org_code=r.org_code, team=team, part=part,
+            role=r.role, is_lead=r.is_lead, process=default, processes=listed,
+            duties=duties.get(r.employee_no, []), contact_cc=r.contact_cc, note=r.note,
+            is_active=r.is_active, source=r.source,
             ems_synced_at=as_utc(r.ems_synced_at) if r.ems_synced_at else None,
-            created_at=as_utc(r.created_at),
-            updated_at=as_utc(r.updated_at),
+            created_at=as_utc(r.created_at), updated_at=as_utc(r.updated_at),
             app_role=info.role if info else None,
             is_super_admin=bool(info and info.is_super_admin),
             app_role_granted=bool(info and info.granted),
-            last_login_at=as_utc(info.last_login_at) if info and info.last_login_at else None,
+            last_login_at=as_utc(r.last_login_at) if r.last_login_at else None,
         ))
     return out
+
+
+def _placed(values: dict[str, Any]) -> dict[str, Any]:
+    """``team`` and ``part`` of a request become the node the person sits on (``org_code``)."""
+    if "team" not in values and "part" not in values:
+        return values
+    rest = {k: v for k, v in values.items() if k not in ("team", "part")}
+    team, part = (str(values.get(k) or "").strip().upper() for k in ("team", "part"))
+    return {**rest, "org_code": org_for(team, part) or ""}
+
+
+def _editor(request: Request, user: UserSession) -> svc.Editor:
+    return svc.Editor(by=user.employee_number or user.sso_id,
+                      super_admin=is_super_admin(_settings(request), user.sso_id))
 
 
 def _directory(request: Request) -> OpsflowDirectory:
@@ -270,11 +280,14 @@ def _settings(request: Request) -> Settings:
 @router.get("", response_model=PersonnelList, summary="People and the app role of their login")
 async def list_people(request: Request, _user: CurrentUser, db: Db) -> PersonnelList:
     rows = await svc.list_personnel(db)
-    return PersonnelList(roles=list(PERSONNEL_ROLES), duties={f: list(t) for f, t in DUTIES.items()},
+    duties: dict[str, list[str]] = {}
+    for code, function, _name, _mail in CONTACT_DUTIES:
+        duties.setdefault(function, []).append(code)
+    return PersonnelList(roles=list(ROLES), duties=duties,
                          personnel=await _out(db, _settings(request), rows))
 
 
-async def _check_dept(request: Request, db: AsyncSession, user: Any, *teams: str | None) -> None:
+async def _check_dept(request: Request, db: AsyncSession, user: UserSession, *teams: str | None) -> None:
     """personnel.edit with scope DEPT (the LEC): only people of teams of their department, or
     of no department yet (as for user roles). ``teams``: the person's team now and the new one."""
     from procurement_api.api.routes.requisitions import current_actor
@@ -292,15 +305,15 @@ async def _check_dept(request: Request, db: AsyncSession, user: Any, *teams: str
 
 
 async def _team_of(db: AsyncSession, employee_no: str) -> str | None:
-    row = await db.get(Personnel, svc.employee_key(employee_no))
-    return row.team if row else None
+    row = await db.get(Person, svc.employee_key(employee_no))
+    return (await load_org(db)).team_of(row.org_code) if row and row.org_code else None
 
 
 @router.post("", response_model=PersonOut, status_code=201, summary="Add a person",
              responses={409: {"description": "EMPLOYEE_EXISTS"}})
 async def create(request: Request, body: PersonIn, editor: PersonnelEditor, db: Db) -> PersonOut:
     await _check_dept(request, db, editor, body.team)
-    row = await svc.create_person(db, body.model_dump())
+    row = await svc.create_person(db, _placed(body.model_dump()), _editor(request, editor))
     return (await _out(db, _settings(request), [row]))[0]
 
 
@@ -308,7 +321,7 @@ async def create(request: Request, body: PersonIn, editor: PersonnelEditor, db: 
 async def bulk(request: Request, body: BulkIn, editor: PersonnelEditor, db: Db) -> UpsertOut:
     await _check_dept(request, db, editor, *(i.team for i in body.items))
     result = await svc.upsert_many(
-        db, [i.model_dump() for i in body.items], overwrite=body.overwrite
+        db, [_placed(i.model_dump()) for i in body.items], overwrite=body.overwrite, editor=_editor(request, editor)
     )
     return UpsertOut(created=result.created, updated=result.updated, skipped=result.skipped)
 
@@ -322,8 +335,8 @@ async def save_batch(request: Request, body: PersonnelBatchIn, editor: Personnel
     actor = await current_actor(request, db, editor)
     dept = actor.dept_code if actor.scoped and actor.scope("personnel.edit") == perms.DEPT else None
     upserts = [u.model_dump() for u in body.upserts]
-    domains = _settings(request).mail_domains
-    return PersonnelBatchOut(**await personnel_save.save(db, upserts, body.deletes, dept, domains))
+    ctx = personnel_save.SaveContext(editor=_editor(request, editor), dept=dept, domains=_settings(request).mail_domains)
+    return PersonnelBatchOut(**await personnel_save.save(db, upserts, body.deletes, ctx))
 
 
 @router.put("/{employee_no}", response_model=PersonOut, summary="Change a person")
@@ -332,7 +345,7 @@ async def update(
 ) -> PersonOut:
     values: dict[str, Any] = body.model_dump(exclude_unset=True)
     await _check_dept(request, db, editor, await _team_of(db, employee_no), values.get("team"))
-    row = await svc.update_person(db, employee_no, values)
+    row = await svc.update_person(db, employee_no, _placed(values), _editor(request, editor))
     return (await _out(db, _settings(request), [row]))[0]
 
 
@@ -366,7 +379,7 @@ async def ems_search_in(request: Request, body: EmsSearchIn, db: AsyncSession) -
             code="SEARCH_CRITERIA_REQUIRED", status_code=422,
         )
     found = await _directory(request).search(criteria)
-    known = set((await db.execute(select(Personnel.employee_no))).scalars())
+    known = set((await db.execute(select(Person.employee_no))).scalars())
     return EmsSearchOut(employees=[
         EmsEmployeeOut(**e.__dict__, in_list=e.employee_no in known) for e in found
     ])
@@ -381,9 +394,8 @@ async def ems_import(request: Request, body: EmsImportIn, editor: PersonnelEdito
                        "sso_id": normalize(e.sso_id)})
         for e in body.employees
     ]
-    result = await svc.import_from_ems(
-        db, employees, {"role": body.role, "process": body.process, "team": body.team}
-    )
+    defaults = _placed({"role": body.role, "process": body.process, "team": body.team, "part": body.part})
+    result = await svc.import_from_ems(db, employees, defaults, _editor(request, editor))
     return UpsertOut(created=result.created, updated=result.updated, skipped=result.skipped)
 
 

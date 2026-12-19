@@ -151,7 +151,8 @@ def test_character_3_of_an_em_no_becomes_its_shop(database_url: str) -> None:
         asyncio.run(run(f"INSERT INTO em_no ({cols}) VALUES ('{code}', '{zone}', 'S1', {blanks}, "
                         "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
 
-    schema_migrations.upgrade(database_url)
+    # Up to the revision under test: later ones replace em_no with equipment (0046).
+    schema_migrations.upgrade(database_url, "0033_em_no_shop")
     # Decoded: the shop is character 3; not decoded: the typed shop stays.
     assert asyncio.run(run("SELECT em_no, shop FROM em_no ORDER BY em_no")) == [("HWBMTL21EC0101", "B"), ("OLD-1", "S1")]
 
@@ -183,7 +184,7 @@ def test_contacts_move_from_the_setting_to_their_table(database_url: str) -> Non
                              "active": False, "emsPersonId": "77"}]}
     _sql(database_url, "INSERT INTO app_config (key, value, version, updated_by, created_at, updated_at) "
                        "VALUES ('sourcing-contacts', :v, 1, '', '2026-01-01', '2026-01-01')", {"v": json.dumps(stored)})
-    schema_migrations.upgrade(database_url)
+    schema_migrations.upgrade(database_url, "0035_contacts")  # contact goes into person in 0044-0045
     rows = _sql(database_url, "SELECT role, employee_no, cc, scope, active, ems_person_id FROM contact ORDER BY role")
     assert rows == [("MASTER_CODE", "E1", "", "[]", 1, ""), ("PURCHASER", "E2", "a@x.corp", '["Q4"]', 0, "77")]
     assert _sql(database_url, "SELECT count(*) FROM app_config WHERE key = 'sourcing-contacts'") == [(0,)]
@@ -197,6 +198,6 @@ def test_purchasers_stored_before_the_quote_flag_keep_counting_as_buyers(databas
     for role, emp, active in [("PURCHASER", "E1", True), ("PURCHASER", "E2", False), ("MASTER_CODE", "E3", True)]:
         _sql(database_url, "INSERT INTO contact (role, employee_no, name, email, cc, scope, active, ems_person_id, updated_by, created_at, updated_at) "
                            "VALUES (:r, :e, 'x', 'x@x.corp', '', '[]', :a, '', '', '2026-01-01', '2026-01-01')", {"r": role, "e": emp, "a": active})
-    schema_migrations.upgrade(database_url)
+    schema_migrations.upgrade(database_url, "0037_contact_handles_quote")
     rows = _sql(database_url, "SELECT employee_no, handles_quote FROM contact ORDER BY employee_no")
     assert rows == [("E1", 1), ("E2", 0), ("E3", 0)]

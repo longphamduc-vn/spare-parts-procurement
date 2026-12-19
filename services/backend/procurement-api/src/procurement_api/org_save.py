@@ -29,10 +29,10 @@ from procurement_api.auth.sessions import as_utc
 from procurement_api.errors import AppError, ForbiddenError
 from procurement_api.models import (
     CommonItem,
-    EmNo,
+    Equipment,
     Org,
     OrgProcess,
-    Personnel,
+    Person,
     Process,
     ReplenishmentDoc,
     Requisition,
@@ -220,7 +220,7 @@ async def _count(db: AsyncSession, column: Any, value: str) -> int:
 
 async def _check_unused(db: AsyncSession, batch: Batch, code: str) -> None:
     used = [f"{c}" for c in batch.before.children(code) if c not in batch.deletes]
-    for column, what in ((EmNo.team, "EM No"), (Personnel.team, "people"), (Personnel.part, "people"),
+    for column, what in ((Equipment.team_code, "EM No"), (Person.org_code, "people"),
                          (Requisition.team, "requisitions"), (ReplenishmentDoc.team, "rules"),
                          (CommonItem.dept_code, "common items")):
         if n := await _count(db, column, code):

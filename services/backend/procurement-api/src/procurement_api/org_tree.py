@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.models import Org, OrgProcess
-from procurement_api.models.org import DEPARTMENT, ORG_LEVELS, TEAM
+from procurement_api.models.org import DEPARTMENT, ORG_LEVELS, PART, TEAM
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,10 @@ class OrgTree:
     def team_of(self, code: str) -> str:
         """The TEAM node at or above ``code``; "" when there is none."""
         return self._up_to(code, TEAM)
+
+    def part_of(self, code: str) -> str:
+        """The PART node at or above ``code``; "" when there is none."""
+        return self._up_to(code, PART)
 
     def dept_of(self, code: str) -> str:
         return self._up_to(code, DEPARTMENT)

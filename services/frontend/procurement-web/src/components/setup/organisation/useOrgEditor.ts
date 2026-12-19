@@ -11,6 +11,7 @@ import {
 import { applyOrgImport, type ImportRow } from './orgImport';
 import type { OrgView } from './orgUi';
 import { useViewState } from '../../../hooks/useViewState';
+import { useScopeFilter } from '../ScopeFilter';
 
 const EMPTY: Draft = { nodes: new Map(), stored: new Map(), deleted: new Set() };
 const describe = (err: unknown): string => (err instanceof ApiError ? `${err.detail} (${err.code})` : err instanceof Error ? err.message : String(err));
@@ -165,18 +166,20 @@ export function useOrgEditor() {
   const { draft, setDraft, loading, loadError, load } = useOrgLoad();
   const { folded, toggle, unfold } = useFolding();
   const [find, setFind] = useState('');
+  const filter = useScopeFilter();
+  const { scope } = filter;
   const [view, setView] = useViewState<OrgView>('setup:org:view', 'tree');
   // The table view is the same nodes in tree order, flat: no indent, nothing folded.
   const lines = useMemo(
-    () => (view === 'tree' ? treeLines(draft.nodes, folded, find) : treeLines(draft.nodes, new Set(), find).map((l) => ({ ...l, depth: 0, hasChildren: false }))),
-    [draft.nodes, folded, find, view],
+    () => (view === 'tree' ? treeLines(draft.nodes, folded, find, scope) : treeLines(draft.nodes, new Set(), find, scope).map((l) => ({ ...l, depth: 0, hasChildren: false }))),
+    [draft.nodes, folded, find, scope, view],
   );
   const changes = useMemo(() => changeCount(draft), [draft]);
   const problems = useMemo(() => localErrors(draft), [draft]);
   const edits = useDraftEdits(setDraft);
   const adds = useDraftAdds(setDraft, unfold);
   const saving = useOrgSave({ draft, setDraft, load, blocked: problems.size > 0 });
-  return { draft, lines, view, setView, changes, problems, loading, loadError, reload: load, find, setFind, folded, toggle, ...edits, ...adds, ...saving };
+  return { draft, lines, view, setView, changes, problems, loading, loadError, reload: load, find, setFind, filter, folded, toggle, ...edits, ...adds, ...saving };
 }
 
 export type OrgEditor = ReturnType<typeof useOrgEditor>;

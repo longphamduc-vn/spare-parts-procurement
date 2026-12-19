@@ -6,6 +6,7 @@ import { useReplenishment } from '../../context/ReplenishmentContext';
 
 import { deliveryRisk } from '../../utils/progress';
 import { NavView } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import { 
   Search, 
   LayoutDashboard, 
@@ -39,7 +40,8 @@ export const Sidebar: React.FC = () => {
     (r) => r.status === 'UNDER_REVIEW' || r.status === 'FEEDBACK_PENDING' || r.status === 'SUBMITTED' || r.status === 'PENDING'
   ).length;
 
-  const isReviewerRole = currentRole === 'LEC' || currentRole === 'ADMIN' || currentRole === 'AUDITOR';
+  const { session } = useAuth();
+  const isReviewerRole = currentRole === 'LEC' || currentRole === 'ADMIN' || !!session?.is_lead;
 
   const can = usePermissions();
   const lateCount = requisitions.filter(

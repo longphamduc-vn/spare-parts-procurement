@@ -72,7 +72,7 @@ describe('orgDraft batch', () => {
     const withNew: Draft = { ...draft, nodes: new Map(draft.nodes).set('new:1', added), deleted: new Set(['U1']) };
     const { upserts, deletes } = toBatch(withNew);
     expect(upserts).toEqual([
-      { code: 'P2', level: 'PART', parent_code: 'T1', ems_code: null, budget_code: 'P2', is_active: true, note: '', processes: ['PC'] },
+      { code: 'P2', level: 'PART', parent_code: 'T1', ems_code: null, ems_name: '', budget_code: 'P2', is_active: true, note: '', processes: ['PC'] },
     ]);
     expect(deletes).toEqual(['U1']);
     expect(changeCount(withNew)).toBe(2);

@@ -14,7 +14,7 @@ describe('permissions', () => {
     expect(admin.grantRoles && admin.editLines && admin.loadItems && admin.readRequisitions).toBe(true);
     expect(admin.registerPurchases || admin.reviewRequisitions || admin.editRules).toBe(false);
     // Lead reads; Viewer sees no requisitions.
-    expect(grantedTo('AUDITOR')).toEqual({ 'requisition.read': 'PART', 'replenishment.read': 'PART', 'drawings.upload': 'ALL' });
+    expect(grantedTo('VIEWER', true)).toEqual({ 'requisition.read': 'PART', 'replenishment.read': 'PART', 'drawings.upload': 'ALL' });
     expect(permissionsFor('VIEWER').readRequisitions).toBe(false);
   });
 
@@ -25,7 +25,7 @@ describe('permissions', () => {
   });
 
   it('opens Operations to super admins only', () => {
-    for (const role of ['ADMIN', 'LEC', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) {
+    for (const role of ['ADMIN', 'LEC', 'REQUESTOR', 'VIEWER'] as const) {
       const p = permissionsFor(role);
       expect(p.readOps || p.runOps || p.readOpsDatabase).toBe(false);
     }
@@ -36,7 +36,7 @@ describe('permissions', () => {
 
   it('lets only ADMIN change the Budget Team', () => {
     expect(permissionsFor('ADMIN').editBudget).toBe(true);
-    for (const role of ['LEC', 'REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).editBudget).toBe(false);
+    for (const role of ['LEC', 'REQUESTOR', 'VIEWER'] as const) expect(permissionsFor(role).editBudget).toBe(false);
     expect(readOnly(permissionsFor('ADMIN')).editBudget).toBe(false);
   });
 
@@ -46,15 +46,15 @@ describe('permissions', () => {
     const lec = permissionsFor('LEC');
     expect(lec.readEmsPo && lec.ignoreEmsPo).toBe(true);
     expect(lec.syncEmsPo || lec.correctEmsPo).toBe(false);
-    for (const role of ['REQUESTOR', 'AUDITOR', 'VIEWER'] as const) expect(permissionsFor(role).readEmsPo).toBe(false);
+    for (const role of ['REQUESTOR', 'VIEWER'] as const) expect(permissionsFor(role).readEmsPo).toBe(false);
     expect(readOnly(admin).syncEmsPo).toBe(false);
   });
 });
 
 describe('personnelRoleLabel', () => {
-  it('names every workflow role, Technician included', () => {
-    expect(PERSONNEL_ROLE_ORDER).toEqual(['ENGINEER', 'LEC', 'LEADER', 'TECHNICIAN']);
-    expect(PERSONNEL_ROLE_ORDER.map(personnelRoleLabel)).toEqual(['Requestor', 'LEC', 'Leader', 'Technician']);
+  it('names every role of design v7', () => {
+    expect(PERSONNEL_ROLE_ORDER).toEqual(['REQUESTOR', 'LEC', 'VIEWER', 'ADMIN']);
+    expect(PERSONNEL_ROLE_ORDER.map(personnelRoleLabel)).toEqual(['Requestor', 'LEC', 'Viewer', 'Admin']);
     expect(personnelRoleLabel('OTHER')).toBe('OTHER');
   });
 });

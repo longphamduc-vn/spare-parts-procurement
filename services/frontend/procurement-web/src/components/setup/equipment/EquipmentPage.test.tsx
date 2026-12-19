@@ -7,6 +7,9 @@ import type { LineConfig } from '../../../types/masterData';
 import type { TeamConfig } from '../../../types/personnel';
 import { EquipmentPage } from './EquipmentPage';
 
+const navigate = vi.fn();
+vi.mock('react-router-dom', async (orig) => ({ ...(await orig<typeof import('react-router-dom')>()), useNavigate: () => navigate }));
+
 vi.mock('../../../context/LanguageContext', async () => {
   const { translator } = await import('../../../i18n/translate');
   const t = translator('en');
@@ -19,6 +22,7 @@ vi.mock('../../../hooks/useViewState', async () => {
 let perms: Permissions;
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
 const notify = vi.fn();
+vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => ({ currentTeam: 'ANY', currentProcess: 'ANY', teamsList: [] }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
 const confirm = vi.fn(async () => true);
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
@@ -38,7 +42,7 @@ const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
   id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
   process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
 });
-const emNos = [em('1'), em('2', { process: 'PB', budgetCode: 'X9', budgetName: 'Other budget' }), em('3', { team: '' })];
+const emNos = [em('1'), em('2', { process: 'PB' }), em('3', { team: '' })];
 const integrity: IntegrityIssue[] = [{ area: 'EM_NO', ref: 'HWBMTL21EC0103', message: 'EM No HWBMTL21EC0103: no team' }];
 const saveBatch = vi.fn(async () => []);
 const reload = vi.fn(async () => undefined);
@@ -71,14 +75,12 @@ describe('EquipmentPage: list, tree, drawers', () => {
     fireEvent.click(screen.getByRole('button', { name: /Broken links/ }));
     expect(within(table()).getByText('HWBMTL21EC0103')).toBeTruthy();
     expect(within(table()).queryByText('HWBMTL21EC0101')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Budget differs/ }));
-    expect(within(table()).getByText('HWBMTL21EC0102')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /No team/ }));
     expect(within(table()).getByText('HWBMTL21EC0103')).toBeTruthy();
     expect(screen.getByText('1 of 3 EM Nos')).toBeTruthy();
   });
 
-  it('shows Line › Process › EM No in the tree and saves a line from its drawer', async () => {
+  it('shows Line › Process › EM No in the tree and a line\'s models in its drawer', async () => {
     render(<EquipmentPage />);
     fireEvent.click(screen.getByRole('button', { name: /Tree/ }));
     const tree = screen.getByRole('table', { name: 'Tree' });
@@ -92,11 +94,9 @@ describe('EquipmentPage: list, tree, drawers', () => {
     expect(screen.getByText('EM No drawer HWBMTL21EC0101')).toBeTruthy();
 
     fireEvent.click(within(tree).getByText('#201'));
-    fireEvent.click(screen.getByLabelText(/Active \(inactive lines/));
-    fireEvent.change(screen.getByLabelText('Models made on this line'), { target: { value: 'A1, A2; A1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith('Saved #201'));
-    expect(saveBatch).toHaveBeenCalledWith('lines', [expect.objectContaining({ active: false, models: ['A1', 'A2'] })], []);
+    // Models are edited on the Models tab: the drawer only reads them.
+    fireEvent.click(screen.getByRole('button', { name: /Edit in Models/ }));
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining('models'));
   });
 
   it('opens the drawer for a row and for a new EM No', () => {
@@ -124,7 +124,7 @@ describe('EquipmentPage: delete, import, read-only', () => {
     fireEvent.click(screen.getByRole('button', { name: /Delete/ }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Deleted 1 EM Nos'));
     expect(confirm).toHaveBeenCalled();
-    expect(saveBatch).toHaveBeenCalledWith('em-nos', [], ['HWBMTL21EC0101']);
+    expect(saveBatch).toHaveBeenCalledWith('equipment', [], ['HWBMTL21EC0101']);
   });
 
   it('imports pasted EM Nos: preview with row errors, then saves the good rows', async () => {
@@ -137,7 +137,7 @@ describe('EquipmentPage: delete, import, read-only', () => {
     expect(screen.getByText('1 new · 0 update · 1 with errors')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 rows' }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('EM Nos: 1 added, 0 updated, 1 rows skipped'));
-    expect(saveBatch).toHaveBeenCalledWith('em-nos', [expect.objectContaining({ em_no: 'HWBMTL21EC0104', team: 'T1' })], []);
+    expect(saveBatch).toHaveBeenCalledWith('equipment', [expect.objectContaining({ em_no: 'HWBMTL21EC0104', team_code: 'T1' })], []);
   });
 
   it('read-only: a notice, no edit buttons and no checkboxes', () => {

@@ -1,24 +1,26 @@
-"""Master data of Settings: processes, lines, EM Nos (docs/data-grid-plan.md, section 5).
+"""Master data of Settings (design v7): processes, equipment (EM Nos), lines and their models.
 
 Reading: any signed-in user. Saving: by the permission of each kind, in batches (``POST .../bulk``):
 rows to add or change and keys to delete, all or nothing. A rejected batch answers 422
 ``MASTER_DATA_INVALID`` with ``errors: [{key, field, code, message}]``.
 
-The organisation is ``/api/v1/org``. ``GET /departments|teams|parts|units`` still answer in the
+The lines are read from the equipment (``GET /lines``); their models are rows of
+``/production-models``. The organisation is ``/api/v1/org``. ``GET /departments|teams|parts|units`` still answer in the
 old shape, built from the tree (``org_compat``), for the screens not moved to the tree yet.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import asdict, replace
+from datetime import datetime
 from typing import Annotated, Any, Generic, TypeVar
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from procurement_api import equipment_lines, org_compat, production_models, scopes
 from procurement_api import master_data as svc
-from procurement_api import org_compat, scopes
 from procurement_api.api.auth import CurrentUser, allowed, require
 from procurement_api.api.routes.requisitions import current_actor
 from procurement_api.db import get_session
@@ -31,7 +33,6 @@ router = APIRouter(prefix="/api/v1/master", tags=["Master data"])
 Db = Annotated[AsyncSession, Depends(get_session)]
 
 MAX_BATCH = 10_000
-Codes = list[str] | str
 
 
 class _Row(BaseModel):
@@ -46,37 +47,15 @@ class ProcessIn(_Row):
     note: str = Field("", max_length=1000)
 
 
-class LineIn(_Row):
-    id: str = Field(..., max_length=50, description='"#" + floor + line number on two digits, e.g. "#201"')
-    factory_id: str = Field("", max_length=20)
-    floor: str = Field("", max_length=50)
-    processes: Codes = Field(default_factory=list, description='list, or "PA, PB"')
-    models: list[str] | str = Field(default_factory=list, description='Models made on the line: list, or "A1, A2"')
-    active: bool = True
-    note: str = Field("", max_length=1000)
-
-
-FROM_CODE = "Derived from the EM No code on every save: what is sent here is ignored"
-
-
-class EmNoIn(_Row):
-    em_no: str = Field(..., max_length=50, description="14 characters, e.g. HWBMTL21EC0101")
-    factory: str = Field("", max_length=200, description=FROM_CODE)
-    group_line: str = Field("", max_length=20, description=FROM_CODE)
-    floor: str = Field("", max_length=50, description=FROM_CODE)
-    line: str = Field("", max_length=50, description=FROM_CODE + ' (e.g. "#201")')
-    shop: str = Field("", max_length=50, description=FROM_CODE + " (character 3)")
-    process: str = Field("", max_length=20, description="Process code; the line must run it")
+class EquipmentIn(_Row):
+    em_no: str = Field(..., max_length=50, description="14 characters, e.g. HWBMTL21EC0101; the line is read from it")
+    process_code: str = Field("", max_length=20, description="Process code")
+    team_code: str = Field("", max_length=50, description="Code of the TEAM node the machine belongs to (required)")
     machine: str = Field("", max_length=200)
     unit: str = Field("", max_length=200)
     assembly: str = Field("", max_length=200)
     element: str = Field("", max_length=300)
     maker: str = Field("", max_length=200)
-    team: str = Field("", max_length=50, description="Id of the team the machine belongs to (required)")
-    budget_code: str | None = Field(None, max_length=50, description=(
-        "Budget Team code; empty: the team's; left out: the stored one (the team's for a new row or "
-        "another team). Another value needs master.budget.edit"))
-    budget_name: str | None = Field(None, max_length=300, description="Budget Team name; as budget_code")
 
 
 RowT = TypeVar("RowT", bound=_Row)
@@ -97,20 +76,18 @@ class RowsOut(BaseModel):
     items: list[dict[str, Any]]
 
 
-# Who saves each kind (docs/plans/permissions-plan.md): processes and lines ADMIN; EM Nos LEC and
-# Engineers.
+# Who saves each kind (docs/plans/permissions-plan.md): processes and line models ADMIN; equipment
+# LEC and Engineers.
 EDIT_PERMISSION = {
     "processes": "master.process_line.edit",
-    "lines": "master.process_line.edit",
-    "em-nos": "master.emno.edit",
+    "equipment": "master.emno.edit",
 }
+LINE_MODELS_PERMISSION = "master.process_line.edit"
 
 
 async def _limits(change: svc.BatchChange, actor: Actor, db: AsyncSession) -> svc.BatchChange:
-    """What the actor may change in an EM No batch: Budget Team, their teams' rows."""
-    permission = EDIT_PERMISSION["em-nos"]
-    change = replace(change, budget_edit=actor.can("master.budget.edit"))
-    return replace(change, teams=(await scopes.reach(db, actor, permission, wide=True)).teams)
+    """The teams whose machines the actor may change."""
+    return replace(change, teams=(await scopes.reach(db, actor, EDIT_PERMISSION["equipment"], wide=True)).teams)
 
 
 def _routes(kind_name: str, row_model: type[_Row]) -> None:
@@ -122,7 +99,7 @@ def _routes(kind_name: str, row_model: type[_Row]) -> None:
 
     async def save(body: Any, request: Request, db: Db, user: UserSession) -> BatchOut:
         change = svc.BatchChange([r.model_dump() for r in body.upserts], body.deletes)
-        if kind_name == "em-nos":
+        if kind_name == "equipment":
             change = await _limits(change, await current_actor(request, db, user), db)
         result = await svc.apply_batch(db, kind, change, user.employee_number or user.sso_id)
         return BatchOut(created=result.created, updated=result.updated, deleted=result.deleted)
@@ -139,8 +116,81 @@ def _routes(kind_name: str, row_model: type[_Row]) -> None:
 
 
 _routes("processes", ProcessIn)
-_routes("lines", LineIn)
-_routes("em-nos", EmNoIn)
+_routes("equipment", EquipmentIn)
+
+
+class LineOut(BaseModel):
+    #: "#" + floor + line number, e.g. "#201" (read from the EM No codes).
+    id: str
+    factory_id: str
+    floor: str
+    #: Processes and teams of the machines on the line.
+    processes: list[str]
+    teams: list[str]
+    #: Machines on the line.
+    equipment: int
+    #: Models made on the line (production_model).
+    models: list[str]
+
+
+class LineList(BaseModel):
+    items: list[LineOut]
+
+
+@router.get("/lines", response_model=LineList, summary="Every line of the equipment, with its processes, teams and models")
+async def list_lines(_user: CurrentUser, db: Db) -> LineList:
+    return LineList(items=[LineOut(**asdict(x)) for x in await equipment_lines.list_lines(db)])
+
+
+class ProductionModelOut(BaseModel):
+    line_id: str
+    process_code: str
+    model_code: str
+    #: Has a production plan.
+    is_planned: bool
+    updated_by: str
+    updated_at: datetime
+
+
+class ProductionModelList(BaseModel):
+    items: list[ProductionModelOut]
+
+
+class ProductionModelIn(BaseModel):
+    line_id: str = Field(..., max_length=50)
+    process_code: str = Field(..., max_length=20)
+    model_code: str = Field(..., max_length=production_models.MODEL_MAX)
+    is_planned: bool = True
+
+
+class ProductionModelBatchIn(BaseModel):
+    upserts: list[ProductionModelIn] = Field(default_factory=list, max_length=MAX_BATCH)
+    #: Keys as ``line|process|model``.
+    deletes: list[str] = Field(default_factory=list, max_length=MAX_BATCH)
+
+
+@router.get("/production-models", response_model=ProductionModelList, summary="Every production model (line, process, model, planned)")
+async def list_production_models(_user: CurrentUser, db: Db) -> ProductionModelList:
+    rows = await production_models.list_models(db)
+    return ProductionModelList(items=[
+        ProductionModelOut(line_id=m.line_id, process_code=m.process_code, model_code=m.model_code,
+                           is_planned=m.is_planned, updated_by=m.updated_by, updated_at=m.updated_at)
+        for m in rows
+    ])
+
+
+@router.post("/production-models/bulk", status_code=204,
+             summary="Add, change (planned) and delete production models, all or nothing",
+             responses={422: {"description": "MODELS_INVALID with errors [{key, field, code, message}]"}})
+async def save_production_models(body: ProductionModelBatchIn, db: Db,
+                                 user: Annotated[UserSession, require(LINE_MODELS_PERMISSION)]) -> None:
+    upserts = [
+        production_models.ModelData(
+            production_models.ModelKey(r.line_id.strip(), r.process_code.strip().upper(), r.model_code.strip()), r.is_planned)
+        for r in body.upserts
+    ]
+    deletes = [production_models.ModelKey.parse(k) for k in body.deletes]
+    await production_models.save_batch(db, upserts, deletes, user.employee_number or user.sso_id)
 
 
 def _compat_route(kind_name: str) -> None:

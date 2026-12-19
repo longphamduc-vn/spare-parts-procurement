@@ -59,6 +59,8 @@ class Actor:
     name: str
     role: str
     super_admin: bool = False
+    #: A lead of their organisation node (``person.is_lead``).
+    is_lead: bool = False
     #: Data limited by the scopes of the permission table (``Settings.enforce_scopes``).
     scoped: bool = False
     #: Position of the user (``positions.py``): department, team id, part, process.
@@ -68,10 +70,10 @@ class Actor:
     process: str = ""
 
     def scope(self, permission: str) -> str | None:
-        return perms.scope_of(self.role, permission, super_admin=self.super_admin)
+        return perms.scope_of(self.role, permission, super_admin=self.super_admin, is_lead=self.is_lead)
 
     def can(self, permission: str) -> bool:
-        return perms.scope_of(self.role, permission, super_admin=self.super_admin) is not None
+        return self.scope(permission) is not None
 
     @property
     def manages(self) -> bool:

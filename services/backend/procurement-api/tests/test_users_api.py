@@ -64,7 +64,7 @@ def test_super_admin_grants_and_the_role_applies_at_once(client: TestClient) -> 
     res = client.put("/api/v1/users/alice01/role", json={"role": "lec"}, headers=boss)
     assert res.status_code == 200, res.text
     assert res.json()["role"] == "LEC"
-    assert res.json()["role_granted_by"] == "boss01"
+    assert res.json()["role_granted_by"] == "VH000001"  # the granter's employee number (design v7)
     # The session reads the role on each call: no new login needed.
     assert client.get("/api/v1/auth/session", headers=alice).json()["role"] == "LEC"
 
@@ -81,10 +81,13 @@ def test_super_admin_grants_and_the_role_applies_at_once(client: TestClient) -> 
 
 def test_role_for_someone_who_never_logged_in(client: TestClient) -> None:
     boss, _ = login(client, "boss01")
-    res = client.put("/api/v1/users/bob02/role", json={"role": "AUDITOR"}, headers=boss)
-    assert res.status_code == 200
+    # The role lives on the person (design v7): a login not in People gets none until they are.
+    res = client.put("/api/v1/users/bob02/role", json={"role": "VIEWER"}, headers=boss)
+    assert res.status_code == 404 and res.json()["code"] == "USER_NOT_FOUND"
+    login(client, "bob02")
+    assert client.put("/api/v1/users/bob02/role", json={"role": "VIEWER"}, headers=boss).status_code == 200
     _, bob = login(client, "bob02")
-    assert bob["role"] == "AUDITOR"
+    assert bob["role"] == "VIEWER"
 
 
 def test_only_a_super_admin_handles_admin(client: TestClient) -> None:
@@ -98,7 +101,7 @@ def test_only_a_super_admin_handles_admin(client: TestClient) -> None:
 
     # Alice becomes ADMIN: she grants ordinary roles, not ADMIN.
     assert client.put("/api/v1/users/alice01/role", json={"role": "ADMIN"}, headers=boss).status_code == 200
-    assert client.put("/api/v1/users/bob02/role", json={"role": "AUDITOR"}, headers=alice).status_code == 200
+    assert client.put("/api/v1/users/bob02/role", json={"role": "VIEWER"}, headers=alice).status_code == 200
     res = client.put("/api/v1/users/bob02/role", json={"role": "ADMIN"}, headers=alice)
     assert res.status_code == 403
     assert res.json()["code"] == "SUPER_ADMIN_REQUIRED"
@@ -122,10 +125,10 @@ def test_invalid_input(client: TestClient, path: str, role: str, code: str) -> N
 
 def test_role_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROCUREMENT_API_SUPER_ADMINS", " PhamX01 , other ")
-    monkeypatch.setenv("PROCUREMENT_API_DEFAULT_ROLE", "auditor")
+    monkeypatch.setenv("PROCUREMENT_API_DEFAULT_ROLE", "lec")
     s = load_settings()
     assert s.super_admins == ("phamx01", "other")
-    assert s.default_role == "AUDITOR"
+    assert s.default_role == "LEC"
     monkeypatch.setenv("PROCUREMENT_API_DEFAULT_ROLE", "ADMIN")
     with pytest.raises(ValueError, match="DEFAULT_ROLE"):
         load_settings()
@@ -133,13 +136,13 @@ def test_role_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_viewer_is_the_default_and_buyer_is_gone(monkeypatch: pytest.MonkeyPatch) -> None:
     from procurement_api.auth.roles import role_info
-    from procurement_api.models import AppUser
+    from procurement_api.models import Person
 
     monkeypatch.delenv("PROCUREMENT_API_DEFAULT_ROLE", raising=False)
     s = load_settings()
     assert s.default_role == "VIEWER"
     # A role granted before BUYER was removed counts as not granted.
-    info = role_info(s, "old01", AppUser(sso_id="old01", role="BUYER"))
+    info = role_info(s, "old01", Person(employee_no="E1", sso_id="old01", role="BUYER"))
     assert (info.role, info.granted) == ("VIEWER", False)
     monkeypatch.setenv("PROCUREMENT_API_DEFAULT_ROLE", "BUYER")
     with pytest.raises(ValueError, match="DEFAULT_ROLE"):
@@ -226,7 +229,7 @@ def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
     def put(**body: object) -> Any:
         return client.put(url, json=body, headers=boss)
 
-    person = client.get("/api/v1/personnel", headers=boss).json()["personnel"][0]
+    person = next(p for p in client.get("/api/v1/personnel", headers=boss).json()["personnel"] if p["employee_no"] == "VH000002")
     assert (person["processes"], person["part"]) == (["PA"], "P1")
     res = put(processes=["PA", "PC"])
     assert res.status_code == 422 and res.json()["code"] == "PROCESSES_NOT_IN_PART"
@@ -238,8 +241,8 @@ def test_engineer_processes_stay_inside_their_part(client: TestClient) -> None:
     assert res.status_code == 200 and (res.json()["processes"], res.json()["process"]) == ([], "")
     res = client.put("/api/v1/users/alice01/position", json={"process": "PC"}, headers=boss)
     assert res.status_code == 422 and res.json()["code"] == "PROCESSES_NOT_IN_PART"
-    # A Technician is not held to the part (they see the whole part and only read).
-    assert put(role="TECHNICIAN", processes=["PC"]).status_code == 200
+    # A Viewer is not held to the part (they see the whole part and only read).
+    assert put(role="VIEWER", processes=["PC"]).status_code == 200
 
 
 def test_common_items(client: TestClient, migrated: str) -> None:
@@ -280,6 +283,6 @@ def test_role_changes_are_kept(client: TestClient) -> None:
     client.put("/api/v1/users/alice01/role", json={"role": "LEC"}, headers=boss)  # no change
     client.delete("/api/v1/users/alice01/role", headers=boss)
     changes = client.get("/api/v1/users/role-history", headers=boss).json()["changes"]
-    assert [(c["old_role"], c["new_role"], c["changed_by"]) for c in changes] == [
-        ("LEC", "REQUESTOR", "boss01"), ("REQUESTOR", "LEC", "boss01")]
+    assert [(c["field"], c["old_value"], c["new_value"], c["changed_by"]) for c in changes] == [
+        ("role", "LEC", "REQUESTOR", "VH000001"), ("role", "REQUESTOR", "LEC", "VH000001")]
     assert client.get("/api/v1/users/role-history", headers=alice).status_code == 403

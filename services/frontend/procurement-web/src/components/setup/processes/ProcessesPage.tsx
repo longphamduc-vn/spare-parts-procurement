@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Download, FileSpreadsheet, FileUp, Plus, Save, Undo2, Workflow } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useProcurement } from '../../../context/ProcurementContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
 import { stampedFileName } from '../../../utils/csv';
@@ -10,6 +11,7 @@ import { Panel } from '../../common/Panel';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
+import { ScopeFilter, useScopeFilter } from '../ScopeFilter';
 import type { SectionTabs } from '../sectionTabs';
 import { useReportUnsaved } from '../unsavedChanges';
 import { EXPORT_COLUMNS, exportRows } from './processDraft';
@@ -71,8 +73,13 @@ const EditActions: React.FC<{ editor: ProcessEditor }> = ({ editor }) => {
 export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }) => {
   const { t } = useLanguage();
   const can = usePermissions();
-  const editor = useProcessEditor();
-  useReportUnsaved(sections?.active, editor.changes);
+  const all = useProcessEditor();
+  useReportUnsaved(sections?.active, all.changes);
+  const filter = useScopeFilter();
+  const { teamsList } = useProcurement();
+  // A team shows the processes it runs; rows being added stay in view.
+  const teamProcesses = filter.scope.team ? teamsList.find((tm) => tm.id === filter.scope.team)?.assignedProcesses ?? [] : null;
+  const editor: ProcessEditor = teamProcesses ? { ...all, lines: all.lines.filter((l) => l.isNew || teamProcesses.includes(l.code)) } : all;
   const [importing, setImporting] = useState(false);
   const canEdit = can.editLines;
   const emptyText = editor.loading ? t('common.loading') : editor.loadError ?? t('setup.processes.empty');
@@ -87,6 +94,7 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
         ariaLabel={sections?.ariaLabel}
         count={t('setup.processes.count', { count: editor.total })}
         loading={editor.loading}
+        onReset={filter.changed ? filter.reset : undefined}
         actions={
           <>
             <ExcelMenu editor={editor} onImport={canEdit ? () => setImporting(true) : undefined} />
@@ -94,6 +102,9 @@ export const ProcessesPage: React.FC<{ sections?: SectionTabs }> = ({ sections }
           </>
         }
       />
+      <Panel className="p-3 flex items-center gap-3">
+        <ScopeFilter filter={filter} process={false} />
+      </Panel>
       <Panel className="overflow-hidden">
         {editor.saveError && (
           <p role="alert" className="flex items-center gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">

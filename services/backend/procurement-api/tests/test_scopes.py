@@ -51,12 +51,15 @@ def org(client: TestClient) -> dict[str, H]:
         ("alice01", None, {"team": "A", "part": "P1", "process": "PA"}),
         ("bob02", None, {"team": "A", "process": "PB"}),
         ("carl04", None, {"team": "B", "process": "PA"}),
-        ("dave05", "AUDITOR", {"team": "A", "part": "P1"}),
+        ("dave05", "VIEWER", {"team": "A", "part": "P1"}),
     ):
         people[name], _ = login(client, name)
         if role:
             assert client.put(f"/api/v1/users/{name}/role", json={"role": role}, headers=boss).status_code == 200
         assert client.put(f"/api/v1/users/{name}/position", json=place, headers=boss).status_code == 200
+    # Dave leads part P1: a Viewer with the lead flag reads the part (design v7).
+    res = client.put("/api/v1/personnel/VH000006", json={"is_lead": True}, headers=boss)
+    assert res.status_code == 200, res.text
     return people
 
 

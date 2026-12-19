@@ -4,6 +4,7 @@
  * (parent, budget) use keys and become codes only in the batch sent to the server.
  */
 import { ORG_LEVELS, type OrgLevel, type OrgNodeIn, type OrgNodeOut } from '../../../services/orgApi';
+import type { Scope } from '../ScopeFilter';
 
 export interface DraftNode {
   key: string;
@@ -209,19 +210,37 @@ export interface TreeLine {
   hasChildren: boolean;
 }
 
-/** The tree as lines, folded nodes' children left out; with a find, the matches and the nodes above them. */
-export function treeLines(nodes: ReadonlyMap<string, DraftNode>, folded: ReadonlySet<string>, find: string): TreeLine[] {
+/** The processes a node works on: its own, or its team's when a part or unit picked none. */
+function workedProcesses(nodes: ReadonlyMap<string, DraftNode>, node: DraftNode): string[] {
+  const own = shownProcesses(nodes, node.key);
+  const inherits = (node.level === 'PART' || node.level === 'UNIT') && !node.ownProcesses.length;
+  return inherits ? (teamOf(nodes, node.key)?.ownProcesses ?? []) : own;
+}
+
+/** Whether a node is in the team and works on the process ('' is any). */
+function inScope(nodes: ReadonlyMap<string, DraftNode>, node: DraftNode, scope: Scope): boolean {
+  if (scope.team && teamOf(nodes, node.key)?.code !== scope.team) return false;
+  return !scope.process || workedProcesses(nodes, node).includes(scope.process);
+}
+
+/**
+ * The tree as lines, folded nodes' children left out. With a find or a team / process, the nodes
+ * that match and the nodes above them; a find also opens the folded nodes.
+ */
+export function treeLines(nodes: ReadonlyMap<string, DraftNode>, folded: ReadonlySet<string>, find: string, scope: Scope = { team: '', process: '' }): TreeLine[] {
   const text = find.trim().toUpperCase();
+  const filtered = !!(text || scope.team || scope.process);
   const keep = new Set<string>();
-  if (text) {
+  if (filtered) {
     for (const n of nodes.values()) {
-      if (`${n.code} ${n.emsName} ${n.emsCode} ${n.note}`.toUpperCase().includes(text)) [n.key, ...ancestors(nodes, n.key)].forEach((k) => keep.add(k));
+      const found = !text || `${n.code} ${n.emsName} ${n.emsCode} ${n.note}`.toUpperCase().includes(text);
+      if (found && inScope(nodes, n, scope)) [n.key, ...ancestors(nodes, n.key)].forEach((k) => keep.add(k));
     }
   }
   const lines: TreeLine[] = [];
   const walk = (parent: string | null, depth: number) => {
     for (const node of childrenOf(nodes, parent)) {
-      if (text && !keep.has(node.key)) continue;
+      if (filtered && !keep.has(node.key)) continue;
       const hasChildren = childrenOf(nodes, node.key).length > 0;
       lines.push({ node, depth, hasChildren });
       if (text || !folded.has(node.key)) walk(node.key, depth + 1);

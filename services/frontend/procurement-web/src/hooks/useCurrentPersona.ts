@@ -1,32 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LecReviewerConfig, TeamType, UserProfile, UserRole } from '../types';
 import type { SessionInfo } from '../services/procurementApi';
+import { offlineData } from '../data/offlineData';
 
-/** Sample persona of a role (signed out); signed in, the session's user replaces it. The team is the current team. */
+/**
+ * Who the app acts as before a session gives the real user: an LEC reviewer from Settings for the
+ * LEC role, else the offline persona of the role (tests), else only the role. Signed in, the
+ * session's user replaces it.
+ */
 function personaOf(role: UserRole, reviewer: LecReviewerConfig | undefined): Partial<UserProfile> {
-  if (role === 'LEC') {
+  if (role === 'LEC' && reviewer) {
     return {
-      employeeId: reviewer ? reviewer.employeeId : 'VH900014',
-      name: reviewer ? reviewer.name : 'Ha Van Son',
+      employeeId: reviewer.employeeId,
+      name: reviewer.name,
       role,
-      title: reviewer ? reviewer.title : 'Technician / LEC Reviewer',
-      ...(reviewer?.team ? { teamLabel: reviewer.team } : {}),
+      title: reviewer.title,
+      ...(reviewer.team ? { teamLabel: reviewer.team } : {}),
     };
   }
-  if (role === 'ADMIN') {
-    return {
-      employeeId: 'VH900011',
-      name: 'Trinh Thi Nga',
-      role: 'ADMIN',
-      title: 'Team Leader',
-    };
-  }
-  return {
-    employeeId: 'VH900000',
-    name: 'Nguyen Van An',
-    role,
-    title: 'Equipment Engineer',
-  };
+  return { employeeId: '', name: '', title: '', ...offlineData().personas[role], role };
 }
 
 function initialUser(role: UserRole, lecReviewers: LecReviewerConfig[], team: CurrentTeam): UserProfile {
@@ -62,12 +54,12 @@ export function useCurrentPersona(
     setCurrentUser((prev) => ({ ...prev, ...personaOf(currentRole, reviewer) }));
   }, [currentRole, activeLecReviewerId, lecReviewers]);
 
-  // The user's team follows the current team; signed out, its name is the sample persona's team.
+  // The user's team follows the current team.
   useEffect(() => {
     setCurrentUser((prev) => ({ ...prev, team: currentTeam.id, teamLabel: session?.user?.department_name || currentTeam.name || prev.teamLabel }));
   }, [currentTeam.id, currentTeam.name, session?.user?.department_name]);
 
-  // Signed in: the identity is the real user, not a sample persona. Runs after the persona
+  // Signed in: the identity is the real user. Runs after the persona
   // effect above (same deps), so it always wins.
   const sessionUser = session?.user ?? null;
   useEffect(() => {

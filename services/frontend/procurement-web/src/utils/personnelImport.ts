@@ -46,7 +46,7 @@ export function parsePersonnelRows(
     const allowed = team.assignedProcesses.length ? team.assignedProcesses : ctx.processes;
     const outside = processes.filter((p) => !allowed.includes(p));
     if (outside.length) return bad(`process "${joinCodes(outside)}" is not one of ${joinCodes(allowed)}`);
-    const role = (rawRole.trim().toUpperCase() || 'ENGINEER') as PersonnelRole;
+    const role = (rawRole.trim().toUpperCase() || 'REQUESTOR') as PersonnelRole;
     if (!PERSONNEL_ROLE_ORDER.includes(role)) return bad(`role "${rawRole}" is not ${PERSONNEL_ROLE_ORDER.join(', ')}`);
     if (email.trim() && !email.includes('@')) return bad('e-mail not valid');
     seen.add(employeeId);

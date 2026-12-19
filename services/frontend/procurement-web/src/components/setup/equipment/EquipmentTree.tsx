@@ -106,7 +106,11 @@ const LineRows: React.FC<{ node: LineNode; folding: Folding; onOpenLine?: (id: s
   const { t } = useLanguage();
   const open = folding.isOpen(node.id, 'line');
   const clickable = !!onOpenLine && !!node.line;
-  const note = !node.line ? t('setup.equipment.unknownLine') : node.line.active ? '' : t('setup.equipment.inactive');
+  const status = !node.line ? t('setup.equipment.unknownLine') : node.line.active ? '' : t('setup.equipment.inactive');
+  // Every EM No of a line shares factory, shop, group line and floor: read them from the first.
+  const first = node.processes.find((p) => p.rows.length)?.rows[0]?.record;
+  const decoded = first ? t('emNo.decoded', { factory: first.factory, shop: first.shop, group: first.groupLine, floor: first.floor, line: first.line }) : '';
+  const note = [status, decoded].filter(Boolean).join(' · ');
   return (
     <>
       <tr

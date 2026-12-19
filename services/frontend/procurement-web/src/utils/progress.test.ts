@@ -104,7 +104,7 @@ describe('permissionsFor', () => {
   it('lets engineers edit rules, engineers and LEC edit groups, LEC edit delivery', () => {
     expect(permissionsFor('REQUESTOR')).toMatchObject({ editRules: true, editSubstituteGroups: true, editDelivery: false });
     expect(permissionsFor('LEC')).toMatchObject({ editRules: false, editSubstituteGroups: true, editDelivery: true });
-    expect(permissionsFor('AUDITOR')).toMatchObject({ editRules: false, editSubstituteGroups: false, editDelivery: false });
+    expect(permissionsFor('VIEWER', undefined, true)).toMatchObject({ editRules: false, editSubstituteGroups: false, editDelivery: false });
     // docs/plans/permissions-plan.md: ADMIN keeps processes and lines; LEC the organisation; EM Nos LEC + engineers.
     expect(permissionsFor('ADMIN')).toMatchObject({ editLines: true, editMasterData: false, editEmNo: false });
     expect(permissionsFor('LEC')).toMatchObject({ editLines: false, editMasterData: true, editEmNo: true });

@@ -9,7 +9,6 @@ import {
   emNoFromApi,
   emNoToApi,
   lineFromApi,
-  lineToApi,
   masterApi,
   processFromApi,
   partFromApi,
@@ -27,7 +26,6 @@ import type { DepartmentConfig, LineConfig, PartConfig, ProcessConfig, UnitConfi
 import type { TeamConfig } from '../types/personnel';
 import { offlineData } from '../data/offlineData';
 import {
-  migrateProcessNames,
   IntegrityIssue,
   LinkScope,
   MasterData,
@@ -87,8 +85,7 @@ interface MasterDataContextValue {
   removeProcess: (code: string) => void;
   lines: LineConfig[];
   activeLineIds: string[];
-  upsertLine: (l: LineConfig) => void;
-  removeLine: (id: string) => void;
+  /** Set the models a line makes (the lines are read from the EM Nos); an error text, or null. */
   upsertTeam: (t: TeamConfig) => void;
   /** Insert or update EM Nos (matched by EM No). */
   saveEmNos: (records: (Omit<EmNoRecord, 'id'> & { id?: string })[]) => { added: number; updated: number };
@@ -103,7 +100,7 @@ interface MasterDataContextValue {
   linkProblems: (scope: LinkScope) => { field: LinkField; message: string }[];
 }
 
-const MASTER_KINDS = ['departments', 'processes', 'teams', 'parts', 'units', 'lines', 'em-nos'] as const;
+const MASTER_KINDS = ['departments', 'processes', 'teams', 'parts', 'units', 'lines', 'equipment'] as const;
 
 const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
 
@@ -116,7 +113,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [parts, setParts] = usePersistentState<PartConfig[]>('ops_procurement_parts_v1', () => offlineData().parts);
   const [units, setUnits] = usePersistentState<UnitConfig[]>('ops_procurement_units_v1', () => offlineData().units);
   const [departments, setDepartments] = usePersistentState<DepartmentConfig[]>('ops_procurement_departments_v1', () => []);
-  const processes = useMemo(() => sortProcesses(migrateProcessNames(storedProcesses)), [storedProcesses]);
+  const processes = useMemo(() => sortProcesses(storedProcesses), [storedProcesses]);
 
   // --- procurement-api -------------------------------------------------------------------
   const [sync, setSync] = useState<MasterSync>({ mode: serverToken ? 'loading' : 'local', error: null, problems: [], saving: false });
@@ -128,7 +125,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     units: new Map(),
     lines: new Map(),
     teams: new Map(),
-    'em-nos': new Map(),
+    equipment: new Map(),
   });
 
   const apply = useCallback(
@@ -258,20 +255,6 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     },
     [setProcesses, persist],
   );
-  const upsertLine = useCallback(
-    (l: LineConfig) => {
-      setLines((prev) => (prev.some((x) => x.id === l.id) ? prev.map((x) => (x.id === l.id ? l : x)) : [...prev, l]));
-      void persist('lines', [lineToApi(l)]);
-    },
-    [setLines, persist],
-  );
-  const removeLine = useCallback(
-    (id: string) => {
-      setLines((prev) => prev.filter((x) => x.id !== id));
-      void persist('lines', [], [id]);
-    },
-    [setLines, persist],
-  );
   const upsertTeam = useCallback(
     (t: TeamConfig) => {
       updateTeamsList(teamsList.some((x) => x.id === t.id) ? teamsList.map((x) => (x.id === t.id ? t : x)) : [...teamsList, t]);
@@ -305,7 +288,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       if (fresh.length === 1) addEmNo(fresh[0]);
       else if (fresh.length) importEmNoRecords(fresh);
-      void persist('em-nos', records.map((r) => emNoToApi({ ...r, emNo: normalizeEmNo(r.emNo) })));
+      void persist('equipment', records.map((r) => emNoToApi({ ...r, emNo: normalizeEmNo(r.emNo) })));
       return { added: fresh.length, updated };
     },
     [emNoList, emIndex, updateEmNo, addEmNo, importEmNoRecords, persist],
@@ -314,7 +297,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     (ids: string[]) => {
       const emNos = ids.map((id) => emNoList.find((x) => x.id === id)?.emNo).filter((x): x is string => !!x);
       ids.forEach((id) => deleteEmNo(id));
-      void persist('em-nos', [], emNos);
+      void persist('equipment', [], emNos);
     },
     [deleteEmNo, emNoList, persist],
   );
@@ -335,8 +318,6 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       removeProcess,
       lines,
       activeLineIds: lines.filter((l) => l.active).map((l) => l.id),
-      upsertLine,
-      removeLine,
       upsertTeam,
       saveEmNos,
       removeEmNos,
@@ -349,7 +330,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       linkIssues: (scope) => checkLinks(scope, master, emIndex),
       linkProblems: (scope) => findLinkProblems(scope, master, emIndex),
     }),
-    [sync, reload, removeTeam, saveBatch, departments, parts, units, master, processes, lines, upsertProcess, removeProcess, upsertLine, removeLine, upsertTeam, saveEmNos, removeEmNos, emIndex, usage, integrity, emNoList],
+    [sync, reload, removeTeam, saveBatch, departments, parts, units, master, processes, lines, upsertProcess, removeProcess, upsertTeam, saveEmNos, removeEmNos, emIndex, usage, integrity, emNoList],
   );
 
   return <MasterDataContext.Provider value={value}>{children}</MasterDataContext.Provider>;

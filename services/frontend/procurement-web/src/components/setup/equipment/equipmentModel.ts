@@ -1,10 +1,11 @@
 import type { EmNoRecord } from '../../../types/equipment';
+import type { Scope } from '../ScopeFilter';
 import type { LineConfig, ProcessConfig } from '../../../types/masterData';
 import type { TeamConfig } from '../../../types/personnel';
 import { EM_NO_COLUMNS, emNoCsvRow, normalizeEmNo, type IntegrityIssue } from '../../../utils/masterData';
 import { emNoBudget, type EmNoBudget } from './EmNoUi';
 
-export const EQUIPMENT_CHIPS = ['all', 'broken', 'budgetDiffers', 'noTeam'] as const;
+export const EQUIPMENT_CHIPS = ['all', 'broken', 'noTeam'] as const;
 export type EquipmentChip = (typeof EQUIPMENT_CHIPS)[number];
 
 /** One EM No as the page shows it. */
@@ -45,15 +46,18 @@ export function matchesFind(row: EquipmentRow, find: string): boolean {
     .some((v) => v?.toLowerCase().includes(q));
 }
 
+/** An EM No of the team and process picked ('' is any). */
+export const matchesScope = (row: EquipmentRow, scope: Scope): boolean =>
+  (!scope.team || row.record.team === scope.team) && (!scope.process || row.record.process === scope.process);
+
 export function matchesChip(row: EquipmentRow, chip: EquipmentChip): boolean {
   if (chip === 'broken') return row.issues.length > 0;
-  if (chip === 'budgetDiffers') return row.budget.differs;
   if (chip === 'noTeam') return !row.teamName;
   return true;
 }
 
 export function chipCounts(rows: readonly EquipmentRow[]): Record<EquipmentChip, number> {
-  const counts = { all: 0, broken: 0, budgetDiffers: 0, noTeam: 0 };
+  const counts = { all: 0, broken: 0, noTeam: 0 };
   for (const r of rows) for (const chip of EQUIPMENT_CHIPS) if (matchesChip(r, chip)) counts[chip] += 1;
   return counts;
 }

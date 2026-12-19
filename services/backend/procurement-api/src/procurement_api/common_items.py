@@ -38,7 +38,7 @@ async def is_common(db: AsyncSession, dept_code: str, item_code: str) -> bool:
 
 
 async def _target_dept(db: AsyncSession, actor: Actor, where: Position, dept_code: str) -> str:
-    scope = perms.scope_of(actor.role, "item.common.mark", super_admin=actor.super_admin)
+    scope = actor.scope("item.common.mark")
     if scope is None:
         raise ForbiddenError(f"Your role ({actor.role}) does not mark common items.", code="COMMON_FORBIDDEN")
     wanted = dept_code.strip().upper() or where.dept_code

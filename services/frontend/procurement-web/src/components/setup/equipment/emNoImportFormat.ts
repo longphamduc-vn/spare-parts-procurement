@@ -3,9 +3,8 @@
  * shop, group line, floor and line are read from the code. One template for the toolbar and the dialog.
  */
 import type { MasterData } from '../../../utils/masterData';
-import type { LineConfig } from '../../../types/masterData';
 import type { EmNoRecord } from '../../../types/equipment';
-import { emNoToApi, lineToApi, type ApiRow, type MasterError, type MasterKind } from '../../../services/masterApi';
+import { emNoToApi, type ApiRow, type MasterError, type MasterKind } from '../../../services/masterApi';
 import { EM_NO_INPUT_COLUMNS, emNoInputRow, emNoRecord, type EmNoImportRow } from '../../../utils/masterData';
 import { errorRowsTable } from '../../../utils/importErrors';
 import { stampedFileName } from '../../../utils/csv';
@@ -29,7 +28,7 @@ const REQUIRED: readonly Column[] = ['em_no', 'process', 'machine', 'team'];
 /** Help text key (`setup.equipment.import.col.<key>`) of each column. */
 const HELP_KEY: Record<Column, string> = {
   em_no: 'emNo', process: 'process', machine: 'machine', unit: 'unit', assembly: 'assembly', element: 'element',
-  maker: 'maker', team: 'team', budget_code: 'budget', budget_name: 'budget',
+  maker: 'maker', team: 'team',
 };
 
 export const emNoColumnHelp = (t: (key: string) => string) =>
@@ -37,11 +36,9 @@ export const emNoColumnHelp = (t: (key: string) => string) =>
 
 type SaveBatch = (kind: MasterKind, upserts: ApiRow[], deletes: string[]) => Promise<MasterError[]>;
 
-/** Save an import: the new lines first (an EM No must sit on a line that exists), then the EM Nos. */
-export async function saveEmNoImport(saveBatch: SaveBatch, newLines: readonly LineConfig[], records: readonly Omit<EmNoRecord, 'id'>[]): Promise<MasterError[]> {
-  const lineProblems = newLines.length ? await saveBatch('lines', newLines.map(lineToApi), []) : [];
-  return lineProblems.length ? lineProblems : saveBatch('em-nos', records.map(emNoToApi), []);
-}
+/** Save an import: the EM Nos in one batch (a new line comes with its EM Nos). */
+export const saveEmNoImport = (saveBatch: SaveBatch, records: readonly Omit<EmNoRecord, 'id'>[]): Promise<MasterError[]> =>
+  saveBatch('equipment', records.map(emNoToApi), []);
 
 /** The rows with errors and their messages; a row's number is its line in the table. */
 export function emNoErrorRows(table: readonly (readonly string[])[], rows: readonly EmNoImportRow[], text: (row: EmNoImportRow) => string[]): string[][] {

@@ -15,6 +15,7 @@ vi.mock('../../../hooks/useViewState', async () => {
   return { useViewState: <T,>(_key: string, initial: T) => useState<T>(initial) };
 });
 const notify = vi.fn();
+vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => ({ currentTeam: 'ANY', currentProcess: 'ANY', teamsList: [] }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => notify }));
 const confirm = vi.fn(async () => true);
 vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
@@ -58,14 +59,8 @@ describe('useEquipment', () => {
     const { result } = renderHook(() => useEquipment());
     act(() => result.current.selection.toggle('E1'));
     await act(() => result.current.removeSelected());
-    expect(saveBatch).toHaveBeenCalledWith('em-nos', [], ['HWBMTL21EC0101']);
+    expect(saveBatch).toHaveBeenCalledWith('equipment', [], ['HWBMTL21EC0101']);
     expect(notify).toHaveBeenCalledWith(expect.stringContaining('Not deleted:'), { tone: 'warning' });
     expect(result.current.selection.selected.size).toBe(0);
-  });
-
-  it('returns the server error of a line save', async () => {
-    saveBatch.mockResolvedValueOnce([{ key: '#201', field: 'processes', code: 'STALE', message: 'changed meanwhile' }]);
-    const { result } = renderHook(() => useEquipment());
-    expect(await result.current.saveLine({ ...line, processes: ['PA', 'PB'] })).toBe('changed meanwhile');
   });
 });

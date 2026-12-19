@@ -165,13 +165,13 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
-      - name: sso_id
+      - name: employee_no
         in: query
         required: false
         schema:
           type: string
           default: ''
-          title: Sso Id
+          title: Employee No
       - name: limit
         in: query
         required: false
@@ -633,54 +633,12 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
-  /api/v1/master/lines:
-    get:
-      tags:
-      - Master data
-      summary: Every line
-      operationId: list_line_api_v1_master_lines_get
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RowsOut'
-      security:
-      - HTTPBearer: []
-  /api/v1/master/lines/bulk:
-    post:
-      tags:
-      - Master data
-      summary: Save line rows (add, change, delete; all or nothing)
-      operationId: save_line_api_v1_master_lines_bulk_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BatchIn_LineIn_'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BatchOut'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - HTTPBearer: []
-  /api/v1/master/em-nos:
+  /api/v1/master/equipment:
     get:
       tags:
       - Master data
       summary: Every EM No
-      operationId: list_em_no_api_v1_master_em_nos_get
+      operationId: list_equipment_api_v1_master_equipment_get
       responses:
         '200':
           description: Successful Response
@@ -690,17 +648,17 @@ paths:
                 $ref: '#/components/schemas/RowsOut'
       security:
       - HTTPBearer: []
-  /api/v1/master/em-nos/bulk:
+  /api/v1/master/equipment/bulk:
     post:
       tags:
       - Master data
       summary: Save EM No rows (add, change, delete; all or nothing)
-      operationId: save_em_no_api_v1_master_em_nos_bulk_post
+      operationId: save_equipment_api_v1_master_equipment_bulk_post
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BatchIn_EmNoIn_'
+              $ref: '#/components/schemas/BatchIn_EquipmentIn_'
         required: true
       responses:
         '200':
@@ -715,6 +673,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/lines:
+    get:
+      tags:
+      - Master data
+      summary: Every line of the equipment, with its processes, teams and models
+      operationId: list_lines_api_v1_master_lines_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineList'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/production-models:
+    get:
+      tags:
+      - Master data
+      summary: Every production model (line, process, model, planned)
+      operationId: list_production_models_api_v1_master_production_models_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionModelList'
+      security:
+      - HTTPBearer: []
+  /api/v1/master/production-models/bulk:
+    post:
+      tags:
+      - Master data
+      summary: Add, change (planned) and delete production models, all or nothing
+      operationId: save_production_models_api_v1_master_production_models_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionModelBatchIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: MODELS_INVALID with errors [{key, field, code, message}]
       security:
       - HTTPBearer: []
   /api/v1/master/departments:
@@ -1890,7 +1897,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LineOut'
+                $ref: '#/components/schemas/procurement_api__api__routes__ems_po__LineOut'
         '404':
           description: NOT_FOUND
         '422':
@@ -1945,7 +1952,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LineOut'
+                $ref: '#/components/schemas/procurement_api__api__routes__ems_po__LineOut'
         '404':
           description: NOT_FOUND
         '422':
@@ -2482,7 +2489,7 @@ paths:
     get:
       tags:
       - Contacts
-      summary: Read the contacts
+      summary: Read the contacts and the task catalog
       operationId: list_contacts_api_v1_contacts_get
       responses:
         '200':
@@ -2493,17 +2500,27 @@ paths:
                 $ref: '#/components/schemas/ContactList'
       security:
       - HTTPBearer: []
+  /api/v1/contacts/{employee_no}:
     put:
       tags:
       - Contacts
-      summary: Add or change a contact
-      operationId: save_contact_api_v1_contacts_put
+      summary: Make a person a contact or change their tasks
+      operationId: save_contact_api_v1_contacts__employee_no__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: employee_no
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Employee No
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ContactIn'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -2513,29 +2530,18 @@ paths:
                 $ref: '#/components/schemas/ContactOut'
         '403':
           description: CONTACT_FORBIDDEN
-        '409':
-          description: CONTACT_EXISTS
         '422':
-          description: CONTACT_REQUIRED, MAIL_OUTSIDE_COMPANY
+          description: CONTACT_REQUIRED, CONTACT_DUTY_REQUIRED, DUTY_UNKNOWN, MAIL_OUTSIDE_COMPANY
         '503':
           description: MAIL_DOMAINS_NOT_SET
-      security:
-      - HTTPBearer: []
-  /api/v1/contacts/{role}/{employee_no}:
     delete:
       tags:
       - Contacts
-      summary: Remove a contact
-      operationId: delete_contact_api_v1_contacts__role___employee_no__delete
+      summary: Stop a person being a contact (they stay in People)
+      operationId: delete_contact_api_v1_contacts__employee_no__delete
       security:
       - HTTPBearer: []
       parameters:
-      - name: role
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Role
       - name: employee_no
         in: path
         required: true
@@ -3365,11 +3371,11 @@ components:
           title: Deletes
       type: object
       title: BatchIn
-    BatchIn_EmNoIn_:
+    BatchIn_EquipmentIn_:
       properties:
         upserts:
           items:
-            $ref: '#/components/schemas/EmNoIn'
+            $ref: '#/components/schemas/EquipmentIn'
           type: array
           maxItems: 10000
           title: Upserts
@@ -3380,23 +3386,7 @@ components:
           maxItems: 10000
           title: Deletes
       type: object
-      title: BatchIn[EmNoIn]
-    BatchIn_LineIn_:
-      properties:
-        upserts:
-          items:
-            $ref: '#/components/schemas/LineIn'
-          type: array
-          maxItems: 10000
-          title: Upserts
-        deletes:
-          items:
-            type: string
-          type: array
-          maxItems: 10000
-          title: Deletes
-      type: object
-      title: BatchIn[LineIn]
+      title: BatchIn[EquipmentIn]
     BatchIn_ProcessIn_:
       properties:
         upserts:
@@ -3457,8 +3447,12 @@ components:
         role:
           type: string
           title: Role
-          description: ENGINEER, LEC, LEADER or TECHNICIAN
-          default: ENGINEER
+          description: 'App role: ADMIN, REQUESTOR, LEC, VIEWER'
+          default: REQUESTOR
+        is_lead:
+          type: boolean
+          title: Is Lead
+          default: false
         processes:
           items:
             type: string
@@ -3469,7 +3463,7 @@ components:
           type: string
           maxLength: 50
           title: Process
-          description: 'Process worked on now: one of processes'
+          description: 'Default process: one of processes'
           default: ''
         duties:
           items:
@@ -3477,17 +3471,17 @@ components:
           type: array
           maxItems: 50
           title: Duties
-          description: '"FUNCTION.TASK" codes'
-        cc:
+          description: Duty codes (contact_duty)
+        contact_cc:
           type: string
           maxLength: 1000
-          title: Cc
+          title: Contact Cc
           description: Extra recipients, ";"-separated, inside the company
           default: ''
-        notes:
+        note:
           type: string
           maxLength: 1000
-          title: Notes
+          title: Note
           default: ''
         is_active:
           type: boolean
@@ -3520,20 +3514,15 @@ components:
           maxLength: 100
           title: Phone
           default: ''
-        title:
+        job_title:
           type: string
           maxLength: 100
-          title: Title
+          title: Job Title
           default: ''
-        department:
-          type: string
-          maxLength: 200
-          title: Department
-          default: ''
-        department_code:
+        ems_dept_code:
           type: string
           maxLength: 50
-          title: Department Code
+          title: Ems Dept Code
           default: ''
         ems_user_id:
           type: string
@@ -3779,60 +3768,48 @@ components:
       title: ConnectorHealth
     ContactIn:
       properties:
-        role:
-          type: string
-          pattern: ^(MASTER_CODE|PURCHASER)$
-          title: Role
-        employee_no:
-          type: string
-          maxLength: 50
-          minLength: 1
-          title: Employee No
-        name:
-          type: string
-          maxLength: 200
-          minLength: 1
-          title: Name
-        email:
-          type: string
-          maxLength: 500
-          minLength: 3
-          title: Email
-        cc:
-          type: string
-          maxLength: 1000
-          title: Cc
-          default: ''
-        scope:
+        duties:
           items:
             type: string
           type: array
-          title: Scope
-          description: 'Catalog groups; empty: every group'
-        active:
-          type: boolean
-          title: Active
-          default: true
+          maxItems: 50
+          minItems: 1
+          title: Duties
+          description: Task codes (contact_duty)
+        contact_email:
+          type: string
+          maxLength: 500
+          title: Contact Email
+          default: ''
+        contact_cc:
+          type: string
+          maxLength: 1000
+          title: Contact Cc
+          description: Extra recipients, ";"-separated
+          default: ''
+        is_active:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Active
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+          default: ''
+        email:
+          type: string
+          maxLength: 500
+          title: Email
+          default: ''
         ems_person_id:
           type: string
           maxLength: 50
           title: Ems Person Id
           default: ''
-        handles_quote:
-          type: boolean
-          title: Handles Quote
-          default: false
-        replacing:
-          type: string
-          maxLength: 80
-          title: Replacing
-          default: ''
       type: object
       required:
-      - role
-      - employee_no
-      - name
-      - email
+      - duties
       title: ContactIn
     ContactList:
       properties:
@@ -3841,75 +3818,63 @@ components:
             $ref: '#/components/schemas/ContactOut'
           type: array
           title: Items
+        functions:
+          items:
+            $ref: '#/components/schemas/FunctionOut'
+          type: array
+          title: Functions
       type: object
       required:
       - items
+      - functions
       title: ContactList
     ContactOut:
       properties:
-        role:
-          type: string
-          pattern: ^(MASTER_CODE|PURCHASER)$
-          title: Role
         employee_no:
           type: string
-          maxLength: 50
-          minLength: 1
           title: Employee No
         name:
           type: string
-          maxLength: 200
-          minLength: 1
           title: Name
         email:
           type: string
-          maxLength: 500
-          minLength: 3
           title: Email
-        cc:
+        job_title:
           type: string
-          maxLength: 1000
-          title: Cc
-          default: ''
-        scope:
+          title: Job Title
+        ems_person_id:
+          type: string
+          title: Ems Person Id
+        duties:
           items:
             type: string
           type: array
-          title: Scope
-          description: 'Catalog groups; empty: every group'
-        active:
-          type: boolean
-          title: Active
-          default: true
-        ems_person_id:
+          title: Duties
+        contact_email:
           type: string
-          maxLength: 50
-          title: Ems Person Id
-          default: ''
-        handles_quote:
-          type: boolean
-          title: Handles Quote
-          default: false
-        replacing:
+          title: Contact Email
+        contact_cc:
           type: string
-          maxLength: 80
-          title: Replacing
-          default: ''
+          title: Contact Cc
+        is_active:
+          type: boolean
+          title: Is Active
         updated_at:
           type: string
           format: date-time
           title: Updated At
-        updated_by:
-          type: string
-          title: Updated By
       type: object
       required:
-      - role
       - employee_no
       - name
       - email
+      - job_title
+      - ems_person_id
+      - duties
+      - contact_email
+      - contact_cc
+      - is_active
       - updated_at
-      - updated_by
       title: ContactOut
     ContactsRefreshOut:
       properties:
@@ -4444,109 +4409,23 @@ components:
       - uploaded_by
       - created_at
       title: DrawingImageOut
-    EmNoIn:
+    DutyOut:
       properties:
-        updated_at:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Updated At
-        em_no:
+        code:
           type: string
-          maxLength: 50
-          title: Em No
-          description: 14 characters, e.g. HWBMTL21EC0101
-        factory:
+          title: Code
+        name:
           type: string
-          maxLength: 200
-          title: Factory
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored'
-          default: ''
-        group_line:
-          type: string
-          maxLength: 20
-          title: Group Line
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored'
-          default: ''
-        floor:
-          type: string
-          maxLength: 50
-          title: Floor
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored'
-          default: ''
-        line:
-          type: string
-          maxLength: 50
-          title: Line
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored (e.g. "#201")'
-          default: ''
-        shop:
-          type: string
-          maxLength: 50
-          title: Shop
-          description: 'Derived from the EM No code on every save: what is sent here
-            is ignored (character 3)'
-          default: ''
-        process:
-          type: string
-          maxLength: 20
-          title: Process
-          description: Process code; the line must run it
-          default: ''
-        machine:
-          type: string
-          maxLength: 200
-          title: Machine
-          default: ''
-        unit:
-          type: string
-          maxLength: 200
-          title: Unit
-          default: ''
-        assembly:
-          type: string
-          maxLength: 200
-          title: Assembly
-          default: ''
-        element:
-          type: string
-          maxLength: 300
-          title: Element
-          default: ''
-        maker:
-          type: string
-          maxLength: 200
-          title: Maker
-          default: ''
-        team:
-          type: string
-          maxLength: 50
-          title: Team
-          description: Id of the team the machine belongs to (required)
-          default: ''
-        budget_code:
-          anyOf:
-          - type: string
-            maxLength: 50
-          - type: 'null'
-          title: Budget Code
-          description: 'Budget Team code; empty: the team''s; left out: the stored
-            one (the team''s for a new row or another team). Another value needs master.budget.edit'
-        budget_name:
-          anyOf:
-          - type: string
-            maxLength: 300
-          - type: 'null'
-          title: Budget Name
-          description: Budget Team name; as budget_code
+          title: Name
+        has_mail:
+          type: boolean
+          title: Has Mail
       type: object
       required:
-      - em_no
-      title: EmNoIn
+      - code
+      - name
+      - has_mail
+      title: DutyOut
     EmsDepartmentOut:
       properties:
         department_code:
@@ -4716,7 +4595,7 @@ components:
         role:
           type: string
           title: Role
-          default: ENGINEER
+          default: REQUESTOR
         process:
           type: string
           maxLength: 50
@@ -4724,8 +4603,13 @@ components:
           default: ''
         team:
           type: string
-          maxLength: 200
+          maxLength: 50
           title: Team
+          default: ''
+        part:
+          type: string
+          maxLength: 50
+          title: Part
           default: ''
       type: object
       required:
@@ -4799,6 +4683,78 @@ components:
       required:
       - employees
       title: EmsSearchOut
+    EquipmentIn:
+      properties:
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+        em_no:
+          type: string
+          maxLength: 50
+          title: Em No
+          description: 14 characters, e.g. HWBMTL21EC0101; the line is read from it
+        process_code:
+          type: string
+          maxLength: 20
+          title: Process Code
+          description: Process code
+          default: ''
+        team_code:
+          type: string
+          maxLength: 50
+          title: Team Code
+          description: Code of the TEAM node the machine belongs to (required)
+          default: ''
+        machine:
+          type: string
+          maxLength: 200
+          title: Machine
+          default: ''
+        unit:
+          type: string
+          maxLength: 200
+          title: Unit
+          default: ''
+        assembly:
+          type: string
+          maxLength: 200
+          title: Assembly
+          default: ''
+        element:
+          type: string
+          maxLength: 300
+          title: Element
+          default: ''
+        maker:
+          type: string
+          maxLength: 200
+          title: Maker
+          default: ''
+      type: object
+      required:
+      - em_no
+      title: EquipmentIn
+    FunctionOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        duties:
+          items:
+            $ref: '#/components/schemas/DutyOut'
+          type: array
+          title: Duties
+      type: object
+      required:
+      - code
+      - name
+      - duties
+      title: FunctionOut
     HTTPValidationError:
       properties:
         detail:
@@ -5336,221 +5292,17 @@ components:
       required:
       - values
       title: LineCorrectionsIn
-    LineIn:
+    LineList:
       properties:
-        updated_at:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Updated At
-        id:
-          type: string
-          maxLength: 50
-          title: Id
-          description: '"#" + floor + line number on two digits, e.g. "#201"'
-        factory_id:
-          type: string
-          maxLength: 20
-          title: Factory Id
-          default: ''
-        floor:
-          type: string
-          maxLength: 50
-          title: Floor
-          default: ''
-        processes:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: string
-          title: Processes
-          description: list, or "PA, PB"
-        models:
-          anyOf:
-          - items:
-              type: string
-            type: array
-          - type: string
-          title: Models
-          description: 'Models made on the line: list, or "A1, A2"'
-        active:
-          type: boolean
-          title: Active
-          default: true
-        note:
-          type: string
-          maxLength: 1000
-          title: Note
-          default: ''
+        items:
+          items:
+            $ref: '#/components/schemas/procurement_api__api__routes__master_data__LineOut'
+          type: array
+          title: Items
       type: object
       required:
-      - id
-      title: LineIn
-    LineOut:
-      properties:
-        wo_no:
-          type: string
-          title: Wo No
-        is_emergency:
-          type: boolean
-          title: Is Emergency
-        block_month:
-          type: string
-          title: Block Month
-        prv_no:
-          type: string
-          title: Prv No
-        po_request_no:
-          type: string
-          title: Po Request No
-        po_no:
-          type: string
-          title: Po No
-        item:
-          type: string
-          title: Item
-        item_desc:
-          type: string
-          title: Item Desc
-        request_qty:
-          type: number
-          title: Request Qty
-        po_qty:
-          type: number
-          title: Po Qty
-        receiving_qty:
-          type: number
-          title: Receiving Qty
-        issue_qty:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Issue Qty
-        po_cancel:
-          type: boolean
-          title: Po Cancel
-        prv_status:
-          type: string
-          title: Prv Status
-        request_date:
-          type: string
-          title: Request Date
-        po_date:
-          type: string
-          title: Po Date
-        receiving_date:
-          type: string
-          title: Receiving Date
-        delivery_confirm_date:
-          type: string
-          title: Delivery Confirm Date
-        vendor_name:
-          type: string
-          title: Vendor Name
-        budget_dept:
-          type: string
-          title: Budget Dept
-        budget_dept_code:
-          type: string
-          title: Budget Dept Code
-        em_no:
-          type: string
-          title: Em No
-        requestor_name:
-          type: string
-          title: Requestor Name
-        requestor_dept:
-          type: string
-          title: Requestor Dept
-        status:
-          type: string
-          title: Status
-        is_open:
-          type: boolean
-          title: Is Open
-        labels:
-          items:
-            type: string
-          type: array
-          title: Labels
-        unit_price:
-          anyOf:
-          - type: number
-          - type: 'null'
-          title: Unit Price
-        price_source:
-          type: string
-          title: Price Source
-        price_provisional:
-          type: boolean
-          title: Price Provisional
-        ignored:
-          type: boolean
-          title: Ignored
-        ignore_note:
-          type: string
-          title: Ignore Note
-        ignored_by:
-          type: string
-          title: Ignored By
-        corrected:
-          items:
-            type: string
-          type: array
-          title: Corrected
-        ems_changed:
-          items:
-            type: string
-          type: array
-          title: Ems Changed
-        ems_values:
-          additionalProperties: true
-          type: object
-          title: Ems Values
-        synced_at:
-          type: string
-          title: Synced At
-      type: object
-      required:
-      - wo_no
-      - is_emergency
-      - block_month
-      - prv_no
-      - po_request_no
-      - po_no
-      - item
-      - item_desc
-      - request_qty
-      - po_qty
-      - receiving_qty
-      - issue_qty
-      - po_cancel
-      - prv_status
-      - request_date
-      - po_date
-      - receiving_date
-      - delivery_confirm_date
-      - vendor_name
-      - budget_dept
-      - budget_dept_code
-      - em_no
-      - requestor_name
-      - requestor_dept
-      - status
-      - is_open
-      - labels
-      - unit_price
-      - price_source
-      - price_provisional
-      - ignored
-      - ignore_note
-      - ignored_by
-      - corrected
-      - ems_changed
-      - ems_values
-      - synced_at
-      title: LineOut
+      - items
+      title: LineList
     LinePageOut:
       properties:
         total:
@@ -5558,7 +5310,7 @@ components:
           title: Total
         lines:
           items:
-            $ref: '#/components/schemas/LineOut'
+            $ref: '#/components/schemas/procurement_api__api__routes__ems_po__LineOut'
           type: array
           title: Lines
       type: object
@@ -5650,6 +5402,10 @@ components:
         is_super_admin:
           type: boolean
           title: Is Super Admin
+          default: false
+        is_lead:
+          type: boolean
+          title: Is Lead
           default: false
         permissions:
           additionalProperties:
@@ -6088,31 +5844,30 @@ components:
           maxLength: 100
           title: Phone
           default: ''
-        title:
+        job_title:
           type: string
           maxLength: 100
-          title: Title
+          title: Job Title
           default: ''
-        department:
-          type: string
-          maxLength: 200
-          title: Department
-          default: ''
-        department_code:
+        ems_dept_code:
           type: string
           maxLength: 50
-          title: Department Code
+          title: Ems Dept Code
           default: ''
         role:
           type: string
           title: Role
-          description: ENGINEER, LEC, LEADER or TECHNICIAN
-          default: ENGINEER
+          description: 'App role: ADMIN, REQUESTOR, LEC, VIEWER'
+          default: REQUESTOR
+        is_lead:
+          type: boolean
+          title: Is Lead
+          default: false
         process:
           type: string
           maxLength: 50
           title: Process
-          description: 'Process worked on now: one of processes'
+          description: 'Default process: one of processes'
           default: ''
         processes:
           anyOf:
@@ -6125,13 +5880,20 @@ components:
           description: Processes of the person; left out keeps them
         team:
           type: string
-          maxLength: 200
+          maxLength: 50
           title: Team
+          description: TEAM node code; "" = not placed
           default: ''
-        notes:
+        part:
+          type: string
+          maxLength: 50
+          title: Part
+          description: PART node code of the team; "" = the whole team
+          default: ''
+        note:
           type: string
           maxLength: 1000
-          title: Notes
+          title: Note
           default: ''
         is_active:
           type: boolean
@@ -6165,24 +5927,35 @@ components:
         phone:
           type: string
           title: Phone
-        title:
+        job_title:
           type: string
-          title: Title
-        department:
+          title: Job Title
+        ems_dept_code:
           type: string
-          title: Department
-        department_code:
-          type: string
-          title: Department Code
+          title: Ems Dept Code
         ems_user_id:
           type: string
           title: Ems User Id
         ems_person_id:
           type: string
           title: Ems Person Id
+        org_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Org Code
+        team:
+          type: string
+          title: Team
+        part:
+          type: string
+          title: Part
         role:
           type: string
           title: Role
+        is_lead:
+          type: boolean
+          title: Is Lead
         process:
           type: string
           title: Process
@@ -6191,23 +5964,17 @@ components:
             type: string
           type: array
           title: Processes
-        team:
-          type: string
-          title: Team
-        part:
-          type: string
-          title: Part
         duties:
           items:
             type: string
           type: array
           title: Duties
-        cc:
+        contact_cc:
           type: string
-          title: Cc
-        notes:
+          title: Contact Cc
+        note:
           type: string
-          title: Notes
+          title: Note
         is_active:
           type: boolean
           title: Is Active
@@ -6252,19 +6019,20 @@ components:
       - name
       - email
       - phone
-      - title
-      - department
-      - department_code
+      - job_title
+      - ems_dept_code
       - ems_user_id
       - ems_person_id
-      - role
-      - process
-      - processes
+      - org_code
       - team
       - part
+      - role
+      - is_lead
+      - process
+      - processes
       - duties
-      - cc
-      - notes
+      - contact_cc
+      - note
       - is_active
       - source
       - ems_synced_at
@@ -6301,29 +6069,28 @@ components:
             maxLength: 100
           - type: 'null'
           title: Phone
-        title:
+        job_title:
           anyOf:
           - type: string
             maxLength: 100
           - type: 'null'
-          title: Title
-        department:
-          anyOf:
-          - type: string
-            maxLength: 200
-          - type: 'null'
-          title: Department
-        department_code:
+          title: Job Title
+        ems_dept_code:
           anyOf:
           - type: string
             maxLength: 50
           - type: 'null'
-          title: Department Code
+          title: Ems Dept Code
         role:
           anyOf:
           - type: string
           - type: 'null'
           title: Role
+        is_lead:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Lead
         process:
           anyOf:
           - type: string
@@ -6341,15 +6108,21 @@ components:
         team:
           anyOf:
           - type: string
-            maxLength: 200
+            maxLength: 50
           - type: 'null'
           title: Team
-        notes:
+        part:
+          anyOf:
+          - type: string
+            maxLength: 50
+          - type: 'null'
+          title: Part
+        note:
           anyOf:
           - type: string
             maxLength: 1000
           - type: 'null'
-          title: Notes
+          title: Note
         is_active:
           anyOf:
           - type: boolean
@@ -6501,6 +6274,87 @@ components:
       required:
       - code
       title: ProcessIn
+    ProductionModelBatchIn:
+      properties:
+        upserts:
+          items:
+            $ref: '#/components/schemas/ProductionModelIn'
+          type: array
+          maxItems: 10000
+          title: Upserts
+        deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 10000
+          title: Deletes
+      type: object
+      title: ProductionModelBatchIn
+    ProductionModelIn:
+      properties:
+        line_id:
+          type: string
+          maxLength: 50
+          title: Line Id
+        process_code:
+          type: string
+          maxLength: 20
+          title: Process Code
+        model_code:
+          type: string
+          maxLength: 100
+          title: Model Code
+        is_planned:
+          type: boolean
+          title: Is Planned
+          default: true
+      type: object
+      required:
+      - line_id
+      - process_code
+      - model_code
+      title: ProductionModelIn
+    ProductionModelList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProductionModelOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: ProductionModelList
+    ProductionModelOut:
+      properties:
+        line_id:
+          type: string
+          title: Line Id
+        process_code:
+          type: string
+          title: Process Code
+        model_code:
+          type: string
+          title: Model Code
+        is_planned:
+          type: boolean
+          title: Is Planned
+        updated_by:
+          type: string
+          title: Updated By
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - line_id
+      - process_code
+      - model_code
+      - is_planned
+      - updated_by
+      - updated_at
+      title: ProductionModelOut
     ProgressIn:
       properties:
         requisition_ids:
@@ -6531,7 +6385,7 @@ components:
           title: Requisition Id
         line:
           anyOf:
-          - $ref: '#/components/schemas/LineOut'
+          - $ref: '#/components/schemas/procurement_api__api__routes__ems_po__LineOut'
           - type: 'null'
         allocated_qty:
           anyOf:
@@ -6543,7 +6397,7 @@ components:
           title: Shared With
         suggestions:
           items:
-            $ref: '#/components/schemas/LineOut'
+            $ref: '#/components/schemas/procurement_api__api__routes__ems_po__LineOut'
           type: array
           title: Suggestions
       type: object
@@ -6776,15 +6630,18 @@ components:
       title: ReviewIn
     RoleChangeOut:
       properties:
-        sso_id:
+        employee_no:
           type: string
-          title: Sso Id
-        old_role:
+          title: Employee No
+        field:
           type: string
-          title: Old Role
-        new_role:
+          title: Field
+        old_value:
           type: string
-          title: New Role
+          title: Old Value
+        new_value:
+          type: string
+          title: New Value
         changed_by:
           type: string
           title: Changed By
@@ -6794,9 +6651,10 @@ components:
           title: Changed At
       type: object
       required:
-      - sso_id
-      - old_role
-      - new_role
+      - employee_no
+      - field
+      - old_value
+      - new_value
       - changed_by
       - changed_at
       title: RoleChangeOut
@@ -7146,6 +7004,10 @@ components:
         is_super_admin:
           type: boolean
           title: Is Super Admin
+          default: false
+        is_lead:
+          type: boolean
+          title: Is Lead
           default: false
         permissions:
           additionalProperties:
@@ -7595,6 +7457,10 @@ components:
         granted:
           type: boolean
           title: Granted
+        is_lead:
+          type: boolean
+          title: Is Lead
+          default: false
         employee_name:
           type: string
           title: Employee Name
@@ -7745,6 +7611,170 @@ components:
       - version
       - trigger_type
       title: WorkflowSummary
+    procurement_api__api__routes__ems_po__LineOut:
+      properties:
+        wo_no:
+          type: string
+          title: Wo No
+        is_emergency:
+          type: boolean
+          title: Is Emergency
+        block_month:
+          type: string
+          title: Block Month
+        prv_no:
+          type: string
+          title: Prv No
+        po_request_no:
+          type: string
+          title: Po Request No
+        po_no:
+          type: string
+          title: Po No
+        item:
+          type: string
+          title: Item
+        item_desc:
+          type: string
+          title: Item Desc
+        request_qty:
+          type: number
+          title: Request Qty
+        po_qty:
+          type: number
+          title: Po Qty
+        receiving_qty:
+          type: number
+          title: Receiving Qty
+        issue_qty:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Issue Qty
+        po_cancel:
+          type: boolean
+          title: Po Cancel
+        prv_status:
+          type: string
+          title: Prv Status
+        request_date:
+          type: string
+          title: Request Date
+        po_date:
+          type: string
+          title: Po Date
+        receiving_date:
+          type: string
+          title: Receiving Date
+        delivery_confirm_date:
+          type: string
+          title: Delivery Confirm Date
+        vendor_name:
+          type: string
+          title: Vendor Name
+        budget_dept:
+          type: string
+          title: Budget Dept
+        budget_dept_code:
+          type: string
+          title: Budget Dept Code
+        em_no:
+          type: string
+          title: Em No
+        requestor_name:
+          type: string
+          title: Requestor Name
+        requestor_dept:
+          type: string
+          title: Requestor Dept
+        status:
+          type: string
+          title: Status
+        is_open:
+          type: boolean
+          title: Is Open
+        labels:
+          items:
+            type: string
+          type: array
+          title: Labels
+        unit_price:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Unit Price
+        price_source:
+          type: string
+          title: Price Source
+        price_provisional:
+          type: boolean
+          title: Price Provisional
+        ignored:
+          type: boolean
+          title: Ignored
+        ignore_note:
+          type: string
+          title: Ignore Note
+        ignored_by:
+          type: string
+          title: Ignored By
+        corrected:
+          items:
+            type: string
+          type: array
+          title: Corrected
+        ems_changed:
+          items:
+            type: string
+          type: array
+          title: Ems Changed
+        ems_values:
+          additionalProperties: true
+          type: object
+          title: Ems Values
+        synced_at:
+          type: string
+          title: Synced At
+      type: object
+      required:
+      - wo_no
+      - is_emergency
+      - block_month
+      - prv_no
+      - po_request_no
+      - po_no
+      - item
+      - item_desc
+      - request_qty
+      - po_qty
+      - receiving_qty
+      - issue_qty
+      - po_cancel
+      - prv_status
+      - request_date
+      - po_date
+      - receiving_date
+      - delivery_confirm_date
+      - vendor_name
+      - budget_dept
+      - budget_dept_code
+      - em_no
+      - requestor_name
+      - requestor_dept
+      - status
+      - is_open
+      - labels
+      - unit_price
+      - price_source
+      - price_provisional
+      - ignored
+      - ignore_note
+      - ignored_by
+      - corrected
+      - ems_changed
+      - ems_values
+      - synced_at
+      title: LineOut
     procurement_api__api__routes__ems_po__SyncStartIn:
       properties:
         trigger:
@@ -7786,6 +7816,45 @@ components:
           default: false
       type: object
       title: SyncStartIn
+    procurement_api__api__routes__master_data__LineOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        factory_id:
+          type: string
+          title: Factory Id
+        floor:
+          type: string
+          title: Floor
+        processes:
+          items:
+            type: string
+          type: array
+          title: Processes
+        teams:
+          items:
+            type: string
+          type: array
+          title: Teams
+        equipment:
+          type: integer
+          title: Equipment
+        models:
+          items:
+            type: string
+          type: array
+          title: Models
+      type: object
+      required:
+      - id
+      - factory_id
+      - floor
+      - processes
+      - teams
+      - equipment
+      - models
+      title: LineOut
   securitySchemes:
     APIKeyHeader:
       type: apiKey

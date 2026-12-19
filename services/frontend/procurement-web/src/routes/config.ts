@@ -47,7 +47,7 @@ export function viewFromPath(pathname: string): NavView {
 }
 
 /** Sections of the new Settings, in tab order: master data, purchasing, system. */
-export const SETUP_SECTIONS = ['organisation', 'people', 'processes', 'equipment', 'contacts', 'sg-targets', 'policy', 'users', 'ems-sync'] as const;
+export const SETUP_SECTIONS = ['organisation', 'people', 'processes', 'equipment', 'models', 'contacts', 'sg-targets', 'policy', 'users', 'ems-sync'] as const;
 export type SetupSection = (typeof SETUP_SECTIONS)[number];
 
 export function setupSectionFromSlug(slug?: string): SetupSection | undefined {

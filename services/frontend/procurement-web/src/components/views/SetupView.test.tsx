@@ -27,10 +27,23 @@ const SectionLine = ({ name, sections }: { name: string; sections?: SectionTabs 
     </nav>
   </div>
 );
-const REBUILDING = 'This section is being rebuilt on the new organisation tree.';
-
 vi.mock('../setup/organisation/OrganisationPage', () => ({
   OrganisationPage: (p: { sections?: SectionTabs }) => <SectionLine name="organisation page" sections={p.sections} />,
+}));
+vi.mock('../setup/people/PeoplePage', () => ({
+  PeoplePage: (p: { sections?: SectionTabs }) => <SectionLine name="people page" sections={p.sections} />,
+}));
+vi.mock('../setup/processes/ProcessesPage', () => ({
+  ProcessesPage: (p: { sections?: SectionTabs }) => <SectionLine name="processes page" sections={p.sections} />,
+}));
+vi.mock('../setup/equipment/EquipmentPage', () => ({
+  EquipmentPage: (p: { sections?: SectionTabs }) => <SectionLine name="equipment page" sections={p.sections} />,
+}));
+vi.mock('../setup/models/ModelsPage', () => ({
+  ModelsPage: (p: { sections?: SectionTabs }) => <SectionLine name="models page" sections={p.sections} />,
+}));
+vi.mock('../setup/contacts/ContactsPage', () => ({
+  ContactsPage: (p: { sections?: SectionTabs }) => <SectionLine name="contacts page" sections={p.sections} />,
 }));
 vi.mock('../setup/emsSync/EmsSyncPage', () => ({
   EmsSyncPage: (p: { sections?: SectionTabs }) => <SectionLine name="ems sync page" sections={p.sections} />,
@@ -47,6 +60,7 @@ vi.mock('../setup/SectionPage', () => ({
   ),
 }));
 vi.mock('../setup/sgTargets/SgTargetsTab', () => ({ SgTargetsTab: () => <div>sg targets body</div> }));
+vi.mock('../setup/users/UsersRolesTab', () => ({ UsersRolesTab: () => <div>users body</div> }));
 
 import { SetupView } from './SetupView';
 
@@ -71,22 +85,22 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationProcessesEM NoPeople');
+    expect(tabs.textContent).toBe('OrganisationPeopleProcessesEM NoModels');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
-    expect(screen.getByText(REBUILDING)).toBeTruthy();
+    expect(screen.getByText('people page')).toBeTruthy();
     expect(screen.getByTestId('path').textContent).toBe('/setup/people');
     expect(screen.getByRole('button', { name: 'People' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'EM No' }));
-    expect(screen.getByText(REBUILDING)).toBeTruthy();
+    expect(screen.getByText('equipment page')).toBeTruthy();
     expect(screen.getByTestId('path').textContent).toBe('/setup/equipment');
   });
 
   it('opens a section by its URL', () => {
     renderAt('/setup/People');
-    expect(screen.getByText(REBUILDING)).toBeTruthy();
+    expect(screen.getByText('people page')).toBeTruthy();
   });
 
   it('shows EMS sync to ADMIN only', () => {
@@ -136,7 +150,7 @@ describe('SetupView sections by group and role', () => {
     cleanup();
     who.role = 'LEC';
     renderAt('/setup/users');
-    expect(await screen.findByText(REBUILDING)).toBeTruthy();
+    expect(await screen.findByText('users body')).toBeTruthy();
   });
 
   it('opens SG targets and Policy', async () => {

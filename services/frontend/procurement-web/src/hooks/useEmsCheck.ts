@@ -6,7 +6,7 @@ import { lookupQCode } from '../data/nexacroItems';
 import { itemsApi, type ItemStatus } from '../services/itemsApi';
 import type { RequisitionItem } from '../types/requisition';
 import type { CodeIssue } from '../utils/lecCheck';
-import { assignedPurchaser, emsFindings, groupPurchaser, type ItemBuyer, type SourcingContacts } from '../utils/sourcing';
+import { assignedPurchaser, emsFindings, type ItemBuyer, type SourcingContacts } from '../utils/sourcing';
 
 /** Codes per EMS purchaser request, and requests run at once. */
 const BUYER_CHUNK = 50;
@@ -89,7 +89,8 @@ export function useEmsCheck(contacts: SourcingContacts, report: (doneMsg: string
         : item;
       if (groupIssue !== 'ACTIVE_CODE' && r.quote && !r.quote.purchaser) {
         const b = buyers?.get(codeOf(r));
-        const to = buyers ? assignedPurchaser(b, contacts) : groupPurchaser(contacts, item?.catalog_group);
+        // Without EMS's buyers nobody is known to be assigned: contacts are not tied to catalog groups.
+        const to = buyers ? assignedPurchaser(b, contacts) : undefined;
         if (to && !reviewRequisition(r.id, 'QUOTE', { quoteStep: 'ASSIGN', contact: to.name })) assigned++;
         else if (!to && b?.buyer_id) elsewhere.add(`${codeOf(r)} → ${b.buyer_name || b.buyer_id}${b.po_ownership ? ` (${b.po_ownership})` : ''}`);
       }

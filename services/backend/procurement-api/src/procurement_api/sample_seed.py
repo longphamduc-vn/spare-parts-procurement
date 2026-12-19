@@ -1,16 +1,16 @@
 """Sample data for a demo or development database (``.\\run.ps1 sample``, ``cli seed-sample``).
 
 ``seed/sample/*.json`` holds fictional, anonymous rows covering every case the screens show:
-master data, People, contacts, user roles, shared settings, requisitions in every status,
+master data, People (contacts and user roles included), shared settings, requisitions in every status,
 replenishment rules and groups, item names and lead times, and login log events. Items, stock
 and purchase orders are not here: they come from (simulated) EMS.
 
 The seed only adds what is missing, so it never overwrites what was saved and may run again:
-a master-data row, person, contact, user or requisition whose key is stored is left as it is;
+a master-data row, person or requisition whose key is stored is left as it is;
 settings are loaded key by key; replenishment data and the login log only into empty tables.
 Master data goes through the same checks as a save from the web (``apply_batch``, the
 organisation ``org_save``); a sample row
-those checks refuse against what is stored (an EM No on a line set up without its process) is
+those checks refuse against what is stored (a machine of a team not in the tree) is
 skipped and counted, the rest is added. The CLI refuses a database bound to the real EMS.
 """
 
@@ -25,29 +25,28 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from procurement_api import personnel_save
+from procurement_api import equipment_lines, personnel_save, production_models
 from procurement_api.db import create_engine, create_sessionmaker, utcnow
 from procurement_api.errors import AppError
 from procurement_api.master_data import KINDS, BatchChange, apply_batch
 from procurement_api.models import (
     AppConfig,
-    AppUser,
-    Contact,
     ItemNote,
     LoginEvent,
     Org,
-    Personnel,
+    Person,
     ReplenishmentDoc,
     Requisition,
 )
 from procurement_api.models.app_config import CONFIG_KEYS
 from procurement_api.org_save import save as save_org
+from procurement_api.personnel import Editor
 from procurement_api.replenishment import import_sample
 from procurement_api.requisitions import import_documents
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed" / "sample"
 # Master-data files in load order: each refers to the ones before ("org" is the organisation tree).
-MASTER_ORDER = ("processes", "lines", "org", "em-nos")
+MASTER_ORDER = ("processes", "org", "equipment")
 SEED_USER = "seed-sample"
 # Every sample address is on example.com: the CC of the sample people is checked against it.
 SAMPLE_MAIL_DOMAINS = ("example.com",)
@@ -126,47 +125,42 @@ async def _seed_master(db: AsyncSession, seed_dir: Path, result: SeedResult) -> 
         result.loaded[name], result.skipped[name] = len(rows) - refused, refused
 
 
+async def _seed_line_models(db: AsyncSession, seed_dir: Path) -> int:
+    """The models of the sample lines that have none yet, each for every process the line runs;
+    those in ``not_planned`` have no production plan."""
+    known = {x.id: x for x in await equipment_lines.list_lines(db)}
+    rows: list[production_models.ModelData] = []
+    added = 0
+    for row in _rows(seed_dir, "line-models"):
+        line = known.get(str(row.get("line_id", "")))
+        if line is None or line.models or not line.processes:
+            continue
+        idle = set(row.get("not_planned") or [])
+        rows += [production_models.ModelData(production_models.ModelKey(line.id, process, str(model)), model not in idle)
+                 for process in line.processes for model in row.get("models") or []]
+        added += 1
+    await production_models.save_batch(db, rows, [], SEED_USER)
+    return added
+
+
 async def _seed_people(db: AsyncSession, seed_dir: Path) -> int:
     """The sample people not stored yet, saved as People saves a batch: every row must pass
-    (team and part on the sample tree, tasks, CC inside ``SAMPLE_MAIL_DOMAINS``)."""
-    stored = set(await db.scalars(select(Personnel.employee_no)))
+    (team and part on the sample tree, tasks, CC inside ``SAMPLE_MAIL_DOMAINS``); then when
+    those with a login last signed in (``last_login_days_ago``)."""
+    stored = set(await db.scalars(select(Person.employee_no)))
     rows = [r for r in _rows(seed_dir, "personnel") if str(r.get("employee_no", "")).strip().upper() not in stored]
-    if rows:
-        await personnel_save.save(db, rows, [], domains=SAMPLE_MAIL_DOMAINS)
-    return len(rows)
-
-
-async def _seed_contacts(db: AsyncSession, seed_dir: Path) -> int:
-    stored = {(c.role, c.employee_no) for c in await db.scalars(select(Contact))}
-    added = 0
-    for row in _rows(seed_dir, "contacts"):
-        if (row["role"], row["employee_no"]) in stored:
-            continue
-        db.add(Contact(**{k: v for k, v in row.items() if k != "_case"}, updated_by=SEED_USER))
-        added += 1
-    await db.commit()
-    return added
-
-
-async def _seed_users(db: AsyncSession, seed_dir: Path) -> int:
-    """Users with a granted role, as if an admin had granted it, and when they last logged in."""
-    stored = set(await db.scalars(select(AppUser.sso_id)))
+    if not rows:
+        return 0
+    ctx = personnel_save.SaveContext(editor=Editor(by=SEED_USER, super_admin=True), domains=SAMPLE_MAIL_DOMAINS)
+    await personnel_save.save(db, rows, [], ctx)
     now = utcnow()
-    added = 0
-    for row in _rows(seed_dir, "users"):
-        if row["sso_id"] in stored:
-            continue
-        days = row.get("last_login_days_ago")
-        db.add(AppUser(
-            sso_id=row["sso_id"], employee_number=row.get("employee_number", ""),
-            employee_name=row.get("employee_name", ""), department_name=row.get("department_name", ""),
-            role=row.get("role"), role_granted_by=SEED_USER if row.get("role") else None,
-            role_granted_at=now if row.get("role") else None,
-            last_login_at=None if days is None else now - timedelta(days=days),
-        ))
-        added += 1
+    for row in rows:
+        if (days := row.get("last_login_days_ago")) is not None:
+            person = await db.get(Person, str(row["employee_no"]).upper())
+            if person is not None:
+                person.last_login_at = now - timedelta(days=days)
     await db.commit()
-    return added
+    return len(rows)
 
 
 async def _seed_config(db: AsyncSession, seed_dir: Path) -> int:
@@ -215,9 +209,8 @@ async def seed_session(db: AsyncSession, seed_dir: Path = SEED_DIR) -> SeedResul
     """Add the sample rows that are missing; never changes a stored row."""
     result = SeedResult()
     await _seed_master(db, seed_dir, result)
+    result.loaded["line-models"] = await _seed_line_models(db, seed_dir)
     result.loaded["personnel"] = await _seed_people(db, seed_dir)
-    result.loaded["contacts"] = await _seed_contacts(db, seed_dir)
-    result.loaded["users"] = await _seed_users(db, seed_dir)
     result.loaded["config"] = await _seed_config(db, seed_dir)
     result.loaded["requisitions"] = await _seed_requisitions(db, seed_dir)
     result.loaded.update(await _seed_replenishment(db, seed_dir))

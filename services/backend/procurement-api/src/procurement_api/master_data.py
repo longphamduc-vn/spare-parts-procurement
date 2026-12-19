@@ -5,15 +5,14 @@ A batch is what the Excel-like grid sends when "Save" is pressed: rows to add or
 the batch, then written in one transaction: all or nothing. Every problem is reported with the
 row key and the field, so the grid can mark the cell.
 
-Checks: required values, duplicate keys, references (a line's processes, an EM No's process, line
-and team must exist; the team is a TEAM node of ``models.org``), rows changed by someone else since
-they were read (``updated_at``), and keys still in use when deleted.
+Checks: required values, duplicate keys, references (a machine's process and team must exist; the
+team is a TEAM node of ``models.org``), rows changed by someone else since they were read
+(``updated_at``), and keys still in use when deleted.
 
-An EM No's factory, shop, group line, floor and line are derived from its code (``em_no_code``);
-its Budget Team, line-runs-process and scope rules are in ``em_no_rules``.
-
-The organisation itself (plant to unit) is saved by ``org_save``. An EM No's Budget Team
-(``budget_code``, ``budget_name``) other than its team's needs ``master.budget.edit``.
+A machine's (``equipment``) line is read from its code on save and stored; its factory, shop, group
+line and floor are read from the code when shown (``em_no_code``); its budget is its team's (design
+v7). The scope rule is in ``em_no_rules``. The lines and the models they make: ``equipment_lines``.
+The organisation itself (plant to unit) is saved by ``org_save``.
 """
 
 from __future__ import annotations
@@ -29,11 +28,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api import em_no_code
 from procurement_api import em_no_rules as em_rules
 from procurement_api.auth.sessions import as_utc
-from procurement_api.em_no_rules import BUDGET_FIELDS
-from procurement_api.errors import AppError, ForbiddenError
-from procurement_api.models import EmNo, Line, OrgProcess, Personnel, Process
+from procurement_api.errors import AppError
+from procurement_api.models import Equipment, OrgProcess, PersonProcess, Process, ProductionModel
 from procurement_api.models.org import TEAM
-from procurement_api.org_tree import OrgTree
 from procurement_api.org_tree import load as load_org
 
 Row = dict[str, Any]
@@ -55,61 +52,28 @@ def _text(value: Any) -> str:
     return "" if value is None else str(value).strip()
 
 
-def _codes(value: Any) -> list[str]:
-    """A list of codes, from a list or from "PA, PB" / "PA;PB"; upper case, no repeats."""
-    items = value if isinstance(value, list) else str(value or "").replace(";", ",").split(",")
-    out: list[str] = []
-    for item in items:
-        code = _text(item).upper()
-        if code and code not in out:
-            out.append(code)
-    return out
-
-
-def _names(value: Any) -> list[str]:
-    """A list of names (line ids, models), from a list or from "A, B" / "A;B"; case kept, no repeats."""
-    items = value if isinstance(value, list) else str(value or "").replace(";", ",").split(",")
-    out: list[str] = []
-    for item in items:
-        line = _text(item)
-        if line and line not in out:
-            out.append(line)
-    return out
-
-
 def _clean_process(r: Row) -> Row:
     return {"code": _text(r.get("code")).upper(), "name": _text(r.get("name")),
             "is_active": bool(r.get("is_active", True)), "note": _text(r.get("note"))}
 
 
-def _clean_line(r: Row) -> Row:
-    return {"id": _text(r.get("id")), "factory_id": _text(r.get("factory_id")).upper(),
-            "floor": _text(r.get("floor")), "processes": _codes(r.get("processes")),
-            "models": _names(r.get("models")),
-            "active": bool(r.get("active", True)), "note": _text(r.get("note"))}
-
-
-def _budget(r: Row) -> Row:
-    """Budget Team fields sent with the row; a field left out (None) keeps the stored value."""
-    return {f: _text(r[f]) for f in BUDGET_FIELDS if r.get(f) is not None}
-
-
 _EM_TEXT = ("machine", "unit", "assembly", "element", "maker")
 
 
-def _clean_em_no(r: Row) -> Row:
-    """The derived fields come from the code: what the client sends for them is ignored."""
+def _clean_equipment(r: Row) -> Row:
+    """The line comes from the code: what the client sends for it is ignored."""
     em_no = _text(r.get("em_no")).upper()
-    return {"em_no": em_no, **em_no_code.derived(em_no), **{k: _text(r.get(k)) for k in _EM_TEXT},
-            "process": _text(r.get("process")).upper(), "team": _text(r.get("team")).upper(), **_budget(r)}
+    return {"em_no": em_no, "line_id": em_no_code.derived(em_no)["line"] or None,
+            **{k: _text(r.get(k)) for k in _EM_TEXT},
+            "process_code": _text(r.get("process_code")).upper() or None,
+            "team_code": _text(r.get("team_code")).upper() or None}
 
 
 KINDS: dict[str, Kind] = {
     k.name: k
     for k in (
         Kind("processes", Process, "code", "process", _clean_process, ("code", "name")),
-        Kind("lines", Line, "id", "line", _clean_line, ("id",)),
-        Kind("em-nos", EmNo, "em_no", "EM No", _clean_em_no, ("em_no", "team")),
+        Kind("equipment", Equipment, "em_no", "EM No", _clean_equipment, ("em_no", "team_code")),
     )
 }
 
@@ -138,9 +102,18 @@ def row_of(obj: Any) -> Row:
     return out
 
 
+def _shown(kind: Kind, obj: Any) -> Row:
+    """A stored row as shown; a machine also with what its code says (factory, shop, group line, floor)."""
+    row = row_of(obj)
+    if kind.name == "equipment":
+        parts = em_no_code.derived(obj.em_no)
+        row.update({f: parts[f] for f in ("factory", "shop", "group_line", "floor")})
+    return row
+
+
 async def list_rows(db: AsyncSession, kind: Kind) -> list[Row]:
     stmt = select(kind.model).order_by(*_order(kind))
-    return [row_of(o) for o in (await db.scalars(stmt)).all()]
+    return [_shown(kind, o) for o in (await db.scalars(stmt)).all()]
 
 
 def _order(kind: Kind) -> list[Any]:
@@ -166,12 +139,11 @@ def _parse_time(value: Any) -> datetime | None:
 
 @dataclass
 class BatchChange:
-    """Rows to save and keys to delete. ``budget_edit``: the user may change Budget Team
-    (``master.budget.edit``). ``teams``: the teams whose EM Nos the user may change (None: any)."""
+    """Rows to save and keys to delete. ``teams``: the teams whose machines the user may change
+    (None: any)."""
 
     upserts: Iterable[Row]
     deletes: Iterable[str] = ()
-    budget_edit: bool = True
     teams: frozenset[str] | None = None
 
 
@@ -196,10 +168,8 @@ async def apply_batch(
     _check_values(batch)
     _read_deletes(batch, change.deletes)
     await _load_existing(db, batch)
-    if kind.name == "em-nos":
-        await _check_em_nos(db, batch, change)
-    elif not change.budget_edit:
-        _check_budget(batch)
+    if kind.name == "equipment" and change.teams is not None:
+        em_rules.check_scope(batch.rows, batch.existing, batch.to_delete, change.teams, batch.errors.add)
     _check_stale(batch)
     await _check_references(db, kind, batch.rows, set(batch.to_delete), batch.errors)
 
@@ -229,7 +199,7 @@ def _read_rows(batch: _Batch, upserts: Iterable[Row]) -> None:
 
 def _check_values(batch: _Batch) -> None:
     for key in batch.rows:
-        if batch.kind.name == "em-nos":
+        if batch.kind.name == "equipment":
             try:
                 em_no_code.decode(key)
             except em_no_code.EmNoCodeError as e:
@@ -256,21 +226,6 @@ async def _load_existing(db: AsyncSession, batch: _Batch) -> None:
     batch.existing = {getattr(o, kind.key): o for o in stored}
 
 
-def _check_budget(batch: _Batch) -> None:
-    """Without ``master.budget.edit`` the Budget Team is kept: sending it back unchanged is fine."""
-    _forbid_budget([key for key, row in batch.rows.items()
-                    for f in BUDGET_FIELDS
-                    if f in row and row[f] != getattr(batch.existing.get(key), f, "")])
-
-
-def _forbid_budget(changed: list[str]) -> None:
-    if changed:
-        raise ForbiddenError(
-            f"Only ADMIN changes the Budget Team ({', '.join(dict.fromkeys(changed))}).",
-            code="BUDGET_EDIT_FORBIDDEN",
-        )
-
-
 def _check_stale(batch: _Batch) -> None:
     """A row changed by someone else since it was read, or a delete of a row that is gone."""
     label = batch.kind.label
@@ -287,7 +242,7 @@ def _check_stale(batch: _Batch) -> None:
 
 async def _save(db: AsyncSession, batch: _Batch, user: str) -> BatchResult:
     result = BatchResult()
-    # Not every table keeps who saved a row last (EM Nos do not).
+    # Not every table keeps who saved a row last (equipment does not).
     by: Row = {"updated_by": user} if hasattr(batch.kind.model, "updated_by") else {}
     for key, row in batch.rows.items():
         obj = batch.existing.get(key)
@@ -305,23 +260,6 @@ async def _save(db: AsyncSession, batch: _Batch, user: str) -> BatchResult:
     return result
 
 
-def team_budgets(tree: OrgTree) -> dict[str, dict[str, str]]:
-    """Budget Team of every team: the budget the node spends; no name (the web shows EMS's)."""
-    return {c: {"budget_code": tree.budget_of(c), "budget_name": ""} for c in tree.of_level(TEAM)}
-
-
-async def _check_em_nos(db: AsyncSession, batch: _Batch, change: BatchChange) -> None:
-    """Budget Team from the team, the line runs the process, the user's teams (``em_no_rules``)."""
-    teams = team_budgets(await load_org(db))
-    em_rules.fill_budget(batch.rows, batch.existing, teams)
-    if not change.budget_edit:
-        _forbid_budget(em_rules.budget_changes(batch.rows, batch.existing, teams))
-    lines = {line.id: list(line.processes or []) for line in await _all(db, Line)}
-    em_rules.check_process_on_line(batch.rows, lines, batch.errors.add)
-    if change.teams is not None:
-        em_rules.check_scope(batch.rows, batch.existing, batch.to_delete, change.teams, batch.errors.add)
-
-
 def _after(stored: list[Any], key: str, rows: dict[str, Row], deleted: set[str],
            mine: bool) -> dict[str, Row]:
     """Rows of a kind as they will be after the batch (``mine``: the batch is of this kind)."""
@@ -337,16 +275,13 @@ def _after(stored: list[Any], key: str, rows: dict[str, Row], deleted: set[str],
 # Every kind's table as (model, key column); references are checked against these.
 _TABLES: dict[str, tuple[type[Any], str]] = {
     "processes": (Process, "code"),
-    "lines": (Line, "id"),
 }
 
 # References a row makes: (field, table it points to, its name in the message, many values).
 _REFERENCES: dict[str, tuple[tuple[str, str, str, bool], ...]] = {
-    "lines": (("processes", "processes", "process", True),),
-    "em-nos": (
-        ("process", "processes", "process", False),
-        ("line", "lines", "line", False),
-        ("team", "teams", "team", False),
+    "equipment": (
+        ("process_code", "processes", "process", False),
+        ("team_code", "teams", "team", False),
     ),
 }
 
@@ -359,12 +294,28 @@ async def _check_references(db: AsyncSession, kind: Kind, rows: dict[str, Row],
     tree = await load_org(db)
     tables["teams"] = {c: {} for c in tree.of_level(TEAM)}
     _check_unknown(kind, rows, tables, errors)
+    if kind.name == "equipment":
+        await _check_models_kept(db, rows, deleted, errors)
     for key in deleted:
-        used = await _used_by(db, kind.name, key, tables)
+        used = await _used_by(db, kind.name, key)
         if used:
             errors.add(key, None, "IN_USE",
                        f"{kind.label} {key} is used by {', '.join(used[:5])}"
-                       f"{' and more' if len(used) > 5 else ''}. Make it inactive instead.")
+                       f"{' and more' if len(used) > 5 else ''}: move those first.")
+
+
+async def _check_models_kept(db: AsyncSession, rows: dict[str, Row], deleted: set[str],
+                             errors: _Errors) -> None:
+    """A line runs a process only through its equipment: keep one while models name the pair."""
+    stored = await _all(db, Equipment)
+    after = _after(stored, "em_no", rows, deleted, True)
+    running = {(r["line_id"], r["process_code"]) for r in after.values()}
+    modelled = {(m.line_id, m.process_code) for m in await _all(db, ProductionModel)}
+    for eq in stored:
+        pair = (eq.line_id, eq.process_code)
+        if eq.em_no in rows.keys() | deleted and pair in modelled and pair not in running:
+            errors.add(eq.em_no, None, "IN_USE",
+                       f"Line {pair[0]} keeps models for process {pair[1]}: move those first.")
 
 
 def _check_unknown(kind: Kind, rows: dict[str, Row], tables: dict[str, dict[str, Row]],
@@ -377,24 +328,19 @@ def _check_unknown(kind: Kind, rows: dict[str, Row], tables: dict[str, dict[str,
                 errors.add(key, fld, "UNKNOWN_REFERENCE", f"Unknown {what}: {', '.join(unknown)}.")
 
 
-async def _used_by(db: AsyncSession, kind_name: str, key: str,
-                   tables: dict[str, dict[str, Row]]) -> list[str]:
+async def _used_by(db: AsyncSession, kind_name: str, key: str) -> list[str]:
     """What still points to a row about to be deleted."""
-    lines = tables["lines"]
     used: list[str] = []
     if kind_name == "processes":
-        used += [f"line {i}" for i, r in lines.items() if key in r["processes"]]
-        used += await counted(db, (OrgProcess.process_code, key, "organisation nodes"))
-        used += await counted(db, (EmNo.process, key, "EM No"))
+        used += await counted(db, (OrgProcess.process_code, key, "organisation nodes"),
+                              (Equipment.process_code, key, "EM No"),
+                              (ProductionModel.process_code, key, "line models"))
         used += await _people_with_process(db, key)
-    elif kind_name == "lines":
-        used += await counted(db, (EmNo.line, key, "EM No"))
     return used
 
 
 async def _people_with_process(db: AsyncSession, code: str) -> list[str]:
-    people = await db.execute(select(Personnel.process, Personnel.processes))
-    n = sum(1 for current, codes in people if current == code or code in (codes or []))
+    n = await _count(db, PersonProcess.process_code, code)
     return [f"{n} people"] if n else []
 
 

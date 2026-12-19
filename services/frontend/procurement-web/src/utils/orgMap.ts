@@ -1,8 +1,8 @@
 /**
- * EMS department -> app Team. EMS gives a person only their current department name; the
- * Settings tree (Team > Part > Unit) carries the full EMS name of each node, so a department maps
- * to exactly one Team: the team itself, the team of the part, or the team of the unit's part.
- * A department is never split over several teams.
+ * EMS department -> app Team. A person keeps their EMS department code; the Settings tree
+ * (Team > Part > Unit) is keyed by EMS codes and carries the full EMS name of each node, so a
+ * department (by code or name) maps to exactly one Team: the team itself, the team of the part,
+ * or the team of the unit's part. A department is never split over several teams.
  */
 import type { PartConfig, UnitConfig } from '../types/masterData';
 import type { PersonnelMember, TeamConfig } from '../types/personnel';
@@ -16,7 +16,7 @@ export interface OrgTree {
 /** Department names compared without case and extra spaces. */
 export const normDept = (s?: string | null): string => (s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Every EMS department name of the tree -> its team. */
+/** Every EMS department code and name of the tree -> its team. */
 export function departmentTeamIndex(org: OrgTree): Map<string, TeamConfig> {
   const byId = new Map(org.teams.map((t) => [t.id, t]));
   const out = new Map<string, TeamConfig>();
@@ -24,14 +24,21 @@ export function departmentTeamIndex(org: OrgTree): Map<string, TeamConfig> {
     const k = normDept(dept);
     if (k && team && !out.has(k)) out.set(k, team);
   };
-  for (const t of org.teams) add(t.department, t);
+  for (const t of org.teams) {
+    add(t.departmentCode || t.id, t);
+    add(t.department, t);
+  }
   const partTeam = new Map<string, TeamConfig | undefined>();
   for (const p of org.parts) {
     const team = p.team ? byId.get(p.team) : undefined;
     partTeam.set(p.code, team);
+    add(p.code, team);
     add(p.department, team);
   }
-  for (const u of org.units) add(u.department, partTeam.get(u.part));
+  for (const u of org.units) {
+    add(u.code, partTeam.get(u.part));
+    add(u.department, partTeam.get(u.part));
+  }
   return out;
 }
 
@@ -52,9 +59,9 @@ export interface UnlinkedDepartment {
 export function unlinkedDepartments(people: readonly PersonnelMember[], index: Map<string, TeamConfig>): UnlinkedDepartment[] {
   const seen = new Map<string, UnlinkedDepartment>();
   for (const p of people) {
-    const k = normDept(p.department);
+    const k = normDept(p.departmentCode);
     if (!p.isActive || !k || index.has(k)) continue;
-    const row = seen.get(k) ?? { department: (p.department ?? '').trim(), people: 0 };
+    const row = seen.get(k) ?? { department: (p.departmentCode ?? '').trim(), people: 0 };
     row.people += 1;
     seen.set(k, row);
   }
@@ -73,7 +80,7 @@ export function teamMoves(people: readonly PersonnelMember[], index: Map<string,
   const out: TeamMove[] = [];
   for (const p of people) {
     if (!p.isActive) continue;
-    const to = teamOfDepartment(p.department, index);
+    const to = teamOfDepartment(p.departmentCode, index);
     if (to && !isTeam(p.team, to)) out.push({ person: p, from: p.team, to });
   }
   return out;

@@ -6,11 +6,11 @@
  * Values are deterministic (no Math.random) so screens look the same on every load.
  */
 import type { EmNoRecord } from '../../types/equipment';
-import type { LineConfig, PartConfig, UnitConfig } from '../../types/masterData';
+import type { LineConfig, PartConfig, ProcessConfig, UnitConfig } from '../../types/masterData';
 import type { PersonnelMember, TeamConfig } from '../../types/personnel';
 import type { RequisitionItem } from '../../types/requisition';
 import type { PurchasePrepItem } from '../../types/replenishment';
-import { INITIAL_EM_NO_RECORDS } from './emNoMasterData';
+import emNoFixture from '../fixtures/em-nos.json';
 import { BASE_PERSONNEL } from './personnelData';
 import type { SgStore } from '../../utils/sgTarget';
 import type { StockIssue } from '../../utils/dashboard';
@@ -51,6 +51,15 @@ const LINE_PROCESSES: Record<string, string[]> = {
   '#601': ['PA', 'PD'],
   '#604': ['PA', 'PD'],
 };
+
+/** Who the app acts as signed out, per role (the requestor owns the fixture requisitions). */
+export const SAMPLE_PERSONAS = {
+  REQUESTOR: { employeeId: 'VH900000', name: 'Nguyen Van An', title: 'Equipment Engineer' },
+  ADMIN: { employeeId: 'VH900011', name: 'Trinh Thi Nga', title: 'Team Leader' },
+};
+
+/** The processes every sample line and team uses (PA-PF). */
+export const SAMPLE_PROCESSES: ProcessConfig[] = ['A', 'B', 'C', 'D', 'E', 'F'].map((l) => ({ code: `P${l}`, name: `Process ${l}`, active: true }));
 
 export const SAMPLE_LINES: LineConfig[] = Object.entries(LINE_PROCESSES).map(([id, processes]) => ({
   id,
@@ -232,7 +241,7 @@ export const SAMPLE_PERSONNEL: PersonnelMember[] = BASE_PERSONNEL.map((p, i) => 
   const lead = SAMPLE_TEAMS.find((t) => t.leadEmployeeId === p.employeeId);
   if (lead) return { ...p, team: lead.name, process: lead.assignedProcesses.includes(p.process) ? p.process : lead.assignedProcesses[0] };
   // LEC, leaders and the default engineer in the header (VH900000) stay in Team 2.
-  if (p.role === 'LEC' || p.role === 'LEADER' || p.employeeId === 'VH900000') return p;
+  if (p.role === 'LEC' || p.isLead || p.employeeId === 'VH900000') return p;
   const specialist =
     p.process === 'PB' || p.process === 'PC'
       ? teamById.get('TEAM_BC')!
@@ -294,10 +303,10 @@ const lineCode = (lineNo: string) => `${lineNo[0]}${Number(lineNo.slice(1)).toSt
 /**
  * EM No for one assembly, in the layout of utils/emNoRule.ts:
  * FA + shop B + group line (3) + line (2) + machine (2) + unit (2) + assembly (2) = 14 chars.
- * #201 PA / PB / PC come from INITIAL_EM_NO_RECORDS and are not generated.
+ * #201 PA / PB / PC come from fixtures/em-nos.json and are not generated.
  */
 function generateEmNos(): EmNoRecord[] {
-  const imported = new Set(INITIAL_EM_NO_RECORDS.map((r) => `${r.line}|${r.process}`));
+  const imported = new Set(FIXTURE_EM_NOS.map((r) => `${r.line}|${r.process}`));
   const out: EmNoRecord[] = [];
   for (const [line, processes] of Object.entries(LINE_PROCESSES)) {
     const lineNo = line.replace(/\D/g, '');
@@ -332,8 +341,9 @@ function generateEmNos(): EmNoRecord[] {
   return out;
 }
 
-/** Imported #201 sheet plus generated EM Nos for every other line and process. */
-export const SAMPLE_EM_NOS: EmNoRecord[] = [...INITIAL_EM_NO_RECORDS, ...generateEmNos()];
+/** Hand-written #201 EM Nos (every case: no maker, very long element) plus generated ones for every other line and process. */
+export const FIXTURE_EM_NOS = emNoFixture as EmNoRecord[];
+export const SAMPLE_EM_NOS: EmNoRecord[] = [...FIXTURE_EM_NOS, ...generateEmNos()];
 
 const emNosOn = (line: string, process: string) => SAMPLE_EM_NOS.filter((r) => r.line === line && r.process === process);
 

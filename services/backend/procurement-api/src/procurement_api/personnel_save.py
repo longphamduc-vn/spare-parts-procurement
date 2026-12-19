@@ -7,16 +7,18 @@ the employee number.
 Rules:
 
 * ``team`` is "" or a TEAM node of the organisation; ``part`` is "" or a PART node of that team;
-* ``processes`` exist; an Engineer placed in a part keeps to the part's (``OrgTree.processes_of``);
-  ``process`` (worked on now) is "" or one of ``processes``;
-* ``duties`` are known tasks (``DUTY_CODES``); ``cc`` addresses are inside the company;
+  the person is stored on the node (``org_code``: the part, else the team);
+* ``role`` is an app role (``ROLES``), ``is_lead`` marks a team or part lead;
+* ``processes`` exist; a Requestor placed in a part keeps to the part's (``OrgTree.processes_of``);
+  ``process`` (the default one) is "" or one of ``processes``;
+* ``duties`` are known tasks (``DUTY_CODES``); ``contact_cc`` addresses are inside the company;
 * a new person needs a name; a login name (``sso_id``) belongs to one person;
 * a person changed since it was read (``updated_at``) is a conflict;
 * an LEC (``personnel.edit`` scope ``DEPT``) adds, changes and deletes people of their department's
   teams, or of no team yet, and places them only there.
 
-A stored person changes only workflow fields here (team, part, role, processes, process, duties,
-cc, notes, active); the EMS fields of a stored person come from EMS (``personnel.refresh_from_ems``).
+A stored person changes only workflow fields here (place, role, lead, processes, process, duties,
+contact_cc, note, active); a role change is granted and logged (``personnel.apply``); the EMS fields of a stored person come from EMS (``personnel.refresh_from_ems``).
 """
 
 from __future__ import annotations
@@ -33,12 +35,22 @@ from procurement_api.auth.sessions import as_utc
 from procurement_api.db import utcnow
 from procurement_api.errors import AppError
 from procurement_api.mail_domains import outside_company
-from procurement_api.models import Personnel, Process
+from procurement_api.models import Person, Process
 from procurement_api.models.org import PART, TEAM
-from procurement_api.models.personnel import DUTY_CODES, SOURCES
+from procurement_api.models.person import DUTY_CODES, SOURCES
 from procurement_api.org_tree import OrgTree
 from procurement_api.org_tree import load as load_org
-from procurement_api.personnel import EMS_FIELDS, _clean, employee_key
+from procurement_api.person_data import org_for, place_of, set_duties, set_processes
+from procurement_api.personnel import (
+    EMS_FIELDS,
+    REQUESTOR,
+    Editor,
+    apply,
+    check_grant,
+    clean,
+    employee_key,
+    log_changes,
+)
 
 Row = dict[str, Any]
 _PLACE_FIELDS = ("team", "part")
@@ -57,7 +69,7 @@ class Batch:
     #: Cleaned values by employee number; ``new`` rows also carry their EMS fields and source.
     rows: dict[str, Row]
     deletes: list[str]
-    stored: dict[str, Personnel]
+    stored: dict[str, Person]
     tree: OrgTree
     errors: Errors = field(default_factory=Errors)
 
@@ -67,10 +79,14 @@ def _text(value: Any) -> str:
 
 
 def _time(value: Any) -> datetime | None:
+    """``updated_at`` as the browser read it; unreadable text counts as not given."""
     if isinstance(value, datetime):
         return as_utc(value)
     text = _text(value)
-    return as_utc(datetime.fromisoformat(text.replace("Z", "+00:00"))) if text else None
+    try:
+        return as_utc(datetime.fromisoformat(text.replace("Z", "+00:00"))) if text else None
+    except ValueError:
+        return None
 
 
 def _codes(value: Any) -> list[str]:
@@ -82,18 +98,18 @@ def addresses(text: str) -> list[str]:
     return [a.strip() for a in text.replace(",", ";").split(";") if a.strip()]
 
 
-def _row(raw: Row, stored: Personnel | None, errors: Errors, key: str) -> Row | None:
+def _row(raw: Row, stored: Person | None, errors: Errors, key: str) -> Row | None:
     """The values to write: workflow fields; a new person's EMS fields and source too."""
-    fields = ("role", "process", "processes", "notes", "is_active")
+    fields: tuple[str, ...] = ("role", "is_lead", "process", "processes", "note", "is_active")
     if stored is None:
         fields = (*fields, "name", "sso_id", *EMS_FIELDS)
     try:
-        row = _clean({k: raw[k] for k in fields if k in raw})
+        row = clean({k: raw[k] for k in fields if k in raw})
     except AppError as err:
         errors.add(key, None, err.code, err.detail)
         return None
     row.update({f: _text(raw.get(f)).upper() for f in _PLACE_FIELDS})
-    row.update(duties=_codes(raw.get("duties")), cc="; ".join(addresses(_text(raw.get("cc")))))
+    row.update(duties=_codes(raw.get("duties")), contact_cc="; ".join(addresses(_text(raw.get("contact_cc")))))
     row["processes"] = row.get("processes", [])
     row["process"] = row.get("process", "")
     if stored is None:
@@ -108,7 +124,7 @@ def _row(raw: Row, stored: Personnel | None, errors: Errors, key: str) -> Row | 
 async def _read(db: AsyncSession, upserts: Iterable[Row], deletes: Iterable[str]) -> Batch:
     errors = Errors()
     rows: dict[str, Row] = {}
-    stored = {p.employee_no: p for p in await db.scalars(select(Personnel))}
+    stored = {p.employee_no: p for p in await db.scalars(select(Person))}
     for raw in upserts:
         try:
             key = employee_key(_text(raw.get("employee_no")))
@@ -151,7 +167,7 @@ def _check_processes(batch: Batch, catalog: set[str]) -> None:
         unknown = [p for p in processes if p not in catalog]
         if unknown:
             batch.errors.add(key, "processes", "PROCESS_UNKNOWN", f"Unknown process: {', '.join(unknown)}.")
-        if row.get("role") == "ENGINEER" and row["part"]:
+        if row.get("role", REQUESTOR) == REQUESTOR and row["part"]:
             allowed = set(batch.tree.processes_of(row["part"]))
             outside = [p for p in processes if p not in allowed]
             if outside:
@@ -167,11 +183,11 @@ def _check_duties(batch: Batch, domains: tuple[str, ...]) -> None:
         unknown = [d for d in row["duties"] if d not in DUTY_CODES]
         if unknown:
             batch.errors.add(key, "duties", "DUTY_UNKNOWN", f"Unknown task: {', '.join(unknown)}.")
-        cc = addresses(row["cc"])
+        cc = addresses(row["contact_cc"])
         if cc and not domains:
-            batch.errors.add(key, "cc", "MAIL_DOMAINS_NOT_SET", "MAIL_ALLOWED_DOMAINS is not set: no address can be checked.")
+            batch.errors.add(key, "contact_cc", "MAIL_DOMAINS_NOT_SET", "MAIL_ALLOWED_DOMAINS is not set: no address can be checked.")
         elif outside := outside_company(cc, domains):
-            batch.errors.add(key, "cc", "MAIL_OUTSIDE_COMPANY", f"Outside the company: {', '.join(outside)}.")
+            batch.errors.add(key, "contact_cc", "MAIL_OUTSIDE_COMPANY", f"Outside the company: {', '.join(outside)}.")
 
 
 def _check_logins(batch: Batch) -> None:
@@ -202,40 +218,67 @@ def _check_dept(batch: Batch, dept: str | None) -> None:
     def outside(team: str) -> bool:
         return bool(team) and tree.dept_of(team) != dept
 
-    for key, row in batch.rows.items():
+    def team_was(key: str) -> str:
         was = batch.stored.get(key)
-        if outside(row["team"]) or (was is not None and outside(was.team)):
+        return place_of(tree, was.org_code)[0] if was is not None else ""
+
+    for key, row in batch.rows.items():
+        if outside(row["team"]) or outside(team_was(key)):
             batch.errors.add(key, "team", "PERSONNEL_OUT_OF_SCOPE", f"{key}: not a team of your department.")
     for key in batch.deletes:
-        was = batch.stored.get(key)
-        if was is not None and outside(was.team):
+        if outside(team_was(key)):
             batch.errors.add(key, None, "PERSONNEL_OUT_OF_SCOPE", f"{key}: not a team of your department.")
 
 
-async def _write(db: AsyncSession, batch: Batch) -> dict[str, list[str]]:
+def _check_grants(batch: Batch, editor: Editor) -> None:
+    for key, row in batch.rows.items():
+        try:
+            check_grant(batch.stored.get(key), row, editor)
+        except AppError as err:
+            batch.errors.add(key, "role", err.code, err.detail)
+
+
+async def _write(db: AsyncSession, batch: Batch, by: str) -> dict[str, list[str]]:
     created: list[str] = []
     updated: list[str] = []
     for key, row in batch.rows.items():
-        values = {k: v for k, v in row.items() if k != "_seen"}
+        team, part, duties = row.pop("team"), row.pop("part"), row.pop("duties")
+        processes, default = row.pop("processes"), row.pop("process")
+        row.pop("_seen")
+        row["org_code"] = org_for(team, part)
         obj = batch.stored.get(key)
         if obj is None:
-            synced = utcnow() if values.get("source") == "EMS" else None
-            db.add(Personnel(employee_no=key, ems_synced_at=synced, **values))
+            source = row.pop("source")
+            obj = Person(employee_no=key, source=source, role=REQUESTOR,
+                         ems_synced_at=utcnow() if source == "EMS" else None)
+            db.add(obj)
             created.append(key)
-            continue
-        for name, value in values.items():
-            setattr(obj, name, value)
-        updated.append(key)
+        else:
+            updated.append(key)
+        log_changes(db, obj, row, by)
+        apply(obj, row, by)
+        await db.flush()
+        await set_processes(db, key, processes, default)
+        await set_duties(db, key, duties)
     for key in batch.deletes:
         await db.delete(batch.stored[key])
     await db.commit()
     return {"created": created, "updated": updated, "deleted": batch.deletes}
 
 
+@dataclass(frozen=True)
+class SaveContext:
+    editor: Editor
+    #: The LEC's department (None: any).
+    dept: str | None = None
+    #: The company's mail domains, for ``contact_cc``.
+    domains: tuple[str, ...] = ()
+
+
 async def save(db: AsyncSession, upserts: Iterable[Row], deletes: Iterable[str],
-               dept: str | None = None, domains: tuple[str, ...] = ()) -> dict[str, list[str]]:
-    """Check every row; write all of them or nothing. ``dept``: the LEC's department (None: any);
-    ``domains``: the company's mail domains, for ``cc``."""
+               ctx: SaveContext) -> dict[str, list[str]]:
+    """Check every row; write all of them or nothing."""
+    dept, domains = ctx.dept, ctx.domains
     batch = await _read(db, upserts, deletes)
     _check_place(batch)
     _check_processes(batch, set(await db.scalars(select(Process.code))))
@@ -243,7 +286,8 @@ async def save(db: AsyncSession, upserts: Iterable[Row], deletes: Iterable[str],
     _check_logins(batch)
     _check_stale(batch)
     _check_dept(batch, dept)
+    _check_grants(batch, ctx.editor)
     if batch.errors.items:
         raise AppError(f"{len(batch.errors.items)} problem(s) in People; nothing was saved.",
                        code="PERSONNEL_INVALID", status_code=422, extra={"errors": batch.errors.items})
-    return await _write(db, batch)
+    return await _write(db, batch, ctx.editor.by)

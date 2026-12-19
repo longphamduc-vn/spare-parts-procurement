@@ -29,12 +29,12 @@ describe('useEmsCheck', () => {
     session = null;
   });
 
-  it('without a session assigns the purchaser of the catalog group', async () => {
+  it('without a session assigns no purchaser: only the buyer EMS shows counts', async () => {
     const report = vi.fn();
     const { result } = renderHook(() => useEmsCheck(contacts, report));
     await act(() => result.current.checkEms([req], 'QUOTE'));
-    expect(reviewRequisition).toHaveBeenCalledWith('r1', 'QUOTE', { quoteStep: 'ASSIGN', contact: 'Buyer One' });
-    expect(report).toHaveBeenCalledWith('EMS: 1 purchaser(s) assigned, 1 RFQ status update(s)', []);
+    expect(reviewRequisition).not.toHaveBeenCalledWith('r1', 'QUOTE', expect.objectContaining({ quoteStep: 'ASSIGN' }));
+    expect(report).toHaveBeenCalledWith('EMS: 1 RFQ status update(s)', []);
   });
 
   it('signed in, assigns only the buyer EMS shows for the company', async () => {

@@ -46,9 +46,9 @@ class ApiConsumer:
 
 
 # Roles of procurement-web users (same names as the web's UserRole). ADMIN may grant roles.
-# Shown as: ADMIN Admin, REQUESTOR Engineer, LEC, AUDITOR Lead (read only), VIEWER Viewer
+# Shown as: ADMIN Admin, REQUESTOR Engineer, LEC, VIEWER Viewer; a lead is a flag on the person.
 # (read only, the default). docs/plans/permissions-plan.md.
-ROLES = ("ADMIN", "REQUESTOR", "LEC", "AUDITOR", "VIEWER")
+ROLES = ("ADMIN", "REQUESTOR", "LEC", "VIEWER")
 @dataclass(frozen=True)
 class AuthSettings(EmsAuthConfig):
     """User login, always through SSO: SSO agent -> ssoId -> EMS login. Machines without the

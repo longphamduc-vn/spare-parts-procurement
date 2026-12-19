@@ -13,7 +13,7 @@ const org = {
   units: [{ code: 'U1', name: 'PE B1', part: 'P1', department: 'SITE-A Assy Tech 2 PE/PF B1 Unit', active: true }],
 };
 const person = (no: string, department: string, teamName: string, isActive = true): PersonnelMember => ({
-  id: no, employeeId: no, name: no, role: 'ENGINEER', process: 'PE', team: teamName, isActive, department,
+  id: no, employeeId: no, name: no, role: 'REQUESTOR', process: 'PE', team: teamName, isActive, departmentCode: department,
 });
 
 describe('orgMap', () => {

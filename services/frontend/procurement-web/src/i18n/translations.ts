@@ -29,6 +29,7 @@ import { requisitions } from './locales/requisitions';
 import { status } from './locales/status';
 import { nav } from './locales/nav';
 import { header } from './locales/header';
+import { models } from './locales/models';
 import { purchaseForm } from './locales/purchaseForm';
 import { compare } from './locales/compare';
 import { drawings } from './locales/drawings';
@@ -77,6 +78,7 @@ export const translations = {
     status: status.en,
     nav: nav.en,
     header: header.en,
+    models: models.en,
     purchaseForm: purchaseForm.en,
     compare: compare.en,
     drawings: drawings.en,
@@ -124,6 +126,7 @@ export const translations = {
     status: status.vi,
     nav: nav.vi,
     header: header.vi,
+    models: models.vi,
     purchaseForm: purchaseForm.vi,
     compare: compare.vi,
     drawings: drawings.vi,

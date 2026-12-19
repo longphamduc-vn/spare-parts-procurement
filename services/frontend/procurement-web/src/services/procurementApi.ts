@@ -38,7 +38,7 @@ export interface SessionUser {
 }
 
 /** Same names as the web's UserRole. */
-export type AppRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'AUDITOR' | 'VIEWER';
+export type AppRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'VIEWER';
 
 export interface SessionInfo {
   user: SessionUser;
@@ -48,6 +48,8 @@ export interface SessionInfo {
   role: AppRole;
   /** Always ADMIN (PROCUREMENT_API_SUPER_ADMINS); alone may grant ADMIN. */
   is_super_admin: boolean;
+  /** A lead of their organisation node: reads their part where the role gives nothing. Older APIs omit it. */
+  is_lead?: boolean;
   /** What the user may do: permission -> scope (ALL, DEPT, TEAM, PART, PROCESS, OWN). Older APIs omit it. */
   permissions?: Record<string, string>;
   /** Where the user works (Settings > Users & roles). Older APIs omit it. */
@@ -73,6 +75,8 @@ export interface UserRoleEntry {
   is_super_admin: boolean;
   /** false: the default role, nobody granted one. */
   granted: boolean;
+  /** A lead of their organisation node (set in People). Older APIs omit it. */
+  is_lead?: boolean;
   employee_name: string;
   employee_number: string;
   department_name: string;
@@ -85,11 +89,14 @@ export interface UserRoleEntry {
   process?: string;
 }
 
-/** One change of a user's role (Settings > Users & roles, ADMIN). */
+/** One change of a person's role or lead flag (Settings > Users & roles, ADMIN). */
 export interface RoleChange {
-  sso_id: string;
-  old_role: AppRole;
-  new_role: AppRole;
+  employee_no: string;
+  field: 'role' | 'is_lead';
+  /** A role code, or "true" / "false" for the lead flag; "" when there was none. */
+  old_value: string;
+  new_value: string;
+  /** Employee number (else login name) of who changed it. */
   changed_by: string;
   changed_at: string;
 }
@@ -272,30 +279,34 @@ export const commonItemsApi = {
     request<void>(`/api/v1/common-items/${encodeURIComponent(code)}`, { method: 'DELETE', token }),
 };
 
-/** A person of Settings > People, as procurement-api keeps it. */
+/** A person of Settings > People, as procurement-api keeps it (design v7 `person`). */
 export interface ApiPerson {
   employee_no: string;
   sso_id: string | null;
   name: string;
   email: string;
   phone: string;
-  title: string;
-  department: string;
-  department_code: string;
+  job_title: string;
+  ems_dept_code: string;
   ems_user_id: string;
   ems_person_id: string;
-  role: 'ENGINEER' | 'LEC' | 'LEADER' | 'TECHNICIAN' | 'NONE';
-  /** Process worked on now: "" or one of `processes`. */
+  /** The node the person sits on; `team` and `part` follow from it. */
+  org_code: string | null;
+  /** The role as stored; `app_role` is the one that applies. */
+  role: 'REQUESTOR' | 'LEC' | 'VIEWER' | 'ADMIN';
+  is_lead: boolean;
+  /** Default process: "" or one of `processes`. */
   process: string;
   processes: string[];
   team: string;
   /** PART node code; "" = the whole team. */
   part: string;
+  /** Task codes (contact_duty). */
   duties: string[];
-  cc: string;
-  notes: string;
+  contact_cc: string;
+  note: string;
   is_active: boolean;
-  source: 'MANUAL' | 'EMS' | 'IMPORT';
+  source: 'MANUAL' | 'EMS' | 'IMPORT' | 'LOGIN';
   ems_synced_at: string | null;
   created_at: string;
   updated_at: string;
@@ -311,11 +322,12 @@ export interface ApiPersonBatchIn {
   team: string;
   part: string;
   role: ApiPerson['role'];
+  is_lead: boolean;
   processes: string[];
   process: string;
   duties: string[];
-  cc: string;
-  notes: string;
+  contact_cc: string;
+  note: string;
   is_active: boolean;
   /** As read, for a stored person. */
   updated_at?: string;
@@ -323,9 +335,8 @@ export interface ApiPersonBatchIn {
   sso_id?: string | null;
   email?: string;
   phone?: string;
-  title?: string;
-  department?: string;
-  department_code?: string;
+  job_title?: string;
+  ems_dept_code?: string;
   ems_user_id?: string;
   ems_person_id?: string;
   source?: ApiPerson['source'];
@@ -338,15 +349,16 @@ export interface ApiPersonInput {
   name?: string;
   email?: string;
   phone?: string;
-  title?: string;
-  department?: string;
-  department_code?: string;
+  job_title?: string;
+  ems_dept_code?: string;
   role?: string;
+  is_lead?: boolean;
   process?: string;
   /** null or left out: the stored list is kept. */
   processes?: string[] | null;
   team?: string;
-  notes?: string;
+  part?: string;
+  note?: string;
   is_active?: boolean;
 }
 
@@ -395,7 +407,7 @@ export interface EmsRefreshResult {
 /** People (Settings > People). Reading: any session; changes and EMS: ADMIN sessions. */
 export const personnelApi = {
   list: (token: string, signal?: AbortSignal) =>
-    request<{ roles: string[]; personnel: ApiPerson[] }>('/api/v1/personnel', { token, signal }),
+    request<{ roles: string[]; duties: Record<string, string[]>; personnel: ApiPerson[] }>('/api/v1/personnel', { token, signal }),
   create: (token: string, person: ApiPersonInput) =>
     request<ApiPerson>('/api/v1/personnel', { method: 'POST', token, body: person }),
   update: (token: string, employeeNo: string, patch: ApiPersonInput) =>

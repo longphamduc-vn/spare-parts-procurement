@@ -16,7 +16,7 @@ export const MAIL_KINDS: { kind: MailKind; title: string }[] = [
 ];
 
 /** Made-up recipient and codes, only to show (and test-send) how a template reads. */
-export const SAMPLE_CONTACT: SourcingContact = { employeeId: 'EMP-S001', name: 'Nguyen Van A', email: '', scope: [], active: true };
+export const SAMPLE_CONTACT: SourcingContact = { employeeId: 'EMP-S001', name: 'Nguyen Van A', email: '', active: true };
 
 const req = (code: string, quantity: number, requestorName: string) => ({
   code,

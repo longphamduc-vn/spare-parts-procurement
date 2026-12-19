@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PersonnelMember } from '../types';
 import { usePersonnelStore } from './usePersonnelStore';
 
-const kept: PersonnelMember = { id: 'per-1', employeeId: 'VH900001', name: 'Kept In Browser', role: 'ENGINEER', team: 'T1' } as PersonnelMember;
+const kept: PersonnelMember = { id: 'per-1', employeeId: 'VH900001', name: 'Kept In Browser', role: 'REQUESTOR', team: 'T1' } as PersonnelMember;
 const list = vi.fn();
 const bulk = vi.fn();
 

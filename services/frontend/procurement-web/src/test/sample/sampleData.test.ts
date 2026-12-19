@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FIXTURE_EM_NOS,
   SAMPLE_EM_NOS,
   SAMPLE_LINES,
   SAMPLE_PARTS,
   SAMPLE_PERSONNEL,
+  SAMPLE_PROCESSES,
   SAMPLE_TEAMS,
   SAMPLE_UNITS,
 } from './sampleData';
-import { INITIAL_EM_NO_RECORDS } from './emNoMasterData';
 import type { ReplenishmentRule, RequisitionItem, SubstituteGroup } from '../../types';
 import { decodeEmNo } from '../../utils/emNoRule';
 import fixture from '../fixtures/requisitions.json';
@@ -21,12 +22,12 @@ const SAMPLE_RULES = replenishment.rules as ReplenishmentRule[];
 const SAMPLE_GROUPS = replenishment.groups as SubstituteGroup[];
 const SAMPLE_LEAD_TIMES: Record<string, number> = replenishment.leadTimes;
 const SAMPLE_CUSTOM_NAMES: Record<string, string> = replenishment.customNames;
-import { DEFAULT_PROCESSES, EM_NO_PATTERN, MasterData, indexEmNos, linkIssues, masterIntegrity } from '../../utils/masterData';
+import { EM_NO_PATTERN, MasterData, indexEmNos, linkIssues, masterIntegrity } from '../../utils/masterData';
 import { ruleConflicts } from '../../utils/replenishment';
 import { findGroupConflicts } from '../../utils/substitutes';
 import { lookupQCode } from '../../data/nexacroItems';
 
-const master: MasterData = { processes: DEFAULT_PROCESSES, lines: SAMPLE_LINES, teams: SAMPLE_TEAMS, emNos: SAMPLE_EM_NOS };
+const master: MasterData = { processes: SAMPLE_PROCESSES, lines: SAMPLE_LINES, teams: SAMPLE_TEAMS, emNos: SAMPLE_EM_NOS };
 const index = indexEmNos(SAMPLE_EM_NOS);
 
 describe('sample data', () => {
@@ -49,10 +50,9 @@ describe('sample data', () => {
       expect(decodeEmNo(r.emNo), r.emNo).toMatchObject({ factory: r.factory, shop: r.shop, groupLine: r.groupLine, floor: r.floor, line: r.line });
       expect(teamIds.has(r.team), r.emNo).toBe(true);
     }
-    expect(INITIAL_EM_NO_RECORDS.some((r) => r.budgetCode)).toBe(true);
-    expect(INITIAL_EM_NO_RECORDS.some((r) => r.maker === undefined)).toBe(true);
-    expect(INITIAL_EM_NO_RECORDS.some((r) => r.element.length > 100)).toBe(true);
-    expect(SAMPLE_EM_NOS).toEqual(expect.arrayContaining(INITIAL_EM_NO_RECORDS));
+    expect(FIXTURE_EM_NOS.some((r) => r.maker === undefined)).toBe(true);
+    expect(FIXTURE_EM_NOS.some((r) => r.element.length > 100)).toBe(true);
+    expect(SAMPLE_EM_NOS).toEqual(expect.arrayContaining(FIXTURE_EM_NOS));
   });
 
   it('puts every team to use and every person in a configured team', () => {
@@ -114,7 +114,7 @@ describe('sample data', () => {
 
   it('links sample parts and units to valid teams, processes and parts', () => {
     const teamIds = new Set(SAMPLE_TEAMS.map((t) => t.id));
-    const procCodes = new Set(DEFAULT_PROCESSES.map((p) => p.code));
+    const procCodes = new Set(SAMPLE_PROCESSES.map((p) => p.code));
     const partCodes = new Set(SAMPLE_PARTS.map((p) => p.code));
     for (const p of SAMPLE_PARTS) {
       expect(!p.team || teamIds.has(p.team), p.code).toBe(true);

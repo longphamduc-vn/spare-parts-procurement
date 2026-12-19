@@ -6,9 +6,8 @@ import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer
 import { emNoToApi } from '../../../services/masterApi';
 import type { EmNoRecord } from '../../../types/equipment';
 import { emNoRecord, normalizeEmNo, validateEmNo } from '../../../utils/masterData';
-import { decodeEmNo } from '../../../utils/emNoRule';
 import { FieldError } from '../masterUi';
-import { EmNoBudgetFields, EmNoCodeField, emNoCheckText, emNoErrorText } from './EmNoUi';
+import { EmNoBudgetText, EmNoCodeField, emNoBudget, emNoCheckText, emNoErrorText } from './EmNoUi';
 
 export type EmNoDraft = Omit<EmNoRecord, 'id'> & { id?: string };
 
@@ -22,12 +21,11 @@ const usedValues = (records: readonly EmNoRecord[], pick: (r: EmNoRecord) => str
 /** Process, team and the equipment of an EM No; values already used are offered while typing. */
 const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Partial<EmNoDraft>) => void }> = ({ draft, canEdit, set }) => {
   const { t } = useLanguage();
-  const { master, lines, processes } = useMasterData();
+  const { master, processes } = useMasterData();
   const machines = useMemo(() => usedValues(master.emNos, (r) => r.machine), [master.emNos]);
   const units = useMemo(() => usedValues(master.emNos, (r) => r.unit), [master.emNos]);
   const makers = useMemo(() => usedValues(master.emNos, (r) => r.maker), [master.emNos]);
-  const line = lines.find((l) => l.id === decodeEmNo(draft.emNo)?.line);
-  const processOptions = processes.filter((p) => (line ? line.processes.includes(p.code) : p.active) || p.code === draft.process);
+  const processOptions = processes.filter((p) => p.active || p.code === draft.process);
   const teams = master.teams.filter((x) => x.active || x.id === draft.team);
 
   const text = (key: keyof EmNoDraft, id: string, label: string, opts: { list?: string; upper?: boolean; wide?: boolean } = {}) => (
@@ -80,21 +78,14 @@ const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Pa
   );
 };
 
-/** One EM No: the parts read from the code are shown, not edited; the Budget Team only by ADMIN. */
-export const EmNoDrawer: React.FC<{ initial: EmNoDraft; canEdit: boolean; canEditBudget: boolean; onClose: () => void }> = ({
-  initial,
-  canEdit,
-  canEditBudget,
-  onClose,
-}) => {
+/** One EM No: the parts read from the code are shown, not edited; the budget is the team's. */
+export const EmNoDrawer: React.FC<{ initial: EmNoDraft; canEdit: boolean; onClose: () => void }> = ({ initial, canEdit, onClose }) => {
   const { t } = useLanguage();
-  const { master, lines, emIndex, saveBatch } = useMasterData();
+  const { master, emIndex, saveBatch } = useMasterData();
   const notify = useToast();
   const [draft, setDraft] = useState<EmNoDraft>(initial);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
-  // An untouched Budget Team is left out of the save, so the server keeps it.
-  const [budgetTouched, setBudgetTouched] = useState(false);
   const set = (patch: Partial<EmNoDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const checks = validateEmNo(draft, master, emIndex, draft.id).map((c) => emNoCheckText(t, c));
@@ -102,8 +93,7 @@ export const EmNoDrawer: React.FC<{ initial: EmNoDraft; canEdit: boolean; canEdi
   const save = async () => {
     const emNo = normalizeEmNo(draft.emNo);
     setSaving(true);
-    const untouched = budgetTouched ? {} : { budgetCode: undefined, budgetName: undefined };
-    const problems = await saveBatch('em-nos', [emNoToApi({ ...draft, emNo, ...untouched })], []);
+    const problems = await saveBatch('equipment', [emNoToApi({ ...draft, emNo })], []);
     setSaving(false);
     if (problems.length) {
       setServerErrors(problems.map((p) => emNoErrorText(t, p)));
@@ -136,24 +126,14 @@ export const EmNoDrawer: React.FC<{ initial: EmNoDraft; canEdit: boolean; canEdi
         <EmNoCodeField
           draft={draft}
           disabled={!canEdit || !!draft.id}
-          onChange={(emNo) => {
-            const ruleLine = lines.find((l) => l.id === decodeEmNo(emNo)?.line);
-            // The line is part of the code: keep the process only if that line runs it.
-            const process = ruleLine && !ruleLine.processes.includes(draft.process) ? ruleLine.processes[0] ?? '' : draft.process;
-            set({ ...emNoRecord({ ...draft, emNo }), process });
-          }}
+          onChange={(emNo) => set(emNoRecord({ ...draft, emNo }))}
         />
         <EmNoFields draft={draft} canEdit={canEdit} set={set} />
-        <EmNoBudgetFields
-          draft={draft}
-          teams={master.teams}
-          locked={!canEdit || !canEditBudget}
-          canReset={canEdit}
-          onChange={(patch) => {
-            setBudgetTouched(true);
-            set(patch);
-          }}
-        />
+        <div>
+          <span className={labelClass}>{t('emNo.col.budget')}</span>
+          <div className="text-xs text-slate-700 dark:text-slate-200"><EmNoBudgetText budget={emNoBudget(draft, master.teams)} /></div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('emNo.budgetHint')}</p>
+        </div>
         <FieldError errors={canEdit ? [...checks, ...serverErrors] : []} />
       </div>
     </Drawer>

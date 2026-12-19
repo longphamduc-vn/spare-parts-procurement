@@ -8,19 +8,20 @@ const person: ApiPerson = {
   name: 'J Doe',
   email: '',
   phone: '',
-  title: '',
-  department: 'DB/BD Unit',
-  department_code: '62710',
+  job_title: '',
+  ems_dept_code: '62710',
+  org_code: 'P1',
+  is_lead: false,
+  contact_cc: '',
+  note: '',
   ems_user_id: '',
   ems_person_id: '',
-  role: 'ENGINEER',
+  role: 'REQUESTOR',
   process: 'DB',
   processes: ['DB', 'BD'],
   team: 'T1',
   part: 'P1',
   duties: [],
-  cc: '',
-  notes: '',
   is_active: true,
   source: 'MANUAL',
   ems_synced_at: null,
@@ -57,8 +58,8 @@ describe('personnelSync', () => {
   });
 
   it('round-trips a Technician', () => {
-    const member = fromApi({ ...person, role: 'TECHNICIAN', processes: [] });
-    expect(member.role).toBe('TECHNICIAN');
-    expect(toApi(member)).toMatchObject({ role: 'TECHNICIAN', processes: [] });
+    const member = fromApi({ ...person, role: 'VIEWER', processes: [] });
+    expect(member.role).toBe('VIEWER');
+    expect(toApi(member)).toMatchObject({ role: 'VIEWER', processes: [] });
   });
 });

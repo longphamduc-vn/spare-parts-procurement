@@ -84,7 +84,7 @@ async def current_actor(request: Request, db: AsyncSession, user: UserSession) -
     info = await role_of(db, settings, user.sso_id)
     where = await position_of(db, user.employee_number)
     return svc.Actor(sso_id=user.sso_id, employee_id=user.employee_number,
-                     name=user.employee_name, role=info.role, super_admin=info.is_super_admin,
+                     name=user.employee_name, role=info.role, super_admin=info.is_super_admin, is_lead=info.is_lead,
                      scoped=settings.enforce_scopes, dept_code=where.dept_code, team_id=where.team_id,
                      part=where.part, process=where.process)
 

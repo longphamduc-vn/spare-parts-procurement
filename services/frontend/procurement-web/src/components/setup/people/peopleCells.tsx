@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import type { Translate } from '../../../i18n/translate';
 import type { PersonnelMember, PersonnelRole } from '../../../types/personnel';
 import { PERSONNEL_ROLE_ORDER, personnelRoleLabel, roleLabel } from '../../../utils/permissions';
-import { DUTIES, DUTY_FUNCTIONS, dutyCode } from '../../../utils/duties';
+import { DUTIES, DUTY_FUNCTIONS, functionOf } from '../../../utils/duties';
 import { ProcessPicker } from '../ProcessPicker';
 import { useProcessName } from '../processNames';
 import { smallInput } from '../organisation/orgCells';
@@ -21,11 +21,11 @@ export interface CellProps {
   onChange: (patch: Partial<PersonValues>) => void;
 }
 
-/** Employee number and name; below, active (ticked: still working) and the title and EMS department. */
+/** Employee number and name; below, active (ticked: still working) and the title and EMS department code. */
 export const PersonCell: React.FC<CellProps> = ({ line, disabled, onChange }) => {
   const { t } = useLanguage();
   const p = line.person;
-  const about = [p.title, p.department].filter(Boolean).join(' · ');
+  const about = [p.title, p.departmentCode].filter(Boolean).join(' · ');
   return (
     <>
       <div className="flex items-center gap-1.5 min-w-0">
@@ -77,12 +77,20 @@ export const PlaceCell: React.FC<CellProps> = ({ line, org, disabled, onChange }
   );
 };
 
+/** The app role, then the lead flag (a lead of their team or part, whatever the role). */
 export const RoleCell: React.FC<CellProps> = ({ line, disabled, onChange }) => {
   const { t } = useLanguage();
+  const name = line.person.name;
   return (
-    <select value={line.values.role} disabled={disabled} onChange={(e) => onChange({ role: e.target.value as PersonnelRole })} aria-label={t('setup.people.edit.roleOf', { name: line.person.name })} className={smallInput}>
-      {PERSONNEL_ROLE_ORDER.map((r) => <option key={r} value={r}>{t(`setup.people.role.${r}`, personnelRoleLabel(r))}</option>)}
-    </select>
+    <>
+      <select value={line.values.role} disabled={disabled} onChange={(e) => onChange({ role: e.target.value as PersonnelRole })} aria-label={t('setup.people.edit.roleOf', { name })} className={smallInput}>
+        {PERSONNEL_ROLE_ORDER.map((r) => <option key={r} value={r}>{t(`setup.people.role.${r}`, personnelRoleLabel(r))}</option>)}
+      </select>
+      <label className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300">
+        <input type="checkbox" checked={line.values.isLead} disabled={disabled} onChange={(e) => onChange({ isLead: e.target.checked })} aria-label={t('setup.people.edit.leadOf', { name })} />
+        {t('setup.people.edit.lead')}
+      </label>
+    </>
   );
 };
 
@@ -105,48 +113,61 @@ export const ProcessesCell: React.FC<CellProps> = ({ line, org, disabled, onChan
   );
 };
 
-/** Purchase-side tasks: the picked ones as chips, a list to add one; the CC once there is a task. */
+/** "Function: task" of a task code; a code not in the catalogue as it is. */
+export function dutyLabel(code: string, t: Translate): string {
+  const fn = functionOf(code);
+  return fn ? t('setup.people.edit.dutyLabel', { function: t(`setup.people.duty.${fn}`), task: t(`setup.people.task.${code}`) }) : code;
+}
+
+/** Purchase-side tasks as chips, each with a remove button, and a list to add one (People and Contacts). */
+export const DutyChips: React.FC<{ duties: readonly string[]; name: string; disabled: boolean; onChange: (duties: string[]) => void; children?: React.ReactNode }> = ({ duties, name, disabled, onChange, children }) => {
+  const { t } = useLanguage();
+  const label = (code: string) => dutyLabel(code, t);
+  const free = DUTY_FUNCTIONS.map((fn) => ({ fn, codes: DUTIES[fn].filter((c) => !duties.includes(c)) })).filter((g) => g.codes.length);
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('setup.people.edit.dutiesOf', { name })}>
+      {duties.map((code) => (
+        <span key={code} className={`${CHIP} inline-flex items-center gap-0.5`}>
+          {label(code)}
+          {!disabled && (
+            <button type="button" onClick={() => onChange(duties.filter((d) => d !== code))} aria-label={t('setup.people.edit.removeDuty', { duty: label(code) })} className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700">
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </span>
+      ))}
+      {!disabled && free.length > 0 && (
+        <select value="" onChange={(e) => e.target.value && onChange([...duties, e.target.value])} aria-label={t('setup.people.edit.addDutyOf', { name })} className={`${smallInput} !w-auto`}>
+          <option value="">{t('setup.people.edit.addDuty')}</option>
+          {free.map((g) => (
+            <optgroup key={g.fn} label={t(`setup.people.duty.${g.fn}`)}>
+              {g.codes.map((c) => <option key={c} value={c}>{t(`setup.people.task.${c}`)}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      )}
+      {children}
+      {disabled && !duties.length && <span className="text-slate-500 dark:text-slate-400">—</span>}
+    </div>
+  );
+};
+
+/** Purchase-side tasks; the CC once there is a task. */
 export const DutiesCell: React.FC<CellProps> = ({ line, disabled, onChange }) => {
   const { t } = useLanguage();
   const { duties, cc } = line.values;
   const name = line.person.name;
   const [ccOpen, setCcOpen] = useState(false);
   const showCc = duties.length > 0 && (cc !== '' || ccOpen);
-  const label = (code: string) => {
-    const [fn, task] = code.split('.');
-    return t('setup.people.edit.dutyLabel', { function: t(`setup.people.duty.${fn}`), task: t(`setup.people.task.${task}`) });
-  };
-  const free = DUTY_FUNCTIONS.map((fn) => ({ fn, codes: DUTIES[fn].map((task) => dutyCode(fn, task)).filter((c) => !duties.includes(c)) })).filter((g) => g.codes.length);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('setup.people.edit.dutiesOf', { name })}>
-        {duties.map((code) => (
-          <span key={code} className={`${CHIP} inline-flex items-center gap-0.5`}>
-            {label(code)}
-            {!disabled && (
-              <button type="button" onClick={() => onChange({ duties: duties.filter((d) => d !== code) })} aria-label={t('setup.people.edit.removeDuty', { duty: label(code) })} className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700">
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </span>
-        ))}
-        {!disabled && free.length > 0 && (
-          <select value="" onChange={(e) => e.target.value && onChange({ duties: [...duties, e.target.value] })} aria-label={t('setup.people.edit.addDutyOf', { name })} className={`${smallInput} !w-auto`}>
-            <option value="">{t('setup.people.edit.addDuty')}</option>
-            {free.map((g) => (
-              <optgroup key={g.fn} label={t(`setup.people.duty.${g.fn}`)}>
-                {g.codes.map((c) => <option key={c} value={c}>{t(`setup.people.task.${c.split('.')[1]}`)}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        )}
+      <DutyChips duties={duties} name={name} disabled={disabled} onChange={(next) => onChange({ duties: next })}>
         {!disabled && duties.length > 0 && !showCc && (
           <button type="button" onClick={() => setCcOpen(true)} aria-label={t('setup.people.edit.ccOf', { name })} className="px-1.5 py-0.5 rounded-lg text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-800">
             {t('setup.people.edit.addCc')}
           </button>
         )}
-        {disabled && !duties.length && <span className="text-slate-500 dark:text-slate-400">—</span>}
-      </div>
+      </DutyChips>
       {showCc && (
         <input value={cc} disabled={disabled} onChange={(e) => onChange({ cc: e.target.value })} title={cc} aria-label={t('setup.people.edit.ccOf', { name })} placeholder="CC" autoFocus={ccOpen && cc === ''} className={`${smallInput} mt-1`} />
       )}

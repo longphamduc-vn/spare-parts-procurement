@@ -192,7 +192,7 @@ export const Header: React.FC = () => {
               <span data-testid="header-team" className="font-semibold text-slate-800 dark:text-slate-200 max-w-[170px] truncate">
                 {teams.find((t) => t.code === currentTeam)?.label ?? currentTeam}
               </span>
-              {session?.role === 'AUDITOR' && session.position?.part && (
+              {session?.is_lead && session.position?.part && (
                 <label className="ml-1 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400" title={t('header.wholeTeamTip')}>
                   <input type="checkbox" checked={leadWide} onChange={(e) => setLeadWide(e.target.checked)} />
                   {t('header.wholeTeam')}

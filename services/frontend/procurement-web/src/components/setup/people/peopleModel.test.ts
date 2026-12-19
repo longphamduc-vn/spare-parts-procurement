@@ -3,8 +3,8 @@ import type { PersonnelMember } from '../../../types/personnel';
 import { chipCounts, matchesChip, matchesFind, PEOPLE_CSV_COLUMNS, peopleCsvRows, processesOf, sourceLabel } from './peopleModel';
 
 const person = (over: Partial<PersonnelMember>): PersonnelMember => ({
-  id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'ENGINEER', process: 'BD', processes: ['BD'],
-  team: 'T1', isActive: true, department: 'Bonding Unit A', ...over,
+  id: 'EMP-S001', employeeId: 'EMP-S001', name: 'Nguyen Van An', role: 'REQUESTOR', process: 'BD', processes: ['BD'],
+  team: 'T1', isActive: true, departmentCode: '62710', ...over,
 });
 
 describe('peopleModel', () => {
@@ -15,27 +15,27 @@ describe('peopleModel', () => {
   });
 
   it('counts chips by role, people without a process and people without a team', () => {
-    const counts = chipCounts([person({}), person({ id: '2', role: 'TECHNICIAN', processes: [], process: '' }), person({ id: '3', role: 'LEC', team: '' })]);
-    expect(counts).toEqual({ all: 3, ENGINEER: 1, LEC: 1, LEADER: 0, TECHNICIAN: 1, PURCHASER: 0, MASTER_CODE: 0, APPRAISAL: 0, noProcess: 1, noTeam: 1 });
+    const counts = chipCounts([person({}), person({ id: '2', role: 'VIEWER', processes: [], process: '' }), person({ id: '3', role: 'LEC', team: '', isLead: true })]);
+    expect(counts).toEqual({ all: 3, REQUESTOR: 1, LEC: 1, VIEWER: 1, ADMIN: 0, lead: 1, PURCHASER: 0, COST: 0, MASTER_CODE: 0, noProcess: 1, noTeam: 1 });
   });
 
   it('counts a saved team that is not a team of the organisation as no team, the purchase side aside', () => {
     const isTeam = (code: string) => code === 'T1';
     expect(matchesChip(person({ team: 'Old team name' }), 'noTeam', isTeam)).toBe(true);
     expect(matchesChip(person({}), 'noTeam', isTeam)).toBe(false);
-    expect(matchesChip(person({ team: '', duties: ['PURCHASER.ASSIGN'] }), 'noTeam', isTeam)).toBe(false);
+    expect(matchesChip(person({ team: '', duties: ['ASSIGN'] }), 'noTeam', isTeam)).toBe(false);
   });
 
   it('filters by the function of a task', () => {
-    const buyer = person({ duties: ['PURCHASER.QUOTE', 'MASTER_CODE.ACTIVE_CODE'] });
+    const buyer = person({ duties: ['QUOTE', 'ACTIVE_CODE'] });
     expect(matchesChip(buyer, 'PURCHASER')).toBe(true);
     expect(matchesChip(buyer, 'MASTER_CODE')).toBe(true);
-    expect(matchesChip(buyer, 'APPRAISAL')).toBe(false);
+    expect(matchesChip(buyer, 'COST')).toBe(false);
   });
 
-  it('finds by number, department, part code and process', () => {
+  it('finds by number, EMS department code, part code and process', () => {
     expect(matchesFind(person({}), 'emp-s001')).toBe(true);
-    expect(matchesFind(person({}), 'bonding unit')).toBe(true);
+    expect(matchesFind(person({}), '6271')).toBe(true);
     expect(matchesFind(person({ part: 'P2' }), 'p2')).toBe(true);
     expect(matchesFind(person({}), 'md')).toBe(false);
   });
@@ -51,16 +51,16 @@ describe('peopleModel', () => {
     const full = person({
       processes: ['BD', 'DB'], email: 'an@example.com', phone: '0123', ssoId: 'an_ops', appRole: 'LEC', isSuperAdmin: true,
       source: 'EMS', emsSyncedAt: '2026-03-04T05:06:00', lastLoginAt: '2026-03-05T07:08:00', title: 'Engineer II', part: 'P1',
-      duties: ['PURCHASER.QUOTE'], cc: 'boss@example.com',
+      duties: ['QUOTE'], cc: 'boss@example.com',
     });
     const csv = peopleCsvRows([full, person({ processes: [], process: '' })], labels);
     expect(csv[0]).toEqual(PEOPLE_CSV_COLUMNS.map((c) => `T:${c}`));
     expect(Object.fromEntries(PEOPLE_CSV_COLUMNS.map((c, i) => [c, csv[1][i]]))).toEqual({
-      employeeNo: 'EMP-S001', name: 'Nguyen Van An', title: 'Engineer II', active: 'Y', email: 'an@example.com', phone: '0123', role: 'engineer',
-      appRole: 'LEC', login: 'an_ops', superAdmin: 'Y', team: 'T1', part: 'P1', department: 'Bonding Unit A', processes: 'BD, DB',
-      currentProcess: 'BD', duties: 'duty:PURCHASER.QUOTE', cc: 'boss@example.com', source: 'src:EMS', emsSyncedAt: '2026-03-04 05:06', lastLogin: '2026-03-05 07:08',
+      employeeNo: 'EMP-S001', name: 'Nguyen Van An', title: 'Engineer II', active: 'Y', email: 'an@example.com', phone: '0123', role: 'requestor', lead: 'N',
+      appRole: 'LEC', login: 'an_ops', superAdmin: 'Y', team: 'T1', part: 'P1', department: '62710', processes: 'BD, DB',
+      currentProcess: 'BD', duties: 'duty:QUOTE', cc: 'boss@example.com', source: 'src:EMS', emsSyncedAt: '2026-03-04 05:06', lastLogin: '2026-03-05 07:08',
     });
-    expect(csv[2]).toEqual(['EMP-S001', 'Nguyen Van An', '', 'Y', '', '', 'engineer', '', '', 'N', 'T1', '', 'Bonding Unit A', '', '', '', '', '', '', '']);
+    expect(csv[2]).toEqual(['EMP-S001', 'Nguyen Van An', '', 'Y', '', '', 'requestor', 'N', '', '', 'N', 'T1', '', '62710', '', '', '', '', '', '', '']);
   });
 });
 

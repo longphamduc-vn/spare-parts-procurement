@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from procurement_api import item_status as status_svc
 from procurement_api import items as items_svc
+from procurement_api import schema_migrations
 from procurement_api.api.main import create_app
 from procurement_api.auth.authenticator import Authenticator
 from procurement_api.db import Base, create_engine, create_sessionmaker
@@ -472,20 +473,11 @@ async def test_batch_100_interlocks_sequential_item_detail_and_3_consecutive_err
 
 
 def test_api_routes_check_refresh_history_changes_watch_and_daily_auth(tmp_path: Path) -> None:
-    import asyncio
-
     catalog, interlocks, details = _sample_catalog(3)
     mock = MockOpsflow(catalog=catalog, interlocks=interlocks, details=details)
 
-    db_path = tmp_path / "test.db"
-
-    async def _init() -> None:
-        eng = create_engine(f"sqlite+aiosqlite:///{db_path}")
-        async with eng.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        await eng.dispose()
-
-    asyncio.run(_init())
+    # The app logs people in: the schema and its seeded rows (role_level) come from the migrations.
+    schema_migrations.upgrade(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
 
     with _make_client(tmp_path, mock, min_age=0.0, detail_interval=0.0) as client:
         admin_h = _login(client, "boss01")
@@ -573,8 +565,6 @@ def test_item_status_out_computed_fields_and_detail_route(tmp_path: Path) -> Non
 
     async def _seed() -> None:
         eng = create_engine(f"sqlite+aiosqlite:///{db_path}")
-        async with eng.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
         sm = create_sessionmaker(eng)
         async with sm() as db:
             db.add(Item(item="QITEM0001", item_desc="Desc 1", inventory_item_id="1001"))
@@ -594,6 +584,8 @@ def test_item_status_out_computed_fields_and_detail_route(tmp_path: Path) -> Non
             await db.commit()
         await eng.dispose()
 
+    # The app logs people in: the schema and its seeded rows (role_level) come from the migrations.
+    schema_migrations.upgrade(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     asyncio.run(_seed())
 
     with _make_client(tmp_path, mock, min_age=0.0, detail_interval=0.0) as client:
@@ -631,15 +623,9 @@ def test_buyers_route_keeps_the_exact_code_and_records_changes(tmp_path: Path) -
         {"item": "QCAC488841", "buyer_id": "7000001", "buyer_name": "Employee 104",
          "po_ownership": "SUPPLYONE", "po_type_code": "PT003"},
     ]
-    import asyncio
 
-    async def _init() -> None:
-        eng = create_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
-        async with eng.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-        await eng.dispose()
-
-    asyncio.run(_init())
+    # The app logs people in: the schema and its seeded rows (role_level) come from the migrations.
+    schema_migrations.upgrade(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     with _make_client(tmp_path, mock) as client:
         h = _login(client, "alice01")
         r = client.post("/api/v1/items/buyers", json={"codes": ["qcac91119", "QCAD20056"]}, headers=h)

@@ -26,8 +26,8 @@ describe('parsePersonnelRows', () => {
     ].join('\n');
     const res = parsePersonnelRows(text, ctx);
     expect(res.members.map((m) => [m.employeeId, m.name, m.team, m.process, m.role])).toEqual([
-      ['VH000002', 'Nguyễn, Văn A', 'Tech Team 2', 'PE', 'ENGINEER'],
-      ['VH000003', 'B', 'Tech Team 2', 'PF', 'LEC'],
+      ['VH000002', 'Nguyễn, Văn A', 'T2', 'PE', 'REQUESTOR'],
+      ['VH000003', 'B', 'T2', 'PF', 'LEC'],
     ]);
     expect(res.errors).toHaveLength(6);
     expect(res.errors[0]).toMatch(/^Line 4: employee number/);
@@ -38,16 +38,16 @@ describe('parsePersonnelRows', () => {
     expect(res.errors[5]).toMatch(/role "BOSS"/);
   });
 
-  it('reads a list of processes (may be empty) and the role TECHNICIAN', () => {
+  it('reads a list of processes (may be empty) and the role VIEWER', () => {
     const text = [
       'A\tVH000010\tTech Team 2\t\t\t\tpf, PE\t',
-      'B\tVH000011\tTech Team 2\t\t\t\t\tTECHNICIAN',
+      'B\tVH000011\tTech Team 2\t\t\t\t\tVIEWER',
       'C\tVH000012\tTech Team 2\t\t\t\tPE;PA',
     ].join('\n');
     const res = parsePersonnelRows(text, ctx);
     expect(res.members.map((m) => [m.employeeId, m.processes, m.process, m.role])).toEqual([
-      ['VH000010', ['PF', 'PE'], 'PF', 'ENGINEER'],
-      ['VH000011', [], '', 'TECHNICIAN'],
+      ['VH000010', ['PF', 'PE'], 'PF', 'REQUESTOR'],
+      ['VH000011', [], '', 'VIEWER'],
     ]);
     expect(res.errors).toEqual(['Line 3 (VH000012): process "PA" is not one of PE, PF']);
   });

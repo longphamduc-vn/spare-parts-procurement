@@ -15,7 +15,7 @@ export type NavView =
   /** Operations: ops-workflow's runs and workflows, super admins only. */
   | 'ops';
 
-export type UserRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'AUDITOR' | 'VIEWER';
+export type UserRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'VIEWER';
 
 export interface UserProfile {
   employeeId: string; // e.g. EMP-882104

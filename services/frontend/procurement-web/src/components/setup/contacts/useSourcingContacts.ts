@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { usePersistentState } from '../../../hooks/usePersistentState';
-import { contactToApi, contactsApi, contactsFromApi } from '../../../services/contactsApi';
+import { contactsApi, contactsFromApi } from '../../../services/contactsApi';
 import { ApiError } from '../../../services/procurementApi';
 import { CONTACTS_KEY, DEFAULT_CONTACTS, EMPTY_CONTACTS, type ContactRole, type SourcingContact, type SourcingContacts } from '../../../utils/sourcing';
 import { withContact, withoutContact } from './contactModel';
@@ -18,17 +18,17 @@ export interface ContactSave {
   replacing?: ContactKey;
 }
 
-const toApi = ({ role, contact, replacing }: ContactSave) =>
-  contactToApi(role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId });
+const saveOne = (token: string, { role, contact, replacing }: ContactSave) =>
+  contactsApi.save(token, role, contact, replacing && { role: replacing.role, employeeId: replacing.contact.employeeId });
 
 const describe = (err: unknown) => (err instanceof ApiError ? err.detail : err instanceof Error ? err.message : String(err));
 
 /** Saves each contact; throws the failures together ("E7: why; E8: why"), the others stay saved. */
-async function saveAll(token: string, items: readonly ContactSave[]): Promise<void> {
+export async function saveAll(token: string, items: readonly ContactSave[]): Promise<void> {
   const failed: string[] = [];
   for (const item of items) {
     try {
-      await contactsApi.save(token, toApi(item));
+      await saveOne(token, item);
     } catch (err) {
       failed.push(`${item.contact.employeeId}: ${describe(err)}`);
     }
@@ -63,7 +63,7 @@ function useServerContacts(signedInAs: string | null, getToken: () => string | n
 }
 
 /**
- * The Master Code and Purchaser contacts. Same loading pattern as People (usePersonnelStore):
+ * The Master Code and Purchaser contacts (people with those tasks). Same loading pattern as People (usePersonnelStore):
  * signed in, procurement-api's table is the only source (empty included); signed out (tests,
  * sample data) they stay in the browser. Changes always re-read the server list in `finally`.
  */
@@ -102,7 +102,7 @@ export function useSourcingContacts() {
   const save = useCallback(
     (role: ContactRole, contact: SourcingContact, replacing?: ContactKey) =>
       write(
-        (token) => contactsApi.save(token, toApi({ role, contact, replacing })),
+        (token) => saveOne(token, { role, contact, replacing }),
         () => setLocal((all) => withContact(all, role, contact, replacing)),
       ),
     [write, setLocal],

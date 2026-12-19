@@ -23,9 +23,6 @@ export interface EmNoRecord {
   assembly: string;        // e.g. BUFFER STAGE 1-1
   element: string;         // e.g. Porous Ceramic Vacuum Chuck & Air Float Stage
   maker?: string;          // e.g. MAKER-01
-  /** Team id: required. */
+  /** Team id: required. The budget of the machine is the team's (design v7). */
   team: string;
-  /** Budget Team; left empty it is the team's Budget Team. Only ADMIN changes it. */
-  budgetCode?: string;
-  budgetName?: string;
 }

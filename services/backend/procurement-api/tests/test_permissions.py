@@ -8,7 +8,7 @@ from procurement_api.settings import ROLES
 
 def test_every_scope_and_role_is_known() -> None:
     for perm, row in p.MATRIX.items():
-        assert set(row) <= set(ROLES), perm
+        assert set(row) <= {*ROLES, p.LEAD}, perm
         assert set(row.values()) <= set(p.SCOPES), perm
 
 
@@ -35,10 +35,8 @@ def test_budget_team_is_admin_only() -> None:
     assert p.MATRIX["master.budget.edit"] == {p.ADMIN: p.ALL}
 
 
-def test_technician_is_a_personnel_role_that_only_reads() -> None:
-    from procurement_api.models.personnel import PERSONNEL_ROLES
-
-    # A personnel role, not an app role: the login of a Technician keeps VIEWER, which writes nothing.
-    assert "TECHNICIAN" in PERSONNEL_ROLES and "TECHNICIAN" not in ROLES
+def test_viewer_writes_nothing_and_lead_is_a_flag() -> None:
+    # Design v7: the roles are ADMIN, REQUESTOR, LEC, VIEWER; a lead is a flag, not a role.
+    assert p.LEAD not in ROLES
     assert p.permissions_for(p.VIEWER) == {}
     assert all(p.VIEWER not in row for row in p.MATRIX.values())

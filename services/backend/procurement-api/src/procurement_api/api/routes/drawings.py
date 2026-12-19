@@ -105,7 +105,7 @@ async def upload_drawing(request: Request, db: Db, user: Uploader, qcode: QcodeP
                           409: {"description": "DRAWING_FROM_FDM"}})
 async def remove_drawing(request: Request, db: Db, user: Uploader, qcode: QcodePath, image_id: int) -> None:
     info = await role_of(db, request.app.state.settings, user.sso_id)
-    can_manage = perms.scope_of(info.role, "drawings.manage", super_admin=info.is_super_admin) is not None
+    can_manage = perms.scope_of(info.role, "drawings.manage", super_admin=info.is_super_admin, is_lead=info.is_lead) is not None
     await svc.remove_upload(db, qcode, image_id, user.sso_id, can_manage)
 
 

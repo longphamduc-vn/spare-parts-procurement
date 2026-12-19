@@ -24,7 +24,7 @@ vi.mock('../../../services/contactsApi', async (orig) => ({
 
 const EXISTING: SourcingContacts = {
   MASTER_CODE: [],
-  PURCHASER: [{ employeeId: 'EMP-S002', name: 'Binh', email: 'binh@example.com', scope: ['Q4'], active: true }],
+  PURCHASER: [{ employeeId: 'EMP-S002', name: 'Binh', email: 'binh@example.com', active: true }],
 };
 
 describe('ContactEmsModal', () => {

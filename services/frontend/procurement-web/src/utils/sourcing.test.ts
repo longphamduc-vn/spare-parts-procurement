@@ -7,22 +7,20 @@ describe('sourcing mails', () => {
     expect(fillTemplate('{code} - {description} {maker}', { code: 'Q1', description: 'Nozzle' })).toBe('Q1 - Nozzle —');
   });
 
-  it('picks the active contacts of the catalog group first, then the ones for every group', () => {
+  it('picks the active contacts of a role', () => {
     const c: SourcingContacts = {
       MASTER_CODE: [],
       PURCHASER: [
-        { employeeId: '1', name: 'All', email: 'a@x', scope: [], active: true },
-        { employeeId: '2', name: 'Bearing', email: 'b@x', scope: ['Bearing'], active: true },
-        { employeeId: '3', name: 'Off', email: 'c@x', scope: ['Bearing'], active: false },
+        { employeeId: '1', name: 'On', email: 'a@x', active: true },
+        { employeeId: '3', name: 'Off', email: 'c@x', active: false },
       ],
     };
-    expect(contactsFor(c, 'PURCHASER', 'bearing').map((x) => x.name)).toEqual(['Bearing', 'All']);
-    expect(contactsFor(c, 'PURCHASER', 'Motor').map((x) => x.name)).toEqual(['All']);
+    expect(contactsFor(c, 'PURCHASER').map((x) => x.name)).toEqual(['On']);
     expect(contactsFor(c, 'MASTER_CODE')).toEqual([]);
   });
 });
 
-const mai = { employeeId: 'M', name: 'Mai', email: 'm@x', scope: [], active: true };
+const mai = { employeeId: 'M', name: 'Mai', email: 'm@x', active: true };
 const r = (code: string, quantity: number, requestorName: string) => ({ code, quantity, requestorName, title: 'x', unit: 'EA', department: 'T1' });
 const grp = (itemCode: string, reqs: ReturnType<typeof r>[], catalog_group?: string): MailGroup => ({ itemCode, title: `Item ${itemCode}`, unit: 'EA', reqs, item: { maker: 'MAKER-03', catalog_group } });
 
@@ -48,11 +46,12 @@ describe('listMail', () => {
 });
 
 describe('planMails', () => {
-  it('sends each code to the contact of its catalog group and reports codes without one', () => {
-    const c: SourcingContacts = { MASTER_CODE: [], PURCHASER: [{ ...mai, scope: ['Q4.Hose'] }, { employeeId: 'B', name: 'Bao', email: 'b@x', scope: ['Q5.Valve'], active: true }] };
-    const { mails, missing } = planMails([grp('Q1', [], 'Q4.Hose'), grp('Q2', [], 'Q5.Valve'), grp('Q3', [], 'Q4.Hose'), grp('Q9', [], 'Q9.Other')], c, 'PURCHASER');
-    expect(mails.map((m) => [m.to.name, m.groups.map((g) => g.itemCode)])).toEqual([['Mai', ['Q1', 'Q3']], ['Bao', ['Q2']]]);
-    expect(missing.map((g) => g.itemCode)).toEqual(['Q9']);
+  it('sends every code to the first active contact and reports codes when there is none', () => {
+    const c: SourcingContacts = { MASTER_CODE: [], PURCHASER: [{ ...mai, active: false }, { employeeId: 'B', name: 'Bao', email: 'b@x', active: true }, mai] };
+    const { mails, missing } = planMails([grp('Q1', [], 'Q4.Hose'), grp('Q2', [], 'Q5.Valve')], c, 'PURCHASER');
+    expect(mails.map((m) => [m.to.name, m.groups.map((g) => g.itemCode)])).toEqual([['Bao', ['Q1', 'Q2']]]);
+    expect(missing).toEqual([]);
+    expect(planMails([grp('Q1', [])], c, 'MASTER_CODE').missing.map((g) => g.itemCode)).toEqual(['Q1']);
   });
 });
 

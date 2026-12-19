@@ -581,7 +581,7 @@ describe('purchase registration flow', () => {
   it('groups the LEC check by Q-code and walks the price steps: assign purchaser, EMS request, mail by list', async () => {
     localStorage.setItem(
       'ops_procurement_sourcing_contacts',
-      JSON.stringify({ MASTER_CODE: [], PURCHASER: [{ employeeId: 'P1', name: 'Pat', email: 'pat@x', scope: [], active: true }] }),
+      JSON.stringify({ MASTER_CODE: [], PURCHASER: [{ employeeId: 'P1', name: 'Pat', email: 'pat@x', active: true, assigns: true }] }),
     );
     render(<App />);
     fireEvent.change(await screen.findByDisplayValue('Engineer', {}, { timeout: 5000 }), { target: { value: 'LEC' } });

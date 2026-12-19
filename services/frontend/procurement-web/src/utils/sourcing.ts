@@ -15,13 +15,13 @@ export interface SourcingContact {
   email: string;
   /** Extra recipients, separated by ";". */
   cc?: string;
-  /** Catalog groups this person handles (empty = every group). */
-  scope: string[];
   active: boolean;
   /** EMS personId: the buyerId EMS shows on a code assigned to this purchaser (item-popup). */
   emsPersonId?: string;
   /** Marked as responsible for quotation (required for EMS buyer to count as assigned). */
   handlesQuote?: boolean;
+  /** Assigns purchasers to codes that have none (the ASSIGN task): the purchase team. */
+  assigns?: boolean;
 }
 
 export type SourcingContacts = Record<ContactRole, SourcingContact[]>;
@@ -120,13 +120,8 @@ export function fillTemplate(text: string, vars: MailVars): string {
   });
 }
 
-/** Active contacts of a role for a catalog group: the ones handling the group first, then those handling every group. */
-export function contactsFor(contacts: SourcingContacts, role: ContactRole, catalogGroup?: string): SourcingContact[] {
-  const active = (contacts[role] ?? []).filter((c) => c.active);
-  const group = (catalogGroup ?? '').toLowerCase();
-  const handles = active.filter((c) => c.scope.some((s) => s.toLowerCase() === group));
-  return [...handles, ...active.filter((c) => !c.scope.length && !handles.includes(c))];
-}
+/** Active contacts of a role; each handles every catalog group. */
+export const contactsFor = (contacts: SourcingContacts, role: ContactRole): SourcingContact[] => (contacts[role] ?? []).filter((c) => c.active);
 
 /** What a mail needs from each requisition. */
 export interface MailRequisition {
@@ -275,12 +270,12 @@ export function listMail(tpl: MailTemplate, groups: readonly MailGroup[], to: So
   return { to: addresses(to.email), cc: addresses(to.cc), subject: fillTemplate(tpl.subject, vars), html, text: htmlToText(html) };
 }
 
-/** Who gets which codes: each code goes to the first contact handling its catalog group. */
+/** Who gets which codes: every code goes to the first active contact of the role. */
 export function planMails(groups: readonly MailGroup[], contacts: SourcingContacts, role: ContactRole): { mails: { to: SourcingContact; groups: MailGroup[] }[]; missing: MailGroup[] } {
   const mails = new Map<string, { to: SourcingContact; groups: MailGroup[] }>();
   const missing: MailGroup[] = [];
   for (const g of groups) {
-    const to = contactsFor(contacts, role, g.item?.catalog_group)[0];
+    const to = contactsFor(contacts, role)[0];
     if (!to) {
       missing.push(g);
       continue;
@@ -306,14 +301,8 @@ export function emsFindings(
   return { active, price: open && priced ? item.unit_price_sp : undefined, emsStatus: open && st && st !== req.quote?.emsStatus ? st : undefined };
 }
 
-/** The purchase team: active purchasers for every catalog group. They assign purchasers to codes. */
-export const purchaseTeam = (contacts: SourcingContacts) => (contacts.PURCHASER ?? []).filter((c) => c.active && !c.scope.length);
-
-/** The purchaser Settings gives for a catalog group (one handling that group). */
-export function groupPurchaser(contacts: SourcingContacts, catalogGroup?: string): SourcingContact | undefined {
-  const g = (catalogGroup ?? '').toLowerCase();
-  return (contacts.PURCHASER ?? []).find((c) => c.active && c.scope.some((s) => s.toLowerCase() === g));
-}
+/** The purchase team: active purchasers with the ASSIGN task. They assign purchasers to codes. */
+export const purchaseTeam = (contacts: SourcingContacts) => (contacts.PURCHASER ?? []).filter((c) => c.active && c.assigns);
 
 /** A contact by name (the name recorded on the requisition). */
 export const contactNamed = (contacts: SourcingContacts, role: ContactRole, name?: string) => (contacts[role] ?? []).find((c) => c.active && c.name === name);

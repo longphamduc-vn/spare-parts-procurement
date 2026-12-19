@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_EM_NOS, SAMPLE_LINES, SAMPLE_TEAMS } from '../test/sample/sampleData';
-import { DEFAULT_PROCESSES } from '../utils/masterData';
+import { SAMPLE_EM_NOS, SAMPLE_LINES, SAMPLE_PROCESSES, SAMPLE_TEAMS } from '../test/sample/sampleData';
 import {
   emNoFromApi,
   emNoToApi,
   lineFromApi,
-  lineToApi,
   partFromApi,
   partToApi,
   processFromApi,
@@ -18,8 +16,9 @@ import {
 
 describe('master data mapping', () => {
   it('round-trips every kind', () => {
-    for (const p of DEFAULT_PROCESSES) expect(processFromApi(processToApi(p))).toEqual({ ...p, note: p.note || undefined });
-    for (const l of SAMPLE_LINES) expect(lineFromApi(lineToApi(l))).toEqual({ ...l, floor: l.floor || undefined, note: l.note || undefined });
+    for (const p of SAMPLE_PROCESSES) expect(processFromApi(processToApi(p))).toEqual({ ...p, note: p.note || undefined });
+    expect(lineFromApi({ id: '#201', factory_id: 'FA', floor: '2', processes: ['PA'], models: ['M1'], teams: ['TEAM_1'] }))
+      .toEqual({ id: '#201', factoryId: 'FA', floor: '2', processes: ['PA'], models: ['M1'], teams: ['TEAM_1'], active: true });
     for (const t of SAMPLE_TEAMS) expect(teamFromApi(teamToApi(t))).toEqual(t);
     const em = SAMPLE_EM_NOS[0];
     const back = emNoFromApi({ ...emNoToApi(em), updated_at: null });
@@ -29,26 +28,24 @@ describe('master data mapping', () => {
 
   it('reads an EM No row and sends only the fields the server stores', () => {
     const row = {
-      em_no: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', group_line: 'MTL', floor: '2', line: '#201', process: 'PA',
-      machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: null, team: 'TEAM_1',
-      budget_code: '', budget_name: '', created_at: 'c', updated_at: 'u',
+      em_no: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', group_line: 'MTL', floor: '2', line_id: '#201', process_code: 'PA',
+      machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: null, team_code: 'TEAM_1', created_at: 'c', updated_at: 'u',
     };
     const rec = emNoFromApi(row);
     expect(rec).toEqual({
       id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-      process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: undefined,
-      team: 'TEAM_1', budgetCode: undefined, budgetName: undefined,
+      process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: undefined, team: 'TEAM_1',
     });
-    const sent = emNoToApi(rec);
-    // Derived parts are left out; an untouched Budget Team goes as null (kept), "" as the team's.
-    expect(Object.keys(sent)).not.toContain('line');
-    expect(sent).toMatchObject({ em_no: 'HWBMTL21EC0101', team: 'TEAM_1', budget_code: null, budget_name: null });
-    expect(emNoToApi({ ...rec, budgetCode: '', budgetName: '' })).toMatchObject({ budget_code: '', budget_name: '' });
+    // The parts read from the code are left out: the server decodes them.
+    expect(emNoToApi(rec)).toEqual({
+      em_no: 'HWBMTL21EC0101', process_code: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: '', team_code: 'TEAM_1',
+    });
+    expect(emNoFromApi({ em_no: 'HWBMTL21EC0101' })).toMatchObject({ factory: 'HW', line: '#201' });
   });
 
   // "Load sample data (dev)" saves these on procurement-api, which checks the references.
   it('sample data passes the server checks', () => {
-    const processes = new Set(DEFAULT_PROCESSES.map((p) => p.code));
+    const processes = new Set(SAMPLE_PROCESSES.map((p) => p.code));
     const lines = new Set(SAMPLE_LINES.map((l) => l.id));
     for (const l of SAMPLE_LINES) for (const p of l.processes) expect(processes).toContain(p);
     for (const t of SAMPLE_TEAMS) {

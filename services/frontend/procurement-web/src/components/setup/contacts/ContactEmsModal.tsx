@@ -7,10 +7,9 @@ import type { ContactRole, SourcingContacts } from '../../../utils/sourcing';
 import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
 import { EmsDirectorySearch } from '../emsDirectory/EmsDirectorySearch';
-import { CONTACT_ROLES } from './contactModel';
-import { emsSaves } from './contactsImportFormat';
+import { CONTACT_ROLES, ROLE_LABEL } from './contactModel';
+import { emsSaves } from './contactsEms';
 import type { ContactSave } from './useSourcingContacts';
-import { ROLE_LABEL } from './useContacts';
 
 export interface ContactEmsModalProps {
   existing: SourcingContacts;

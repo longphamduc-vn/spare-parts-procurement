@@ -3,7 +3,6 @@ import type { EmNoRecord } from '../types/equipment';
 import type { TeamConfig } from '../types/personnel';
 import {
   ANY_PROCESS,
-  DEFAULT_PROCESSES,
   EM_NO_COLUMNS,
   emNoCsvRow,
   equipmentOptions,
@@ -20,6 +19,7 @@ import {
   teamProcesses,
   validateEmNo,
 } from './masterData';
+import { SAMPLE_PROCESSES } from '../test/sample/sampleData';
 
 const team = (id: string, processes: string[], lines: string[]): TeamConfig => ({
   id,
@@ -50,7 +50,7 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
 });
 
 const master: MasterData = {
-  processes: [...DEFAULT_PROCESSES, { code: 'OLD', name: 'Retired', active: false }],
+  processes: [...SAMPLE_PROCESSES, { code: 'OLD', name: 'Retired', active: false }],
   lines: [
     { id: '#201', factoryId: 'FA', processes: ['PA', 'PB'], active: true },
     { id: '#202', factoryId: 'FA', processes: ['PE'], active: true },
@@ -135,16 +135,13 @@ describe('EM No records', () => {
       { code: 'MACHINE_REQUIRED' },
       { code: 'TEAM_REQUIRED' },
     ]);
-    // The line comes from the code: #202 does not run PA.
+    // A line runs the processes of its EM Nos (design v7): a new process on #202 is fine.
     expect(validateEmNo(rec('FABMTL22101199', 'PA', 'X', 'ZZ'), master, index)).toEqual([
-      { code: 'PROCESS_NOT_ON_LINE', params: { line: '#202', process: 'PA' } },
       { code: 'TEAM_UNKNOWN', params: { team: 'ZZ' } },
     ]);
     expect(validateEmNo(rec('FABMTL20101199', 'PA'), master, index)).toEqual([{ code: 'EM_NO_LINE_CODE' }]);
-    expect(validateEmNo(rec('FABMTL29101199', 'XX'), master, index)).toEqual([
-      { code: 'LINE_UNKNOWN', params: { line: '#209' } },
-      { code: 'PROCESS_UNKNOWN', params: { process: 'XX' } },
-    ]);
+    // A line not seen before is not an error: its first EM No makes it.
+    expect(validateEmNo(rec('FABMTL29101199', 'XX'), master, index)).toEqual([{ code: 'PROCESS_UNKNOWN', params: { process: 'XX' } }]);
     expect(validateEmNo(rec('FABMTL21101101', 'PA'), master, index)).toEqual([{ code: 'DUPLICATE', params: { emNo: 'FABMTL21101101' } }]);
     // Editing the same record is not a duplicate.
     expect(validateEmNo(rec('FABMTL21101101', 'PA'), master, index, 'id-FABMTL21101101')).toEqual([]);
@@ -170,25 +167,20 @@ describe('EM No records', () => {
     expect(previewEmNoImport([['em_no', 'line']], master, index).missingColumns).toEqual(['process', 'machine', 'team']);
   });
 
-  it('creates a line that is not set up, with the processes of the rows that will be saved', () => {
-    const { rows, newLines } = previewEmNoImport(
+  it('takes an EM No of a line not seen before: the lines are read from the equipment', () => {
+    const { rows } = previewEmNoImport(
       [
         ['em_no', 'process', 'machine', 'team'],
         ['FABMTL29101101', 'PA', 'M', 'A'],
-        ['FABMTL29101102', 'PB', 'M', 'A'],
         ['FABMTL29101103', 'PE', 'M', 'nobody'],
         ['FABMTL29101104', 'Nothing', 'M', 'A'],
       ],
       master,
       index,
-      { canCreateLines: true },
     );
-    expect(rows.map((r) => r.errors.map((e) => e.code))).toEqual([[], [], ['TEAM_UNKNOWN'], ['PROCESS_UNKNOWN']]);
-    expect(rows[3].errors[0].params).toEqual({ process: 'Nothing' });
-    expect(newLines).toEqual([{ id: '#209', factoryId: 'FA', floor: '2', processes: ['PA', 'PB'], models: [], active: true }]);
-    // Without the right to save lines, the line stays unknown.
-    const plain = previewEmNoImport([['em_no', 'process', 'machine', 'team'], ['FABMTL29101101', 'PA', 'M', 'A']], master, index);
-    expect([plain.rows[0].errors[0].code, plain.newLines]).toEqual(['LINE_UNKNOWN', []]);
+    expect(rows.map((r) => r.errors.map((e) => e.code))).toEqual([[], ['TEAM_UNKNOWN'], ['PROCESS_UNKNOWN']]);
+    expect(rows[0].record.line).toBe('#209');
+    expect(rows[2].errors[0].params).toEqual({ process: 'Nothing' });
   });
 
   it('reads a process by its name, since codes are not shown', () => {
@@ -197,22 +189,11 @@ describe('EM No records', () => {
     expect(rows[0].record.process).toBe('PB');
   });
 
-  it('takes the Budget Team columns only from a user who may change it', () => {
-    const table = [
-      ['em_no', 'process', 'machine', 'team', 'budget_code', 'budget_name'],
-      ['FABMTL21101101', 'PA', 'CLEAN', 'A', '62999', 'Other budget'],
-    ];
-    // An empty budget cell keeps the stored Budget Team.
-    expect(previewEmNoImport([table[0], ['FABMTL21101101', 'PA', 'CLEAN', 'A', '', '']], master, index, { canEditBudget: true }).rows[0].record.budgetCode).toBeUndefined();
-    expect(previewEmNoImport(table, master, index).rows[0].record.budgetCode).toBeUndefined();
-    expect(previewEmNoImport(table, master, index, { canEditBudget: true }).rows[0].record).toMatchObject({ budgetCode: '62999', budgetName: 'Other budget' });
-  });
-
   it('writes a record as a row of the template columns', () => {
-    const row = emNoCsvRow({ ...master.emNos[0], maker: 'MAKER-01', budgetCode: '62763' });
+    const row = emNoCsvRow({ ...master.emNos[0], maker: 'MAKER-01' });
     expect(row).toHaveLength(EM_NO_COLUMNS.length);
     expect(Object.fromEntries(EM_NO_COLUMNS.map((c, i) => [c, row[i]]))).toMatchObject({
-      em_no: 'FABMTL21101101', shop: 'B', group_line: 'MTL', floor: '2', line: '#201', team: 'A', budget_code: '62763', budget_name: '',
+      em_no: 'FABMTL21101101', shop: 'B', group_line: 'MTL', floor: '2', line: '#201', team: 'A', maker: 'MAKER-01',
     });
   });
 });

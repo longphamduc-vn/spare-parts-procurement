@@ -1,0 +1,108 @@
+[
+  {
+    "line_id": "#201",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model A3",
+      "Model B1",
+      "Model C1",
+      "Model D1",
+      "Model E1"
+    ],
+    "not_planned": [
+      "Model E1"
+    ]
+  },
+  {
+    "line_id": "#202",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ],
+    "not_planned": [
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#203",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#204",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#205",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#206",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#207",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#208",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#209",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#210",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#601",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  },
+  {
+    "line_id": "#604",
+    "models": [
+      "Model A1",
+      "Model A2",
+      "Model B1"
+    ]
+  }
+]

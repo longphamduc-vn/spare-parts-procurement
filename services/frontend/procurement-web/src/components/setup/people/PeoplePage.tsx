@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CloudDownload, Download, FileDown, FileSpreadsheet, FileUp, RefreshCw, Save, Trash2, Undo2, Users } from 'lucide-react';
+import { CloudDownload, Download, FileDown, FileSpreadsheet, FileUp, RefreshCw, Save, Trash2, Undo2, Users } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useDownloadTable } from '../../../hooks/useDownloadTable';
@@ -18,6 +18,8 @@ import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
+import { ScopeFilter } from '../ScopeFilter';
+import { ProblemBanner } from '../ProblemBanner';
 import type { SectionTabs } from '../sectionTabs';
 import { useReportUnsaved } from '../unsavedChanges';
 import { lineAsPerson, nodeText, type OrgIndex } from './peopleDraft';
@@ -25,6 +27,7 @@ import { PEOPLE_CHIPS, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from '
 import { PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
 import { PeopleEmsModal } from './PeopleEmsModal';
 import { PeopleGrid } from './PeopleGrid';
+import { dutyLabel } from './peopleCells';
 import { PeopleImportModal } from './PeopleImportModal';
 import { usePeopleEditor, type PeopleEditor } from './usePeopleEditor';
 import { usePeopleEmsRefresh } from './usePeopleEmsRefresh';
@@ -34,25 +37,11 @@ const csvLabels = (t: Translate, org: OrgIndex): PeopleCsvLabels => ({
   role: (r) => t(`setup.people.role.${r}`, personnelRoleLabel(r)),
   source: (s) => sourceLabel(s, t),
   part: (p) => (p.part ? nodeText(org, p.part) : ''),
-  duty: (code) => {
-    const [fn, task] = code.split('.');
-    return t('setup.people.edit.dutyLabel', { function: t(`setup.people.duty.${fn}`), task: t(`setup.people.task.${task}`) });
-  },
+  duty: (code) => dutyLabel(code, t),
 });
 
 const isRole = (id: string): id is PersonnelRole => (PERSONNEL_ROLE_ORDER as readonly string[]).includes(id);
 const isFunction = (id: string): id is DutyFunction => (DUTY_FUNCTIONS as readonly string[]).includes(id);
-
-const Problem: React.FC<{ text: string; onRetry?: () => void }> = ({ text, onRetry }) => {
-  const { t } = useLanguage();
-  return (
-    <div role="alert" className="flex items-center gap-2 px-3 py-2 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">
-      <AlertTriangle className="w-4 h-4 shrink-0" />
-      <span className="flex-1">{text}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="font-semibold hover:underline">{t('setup.retry')}</button>}
-    </div>
-  );
-};
 
 /** Discard the changes, save them: the save is the one primary action. */
 const SaveActions: React.FC<{ editor: PeopleEditor }> = ({ editor }) => {
@@ -175,13 +164,16 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
         onReset={editor.reset}
         actions={<PeopleActions editor={editor} canEdit={canEdit} onExport={() => exportRows(shown)} onDialog={setDialog} />}
       />
-      <Panel className="p-3">
-        <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.people.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+      <Panel className="p-3 flex items-center gap-3">
+        <div className="flex-1 max-w-md">
+          <FindInput value={editor.find} onChange={editor.setFind} placeholder={t('setup.people.findPlaceholder')} aria-label={t('setup.find')} clearLabel={t('setup.clearFind')} />
+        </div>
+        <ScopeFilter filter={editor.filter} />
       </Panel>
       <Panel className="overflow-hidden">
         <PeopleChips editor={editor} />
-        {editor.loadError && <Problem text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
-        {editor.saveError && <Problem text={t('setup.people.edit.saveFailed', { error: editor.saveError })} />}
+        {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
+        {editor.saveError && <ProblemBanner text={t('setup.people.edit.saveFailed', { error: editor.saveError })} />}
         <PeopleGrid editor={editor} canEdit={canEdit} emptyText={editor.total ? t('setup.people.noMatch') : t('setup.people.empty')} />
       </Panel>
       {canEdit && selected.size > 0 && <Selected editor={editor} onExport={() => exportRows(shown.filter((p) => selected.has(p.id)))} />}

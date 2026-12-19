@@ -10,6 +10,7 @@ vi.mock('../../../context/LanguageContext', async () => {
 });
 let perms = permissionsFor('ADMIN', { 'master.process_line.edit': 'ALL' });
 vi.mock('../../../hooks/usePermissions', () => ({ usePermissions: () => perms }));
+vi.mock('../../../context/ProcurementContext', () => ({ useProcurement: () => ({ currentTeam: 'ANY', currentProcess: 'ANY', teamsList: [] }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 vi.mock('../../../hooks/useDownloadTable', () => ({ useDownloadTable: () => vi.fn() }));
 const saveBatch = vi.fn(async () => [] as { key: string; field: string | null; code: string; message: string }[]);

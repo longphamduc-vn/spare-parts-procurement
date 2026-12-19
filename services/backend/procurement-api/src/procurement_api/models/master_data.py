@@ -1,12 +1,11 @@
-"""Master data of Settings (docs/data-grid-plan.md, section 5): processes, lines, EM Nos.
-
-The organisation (plant to unit) is ``models.org``. Lists of codes (the processes of a line) are
-JSON arrays; references are checked by ``procurement_api.master_data`` when a batch is saved.
+"""Master data of Settings (design v7): processes, equipment (EM Nos) and the models made on
+each line. The organisation (plant to unit) is ``models.org``. References are checked by
+``procurement_api.master_data`` when a batch is saved.
 """
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, Boolean, String
+from sqlalchemy import Boolean, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from procurement_api.db import Base, TimestampMixin
@@ -23,41 +22,37 @@ class Process(TimestampMixin, Base):
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 
 
-class Line(TimestampMixin, Base):
-    __tablename__ = "line"
+class Equipment(TimestampMixin, Base):
+    """A machine (EM No), design v7. ``factory``, ``shop``, ``group_line`` and ``floor`` are read
+    from the code when shown, not stored; ``line_id`` is read from the code on save and stored: the
+    lines are the values of this column (there is no line table). Its budget is its team's."""
 
-    # "#" + floor + line number on two digits, e.g. "#201" (as derived from an EM No).
-    id: Mapped[str] = mapped_column(String(50), primary_key=True)
-    factory_id: Mapped[str] = mapped_column(String(20), default="", nullable=False)
-    floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    processes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
-    # Models (products) made on the line: a line makes several, an EM No has none of its own.
-    models: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False, server_default="[]")
-    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    note: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
-    updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
-
-
-class EmNo(TimestampMixin, Base):
-    """A machine (EM No). ``factory``, ``shop``, ``group_line``, ``floor`` and ``line`` are derived from the code (``em_no_code.py``)."""
-
-    __tablename__ = "em_no"
+    __tablename__ = "equipment"
 
     em_no: Mapped[str] = mapped_column(String(50), primary_key=True)
-    factory: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    group_line: Mapped[str] = mapped_column(String(20), default="", nullable=False, server_default="")
-    floor: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    # A Line.id, e.g. "#201".
-    line: Mapped[str] = mapped_column(String(50), default="", nullable=False, index=True)
-    # Character 3 of the code, derived like factory to line.
-    shop: Mapped[str] = mapped_column(String(50), default="", nullable=False)
-    process: Mapped[str] = mapped_column(String(20), default="", nullable=False, index=True)
+    # "#" + floor + line number on two digits, e.g. "#201".
+    line_id: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
+    # A TEAM node of ``org``.
+    team_code: Mapped[str | None] = mapped_column(ForeignKey("org.code"), nullable=True, index=True)
+    process_code: Mapped[str | None] = mapped_column(ForeignKey("process.code"), nullable=True, index=True)
     machine: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    # Unit of the machine (EBOM), not an organisation unit.
     unit: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     assembly: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     element: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     maker: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    # The team (``Org.code`` of a TEAM node) the machine belongs to; its budget is the default of the EM No's.
-    team: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="", index=True)
-    budget_code: Mapped[str] = mapped_column(String(50), default="", nullable=False, server_default="")
-    budget_name: Mapped[str] = mapped_column(String(300), default="", nullable=False, server_default="")
+
+
+class ProductionModel(TimestampMixin, Base):
+    """A model (product) made on a line for a process; the line must be one of ``equipment.line_id``
+    (checked on save, no foreign key)."""
+
+    __tablename__ = "production_model"
+
+    line_id: Mapped[str] = mapped_column(String(50), primary_key=True)
+    process_code: Mapped[str] = mapped_column(ForeignKey("process.code"), primary_key=True)
+    model_code: Mapped[str] = mapped_column(String(100), primary_key=True, index=True)
+    # Has a production plan.
+    is_planned: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Employee number of who saved it.
+    updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)

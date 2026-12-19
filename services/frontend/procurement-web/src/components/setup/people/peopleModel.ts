@@ -1,11 +1,12 @@
 /** People of Settings: chips, find and the CSV export. */
 import type { PersonnelMember, PersonnelRole } from '../../../types/personnel';
+import type { Scope } from '../ScopeFilter';
 import { formatSyncTime } from '../../../utils/itemSync';
 import { PERSONNEL_ROLE_ORDER, roleLabel } from '../../../utils/permissions';
 import { DUTY_FUNCTIONS, functionsOf, type DutyFunction } from '../../../utils/duties';
 
-export type PeopleChip = 'all' | PersonnelRole | DutyFunction | 'noProcess' | 'noTeam';
-export const PEOPLE_CHIPS: readonly PeopleChip[] = ['all', ...PERSONNEL_ROLE_ORDER, ...DUTY_FUNCTIONS, 'noProcess', 'noTeam'];
+export type PeopleChip = 'all' | PersonnelRole | 'lead' | DutyFunction | 'noProcess' | 'noTeam';
+export const PEOPLE_CHIPS: readonly PeopleChip[] = ['all', ...PERSONNEL_ROLE_ORDER, 'lead', ...DUTY_FUNCTIONS, 'noProcess', 'noTeam'];
 
 const isFunction = (chip: PeopleChip): chip is DutyFunction => (DUTY_FUNCTIONS as readonly string[]).includes(chip);
 
@@ -14,7 +15,7 @@ export type IsTeam = (code: string) => boolean;
 const anyTeam: IsTeam = (code) => !!code;
 
 /** The person's processes; a person stored before the list existed has only `process`. */
-const SOURCES = new Set<string>(['EMS', 'IMPORT', 'MANUAL']);
+const SOURCES = new Set<string>(['EMS', 'IMPORT', 'MANUAL', 'LOGIN']);
 /** Where a person came from, as a label; a value from older data has no label and shows "—". */
 export const sourceLabel = (source: string | undefined, t: (key: string) => string): string =>
   source && SOURCES.has(source) ? t(`setup.people.source.${source}`) : '—';
@@ -23,6 +24,7 @@ export const processesOf = (p: PersonnelMember): string[] => (p.processes ? [...
 
 export function matchesChip(p: PersonnelMember, chip: PeopleChip, isTeam: IsTeam = anyTeam): boolean {
   if (chip === 'all') return true;
+  if (chip === 'lead') return !!p.isLead;
   if (chip === 'noProcess') return processesOf(p).length === 0;
   // The purchase side works outside the team tree: they are not "No team".
   if (chip === 'noTeam') return !isTeam(p.team) && !(p.duties ?? []).length;
@@ -30,11 +32,15 @@ export function matchesChip(p: PersonnelMember, chip: PeopleChip, isTeam: IsTeam
   return p.role === chip;
 }
 
+/** A person of the team who works on the process ('' is any). */
+export const matchesScope = (p: PersonnelMember, scope: Scope): boolean =>
+  (!scope.team || p.team === scope.team) && (!scope.process || processesOf(p).includes(scope.process));
+
 /** Find over the shown values (team and part by their codes). */
 export function matchesFind(p: PersonnelMember, find: string): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
-  const values = [p.employeeId, p.name, p.title, p.team, p.part, p.department, p.ssoId, p.email, p.cc, ...processesOf(p), ...(p.duties ?? [])];
+  const values = [p.employeeId, p.name, p.title, p.team, p.part, p.departmentCode, p.ssoId, p.email, p.cc, ...processesOf(p), ...(p.duties ?? [])];
   return values.some((v) => !!v && v.toLowerCase().includes(q));
 }
 
@@ -49,7 +55,7 @@ export const dayOf = (iso: string | null | undefined): string => (iso ? formatSy
 
 /** Columns of the people CSV, in order; their titles are `setup.people.csv.<key>`. */
 export const PEOPLE_CSV_COLUMNS = [
-  'employeeNo', 'name', 'title', 'active', 'email', 'phone', 'role', 'appRole', 'login', 'superAdmin',
+  'employeeNo', 'name', 'title', 'active', 'email', 'phone', 'role', 'lead', 'appRole', 'login', 'superAdmin',
   'team', 'part', 'department', 'processes', 'currentProcess', 'duties', 'cc', 'source', 'emsSyncedAt', 'lastLogin',
 ] as const;
 export type PeopleCsvColumn = (typeof PEOPLE_CSV_COLUMNS)[number];
@@ -61,7 +67,7 @@ export interface PeopleCsvLabels {
   source: (s: NonNullable<PersonnelMember['source']>) => string;
   /** Shown name of a person's part, '' for none. */
   part: (p: PersonnelMember) => string;
-  /** Shown name of a task ("FUNCTION.TASK"). */
+  /** Shown name of a task code. */
   duty: (code: string) => string;
 }
 
@@ -74,12 +80,13 @@ const csvValue = (p: PersonnelMember, c: PeopleCsvColumn, l: PeopleCsvLabels): s
     case 'email': return p.email ?? '';
     case 'phone': return p.phone ?? '';
     case 'role': return l.role(p.role);
+    case 'lead': return p.isLead ? 'Y' : 'N';
     case 'appRole': return p.appRole ? roleLabel(p.appRole) : '';
     case 'login': return p.ssoId ?? '';
     case 'superAdmin': return p.isSuperAdmin ? 'Y' : 'N';
     case 'team': return p.team;
     case 'part': return l.part(p);
-    case 'department': return p.department ?? '';
+    case 'department': return p.departmentCode ?? '';
     case 'processes': return processesOf(p).join(', ');
     case 'currentProcess': return p.process ?? '';
     case 'duties': return (p.duties ?? []).map(l.duty).join(', ');

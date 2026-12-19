@@ -19,8 +19,9 @@ interface EquipmentTableProps {
 
 const CELL = 'py-2 px-3 truncate';
 const MUTED = `${CELL} text-slate-600 dark:text-slate-300`;
+// Factory, shop, group line, floor and line are read from the EM No; models are the line's.
 const COLUMNS = [
-  ['line', 'w-20'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', ''],
+  ['factory', 'w-16'], ['shop', 'w-14'], ['groupLine', 'w-20'], ['floor', 'w-14'], ['line', 'w-20'], ['models', 'w-36'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', 'w-40'],
   ['team', 'w-40'], ['budget', 'w-40'], ['links', 'w-24'],
 ] as const;
 
@@ -37,7 +38,12 @@ const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; s
         </td>
       )}
       <td className={`${CELL} font-mono tabular-nums font-bold text-slate-800 dark:text-slate-100`}>{r.emNo}</td>
+      <td className={`${MUTED} font-mono`}>{r.factory || '—'}</td>
+      <td className={`${MUTED} font-mono`}>{r.shop || '—'}</td>
+      <td className={`${MUTED} font-mono`}>{r.groupLine || '—'}</td>
+      <td className={`${MUTED} font-mono tabular-nums`}>{r.floor || '—'}</td>
       <td className={`${MUTED} font-mono tabular-nums`}>{r.line || '—'}</td>
+      <td className={MUTED} title={row.models.join(', ') || undefined}>{row.models.join(', ') || '—'}</td>
       <td className={MUTED} title={r.process ? nameOf(r.process) : undefined}>{r.process ? nameOf(r.process) : '—'}</td>
       <td className={MUTED} title={r.machine}>{r.machine || '—'}</td>
       <td className={MUTED} title={r.unit}>{r.unit || '—'}</td>
@@ -56,7 +62,7 @@ export const EquipmentTable: React.FC<EquipmentTableProps> = ({ rows, onOpen, se
   const allSelected = !!selection && rows.length > 0 && rows.every((r) => selection.selected.has(r.id));
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1100px] table-fixed text-left text-xs" aria-label={t('setup.org.viewTable')}>
+      <table className="w-full min-w-[1700px] table-fixed text-left text-xs" aria-label={t('setup.org.viewTable')}>
         <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
           <tr>
             {selection && (

@@ -27,7 +27,6 @@ from procurement_api.auth.sessions import as_utc, create_session, revoke_session
 from procurement_api.db import get_session
 from procurement_api.errors import AppError
 from procurement_api.models import UserSession
-from procurement_api.personnel import link_login
 from procurement_api.positions import position_of
 from procurement_api.settings import Settings
 
@@ -71,10 +70,12 @@ class SessionInfo(BaseModel):
     #: "sso" or "windows"; "dev" only on a session opened before the dev login was removed.
     auth_method: Literal["sso", "windows", "dev"]
     expires_at: datetime
-    #: Role in procurement-web (ADMIN, REQUESTOR, LEC, AUDITOR, VIEWER), read on each call.
+    #: Role in procurement-web (ADMIN, REQUESTOR, LEC, VIEWER), read on each call.
     role: str
     #: Listed in PROCUREMENT_API_SUPER_ADMINS: always ADMIN, may grant ADMIN.
     is_super_admin: bool = False
+    #: A lead of their organisation node: reads as a Lead where the role gives nothing.
+    is_lead: bool = False
     #: What the user may do: permission -> scope (auth/permissions.py).
     permissions: dict[str, str] = Field(default_factory=dict)
     #: Where the user works (People): dept_code, team, team_id, part, process; empty when not placed.
@@ -116,7 +117,8 @@ async def _info(db: AsyncSession, settings: Settings, row: UserSession) -> dict[
     return {
         "role": role.role,
         "is_super_admin": role.is_super_admin,
-        "permissions": perms.permissions_for(role.role, super_admin=role.is_super_admin),
+        "is_lead": role.is_lead,
+        "permissions": perms.permissions_for(role.role, super_admin=role.is_super_admin, is_lead=role.is_lead),
         "position": (await position_of(db, row.employee_number)).as_dict(),
         "user": SessionUser(
             sso_id=row.sso_id,
@@ -186,8 +188,7 @@ async def open_session(request: Request, db: AsyncSession, user: EmsUser, method
     writes the login log."""
     settings: Settings = request.app.state.settings
     token, row = await create_session(db, user, method=method, hours=settings.auth.session_hours)
-    await record_login(db, user)
-    await link_login(db, user)
+    await record_login(db, settings, user)
     await record(db, request, Entry.of("login", method, user))
     return LoginResponse(token=token, **await _info(db, settings, row))
 

@@ -14,7 +14,7 @@ const team = (id: string, budgetCode: string): TeamConfig => ({
 });
 const stored: EmNoRecord = {
   id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-  process: 'PA', machine: 'CLEAN', unit: '', assembly: '', element: '', team: 'T1', budgetCode: '62999', budgetName: 'Other budget',
+  process: 'PA', machine: 'CLEAN', unit: '', assembly: '', element: '', team: 'T1',
 };
 const saveBatch = vi.fn<(kind: string, upserts: Record<string, unknown>[], deletes: string[]) => Promise<MasterError[]>>();
 const master = {
@@ -29,8 +29,8 @@ vi.mock('../../../context/MasterDataContext', () => ({ useMasterData: () => valu
 vi.mock('../../../context/LanguageContext', () => ({ useLanguage: () => ({ t: translator('en') }) }));
 vi.mock('../../common/Toast', () => ({ useToast: () => vi.fn() }));
 
-const open = (initial: Partial<EmNoRecord> & { id?: string }, canEditBudget = false) =>
-  render(<EmNoDrawer initial={{ ...newEmNoDraft(), ...initial }} canEdit canEditBudget={canEditBudget} onClose={vi.fn()} />);
+const open = (initial: Partial<EmNoRecord> & { id?: string }) =>
+  render(<EmNoDrawer initial={{ ...newEmNoDraft(), ...initial }} canEdit onClose={vi.fn()} />);
 const sent = () => saveBatch.mock.calls[0][1][0];
 
 describe('EmNoDrawer', () => {
@@ -46,11 +46,12 @@ describe('EmNoDrawer', () => {
     expect(screen.getByText('Factory HW · shop B · group line MTL · floor 2 · line #201')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Machine *'), { target: { value: 'clean' } });
     expect(screen.getByText('Team is required')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Process *'), { target: { value: 'PA' } });
     fireEvent.change(screen.getByLabelText('Team *'), { target: { value: 'T2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saveBatch).toHaveBeenCalled());
-    // The process follows the line; the Budget Team is left to the server (the team's).
-    expect(sent()).toMatchObject({ em_no: 'HWBMTL21EC0199', process: 'PA', machine: 'CLEAN', team: 'T2', budget_code: null, budget_name: null });
+    // The parts read from the code are left to the server.
+    expect(sent()).toMatchObject({ em_no: 'HWBMTL21EC0199', process_code: 'PA', machine: 'CLEAN', team_code: 'T2' });
     expect(sent()).not.toHaveProperty('line');
   });
 
@@ -69,31 +70,5 @@ describe('EmNoDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('This team or EM No is outside your scope')).toBeTruthy();
     expect(screen.getByText('Server text')).toBeTruthy();
-  });
-
-  it('lets only ADMIN change the Budget Team, warns when it is not the team\'s and lets anyone go back to it', async () => {
-    saveBatch.mockResolvedValue([]);
-    open(stored);
-    expect((screen.getByLabelText('Budget Team code') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole('status').textContent).toBe('Not the Budget Team of the team (62700)');
-    fireEvent.click(screen.getByRole('button', { name: "Use the team's" }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveBatch).toHaveBeenCalled());
-    expect(sent()).toMatchObject({ budget_code: '', budget_name: '' });
-  });
-
-  it('sends an ADMIN\'s Budget Team, and leaves an untouched one out', async () => {
-    saveBatch.mockResolvedValue([]);
-    open(stored);
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveBatch).toHaveBeenCalled());
-    expect(sent()).toMatchObject({ budget_code: null, budget_name: null });
-    cleanup();
-    saveBatch.mockClear();
-    open(stored, true);
-    fireEvent.change(screen.getByLabelText('Budget Team code'), { target: { value: '62800' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saveBatch).toHaveBeenCalled());
-    expect(sent()).toMatchObject({ budget_code: '62800', budget_name: 'Other budget' });
   });
 });
