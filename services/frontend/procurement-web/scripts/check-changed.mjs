@@ -5,6 +5,7 @@
 //   npm run check:changed -- src/a.ts src/b.tsx   just these (other sessions' edits left out)
 //   npm run check:changed -- --base HEAD~2    changed since another commit
 //   npm run check:changed -- --full           then the whole test suite and the build (before a commit)
+//   npm run check:changed -- --rules          rules only: no related tests, just the i18n/conventions guards
 //
 // Steps: eslint (warnings too), clean-code limits compared with the base version (only a new
 // violation fails), tsc (incremental; errors in other files are listed but do not fail), the tests
@@ -27,6 +28,7 @@ const MAX_LINES = 60;
 
 const args = process.argv.slice(2);
 const full = args.includes('--full');
+const rulesOnly = args.includes('--rules');
 const baseAt = args.indexOf('--base');
 const base = baseAt >= 0 ? args[baseAt + 1] : 'HEAD';
 const named = args.filter((a, i) => !a.startsWith('--') && (baseAt < 0 || i !== baseAt + 1));
@@ -136,7 +138,8 @@ console.log(`${files.length} file(s): ${files.join(' ')}\n`);
 await lint(files);
 await cleanCode(files);
 typecheck(files);
-vitest('related tests + guards', ['related', '--run', ...files, ...GUARDS]);
+if (rulesOnly) vitest('guards', ['run', ...GUARDS]);
+else vitest('related tests + guards', ['related', '--run', ...files, ...GUARDS]);
 if (full) {
   vitest('all tests', ['run']);
   const b = npx(['vite', 'build']);

@@ -4,6 +4,7 @@
     python scripts/check_py_changed.py <files>          just these (other sessions' edits left out)
     python scripts/check_py_changed.py --base HEAD~2    changed since another commit
     python scripts/check_py_changed.py --full           all tests of each touched service
+    python scripts/check_py_changed.py --rules          rules only: no tests
 
 Per service (its own .venv): ruff, the clean-code limits against the base version (only a new
 violation fails), mypy when configured (errors in other files are listed, not failing), the tests
@@ -23,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "services" / "backend"
 LIMITS = "C901,PLR0913,PLR0915"
+#: --rules: ruff, limits, mypy and openapi only; no tests.
+RULES_ONLY = False
 MAX_LINES = 40
 results: list[bool] = []
 
@@ -90,8 +93,10 @@ def check_service(service: Path, files: list[Path], base: str, full: bool) -> No
         note = f"\n({others} error(s) in files not checked here)" if others else ""
         report("mypy", not mine, "\n".join(mine) + note)
 
-    tests = related_tests(service, files, full)
-    if tests is None:
+    tests = None if RULES_ONLY else related_tests(service, files, full)
+    if RULES_ONLY:
+        pass
+    elif tests is None:
         print("      (no test mentions these modules: run with --full to run them all)")
     else:
         out = run([py, "-m", "pytest", "-p", "no:cacheprovider", *tests], service)
@@ -122,6 +127,8 @@ def related_tests(service: Path, files: list[Path], full: bool) -> list[str] | N
 def main() -> int:
     args = sys.argv[1:]
     full = "--full" in args
+    global RULES_ONLY
+    RULES_ONLY = "--rules" in args
     base = args[args.index("--base") + 1] if "--base" in args else "HEAD"
     named = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--base")]
     files = changed(base, named)

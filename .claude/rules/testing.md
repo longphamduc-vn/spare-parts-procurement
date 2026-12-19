@@ -11,6 +11,8 @@ paths:
   `-- --full` once before the commit. It runs eslint (warnings too), the clean-code limits against
   the base, tsc and the related tests plus the i18n/conventions guards, with 2 workers.
 - Python services: `python scripts/check_py_changed.py [<my files>] [--full]` from the repo root.
+- `--rules` on either script checks the rules only (lint, limits, types, guards / openapi), no
+  feature tests: for a rules review while the user has tests off.
 - The TS lib is ES2020 (no `Array.prototype.at()`): vitest passes such code, only tsc (in
   `check:changed`) fails it.
 - A component test that renders `LanguageProvider` crashes on `localStorage`: mock `useLanguage`
