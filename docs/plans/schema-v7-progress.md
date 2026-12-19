@@ -22,7 +22,22 @@ Updated after each step. Newest notes at the top of each section.
 | 2b | People screen on the new API | Written, not checked | |
 | 2c | Users & roles screen | Written, not checked | |
 | 2d | Contacts screen | Written, not checked | |
+| 2e | Equipment: `equipment` replaces `em_no`, `production_model`, no `line` table; Equipment screen on it | Written, not checked | |
 | 3 | Fix the failing checks (People, Organisation, SetupView tests; mypy; sample data) | To do | |
+
+## Step 2e notes (equipment)
+- Written, not committed, no checks run.
+- Migration 0046: `equipment` (em_no, line_id read from the code and stored, team_code, process_code,
+  machine, unit, assembly, element, maker) and `production_model` (line, process, model,
+  is_planned); `em_no` and `line` dropped. Factory, shop, group line and floor are read from the
+  code when shown; a machine's budget is its team's (no budget on the machine any more).
+- API: `/api/v1/master/equipment` (+ `/bulk`) replaces `em-nos`; `GET /api/v1/master/lines` is read
+  from the equipment (processes, teams, machines, models); `PUT /api/v1/master/lines/{id}/models`
+  sets a line's models for every process it runs. The line batch save is gone.
+- Web: the line drawer shows factory, floor, teams and processes and edits only the models; the
+  EM No drawer shows the team's budget (no budget fields); the import has no budget columns and no
+  line creation (a new line comes with its EM Nos); the "Budget differs" chip is gone.
+- Sample data: `equipment.json` and `line-models.json` replace `em-nos.json` and `lines.json`.
 
 ## Steps 2b-2d notes
 - Written, not committed, no checks run (no tsc, lint or tests).
@@ -73,4 +88,4 @@ Updated after each step. Newest notes at the top of each section.
   hex colours in `BrandLogo.tsx`, another session's file.
 
 ## Waiting for the user
-- A stack restart with a new database (migrations 0044, 0045 drop the old people and contacts).
+- A stack restart with a new database (migrations 0044-0046 drop the old people, contacts, EM Nos and lines).
