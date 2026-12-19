@@ -24,6 +24,21 @@ Updated after each step. Newest notes at the top of each section.
 | 2d | Contacts screen | To do | |
 | 3 | Fix the failing checks (People, Organisation, SetupView tests; mypy; sample data) | To do | |
 
+## Step 2a notes
+- 2a-2 written, not committed, no tests run (the user runs tests only on request):
+  - `person` replaces `personnel`, `app_users`, `role_change` (migration 0044); processes in
+    `person_process` (default flag), tasks in `person_duty`, role and lead changes in `person_role_log`.
+  - A role is kept on the person: it can be granted only to someone in People or who has signed in
+    (`USER_NOT_FOUND` otherwise). Signing in adds the person (source LOGIN).
+  - People API fields follow v7: `job_title`, `ems_dept_code`, `note`, `contact_cc`, `role` (app role),
+    `is_lead`; `team` / `part` are still sent and stored as `org_code`. Granting or removing ADMIN in
+    People needs a super admin, as in Users & roles.
+  - Role history (`/api/v1/users/role-history`) is by `employee_no` with `field`, `old_value`, `new_value`.
+  - Sample data: `users.json` merged into `personnel.json` (login, role, last sign-in).
+  - Still to do in 2a: rewrite `test_personnel_api` / `test_users_api` for the new fields, the
+    requisitions tests that used AUDITOR (now `is_lead`), then 2a-3 (contacts into `person`).
+  - ruff and mypy pass on `src`.
+
 ## Checks
 - Step 1: Processes tests, i18n guard, tsc, eslint pass. Still failing from before: PeoplePage,
   OrganisationPage, SetupView, personnelImport tests (fixed in 2b / 3); the conventions guard counts
