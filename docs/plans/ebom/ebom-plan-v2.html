@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBOM – thiết kế màn hình đăng ký (bản review 2)</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569; --line: #e2e8f0;
+    --blue: #2563eb; --blue-soft: #dbeafe; --green: #047857; --green-soft: #d1fae5;
+    --amber: #b45309; --amber-soft: #fef3c7; --rose: #be123c; --rose-soft: #ffe4e6;
+    --violet-soft: #ede9fe; --violet: #6d28d9; --code: #f8fafc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --line: #334155;
+      --blue: #60a5fa; --blue-soft: #1e3a8a; --green: #6ee7b7; --green-soft: #064e3b;
+      --amber: #fcd34d; --amber-soft: #78350f; --rose: #fda4af; --rose-soft: #881337;
+      --violet-soft: #4c1d95; --violet: #c4b5fd; --code: #0f172a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.6 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { display: grid; grid-template-columns: 240px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 13px; }
+  nav a { display: block; padding: 4px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+  nav a:hover { color: var(--blue); border-color: var(--blue); }
+  nav .title { font-weight: 700; color: var(--text); margin: 0 0 8px 10px; }
+  main { min-width: 0; }
+  header.doc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  header.doc h1 { margin: 0 0 4px; font-size: 22px; }
+  header.doc p { margin: 4px 0; color: var(--muted); }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; }
+  p { margin: 6px 0 10px; }
+  ul, ol { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .ok { background: var(--green-soft); color: var(--green); }
+  .warn { background: var(--amber-soft); color: var(--amber); }
+  .bad { background: var(--rose-soft); color: var(--rose); }
+  .info { background: var(--blue-soft); color: var(--blue); }
+  .grey { background: var(--line); color: var(--muted); }
+  .new { background: var(--violet-soft); color: var(--violet); }
+  .note { border-left: 3px solid var(--blue); background: var(--blue-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+  .note.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .note.violet { border-color: var(--violet); background: var(--violet-soft); }
+  .formula { font-weight: 600; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; margin: 10px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; }
+  .decided { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; }
+  .decided span:nth-child(odd) { color: var(--green); font-weight: 700; }
+  /* Mock-ups */
+  .mock { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 12px 0; font-size: 12px; }
+  .mock .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--code); flex-wrap: wrap; }
+  .mock .tab { padding: 3px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+  .mock .tab.on { background: var(--blue); color: #fff; }
+  .mock .tab.off { opacity: .5; }
+  .mock .btn { padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line); font-weight: 600; background: var(--surface); }
+  .mock .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .mock .sel { padding: 3px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+  .mock .body { display: grid; grid-template-columns: 250px 1fr; min-height: 300px; }
+  .mock .left { border-right: 1px solid var(--line); padding: 8px; }
+  .mock .item { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; }
+  .mock .item.on { background: var(--blue-soft); }
+  .mock .item small { display: block; color: var(--muted); }
+  .mock .right { padding: 10px 12px; min-width: 0; overflow-x: auto; }
+  .mock .block { margin-bottom: 12px; }
+  .mock .block > b { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+  .mock table { font-size: 12px; margin: 4px 0; }
+  .mock td, .mock th { padding: 4px 8px; white-space: nowrap; }
+  .mock td.num { text-align: right; font-family: Consolas, monospace; }
+  .mock td.diff { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+  .mock td.gone { background: var(--rose-soft); color: var(--rose); text-align: center; }
+  .mock td.common { background: var(--blue-soft); font-weight: 700; }
+  .mock .sub { display: block; color: var(--muted); font-size: 11px; }
+  .mock .hint { border: 1px dashed var(--violet); border-radius: 10px; padding: 8px 10px; background: var(--violet-soft); }
+  .chip { display: inline-block; padding: 1px 8px; margin: 2px; border: 1px solid var(--line); border-radius: 999px; }
+  .flow { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin: 10px 0; }
+  .flow .step { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .flow .step b { display: block; color: var(--blue); }
+  .flow .step.later { opacity: .6; border-style: dashed; }
+  .q { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+  .q .rec { color: var(--green); font-weight: 600; }
+  .layer { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .layer span { padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+  .sev { font-weight: 700; }
+  /* Feedback */
+  .fb { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .fb label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--violet); }
+  .fb textarea { width: 100%; min-height: 56px; margin-top: 4px; padding: 8px 10px; font: inherit; color: var(--text);
+    background: var(--code); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  .fb textarea:focus { outline: 2px solid var(--violet); outline-offset: -1px; }
+  .fb.filled textarea { border-color: var(--violet); }
+  .choice { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 2px; font-size: 13px; }
+  .choice label { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text); font-size: 13px; cursor: pointer; }
+  .fbbar { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 8px; align-items: center; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.2); z-index: 10; font-size: 12px; }
+  .fbbar button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+  .fbbar button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .fbbar .count { color: var(--muted); }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav { display: none; } .grid2, .mock .body { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="title">Nội dung</div>
+  <a href="#s0">Đã chốt / thay đổi</a>
+  <a href="#s1">1. Phát hiện từ dữ liệu</a>
+  <a href="#s2">2. Khái niệm</a>
+  <a href="#s3">3. Quy trình đăng ký</a>
+  <a href="#s4">4. Giao diện – Đăng ký</a>
+  <a href="#s5">5. Giao diện – Tiến độ</a>
+  <a href="#s6">6. Lý do khi sửa</a>
+  <a href="#s7">7. Mã thay thế</a>
+  <a href="#s8">8. Tình huống mẫu</a>
+  <a href="#s9">9. Dữ liệu và ràng buộc</a>
+  <a href="#s10">10. Quyền và Excel</a>
+  <a href="#s11">11. Review khách quan</a>
+  <a href="#s12">12. Thứ tự làm</a>
+  <a href="#s13">13. Cần anh quyết</a>
+</nav>
+<main>
+
+<header class="doc">
+  <h1>EBOM – thiết kế màn hình đăng ký</h1>
+  <p>Bản review 2, chưa code. Phạm vi bản đầu: <b>đăng ký EBOM</b> và <b>theo dõi tiến độ đăng ký</b>. Hàng chờ từ thực tế sử dụng và báo cáo dùng sai để tab sẵn, phát triển sau.</p>
+  <p>Ký hiệu: <span class="pill new">Đề xuất mới</span> là điểm em thêm sau review khách quan (mục 11), chờ anh duyệt.</p>
+</header>
+
+<section id="s0">
+  <h2>Đã chốt và thay đổi so với bản 1</h2>
+  <div class="decided">
+    <span>✓</span><span>Requestor của công đoạn đăng ký, chưa cần duyệt.</span>
+    <span>✓</span><span>Cấu trúc và danh mục bắt buộc do requestor nhập; ứng dụng chỉ gợi ý (ban đầu theo tên máy).</span>
+    <span>✓</span><span>Cấu trúc <b>không phân biệt team</b>: mọi EM No cùng công đoạn, mọi team.</span>
+    <span>✓</span><span>Danh mục bắt buộc: hiện tại mỗi loại bắt buộc chỉ cần <b>ít nhất một mã</b> đã đăng ký (không đếm số lượng).</span>
+    <span>✓</span><span>Mã thay thế: mã mới được <b>đăng ký thêm</b>, mã cũ giữ lại vì kho có thể còn tồn.</span>
+    <span>✓</span><span>Q4.xxx là <b>catalog group</b>.</span>
+  </div>
+  <h3>Thay đổi trong bản này</h3>
+  <ul>
+    <li><span class="pill new">Đề xuất mới</span> Danh mục bắt buộc thành <b>"loại bắt buộc"</b>: requestor đặt tên, gồm một hoặc nhiều catalog group (mục 1, 2).</li>
+    <li><span class="pill new">Đề xuất mới</span> Mã thay thế nằm <b>cùng dòng</b> với mã cũ, số lượng tính chung (mục 7).</li>
+    <li><span class="pill new">Đề xuất mới</span> Ô <b>"Đã xuất kho cho các EM No này 12 tháng qua"</b> trong màn Đăng ký (mục 4, 11).</li>
+    <li><span class="pill new">Đề xuất mới</span> Người phụ trách cấu trúc, hoàn tác một lần lưu, bảng so sánh gộp các EM No giống chung.</li>
+    <li><span class="pill new">Đề xuất mới</span> Có thể hoãn lớp EBOM theo model sang bước sau (mục 13).</li>
+  </ul>
+</section>
+
+<section id="s1">
+  <h2><span class="n">1</span>Phát hiện từ dữ liệu hiện có</h2>
+  <table>
+    <tr><th>Dữ liệu</th><th>Hiện trạng</th><th>Ảnh hưởng tới thiết kế</th></tr>
+    <tr><td>EM No (tab Equipment)</td>
+        <td>Mỗi EM No là <b>bộ phận nhỏ nhất</b>: máy → unit → assembly → element. Ví dụ<br>
+        <code>CLEAN / LOADING / BUFFER STAGE 1-1 / Vacuum Chuck</code><br>
+        <code>CLEAN / LOADING / BUFFER STAGE 1-2 / Vacuum Chuck</code></td>
+        <td>Gợi ý nhóm cấu trúc theo <b>máy + unit + element</b> (bỏ số thứ tự của assembly). Chỉ theo tên máy (CLEAN) thì một nhóm chứa hàng chục bộ phận khác loại.</td></tr>
+    <tr><td>Catalog group</td>
+        <td>Tên thật: <code>Q4.Pressure Sensor/Pressure Switch</code>, <code>Q4.Vacuum Pad(except Robot)</code>, <code>Q4.LED Lamp</code>…<br>
+        <b>45/63 mã</b> thuộc <code>Q4.General Parts</code> (nhóm gom chung).</td>
+        <td>"Sensor" có thể rải ở nhiều group, "Cable" có thể nằm trong General Parts. Một loại bắt buộc phải gồm <b>được nhiều group</b>.</td></tr>
+    <tr><td>Danh mục hàng trong ứng dụng</td><td>Chỉ có mã đã tải về (hiện 63 mã); đủ danh mục chỉ sau khi tải từ EMS ở Settings › Items</td>
+        <td>Mã chưa có thì <b>tra EMS khi nhập</b> (như màn yêu cầu mua), không từ chối ngay. Cần tải đủ danh mục trước khi dùng thật.</td></tr>
+    <tr><td>Nhóm mã thay thế</td><td>Có ở Replenishment › Substitute groups (mã chính, các mã, chiều), nhưng lưu dạng <b>tài liệu JSON</b>, không phải bảng</td><td>Tự đồng bộ từ nhóm thay thế khó làm ở bản đầu (mục 7).</td></tr>
+    <tr><td>Models</td><td>Tab Models: line × công đoạn × model, cờ có kế hoạch</td><td>Căn cứ cho EBOM theo model.</td></tr>
+    <tr><td>EMS xuất kho, đề nghị mua</td><td><code>issue_history</code>, <code>buy_review</code> có EM No + mã + số lượng + ngày</td><td>Nguồn gợi ý đăng ký (mục 4) và hàng chờ sau này.</td></tr>
+    <tr><td>EMS <code>ebomQty</code></td><td>Có trường nhưng mẫu đều trống</td><td>Bản đầu không đồng bộ từ EMS.</td></tr>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Khái niệm</h2>
+  <table>
+    <tr><th>Khái niệm</th><th>Ý nghĩa</th><th>Ai nhập</th></tr>
+    <tr><td><b>Cấu trúc</b></td><td>Nhóm các EM No giống nhau, thuộc <b>một công đoạn</b>, trên nhiều line, không phân biệt team. Có <span class="pill new">người phụ trách</span> (mặc định người tạo).</td><td>Requestor (ứng dụng gợi ý)</td></tr>
+    <tr><td><b>Loại bắt buộc</b> <span class="pill new">mới</span></td><td>Tên do requestor đặt (VD "Sensor") + <b>một hoặc nhiều catalog group</b>. Mỗi EM No phải có ít nhất một mã thuộc bất kỳ group nào trong loại.</td><td>Requestor</td></tr>
+    <tr><td><b>Dòng EBOM</b> <span class="pill new">mới</span></td><td>Một vị trí lắp, có số lượng, gồm <b>một hoặc nhiều mã dùng được</b> (mã chính + mã thay thế). Số lượng tính chung cho cả dòng.</td><td>Requestor</td></tr>
+    <tr><td><b>EBOM chung</b></td><td>Các dòng mọi EM No của cấu trúc đều có</td><td>Requestor</td></tr>
+    <tr><td><b>EBOM theo model</b></td><td>Các dòng chỉ dùng khi line chạy model đó (jig, nozzle…) – <i>có thể hoãn</i></td><td>Requestor</td></tr>
+    <tr><td><b>Phần riêng của EM No</b></td><td>EM No khác cấu trúc: thêm, bỏ, đổi số lượng – luôn kèm lý do</td><td>Requestor</td></tr>
+  </table>
+  <div class="layer">
+    <span class="info">EBOM chung</span> + <span style="background:var(--violet-soft);color:var(--violet)">EBOM các model có kế hoạch trên line</span> + <span class="warn">Phần riêng của EM No</span> = <span class="ok">EBOM thực của EM No</span>
+  </div>
+  <p>Ứng dụng không tự xác định cấu trúc hay loại bắt buộc: <b>requestor nhập và tự xác nhận</b>. Ứng dụng chỉ gợi ý và kiểm tra tính hợp lệ.</p>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>Quy trình đăng ký</h2>
+  <div class="flow">
+    <div class="step"><b>① Tạo cấu trúc</b>Gợi ý nhóm EM No chưa có cấu trúc (máy + unit + element). Requestor nhận, đổi tên, tách, gộp.</div>
+    <div class="step"><b>② Loại bắt buộc</b>Đặt tên, chọn catalog group. Chưa khai → tiến độ "Chưa khai tối thiểu".</div>
+    <div class="step"><b>③ EBOM chung</b>Nhập tay, hoặc chọn từ ô "Đã xuất kho 12 tháng qua".</div>
+    <div class="step later"><b>④ EBOM theo model</b>"Tạo từ model M1" rồi thay mã. <i>Có thể hoãn.</i></div>
+    <div class="step"><b>⑤ Phần riêng</b>EM No đã cải tiến khác cấu trúc, kèm lý do.</div>
+  </div>
+  <ul>
+    <li>Mỗi EM No thuộc <b>tối đa một</b> cấu trúc.</li>
+    <li>Mỗi lần lưu: chọn <b>lý do</b> (mục 6) và xem trước số EM No, line bị ảnh hưởng.</li>
+    <li>Không cần xong một lần: làm dần từng cấu trúc; tab Tiến độ cho thấy còn lại bao nhiêu.</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Giao diện – menu EBOM, tab Đăng ký</h2>
+  <p>Mục <b>EBOM</b> riêng trên menu trái. 4 tab, hai tab sau để mờ "Sắp có".</p>
+
+  <div class="mock">
+    <div class="bar">
+      <span class="tab on">Đăng ký</span><span class="tab">Tiến độ</span><span class="tab off">Hàng chờ · Sắp có</span><span class="tab off">Dùng sai · Sắp có</span>
+      <span style="flex:1"></span>
+      <span class="sel">Công đoạn: PA ▾</span><span class="sel">Line: Tất cả ▾</span><span class="sel">Phụ trách: Tôi ▾</span><span class="sel">🔍 Tìm</span>
+    </div>
+    <div class="body">
+      <div class="left">
+        <div class="item on">CLEAN · LOADING · Vacuum Chuck<small>48 EM No · 4 line · <span class="pill warn">Thiếu 3</span></small></div>
+        <div class="item">CLEAN · LOADING · Linear Guide<small>16 EM No · 2 line · <span class="pill ok">Đủ</span></small></div>
+        <div class="item">CLEAN · CHIP REMOVE · Fiber Sensor<small>6 EM No · 3 line · <span class="pill grey">Chưa khai tối thiểu</span></small></div>
+        <div class="item" style="border:1px dashed var(--line)">⚑ EM No chưa có cấu trúc (214)<small>Xem gợi ý nhóm →</small></div>
+      </div>
+      <div class="right">
+        <div class="bar" style="margin:-10px -12px 10px">
+          <b>CLEAN · LOADING · Vacuum Chuck</b> <span style="color:var(--muted)">PA · 48 EM No · line #201, #305, #310, #402 · phụ trách: Nguyen Van An</span>
+          <span style="flex:1"></span><span class="btn">Excel ▾</span><span class="btn">Lịch sử / Hoàn tác</span><span class="btn primary">Lưu (4)</span>
+        </div>
+        <div class="block"><b>① EM No</b><br>
+          <span class="chip">#201 · 1-1</span><span class="chip">#201 · 1-2</span><span class="chip">#201 · 1-3</span><span class="chip">#305 · 1-1</span><span class="chip">… +44</span> <span class="btn">+ Thêm EM No</span>
+        </div>
+        <div class="block"><b>② Loại bắt buộc</b><br>
+          <span class="chip">Cable <span class="sub" style="display:inline">(Q4.General Parts, Q4.Cable/Connector)</span> <span class="pill ok">✓ 48/48</span></span>
+          <span class="chip">Sensor <span class="sub" style="display:inline">(Q4.Pressure Sensor/Pressure Switch, Q4.Photo Sensor)</span> <span class="pill bad">✗ thiếu ở 3 EM No</span></span>
+          <span class="btn">+ Thêm loại</span>
+        </div>
+        <div class="block"><b>③ EBOM</b> &nbsp; <span class="tab on">Chung</span><span class="tab">M1</span><span class="tab">M2</span>
+          <table>
+            <tr><th>Mã dùng được</th><th>Tên</th><th>Chung</th><th>44 EM No<br><span class="sub">giống chung</span></th><th>#305·1-1</th><th>#305·1-2</th><th>#402·1-4</th></tr>
+            <tr><td class="mono">QC-1001</td><td>Cable 5m</td><td class="num common">2</td><td class="num">2</td><td class="num diff" title="Cải tiến – phiếu KZ-118">3</td><td class="num">2</td><td class="num">2</td></tr>
+            <tr><td class="mono">QC-2009 <span class="pill info">chính</span><br>QC-2001 <span class="pill warn">ngừng · dùng hết tồn (12)</span></td><td>Fiber sensor</td><td class="num common">1</td><td class="num">1</td><td class="gone" title="Tháo bỏ – cải tiến">—</td><td class="gone">—</td><td class="gone">—</td></tr>
+            <tr><td class="mono">QC-3104</td><td>Vacuum pad</td><td class="num common">4</td><td class="num">4</td><td class="num">4</td><td class="num">4</td><td class="num diff" title="Cải tiến">6</td></tr>
+            <tr><td colspan="7" style="color:var(--blue)">+ Thêm dòng · + Thêm mã thay thế vào dòng đang chọn</td></tr>
+          </table>
+          <span style="color:var(--muted)">Mặc định chỉ hiện cột Chung và các EM No có phần riêng; các EM No giống chung gộp một cột. Nút "Hiện tất cả".</span>
+        </div>
+        <div class="block hint"><b>④ Đã xuất kho cho các EM No này – 12 tháng qua</b> <span class="pill new">mới</span> <span class="btn">Tải từ EMS</span><br>
+          <table>
+            <tr><th></th><th>Mã</th><th>Tên</th><th>Catalog group</th><th>Số lần xuất</th><th>Số EM No</th><th>Trong EBOM?</th></tr>
+            <tr><td>☐</td><td class="mono">QC-4410</td><td>Proximity sensor</td><td>Q4.Photo Sensor</td><td class="num">9</td><td class="num">7</td><td><span class="pill bad">Chưa có</span></td></tr>
+            <tr><td>☐</td><td class="mono">QC-1001</td><td>Cable 5m</td><td>Q4.General Parts</td><td class="num">5</td><td class="num">5</td><td><span class="pill ok">Có</span></td></tr>
+          </table>
+          <span class="btn">Đưa dòng đã chọn vào EBOM chung</span> <span class="btn">… vào phần riêng của EM No đã xuất</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h4>Sửa ở cột Chung</h4>Mọi EM No chưa có phần riêng cho dòng đó đổi theo. Trước khi lưu hiện số EM No, line bị ảnh hưởng.</div>
+    <div class="card"><h4>Sửa ở ô một EM No</h4>Tạo phần riêng cho EM No đó, bắt buộc lý do. Đặt lại bằng giá trị chung thì phần riêng tự mất.</div>
+    <div class="card"><h4>Đưa lên chung</h4>Chọn nhiều EM No có cùng phần riêng (cải tiến đồng loạt) → gộp thành EBOM chung.</div>
+    <div class="card"><h4>Dòng nhiều mã</h4>"Thêm mã thay thế" đưa mã mới vào cùng dòng, số lượng giữ nguyên, tính chung. Mã cũ đánh dấu "ngừng · dùng hết tồn".</div>
+    <div class="card"><h4>Gõ Q-Code</h4>Tra danh mục; chưa có thì tra EMS. Mã không tồn tại: từ chối. Stop PO, disuse: cảnh báo.</div>
+    <div class="card"><h4>Lịch sử / Hoàn tác</h4>Xem mọi lần lưu; <b>hoàn tác cả một lần lưu</b> (ghi thành lần lưu mới, lý do <code>CORRECTION</code>).</div>
+    <div class="card"><h4>Gợi ý cấu trúc</h4>Mục "EM No chưa có cấu trúc": nhóm gợi ý, mỗi nhóm có Nhận / Đổi tên / Tách / Gộp vào cấu trúc có sẵn.</div>
+    <div class="card"><h4>Ô đã xuất kho</h4>Chỉ tải khi requestor bấm (không tự chạy). Giúp nhớ máy có phụ tùng gì khi không còn EBOM gốc.</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>Giao diện – tab Tiến độ</h2>
+  <p>Đo <b>độ phủ tối thiểu</b> theo loại bắt buộc. Mỗi EM No có một trạng thái:</p>
+  <p><span class="pill grey">Chưa có cấu trúc</span> → <span class="pill grey">Chưa khai tối thiểu</span> → <span class="pill bad">Thiếu (liệt kê loại thiếu)</span> → <span class="pill ok">Đủ</span></p>
+  <p><b>Line sẵn sàng</b> khi mọi EM No của line đều <span class="pill ok">Đủ</span>.</p>
+  <div class="mock">
+    <div class="bar"><span class="tab">Đăng ký</span><span class="tab on">Tiến độ</span><span style="flex:1"></span><span class="sel">Nhóm theo: Line ▾</span><span class="sel">Phụ trách: Tất cả ▾</span><span class="btn">Excel</span></div>
+    <div style="padding:10px 12px">
+      <table>
+        <tr><th>Line</th><th>EM No</th><th>Có cấu trúc</th><th>Đã khai tối thiểu</th><th>Đủ</th><th>Thiếu nhiều nhất</th><th>Trạng thái</th></tr>
+        <tr><td>#201</td><td class="num">96</td><td class="num">90%</td><td class="num">75%</td><td class="num">61%</td><td>Sensor (14)</td><td><span class="pill warn">Đang đăng ký</span></td></tr>
+        <tr><td>#305</td><td class="num">88</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td>—</td><td><span class="pill ok">Sẵn sàng</span></td></tr>
+        <tr><td>#310</td><td class="num">120</td><td class="num">12%</td><td class="num">5%</td><td class="num">3%</td><td>Cable (110)</td><td><span class="pill bad">Mới bắt đầu</span></td></tr>
+      </table>
+      <span style="color:var(--muted)">Bấm một con số để mở danh sách EM No, có nút "Mở trong Đăng ký".</span>
+    </div>
+  </div>
+  <div class="note amber">Tiến độ đo <b>độ phủ</b> (đã khai đủ loại tối thiểu), không đo <b>độ đúng</b>: một mã bất kỳ cũng làm EM No thành "Đủ". Độ đúng được kiểm sau bằng đối chiếu xuất kho (tab Hàng chờ, Dùng sai).</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Lý do khi sửa (bắt buộc)</h2>
+  <table>
+    <tr><th>Mã</th><th>Lý do</th><th>Phải ghi thêm</th><th>Dùng khi</th></tr>
+    <tr><td><code>INITIAL</code></td><td>Đăng ký lần đầu / bổ sung</td><td>—</td><td>Phụ tùng có trên máy từ trước nhưng chưa đăng ký</td></tr>
+    <tr><td><code>IMPROVEMENT</code></td><td>Cải tiến</td><td>Số phiếu hoặc mô tả</td><td>Máy đã thay đổi</td></tr>
+    <tr><td><code>MODEL_CHANGE</code></td><td>Đổi / thêm model</td><td>Model</td><td>Line chạy model mới</td></tr>
+    <tr><td><code>REPLACEMENT</code></td><td>Thêm mã thay thế</td><td>Mã mới</td><td>Mã cũ ngừng; mã mới đăng ký thêm vào cùng dòng</td></tr>
+    <tr><td><code>CORRECTION</code></td><td>Sửa đăng ký sai / hoàn tác</td><td>Ghi chú</td><td>Nhầm mã, nhầm số lượng, gộp cấu trúc sai</td></tr>
+    <tr><td><code>REMOVED</code></td><td>Tháo bỏ</td><td>Ghi chú</td><td>Phụ tùng không còn trên máy; bỏ mã cũ đã hết tồn</td></tr>
+  </table>
+  <p>Lịch sử ghi: ai, lúc nào, lý do, số cũ → số mới, cấu trúc hoặc EM No, model. Là nguồn cho báo cáo "đăng ký sai" sau này (nhiều <code>CORRECTION</code> ở một cấu trúc).</p>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Mã thay thế – đăng ký thêm, cùng dòng</h2>
+  <p>Theo quyết định: mã mới <b>đăng ký thêm</b>, mã cũ giữ lại vì kho có thể còn tồn.</p>
+  <table>
+    <tr><th>Cách</th><th>EBOM</th><th>Sau này kiểm tra mua quá</th></tr>
+    <tr><td>Thêm thành <b>dòng mới</b></td><td>QC-2001 × 1 và QC-2009 × 1 (hai dòng)</td><td><span class="pill bad">Sai</span> được phép mua 2 cái cho vị trí chỉ lắp 1</td></tr>
+    <tr><td><span class="pill new">Đề xuất</span> Thêm vào <b>cùng dòng</b></td><td>Dòng "Fiber sensor" × 1, mã dùng được: QC-2009 (chính), QC-2001 (ngừng · dùng hết tồn)</td><td><span class="pill ok">Đúng</span> hai mã chung số lượng 1</td></tr>
+  </table>
+  <h3>Vòng đời của mã cũ</h3>
+  <ol>
+    <li>Requestor bấm "Thêm mã thay thế" trên dòng → chọn mã mới → lý do <code>REPLACEMENT</code>. Mã mới thành mã chính; mã cũ đánh dấu "ngừng · dùng hết tồn".</li>
+    <li>Khi kiểm tra tối thiểu: cả hai mã đều tính.</li>
+    <li>Khi tồn kho mã cũ về 0, ứng dụng gợi ý bỏ mã cũ khỏi dòng (lý do <code>REMOVED</code>).</li>
+  </ol>
+  <h3>Tự đồng bộ từ nhóm mã thay thế (Replenishment)</h3>
+  <p>Nhóm thay thế đang lưu dạng tài liệu JSON của Replenishment, server khó dựa vào. Đề xuất: bản đầu requestor thêm mã thay thế ngay trên dòng; ứng dụng <b>gợi ý</b> khi mã trong dòng có trong một nhóm thay thế ("QC-2001 có mã thay QC-2009 – thêm vào dòng?"). Tự thêm hàng loạt làm sau, khi nhóm thay thế có bảng riêng.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>Tình huống mẫu</h2>
+  <h3>A. Đăng ký lần đầu một line chưa có gì</h3>
+  <ol>
+    <li>Tiến độ: line #310 "Mới bắt đầu", 214 EM No chưa có cấu trúc.</li>
+    <li>Mở gợi ý cấu trúc → nhận các nhóm đúng, tách nhóm sai.</li>
+    <li>Khai loại bắt buộc (Cable, Sensor) để có thước đo.</li>
+    <li>Ở mỗi cấu trúc, bấm "Tải từ EMS" ở ô đã xuất kho → chọn các mã đúng → đưa vào EBOM chung, lý do <code>INITIAL</code>.</li>
+  </ol>
+  <h3>B. Cải tiến một máy trên line #305</h3>
+  <ol>
+    <li>Ở ô <b>#305·1-1</b>, đổi Cable từ 2 thành 3; ô Sensor bấm "Bỏ". Lý do <code>IMPROVEMENT</code>, phiếu KZ-118.</li>
+    <li>Chỉ EM No này đổi; ô được tô màu, cột hiện ra trong bảng so sánh.</li>
+    <li>Cải tiến lan ra cả line: chọn các EM No → <b>Đưa lên chung</b>.</li>
+  </ol>
+  <h3>C. Mã sensor ngừng sản xuất, kho còn 12 cái</h3>
+  <ol>
+    <li>Dòng "Fiber sensor" → "Thêm mã thay thế" QC-2009, lý do <code>REPLACEMENT</code>. Áp dụng cho mọi EM No dùng dòng này.</li>
+    <li>Dòng hiện QC-2009 (chính) và QC-2001 (ngừng · dùng hết tồn 12). Số lượng giữ 1.</li>
+    <li>Khi tồn QC-2001 về 0: gợi ý bỏ QC-2001.</li>
+  </ol>
+  <h3>D. Line #310 chuyển từ model M1 sang M2 (nếu làm lớp model)</h3>
+  <ol>
+    <li>Tab Models: thêm M2 cho #310, bỏ tick M1.</li>
+    <li>Tab EBOM, cấu trúc có phần M1: tab <b>M2</b> → "Tạo từ model M1" → đổi Jig M1 thành Jig M2, lý do <code>MODEL_CHANGE</code>.</li>
+    <li>EM No trên line chạy M2 nhận phần M2; line vẫn chạy M1 giữ phần M1.</li>
+  </ol>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Dữ liệu và ràng buộc (backend)</h2>
+  <table>
+    <tr><th>Bảng</th><th>Cột chính</th><th>Ghi chú</th></tr>
+    <tr><td><code>ebom_structure</code></td><td>id, process_code, name, owner (employee_no), note, updated_at/by</td><td>Một cấu trúc thuộc một công đoạn</td></tr>
+    <tr><td><code>ebom_member</code></td><td>em_no (khoá) → structure_id</td><td>Mỗi EM No tối đa một cấu trúc</td></tr>
+    <tr><td><code>ebom_requirement</code></td><td>id, structure_id, name</td><td>Loại bắt buộc</td></tr>
+    <tr><td><code>ebom_requirement_group</code></td><td>requirement_id, catalog_group</td><td>Một loại gồm nhiều catalog group</td></tr>
+    <tr><td><code>ebom_line</code></td><td>id, structure_id, model_code ('' = chung), qty, name, note</td><td>Một vị trí lắp</td></tr>
+    <tr><td><code>ebom_line_item</code></td><td>line_id, item, is_primary, run_out (ngừng · dùng hết tồn)</td><td>Các mã dùng được của dòng</td></tr>
+    <tr><td><code>ebom_override</code></td><td>em_no, line_id hoặc item (dòng riêng), qty (0 = bỏ), reason, ref</td><td>Phần riêng của EM No</td></tr>
+    <tr><td><code>ebom_log</code></td><td>save_id, at, by, reason, ref, note, đối tượng, giá trị cũ → mới</td><td>Lịch sử, chỉ thêm; <code>save_id</code> để hoàn tác cả lần lưu</td></tr>
+  </table>
+  <h3>Server kiểm tra</h3>
+  <ul>
+    <li>EM No trong cấu trúc phải có trong Equipment và <b>cùng công đoạn</b> với cấu trúc.</li>
+    <li>Mã phải tồn tại (danh mục, hoặc tra EMS); catalog group của loại bắt buộc phải có trong danh mục.</li>
+    <li>Model (nếu làm) phải có trong tab Models cho một line có EM No của cấu trúc.</li>
+    <li>Số lượng dòng &gt; 0 (phần riêng: ≥ 0, 0 là bỏ). Một mã không nằm ở hai dòng của cùng cấu trúc và model. Mỗi dòng có đúng một mã chính.</li>
+    <li>Lưu theo lô, sai một dòng thì không lưu dòng nào; kiểm tra <code>updated_at</code> để hai người không ghi đè nhau.</li>
+    <li>Không xoá được EM No, công đoạn, model đang được EBOM dùng (<code>IN_USE</code>). EM No ngừng hoạt động thì ẩn khỏi tiến độ, không xoá.</li>
+    <li>Phần riêng trùng giá trị chung thì tự xoá khi lưu.</li>
+  </ul>
+  <h3>Kiểm tra tối thiểu</h3>
+  <div class="formula">EM No đủ ⇔ với mỗi loại bắt buộc: EBOM thực có ít nhất một mã thuộc một trong các catalog group của loại</div>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>Quyền và Excel</h2>
+  <div class="grid2">
+    <div class="card"><h4>Quyền</h4>
+      <ul>
+        <li><b>REQUESTOR</b>: sửa cấu trúc thuộc công đoạn của mình (theo People), không phân biệt team.</li>
+        <li><b>ADMIN</b>: sửa tất cả.</li>
+        <li>Role khác: chỉ xem. Server kiểm tra quyền mỗi lần lưu.</li>
+      </ul>
+    </div>
+    <div class="card"><h4>Excel</h4>
+      <ul>
+        <li>Export theo cấu trúc hoặc theo bộ lọc.</li>
+        <li>Template / Import để bước sau (nhiều mã trên một dòng làm file phức tạp).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>Review khách quan</h2>
+  <h3>Điểm mạnh</h3>
+  <ul>
+    <li>Đăng ký dần, có thước đo: đúng với hoàn cảnh không còn EBOM gốc.</li>
+    <li>Sửa một chỗ, đồng bộ nhiều máy: giảm rất nhiều công nhập.</li>
+    <li>Mọi thay đổi có lý do và lịch sử: truy được đăng ký sai.</li>
+  </ul>
+  <h3>Rủi ro và đề xuất</h3>
+  <table>
+    <tr><th>#</th><th>Vấn đề</th><th>Rủi ro</th><th>Đề xuất</th></tr>
+    <tr><td>1</td><td><b>Không có EBOM gốc</b>: requestor phải nhớ máy có gì</td><td class="sev">Cao – đăng ký chậm, thiếu. Rủi ro lớn nhất của dự án.</td><td>Đưa ô <b>"Đã xuất kho 12 tháng qua"</b> vào bản đầu (mục 4).</td></tr>
+    <tr><td>2</td><td>Catalog group chia không theo Cable / Sensor; 45/63 mã là General Parts</td><td class="sev">Cao – nhiều EM No không bao giờ "Đủ", hoặc "Đủ" nhờ mã không liên quan.</td><td><b>Loại bắt buộc</b> gồm nhiều catalog group (mục 2).</td></tr>
+    <tr><td>3</td><td>Mã thay thế thành dòng riêng</td><td class="sev">Cao – kiểm tra mua quá sau này cho phép mua gấp đôi; EBOM đầy mã ngừng.</td><td>Mã thay thế <b>cùng dòng</b>, số lượng chung; vòng đời mã cũ (mục 7).</td></tr>
+    <tr><td>4</td><td>Danh mục hàng trong ứng dụng chưa đủ (63 mã)</td><td class="sev">Trung bình – mã đúng bị từ chối.</td><td>Tra EMS khi mã chưa có; tải đủ danh mục trước khi dùng thật.</td></tr>
+    <tr><td>5</td><td>Requestor tự nhập, không duyệt</td><td class="sev">Trung bình – gộp cấu trúc hay sửa cột Chung sai lan ra hàng chục EM No.</td><td>Xem trước số EM No bị ảnh hưởng; <b>hoàn tác cả lần lưu</b>; báo cáo cấu trúc bị sửa sai nhiều.</td></tr>
+    <tr><td>6</td><td>Tiến độ chỉ đo "đã có mã"</td><td class="sev">Trung bình – đo độ phủ, không đo độ đúng.</td><td>Ghi rõ trên màn hình; độ đúng kiểm sau bằng đối chiếu xuất kho.</td></tr>
+    <tr><td>7</td><td>Bảng so sánh rất rộng (hàng chục EM No)</td><td class="sev">Trung bình – khó đọc, khó thấy máy lệch.</td><td>Mặc định chỉ hiện cột Chung + EM No có phần riêng; gộp các EM No giống chung.</td></tr>
+    <tr><td>8</td><td>Lớp theo model phụ thuộc tab Models</td><td class="sev">Trung bình – Models thiếu/sai thì EBOM thực sai; khó hiểu vì sao.</td><td>Hiện rõ "đang áp model: …" ở mỗi EM No; hoặc <b>hoãn lớp model</b> nếu ít phụ tùng riêng theo model.</td></tr>
+    <tr><td>9</td><td>Nhiều requestor cùng công đoạn</td><td class="sev">Thấp – không rõ ai chịu trách nhiệm, tiến độ không có người theo.</td><td><b>Người phụ trách</b> mỗi cấu trúc; lọc tiến độ theo người phụ trách.</td></tr>
+    <tr><td>10</td><td>Nhóm thay thế lưu dạng tài liệu JSON</td><td class="sev">Thấp – tự đồng bộ tốn công.</td><td>Bản đầu chỉ gợi ý; tự đồng bộ khi nhóm thay thế có bảng riêng.</td></tr>
+    <tr><td>11</td><td>EBOM chỉ trong ứng dụng, EMS có <code>ebomQty</code></td><td class="sev">Thấp – hai nguồn có thể lệch.</td><td>Chấp nhận; có export để đối chiếu; đồng bộ khi có API EBOM của EMS.</td></tr>
+  </table>
+</section>
+
+<section id="s12">
+  <h2><span class="n">12</span>Thứ tự làm</h2>
+  <table>
+    <tr><th>Bước</th><th>Nội dung</th><th>Kiểm tra</th></tr>
+    <tr><td>1</td><td>Backend: bảng, migration, API, kiểm tra, lịch sử, hoàn tác</td><td>pytest, mô phỏng đăng ký trên database trống</td></tr>
+    <tr><td>2</td><td>Tab Đăng ký: cấu trúc + gợi ý nhóm, loại bắt buộc, EBOM chung + phần riêng, dòng nhiều mã, lý do, lịch sử</td><td>vitest các trang</td></tr>
+    <tr><td>3</td><td>Ô "Đã xuất kho 12 tháng qua" (EMS <code>issue_history</code>, tải khi bấm)</td><td>vitest, mô phỏng EMS</td></tr>
+    <tr><td>4</td><td>Tab Tiến độ; Export Excel</td><td>vitest, số liệu khớp backend</td></tr>
+    <tr><td>Sau</td><td>Lớp theo model (nếu hoãn); Excel import; tự đồng bộ nhóm thay thế; Hàng chờ; báo cáo dùng sai / vượt EBOM</td><td>—</td></tr>
+  </table>
+</section>
+
+<section id="s13">
+  <h2><span class="n">13</span>Cần anh quyết</h2>
+  <div class="q"><b>1. Loại bắt buộc gồm nhiều catalog group?</b><br>
+    <span class="rec">Đề xuất: có</span> – vì catalog group thật không chia theo Cable / Sensor (mục 1).</div>
+  <div class="q"><b>2. Mã thay thế nằm cùng dòng, số lượng tính chung?</b><br>
+    <span class="rec">Đề xuất: có</span> – tránh cho phép mua gấp đôi sau này (mục 7).</div>
+  <div class="q"><b>3. Đưa ô "Đã xuất kho 12 tháng qua" vào bản đầu?</b><br>
+    <span class="rec">Đề xuất: có</span> – cách nhanh nhất để có EBOM sát thực tế khi không còn EBOM gốc.</div>
+  <div class="q"><b>4. Lớp EBOM theo model: làm ngay hay hoãn?</b><br>
+    Nếu dây chuyền có ít phụ tùng riêng theo model, hoãn giúp bản đầu đơn giản hơn; nếu đổi model thường xuyên và nhiều jig/nozzle riêng thì nên làm ngay.<br>
+    <span class="rec">Đề xuất: hoãn</span>, trừ khi anh thấy đổi model là việc thường xuyên.</div>
+  <div class="q"><b>5. EBOM theo model áp dụng khi nào?</b> (nếu làm)<br>
+    <span class="rec">Đề xuất: khi model có kế hoạch</span> (tick trong tab Models) trên line của EM No.</div>
+</section>
+
+</main>
+</div>
+<div class="fbbar">
+  <span class="count" id="fbCount">Chưa có ý kiến</span>
+  <button type="button" id="fbCopy">Sao chép</button>
+  <button type="button" id="fbFolder">Chọn thư mục lưu</button>
+  <button type="button" class="primary" id="fbSave">Lưu file ý kiến</button>
+</div>
+<script>
+(() => {
+  const STORE = 'ebom-plan-feedback';
+  const FILE = 'ebom-feedback.md';
+  const data = JSON.parse(localStorage.getItem(STORE) || '{}');
+  const fields = [];
+
+  const textBox = (key, title, label) => {
+    const box = document.createElement('div');
+    box.className = 'fb';
+    box.innerHTML = `<label>${label}</label><textarea placeholder="Nhập ý kiến, chỉnh sửa hoặc câu hỏi…"></textarea>`;
+    const area = box.querySelector('textarea');
+    area.value = data[key]?.note || '';
+    box.classList.toggle('filled', !!area.value.trim());
+    area.addEventListener('input', () => { set(key, title, { note: area.value }); box.classList.toggle('filled', !!area.value.trim()); });
+    fields.push(key);
+    return box;
+  };
+
+  const set = (key, title, patch) => {
+    data[key] = { ...(data[key] || {}), title, ...patch };
+    localStorage.setItem(STORE, JSON.stringify(data));
+    count();
+    autoWrite();
+  };
+
+  // The folder the feedback file is written into: picked once, its handle kept in IndexedDB.
+  const canPickFolder = 'showDirectoryPicker' in window;
+  let folder = null;
+  let writeTimer = 0;
+  const idb = (mode, fn) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('ebom-review', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const req = fn(open.result.transaction('kv', mode).objectStore('kv'));
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    };
+  });
+  const status = (msg) => { document.getElementById('fbCount').textContent = msg; };
+  const granted = async (ask) => {
+    if (!folder) return false;
+    const opts = { mode: 'readwrite' };
+    if ((await folder.queryPermission(opts)) === 'granted') return true;
+    return ask && (await folder.requestPermission(opts)) === 'granted';
+  };
+  const writeFile = async () => {
+    const file = await folder.getFileHandle(FILE, { create: true });
+    const out = await file.createWritable();
+    await out.write(text());
+    await out.close();
+    status(`Đã ghi ${FILE} vào thư mục "${folder.name}" lúc ${new Date().toTimeString().slice(0, 5)}`);
+  };
+  function autoWrite() {
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(async () => {
+      try { if (await granted(false)) await writeFile(); } catch (e) { status(`Không ghi được file: ${e.message}`); }
+    }, 800);
+  }
+  async function pickFolder() {
+    folder = await window.showDirectoryPicker({ id: 'ebom-review', mode: 'readwrite' });
+    await idb('readwrite', (s) => s.put(folder, 'folder'));
+    folderLabel();
+  }
+  function folderLabel() {
+    document.getElementById('fbFolder').textContent = folder ? `Thư mục: ${folder.name}` : 'Chọn thư mục lưu';
+  }
+
+  // One comment box at the end of every section, except the decisions (they get their own).
+  document.querySelectorAll('main > section').forEach((sec) => {
+    if (sec.id === 's13') return;
+    const title = sec.querySelector('h2').textContent.trim();
+    sec.appendChild(textBox(sec.id, title, 'Ý kiến của anh về phần này'));
+  });
+
+  // Each decision: agree / disagree / other, plus a note.
+  document.querySelectorAll('#s13 .q').forEach((q, i) => {
+    const key = `q${i + 1}`;
+    const title = q.querySelector('b').textContent.trim();
+    const choice = document.createElement('div');
+    choice.className = 'choice';
+    choice.innerHTML = ['Đồng ý đề xuất', 'Không đồng ý', 'Khác (ghi bên dưới)']
+      .map((v) => `<label><input type="radio" name="${key}" value="${v}"${data[key]?.choice === v ? ' checked' : ''}> ${v}</label>`).join('');
+    choice.addEventListener('change', (e) => set(key, title, { choice: e.target.value }));
+    q.appendChild(choice);
+    q.appendChild(textBox(key, title, 'Ghi chú'));
+  });
+
+  // A free box at the very end.
+  const last = document.createElement('section');
+  last.id = 'sEnd';
+  last.innerHTML = '<h2>Ý kiến chung</h2>';
+  last.appendChild(textBox('sEnd', 'Ý kiến chung', 'Điều gì còn thiếu, cần thêm hoặc bỏ'));
+  document.querySelector('main').appendChild(last);
+
+  function filled() {
+    return Object.entries(data).filter(([, v]) => (v.note || '').trim() || v.choice);
+  }
+  function count() {
+    const n = filled().length;
+    document.getElementById('fbCount').textContent = n ? `${n} mục có ý kiến · đã lưu tự động` : 'Chưa có ý kiến';
+  }
+  function text() {
+    const order = (k) => { const i = fields.indexOf(k); return i < 0 ? 999 : i; };
+    const rows = filled().sort(([a], [b]) => order(a) - order(b));
+    const out = ['# EBOM – ý kiến review', '', `Ngày: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, ''];
+    rows.forEach(([, v]) => {
+      out.push(`## ${v.title}`);
+      if (v.choice) out.push(`- Chọn: ${v.choice}`);
+      if ((v.note || '').trim()) out.push(v.note.trim());
+      out.push('');
+    });
+    return out.join('\n');
+  }
+  document.getElementById('fbCopy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(text());
+    document.getElementById('fbCount').textContent = 'Đã sao chép – dán vào chat';
+  });
+  document.getElementById('fbFolder').addEventListener('click', async () => {
+    if (!canPickFolder) { status('Trình duyệt này không chọn được thư mục: dùng Chrome hoặc Edge'); return; }
+    try { await pickFolder(); await writeFile(); } catch (e) { if (e.name !== 'AbortError') status(`Không ghi được file: ${e.message}`); }
+  });
+  document.getElementById('fbSave').addEventListener('click', async () => {
+    if (canPickFolder) {
+      try {
+        if (!folder) await pickFolder();
+        if (await granted(true)) { await writeFile(); return; }
+        status('Chưa được phép ghi vào thư mục');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        status(`Không ghi được file: ${e.message}`);
+        return;
+      }
+    }
+    // Browsers without folder access: a normal download.
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text()], { type: 'text/markdown;charset=utf-8' }));
+    a.download = FILE;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    document.getElementById('fbCount').textContent = `Đã tải ${FILE} vào thư mục Downloads`;
+  });
+  count();
+  if (canPickFolder) {
+    idb('readonly', (s) => s.get('folder')).then(async (h) => {
+      folder = h || null;
+      folderLabel();
+      if (folder && !(await granted(false))) status('Bấm "Lưu file ý kiến" để cho phép ghi lại vào thư mục');
+    }).catch(() => folderLabel());
+  }
+})();
+</script>
+</body>
+</html>
