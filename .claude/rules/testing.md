@@ -22,3 +22,7 @@ paths:
 - Python pytest by hand: without `-q` (pyproject sets it; a second one hides the summary).
 - A rejected API mock in vitest: `mockRejectedValueOnce`; a lasting `mockRejectedValue` failed the test
   with its error although the component caught it.
+- A backend test that logs in needs a migrated DB (`migrated` fixture or `schema_migrations.upgrade`):
+  `create_all` has no `role_level` rows, so the login fails on a foreign key.
+- A migration test of a dropped table stops at its revision (`upgrade(url, "0035_contacts")`).
+- A Setup page test mocks `useProcurement` (`currentTeam`, `currentProcess`, `teamsList`): `ScopeFilter` reads it.
