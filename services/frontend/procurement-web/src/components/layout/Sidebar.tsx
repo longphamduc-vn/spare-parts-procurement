@@ -1,20 +1,20 @@
 import React from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useAuth } from '../../context/AuthContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 
 import { deliveryRisk } from '../../utils/progress';
 import { NavView } from '../../types';
-import { useAuth } from '../../context/AuthContext';
-import { 
-  Search, 
-  LayoutDashboard, 
-  FileCheck, 
-  Settings, 
-  ChevronLeft, 
-  ChevronRight, 
-  Layers,
+import { BrandLogo } from './BrandLogo';
+import {
+  Search,
+  LayoutDashboard,
+  FileCheck,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
   ShoppingCart,
   Lightbulb,
   Truck,
@@ -22,10 +22,10 @@ import {
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
-  const { 
-    activeView, 
-    setActiveView, 
-    isSidebarCollapsed, 
+  const {
+    activeView,
+    setActiveView,
+    isSidebarCollapsed,
     setIsSidebarCollapsed,
     currentRole,
     currentUser,
@@ -105,8 +105,8 @@ export const Sidebar: React.FC = () => {
   const systemItems: NavItem[] = [
     ...(canOpenSettings
       ? [
-          { id: 'setup' as NavView, label: t('nav.setup', 'Settings'), icon: <Settings className="w-4 h-4" /> },
-        ]
+        { id: 'setup' as NavView, label: t('nav.setup', 'Settings'), icon: <Settings className="w-4 h-4" /> },
+      ]
       : []),
     ...(can.readOps ? [{ id: 'ops' as NavView, label: t('nav.ops', 'Operations'), icon: <Activity className="w-4 h-4" /> }] : []),
   ];
@@ -118,37 +118,55 @@ export const Sidebar: React.FC = () => {
   ].filter((s) => s.items.length > 0);
 
   return (
-    <aside 
-      className={`fixed top-0 left-0 z-40 h-screen bg-surface dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 select-none shadow-sm ${
-        isSidebarCollapsed ? 'w-20' : 'w-64'
-      }`}
+    <aside
+      className={`fixed top-0 left-0 z-40 h-screen bg-surface dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 select-none shadow-sm ${isSidebarCollapsed ? 'w-20' : 'w-64'
+        }`}
     >
       {/* 1. Header & Brand Block */}
       <div className="flex flex-col">
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-              <Layers className="w-5 h-5" />
-            </div>
-            {!isSidebarCollapsed && (
-              <div className="min-w-0">
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100 tracking-tight block truncate">
-                  Procurement Web
-                </span>
-                <span className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 block tracking-wider truncate">
-                  OpsFlow Enterprise
-                </span>
-              </div>
-            )}
-          </div>
+        <div className={`relative h-16 flex items-center border-b border-slate-200 dark:border-slate-800 ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4'}`}>
+          {isSidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(false)}
+              aria-label={t('nav.expandSidebar', 'Expand sidebar')}
+              title={t('nav.expandSidebar', 'Expand sidebar')}
+              className="rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            >
+              <BrandLogo
+                collapsed
+                title={t('nav.appTitle', 'EMS AutoOps')}
+                subtitle={t('nav.appSubtitle', 'EMS Automation')}
+              />
+            </button>
+          ) : (
+            <BrandLogo
+              collapsed={false}
+              title={t('nav.appTitle', 'EMS AutoOps')}
+              subtitle={t('nav.appSubtitle', 'EMS Automation')}
+            />
+          )}
 
-          <button
-            onClick={() => setIsSidebarCollapsed(prev => !prev)}
-            aria-label="Toggle Sidebar"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors dark:text-slate-400"
-          >
-            {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
+          {isSidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(false)}
+              aria-label={t('nav.expandSidebar', 'Expand sidebar')}
+              title={t('nav.expandSidebar', 'Expand sidebar')}
+              className="absolute -right-3 top-5 z-50 w-6 h-6 rounded-full bg-surface dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(true)}
+              aria-label={t('nav.collapseSidebar', 'Collapse sidebar')}
+              className="p-1.5 rounded-lg shrink-0 text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors dark:text-slate-400"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* 2. Navigation Menu */}
@@ -167,11 +185,10 @@ export const Sidebar: React.FC = () => {
                     <button
                       key={item.id}
                       onClick={() => setActiveView(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all relative ${
-                        isActive
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
-                      } ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all relative ${isActive
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+                        } ${isSidebarCollapsed ? 'justify-center px-0' : ''}`}
                       title={isSidebarCollapsed ? item.label : undefined}
                     >
                       <span className="shrink-0">{item.icon}</span>
@@ -200,9 +217,8 @@ export const Sidebar: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsSidebarCollapsed(prev => !prev)}
-          className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${
-            isSidebarCollapsed ? 'justify-center px-0' : ''
-          }`}
+          className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${isSidebarCollapsed ? 'justify-center px-0' : ''
+            }`}
           title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {isSidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}

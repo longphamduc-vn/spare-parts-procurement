@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, ChevronDown, KeyRound, Loader2, LogIn, RefreshCw, ServerCrash, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ChevronDown, KeyRound, Loader2, RefreshCw, ServerCrash, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { setSsoDataMode } from '../../data/dataMode';
 import { useLanguage } from '../../context/LanguageContext';
 import { SsoDiagnosticPanel } from './SsoDiagnosticPanel';
+import { BrandMark } from '../layout/BrandLogo';
 
 /** Page of ems-simulation where the user logged in to the simulated SSO is chosen. */
 const SIMULATED_SSO_UI = `${(import.meta.env.VITE_EMS_SIM_URL || '/ems').replace(/\/$/, '')}/admin/sso/ui`;
@@ -65,7 +66,7 @@ export const LoginScreen: React.FC = () => {
   const { t } = useLanguage();
   const seconds = useCountdown(nextRetryAt);
 
-  const appName = t('nav.appTitle', 'Procurement Web');
+  const appName = t('nav.appTitle', 'EMS AutoOps');
   const windows = config?.mode === 'windows';
   const retryLine =
     seconds !== null ? t('auth.retryIn', 'Checking again in {{seconds}}s', { seconds: String(seconds) }) : null;
@@ -143,7 +144,7 @@ export const LoginScreen: React.FC = () => {
     return (
       <Card>
         <Title
-          icon={<LogIn className="w-5 h-5 text-blue-600" />}
+          icon={<BrandMark className="w-7 h-7 rounded-lg" />}
           title={t('auth.signedOutTitle', 'You are signed out')}
           subtitle={appName}
         />
@@ -159,9 +160,9 @@ export const LoginScreen: React.FC = () => {
   const configHint =
     error?.code === 'SSOID_SOURCE_NOT_CONFIGURED' || error?.code === 'SSOID_NOT_FOUND' || error?.code === 'SSOID_SOURCE_INVALID'
       ? t(
-          'auth.ssoIdHint',
-          'SSO works but the server does not know where to read the ssoId. An administrator must set PROCUREMENT_API_SSO_SSOID_SOURCE (see the SSO diagnostic).',
-        )
+        'auth.ssoIdHint',
+        'SSO works but the server does not know where to read the ssoId. An administrator must set PROCUREMENT_API_SSO_SSOID_SOURCE (see the SSO diagnostic).',
+      )
       : windows
         ? t('auth.windowsHint', 'Sign in with your company Windows account. If the browser asks, enter it as DOMAIN\\name with your Windows password.')
         : null;

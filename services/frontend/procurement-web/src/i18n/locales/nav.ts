@@ -14,8 +14,8 @@ export const nav = {
     requisitionsReviewer: 'Review',
     dashboard: 'Dashboard',
     setup: 'Settings',
-    appTitle: 'Procurement Web',
-    appSubtitle: 'Enterprise Engine',
+    appTitle: 'EMS AutoOps',
+    appSubtitle: 'EMS Automation',
   },
   vi: {
     ops: 'Vận hành',
@@ -32,7 +32,7 @@ export const nav = {
     requisitionsReviewer: 'Duyệt đơn',
     dashboard: 'Dashboard',
     setup: 'Cài đặt',
-    appTitle: 'Hệ Thống Mua Sắm',
-    appSubtitle: 'Enterprise Engine',
+    appTitle: 'EMS AutoOps',
+    appSubtitle: 'Tự động hóa EMS',
   },
 };
