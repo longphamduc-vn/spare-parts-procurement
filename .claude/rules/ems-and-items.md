@@ -24,7 +24,7 @@ paths:
   stock-status only a category or a code list. Check `%` on real EMS first.
 - An EM No's level is its length: 10 characters a machine, 12 a unit, 14 an assembly (its
   description reads machine-unit-assembly, the machine name holding the line number). Element is
-  not an EMS level, only an app label that splits an assembly.
+  not an EMS level and the app keeps none: the user dropped it from equipment and EBOM.
 - Q4 catalog groups (categories) are one flat level; item `model` is the maker's part model, not a
   production model.
 
@@ -35,6 +35,9 @@ paths:
   other site's, with its source) or "—" (`PriceText`).
 - The catalogue is the whole EMS item list (Settings > Items: category list, then each category's
   items). Stored Q-codes may be samples or lookups: never the list to refresh.
+- No code deletes `item` rows (the crawl upserts, EMS lookups insert), so a new table may hold a
+  foreign key to `item.item`. Refer to a category (`item_category`) by `catalog_group_id`: its name
+  may change in EMS and the user calls its `code` not needed.
 - Signed in, `lookupQCode` knows only codes in use: screens judging typed or imported codes read the
   unknown ones first (`useItemCheck`), else real codes show as "not in catalog".
 - Never start a long EMS job (crawl, sync, bulk refresh) myself, even to test: the user starts each
