@@ -10,8 +10,9 @@ code starts only after the user approves the design.
 | `ebom-plan-v2.html` | Review 2, kept for reference (rejected the "common EBOM + overrides" layers). |
 | `ebom-feedback-v2.md` | The user's answers to review 2. |
 | `ebom-feedback.md` | Answers to review 3 (pasted in chat; summarised under "Decided in review 3"). |
-| `ebom-db-v4.html` | Review 4: database structure only (tables, keys, checks, sample rows, migration). |
-| `ebom-db-feedback.md` | Answers to review 4, once the user saves them (localStorage key `ebom-db-v4-feedback`). |
+| `ebom-db-v5.html` | Review 5: database structure after a self-review of review 4 (section 0 lists the 16 fixes). |
+| `ebom-db-feedback-v5.md` | Answers to review 5, once the user saves them (localStorage key `ebom-db-v5-feedback`). |
+| `ebom-db-v4.html` | Review 4, never reviewed; replaced by review 5. |
 
 ## How the user answers
 - Each section of the HTML has a comment box; section 13 has the open decisions (agree / disagree /
@@ -57,24 +58,28 @@ code starts only after the user approves the design.
 1. Process-level codes carry no quantity. Some codes apply to a whole unit or machine (shared by
    many mechanisms): machine/unit rows are real registrations. Matching back to an EM No uses a
    setting: the first assembly of the machine/unit, or the 10/12-char code itself.
-2-4, 6-8. Proposals accepted (required-type default level asked again in review 4).
+2-4, 6-8. Proposals accepted (required-type default level asked again in review 5).
 5. No element at all: no element on EBOM rows, `equipment.element` dropped with its data.
 
-## Open (review 4, `ebom-db-v4.html` section 10)
-1. Scope of the matching setting: per process with a default?
+## Open (review 5, `ebom-db-v5.html` section 10)
+1. Matching setting: a `process` column (default first assembly), added with the matching step?
 2. Default level of required types: machine or assembly?
-3. History as `ebom_save` + `ebom_change` instead of one `ebom_log`?
+3. Rows at a machine/unit count for a required type attached below them?
 4. Integer quantities?
 5. Substitute groups keep today's editors (REQUESTOR, LEC, ADMIN)?
+6. The 16 self-review fixes of section 0?
 
-## Proposed tables (review 4)
-`part_group`, `item_part`, `item_model`, `substitute_group`, `substitute_member`, `ebom_row`
-(`target_code` empty = process, 10/12/14 chars = machine/unit/assembly; no element),
-`ebom_req_type`, `ebom_req_source` (category or `part_group_id`), `ebom_req_target`,
-`ebom_save` + `ebom_change` (history, undo); `app_config` key `ebom-matching`.
+## Proposed tables (review 5)
+Parts (shared): `part_group`, `item_part`, `item_model`, `substitute_group`, `substitute_member`
+(`is_primary`, one per group). EBOM (per process): `ebom_process_item` (process-level codes, no
+quantity), `ebom_row` (`target_code` 10/12/14 chars = machine/unit/assembly, `qty` > 0, no element),
+`ebom_req_type`, `ebom_req_category` (`catalog_group_id` of `item_category`), `ebom_req_part_group`,
+`ebom_req_target`. History: `ebom_save` + `ebom_change` (`process_code` per change, undo).
+`item` rows are never deleted (the crawl only upserts; EMS lookups insert), so new tables use FKs
+to `item.item`, except `substitute_member` (old groups may hold codes never loaded).
 
 ## Next steps
-1. Read `ebom-db-feedback.md` (or the pasted answers) and settle review 4, section 10.
+1. Read `ebom-db-feedback-v5.md` (or the pasted answers) and settle review 5, section 10.
 2. Write the approved design in English as `docs/plans/ebom-plan.md`.
 3. Build in the order of section 12: backend tables + substitute migration + API + tests,
    then the Items tab, the Register tab, the Progress tab, Excel export.

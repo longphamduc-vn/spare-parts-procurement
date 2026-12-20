@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBOM – cấu trúc database (bản review 5)</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569; --line: #e2e8f0;
+    --blue: #2563eb; --blue-soft: #dbeafe; --green: #047857; --green-soft: #d1fae5;
+    --amber: #b45309; --amber-soft: #fef3c7; --rose: #be123c; --rose-soft: #ffe4e6;
+    --violet-soft: #ede9fe; --violet: #6d28d9; --code: #f8fafc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --line: #334155;
+      --blue: #60a5fa; --blue-soft: #1e3a8a; --green: #6ee7b7; --green-soft: #064e3b;
+      --amber: #fcd34d; --amber-soft: #78350f; --rose: #fda4af; --rose-soft: #881337;
+      --violet-soft: #4c1d95; --violet: #c4b5fd; --code: #0f172a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.6 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { display: grid; grid-template-columns: 240px 1fr; gap: 24px; max-width: 1320px; margin: 0 auto; padding: 24px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 13px; }
+  nav a { display: block; padding: 4px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+  nav a:hover { color: var(--blue); border-color: var(--blue); }
+  nav .title { font-weight: 700; color: var(--text); margin: 0 0 8px 10px; }
+  main { min-width: 0; }
+  header.doc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  header.doc h1 { margin: 0 0 4px; font-size: 22px; }
+  header.doc p { margin: 4px 0; color: var(--muted); }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+  h2 { font-size: 17px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; }
+  p { margin: 6px 0 10px; }
+  ul, ol { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+  code { background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .ok { background: var(--green-soft); color: var(--green); }
+  .warn { background: var(--amber-soft); color: var(--amber); }
+  .bad { background: var(--rose-soft); color: var(--rose); }
+  .info { background: var(--blue-soft); color: var(--blue); }
+  .grey { background: var(--line); color: var(--muted); }
+  .new { background: var(--violet-soft); color: var(--violet); }
+  .note { border-left: 3px solid var(--blue); background: var(--blue-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; margin: 10px 0; }
+  .note.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .note.violet { border-color: var(--violet); background: var(--violet-soft); }
+  .formula { font-weight: 600; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; margin: 10px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; }
+  .decided { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; }
+  .decided span:nth-child(odd) { color: var(--green); font-weight: 700; }
+  /* Mock-ups */
+  .mock { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 12px 0; font-size: 12px; }
+  .mock .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--code); flex-wrap: wrap; }
+  .mock .tab { padding: 3px 10px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+  .mock .tab.on { background: var(--blue); color: #fff; }
+  .mock .tab.off { opacity: .5; }
+  .mock .btn { padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line); font-weight: 600; background: var(--surface); }
+  .mock .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .mock .sel { padding: 3px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+  .mock .body { display: grid; grid-template-columns: 250px 1fr; min-height: 300px; }
+  .mock .left { border-right: 1px solid var(--line); padding: 8px; }
+  .mock .item { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; }
+  .mock .item.on { background: var(--blue-soft); }
+  .mock .item small { display: block; color: var(--muted); }
+  .mock .right { padding: 10px 12px; min-width: 0; overflow-x: auto; }
+  .mock .block { margin-bottom: 12px; }
+  .mock .block > b { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+  .mock table { font-size: 12px; margin: 4px 0; }
+  .mock td, .mock th { padding: 4px 8px; white-space: nowrap; }
+  .mock td.num { text-align: right; font-family: Consolas, monospace; }
+  .mock td.diff { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+  .mock td.gone { background: var(--rose-soft); color: var(--rose); text-align: center; }
+  .mock td.common { background: var(--blue-soft); font-weight: 700; }
+  .mock .sub { display: block; color: var(--muted); font-size: 11px; }
+  .mock .hint { border: 1px dashed var(--violet); border-radius: 10px; padding: 8px 10px; background: var(--violet-soft); }
+  .chip { display: inline-block; padding: 1px 8px; margin: 2px; border: 1px solid var(--line); border-radius: 999px; }
+  .flow { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin: 10px 0; }
+  .flow .step { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .flow .step b { display: block; color: var(--blue); }
+  .flow .step.later { opacity: .6; border-style: dashed; }
+  .q { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+  .q .rec { color: var(--green); font-weight: 600; }
+  .layer { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .layer span { padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+  .sev { font-weight: 700; }
+  /* Feedback */
+  .fb { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .fb label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--violet); }
+  .fb textarea { width: 100%; min-height: 56px; margin-top: 4px; padding: 8px 10px; font: inherit; color: var(--text);
+    background: var(--code); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  .fb textarea:focus { outline: 2px solid var(--violet); outline-offset: -1px; }
+  .fb.filled textarea { border-color: var(--violet); }
+  .choice { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 2px; font-size: 13px; }
+  .choice label { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text); font-size: 13px; cursor: pointer; }
+  .fbbar { position: fixed; right: 20px; bottom: 20px; display: flex; gap: 8px; align-items: center; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(15,23,42,.2); z-index: 10; font-size: 12px; }
+  .fbbar button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+  .fbbar button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .fbbar .count { color: var(--muted); }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav { display: none; } .grid2, .mock .body { grid-template-columns: 1fr; } }
+
+  /* Database diagram */
+  .er { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 12px 0; }
+  .er-col { display: flex; flex-direction: column; gap: 8px; }
+  .er-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .tbl { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+  .tbl b { font-family: Consolas, "Cascadia Mono", monospace; }
+  .tbl span:not(.pill) { display: block; color: var(--muted); font-family: Consolas, monospace; font-size: 11px; }
+  .tbl.new { border-color: var(--violet); background: var(--violet-soft); }
+  .tbl.chg { border-color: var(--amber); }
+  .tbl .del { text-decoration: line-through; color: var(--rose) !important; }
+  .muted { color: var(--muted); }
+  table.cols td:first-child { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; white-space: nowrap; }
+  pre.code { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: 12px Consolas, monospace; }
+  @media (max-width: 1200px) { .er { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) { .er { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="title">Nội dung</div>
+  <a href="#s0">0. Tự review bản 4</a>
+  <a href="#s1">1. Đã chốt</a>
+  <a href="#s2">2. Sơ đồ tổng thể</a>
+  <a href="#s3">3. Bảng hiện có thay đổi</a>
+  <a href="#s4">4. Bảng Phụ tùng</a>
+  <a href="#s5">5. Bảng EBOM</a>
+  <a href="#s6">6. Lịch sử và hoàn tác</a>
+  <a href="#s7">7. Kiểm tra khi lưu</a>
+  <a href="#s8">8. Dữ liệu mẫu</a>
+  <a href="#s9">9. Migration</a>
+  <a href="#sQ">10. Cần anh quyết</a>
+</nav>
+<main>
+
+<header class="doc">
+  <h1>EBOM – cấu trúc database</h1>
+  <p>Bản review 5, chưa code. Bản 4 được tự review lại, đối chiếu với code hiện có. Bản 4 chưa được review nên bản này thay hẳn bản 4; màn hình không đổi.</p>
+  <p>Ký hiệu: <span class="pill new">Mới</span> bảng mới · <span class="pill warn">Đổi</span> bảng hiện có bị sửa ·
+    <b>PK</b> khoá chính · <b>FK</b> khoá ngoại · <b>(#n)</b> điểm thứ n của mục 0.</p>
+</header>
+
+<section id="s0">
+  <h2><span class="n">0</span>Tự review bản 4: vấn đề và cách sửa</h2>
+  <p>Đối chiếu bản 4 với code: database là SQLite (đã bật khoá ngoại); EM No luôn 14 ký tự và số line nằm ở ký tự 7–8, nên mỗi máy và unit chỉ thuộc một line; bước tải danh mục không bao giờ xoá dòng <code>item</code>; 48 category đã có trong bảng <code>item_category</code>.</p>
+  <table>
+    <tr><th>#</th><th>Mức</th><th>Vấn đề ở bản 4</th><th>Sửa trong bản 5</th></tr>
+    <tr><td>1</td><td><span class="pill bad">Cao</span></td><td>Dòng EBOM lưu mã đã nhập. Bỏ một mã khỏi nhóm thay thế (ví dụ mã cũ đã dùng hết tồn) thì mọi dòng đang lưu mã đó chỉ còn hiện mã cũ, mất mã mới.</td><td>Bỏ mã khỏi nhóm mà còn dòng EBOM lưu mã đó: yêu cầu lưu phải nói rõ từng dòng <b>chuyển sang mã chính</b> hay <b>giữ mã cũ</b>. Nếu không nói rõ thì server từ chối. Các dòng đó ghi vào cùng lần lưu.</td></tr>
+    <tr><td>2</td><td><span class="pill bad">Cao</span></td><td>Một lần lưu có thể chạm nhiều công đoạn (sửa nhóm thay thế kéo theo dòng EBOM của nhiều công đoạn), nhưng <code>ebom_log</code> / <code>ebom_save</code> chỉ có một <code>process_code</code>. Lịch sử theo công đoạn và việc kiểm quyền vì thế sai.</td><td><code>process_code</code> chuyển xuống từng thay đổi (<code>ebom_change</code>).</td></tr>
+    <tr><td>3</td><td><span class="pill bad">Cao</span></td><td>Chỉ chặn xoá EM No đang là đối tượng. Xoá EM No cuối cùng của một máy/unit (dòng cấp máy/unit thành mồ côi), hay đổi công đoạn của EM No (dòng EBOM nằm sai công đoạn) vẫn lọt.</td><td>Settings › Equipment chặn (<code>IN_USE</code>) cả hai trường hợp (mục 3).</td></tr>
+    <tr><td>4</td><td><span class="pill bad">Cao</span></td><td>Chặn xoá model đang gắn cho mã. Người sửa tab Models khi đó buộc phải sửa dữ liệu dùng chung của mọi công đoạn.</td><td>Không chặn. Cảnh báo "Model_D201 gắn cho N mã nhưng không còn trên line nào".</td></tr>
+    <tr><td>5</td><td><span class="pill bad">Cao</span></td><td>Loại bắt buộc lưu tên category bằng chữ. EMS đổi tên category thì loại bắt buộc thôi khớp mà không ai biết.</td><td>Lưu <code>catalog_group_id</code> (ví dụ 976) của bảng <code>item_category</code>. Màn hình hiện tên; so khớp mã vẫn theo tên hiện tại của category. Không dùng cột code (QDAB0408) vì anh đã nói cột này không cần.</td></tr>
+    <tr><td>6</td><td><span class="pill warn">TB</span></td><td><code>ebom_row</code> gộp hai thứ khác nhau: "mã của công đoạn" (danh sách việc, không số lượng) và mã lắp trên cơ cấu. Mọi truy vấn phải nhớ loại trừ <code>target_code</code> rỗng, và <code>qty</code> phải cho trống.</td><td>Tách bảng <code>ebom_process_item</code>. <code>ebom_row</code> luôn có đối tượng và số lượng &gt; 0.</td></tr>
+    <tr><td>7</td><td><span class="pill warn">TB</span></td><td><code>ebom_req_source</code>: một bảng cho hai loại nguồn (hai cột có thể trống, ràng buộc "đúng một cột").</td><td>Tách thành <code>ebom_req_category</code> và <code>ebom_req_part_group</code>, khoá chính tự nhiên, không cột trống.</td></tr>
+    <tr><td>8</td><td><span class="pill warn">TB</span></td><td><code>substitute_group.primary_item</code> tham chiếu vòng sang thành viên; database không giữ được điều kiện "mã chính là thành viên".</td><td>Cột <code>is_primary</code> trên <code>substitute_member</code> + chỉ mục duy nhất có điều kiện (mỗi nhóm một mã chính), như <code>person_process.is_default</code>.</td></tr>
+    <tr><td>9</td><td><span class="pill warn">TB</span></td><td>Không đặt khoá ngoại tới <code>item</code> vì "đồng bộ EMS có thể xoá mã". Lý do này sai: bước tải danh mục không xoá dòng nào, còn tra mã từ EMS thì thêm mã vào <code>item</code> trước. Mã không có trong <code>item</code> thì cũng không biết category để tính loại bắt buộc.</td><td>Khoá ngoại tới <code>item</code> cho <code>ebom_row</code>, <code>ebom_process_item</code>, <code>item_part</code>, <code>item_model</code>. Riêng <code>substitute_member</code> không đặt, vì nhóm cũ có thể chứa mã chưa tải về.</td></tr>
+    <tr><td>10</td><td><span class="pill warn">TB</span></td><td>Cột <code>by</code>, <code>at</code> là từ khoá SQL và lệch quy ước của các bảng lịch sử hiện có.</td><td><code>changed_by</code>, <code>changed_at</code>, <code>old_value</code>, <code>new_value</code>, như <code>person_role_log</code> và <code>item_status_history</code>.</td></tr>
+    <tr><td>11</td><td><span class="pill warn">TB</span></td><td>Chưa có quy tắc hoàn tác khi dữ liệu đã bị sửa tiếp sau lần lưu đó: hoàn tác có thể xoá việc của người khác.</td><td>Chỉ hoàn tác khi mọi dòng còn đúng giá trị sau lần lưu; nếu không thì từ chối và liệt kê các dòng đã đổi. Mỗi lần lưu chỉ hoàn tác được một lần.</td></tr>
+    <tr><td>12</td><td><span class="pill grey">Thấp</span></td><td>Cùng một mã (hoặc nhóm thay thế) đăng ký ở máy và ở một assembly của máy đó sẽ bị đếm hai lần khi đối chiếu.</td><td>Cảnh báo khi lưu, không chặn.</td></tr>
+    <tr><td>13</td><td><span class="pill grey">Thấp</span></td><td>Tên nhóm phụ tùng hoặc loại bắt buộc có thể trùng nhau chỉ khác hoa thường ("Cable", "cable").</td><td>Không cho trùng, không phân biệt hoa thường.</td></tr>
+    <tr><td>14</td><td><span class="pill grey">Thấp</span></td><td>Cài đặt đối chiếu dạng JSON <code>byProcess</code> trong <code>app_config</code>: mã công đoạn không được kiểm, công đoạn bị xoá để lại rác. Bản đầu cũng chưa có gì đọc cài đặt này.</td><td>Bỏ khỏi bản đầu. Khi làm đối chiếu thì thêm cột trên bảng <code>process</code> (câu 1).</td></tr>
+    <tr><td>15</td><td><span class="pill grey">Thấp</span></td><td>Bảng nối có <code>created_at</code>/<code>updated_at</code> nhưng không dùng tới.</td><td>Bỏ ở bảng nối, như <code>person_process</code>; lịch sử nằm ở <code>ebom_change</code>.</td></tr>
+    <tr><td>16</td><td><span class="pill grey">Thấp</span></td><td>Độ dài <code>target_code</code> và <code>qty</code> &gt; 0 chỉ do server kiểm.</td><td>Thêm ràng buộc CHECK ngay trong database.</td></tr>
+  </table>
+  <p>Kết quả: 13 bảng mới (bản 4: 11). Có thêm bảng vì tách hai chỗ (#6, #7), nhưng mỗi bảng đơn giản hơn: không còn cột "có thể trống tuỳ trường hợp".</p>
+</section>
+
+<section id="s1">
+  <h2><span class="n">1</span>Đã chốt (bản 3)</h2>
+  <table>
+    <tr><th>Câu</th><th>Quyết định</th><th>Trong database</th></tr>
+    <tr><td>1</td><td>Cấp công đoạn không có số lượng. Có mã chỉ áp cho cả unit hoặc cả máy (dùng chung cho nhiều cơ cấu).</td><td>Dòng cấp máy/unit là đăng ký thật. Cách đối chiếu ngược: câu 1 mục 10.</td></tr>
+    <tr><td>3, 4</td><td>Mọi REQUESTOR và ADMIN sửa phụ tùng dùng chung; mỗi mã tối đa một nhóm phụ tùng.</td><td><code>item_part.item</code> là khoá chính.</td></tr>
+    <tr><td>5</td><td>Bỏ hẳn element.</td><td>Không có element ở đâu; xoá cột <code>equipment.element</code> cùng dữ liệu.</td></tr>
+    <tr><td>6</td><td>Giữ hướng ONE_WAY / TWO_WAY.</td><td><code>substitute_group.direction</code></td></tr>
+    <tr><td>7</td><td>Dòng của mã có model chỉ được tính khi model có kế hoạch trên line.</td><td>Đọc <code>production_model.is_planned</code>.</td></tr>
+    <tr><td>8</td><td>Ghép cơ cấu tương tự theo tên, không lưu.</td><td>Không có bảng nhóm cơ cấu.</td></tr>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Sơ đồ tổng thể</h2>
+  <p>Mũi tên (→) là khoá ngoại. "kiểm" là ràng buộc do server kiểm khi lưu, dùng khi bảng đích không có khoá phù hợp (máy và unit không có bảng riêng; model nằm trong khoá ba cột của <code>production_model</code>).</p>
+  <div class="er">
+    <div class="er-col">
+      <div class="er-h">Bảng hiện có</div>
+      <div class="tbl old"><b>process</b><span>code PK</span></div>
+      <div class="tbl chg"><b>equipment</b> <span class="pill warn">Đổi</span><span>em_no PK (14 ký tự)</span><span>process_code → process</span><span>line_id, machine, unit, assembly</span><span class="del">element</span></div>
+      <div class="tbl old"><b>production_model</b><span>(line_id, process_code, model_code) PK</span><span>is_planned</span></div>
+      <div class="tbl old"><b>item</b><span>item PK, catalog_group</span><span class="muted">không bao giờ bị xoá</span></div>
+      <div class="tbl old"><b>item_category</b><span>code PK, description (tên)</span><span>catalog_group_id · 48 dòng</span></div>
+      <div class="tbl chg"><b>replenishment_doc</b> <span class="pill warn">Đổi</span><span class="del">kind = substitute-group</span></div>
+    </div>
+    <div class="er-col">
+      <div class="er-h">Phụ tùng · dùng chung</div>
+      <div class="tbl new"><b>part_group</b><span>id PK, name</span></div>
+      <div class="tbl new"><b>item_part</b><span>item PK → item</span><span>part_group_id → part_group</span></div>
+      <div class="tbl new"><b>item_model</b><span>(item → item, model_code) PK</span><span>model_code · kiểm production_model</span></div>
+      <div class="tbl new"><b>substitute_group</b><span>id PK, name, direction</span></div>
+      <div class="tbl new"><b>substitute_member</b><span>item PK</span><span>group_id → substitute_group</span><span>is_primary (1 mã/nhóm)</span></div>
+    </div>
+    <div class="er-col">
+      <div class="er-h">EBOM · theo công đoạn</div>
+      <div class="tbl new"><b>ebom_process_item</b><span>(process_code → process,</span><span> item → item) PK</span></div>
+      <div class="tbl new"><b>ebom_row</b><span>id PK</span><span>process_code → process</span><span>target_code · kiểm equipment</span><span>item → item, qty &gt; 0</span></div>
+      <div class="tbl new"><b>ebom_req_type</b><span>id PK, process_code → process</span></div>
+      <div class="tbl new"><b>ebom_req_category</b><span>req_type_id → ebom_req_type</span><span>catalog_group_id · kiểm item_category</span></div>
+      <div class="tbl new"><b>ebom_req_part_group</b><span>req_type_id → ebom_req_type</span><span>part_group_id → part_group</span></div>
+      <div class="tbl new"><b>ebom_req_target</b><span>req_type_id → ebom_req_type</span><span>target_code · kiểm equipment</span></div>
+    </div>
+    <div class="er-col">
+      <div class="er-h">Lịch sử</div>
+      <div class="tbl new"><b>ebom_save</b><span>id PK</span><span>changed_by, changed_at</span><span>reason, note</span><span>undo_of → ebom_save</span></div>
+      <div class="tbl new"><b>ebom_change</b><span>save_id → ebom_save</span><span>process_code, entity, entity_key</span><span>target_code, item</span><span>old_value, new_value</span></div>
+    </div>
+  </div>
+  <div class="note">Đối tượng (<code>target_code</code>): 10 ký tự = máy · 12 = unit · 14 = assembly. Máy và unit là 10 và 12 ký tự đầu của các EM No trong <code>equipment</code>. Line của đối tượng đọc từ ký tự 7–8, như <code>equipment.line_id</code>.</div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>Bảng hiện có thay đổi</h2>
+  <table>
+    <tr><th>Bảng</th><th>Thay đổi</th><th>Ảnh hưởng</th></tr>
+    <tr><td><code>equipment</code></td><td>Xoá cột <code>element</code>. Lưu ở Settings › Equipment chặn (<code>IN_USE</code>) việc xoá EM No hoặc đổi công đoạn của EM No khi: (a) EM No là đối tượng của <code>ebom_row</code> hoặc <code>ebom_req_target</code>; hoặc (b) nó là EM No cuối cùng của một máy/unit đang là đối tượng (#3).</td>
+      <td>Tab Equipment mất cột Element. File import EM No cũ có cột Element: bỏ qua cột đó, không báo lỗi. Dữ liệu element hiện có bị xoá.</td></tr>
+    <tr><td><code>replenishment_doc</code></td><td>Các dòng <code>kind = 'substitute-group'</code> chuyển sang <code>substitute_group</code> + <code>substitute_member</code>, rồi xoá.</td>
+      <td>API nhóm thay thế trả về đúng dạng JSON cũ (primaryCode, codes, direction…), chỉ đổi nguồn đọc. Màn Gợi ý mua không phải sửa.</td></tr>
+    <tr><td><code>item</code></td><td>Không đổi; thành đích khoá ngoại (#9).</td><td>Mã gõ vào được tra từ EMS và thêm vào <code>item</code> trước khi lưu, như màn yêu cầu mua.</td></tr>
+    <tr><td><code>item_category</code></td><td>Không đổi. Loại bắt buộc chọn category từ đây (#5).</td><td>48 category tải ở Settings › Items (<code>common.popup.retrieve_category_code</code>). Bảng này không xoá dòng nào.</td></tr>
+    <tr><td><code>production_model</code></td><td>Không đổi. Xoá model không bị chặn vì <code>item_model</code> (#4).</td><td>Cảnh báo ở tab Phụ tùng khi model của mã không còn trên line nào.</td></tr>
+    <tr><td><code>process</code>, <code>app_config</code></td><td>Bản đầu không đổi (#14).</td><td>Cột cài đặt đối chiếu thêm sau, cùng bước đối chiếu (câu 1).</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Bảng Phụ tùng – dùng chung mọi công đoạn</h2>
+  <p>Bảng có dấu ⏱ có thêm <code>created_at</code>, <code>updated_at</code> và <code>updated_by</code> (mã nhân viên). Bảng nối không có (#15).</p>
+
+  <h3><code>part_group</code> ⏱ <span class="pill new">Mới</span> – nhóm phụ tùng</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>integer</td><td>PK, tự tăng</td><td></td></tr>
+    <tr><td>name</td><td>varchar(100)</td><td>không trống; không trùng, không phân biệt hoa thường (#13)</td><td>Diaphragm Lower, Fiber Sensor…</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td></td></tr>
+  </table>
+
+  <h3><code>item_part</code> ⏱ <span class="pill new">Mới</span> – mã thuộc nhóm phụ tùng nào</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>PK; FK → item.item</td><td>Mỗi mã tối đa một nhóm.</td></tr>
+    <tr><td>part_group_id</td><td>integer</td><td>FK → part_group.id</td><td>Nhóm còn mã thì không xoá được; gộp nhóm thì chuyển mã sang nhóm kia trước.</td></tr>
+  </table>
+
+  <h3><code>item_model</code> <span class="pill new">Mới</span> – production model của mã</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>PK (cùng model_code); FK → item.item</td><td></td></tr>
+    <tr><td>model_code</td><td>varchar(100)</td><td>PK; chọn từ danh sách model của tab Models (kiểm khi lưu)</td><td>Một mã gắn được nhiều model.</td></tr>
+  </table>
+  <p>Mã không có dòng nào ở đây thì dùng cho mọi model. Model sau đó bị xoá khỏi tab Models thì dòng vẫn giữ và có cảnh báo (#4).</p>
+
+  <h3><code>substitute_group</code> ⏱ <span class="pill new">Mới</span> – nhóm mã thay thế</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>varchar(80)</td><td>PK</td><td>Giữ id cũ (<code>grp-s-1</code>…); nhóm mới do server tạo id.</td></tr>
+    <tr><td>name</td><td>varchar(200)</td><td>không trống</td><td></td></tr>
+    <tr><td>direction</td><td>varchar(10)</td><td>CHECK: TWO_WAY | ONE_WAY</td><td>Dùng cho màn Gợi ý mua. Trong EBOM, mọi mã của nhóm tính chung một dòng.</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td></td></tr>
+    <tr><td>version</td><td>integer</td><td>tăng mỗi lần lưu</td><td>Chặn ghi đè khi hai người cùng sửa, như hiện nay.</td></tr>
+    <tr><td>created_by</td><td>varchar(100)</td><td></td><td>Màn hiện tại có hiện người tạo.</td></tr>
+  </table>
+  <p class="muted">Bỏ cột <code>primary_item</code> của bản 4 (#8).</p>
+
+  <h3><code>substitute_member</code> <span class="pill new">Mới</span> – mã trong nhóm thay thế</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>PK; không FK (#9)</td><td>Mỗi mã tối đa một nhóm, như quy tắc hiện nay.</td></tr>
+    <tr><td>group_id</td><td>varchar(80)</td><td>FK → substitute_group.id; xoá nhóm thì xoá theo</td><td></td></tr>
+    <tr><td>is_primary</td><td>boolean</td><td>chỉ mục duy nhất <code>(group_id) WHERE is_primary</code></td><td>Mã chính để mua. Server kiểm mỗi nhóm có đúng một mã chính.</td></tr>
+    <tr><td>sort_order</td><td>integer</td><td></td><td>Giữ thứ tự mã như danh sách cũ.</td></tr>
+  </table>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>Bảng EBOM – theo công đoạn</h2>
+
+  <h3><code>ebom_process_item</code> ⏱ <span class="pill new">Mới</span> – mã của công đoạn (#6)</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>process_code</td><td>varchar(20)</td><td>PK (cùng item); FK → process.code</td><td></td></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>PK; FK → item.item</td><td>Không có số lượng.</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td></td></tr>
+  </table>
+  <p>"Đã đặt ở N cơ cấu" được tính khi đọc: số dòng <code>ebom_row</code> của công đoạn có cùng mã hoặc cùng nhóm thay thế. Mã có N = 0 là việc còn phải làm.</p>
+
+  <h3><code>ebom_row</code> ⏱ <span class="pill new">Mới</span> – một mã lắp trên một đối tượng</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>integer</td><td>PK, tự tăng</td><td></td></tr>
+    <tr><td>process_code</td><td>varchar(20)</td><td>FK → process.code</td><td>Phải đúng công đoạn của các EM No của đối tượng.</td></tr>
+    <tr><td>target_code</td><td>varchar(14)</td><td>CHECK: độ dài 10, 12 hoặc 14 (#16)</td><td>Máy, unit hoặc assembly.</td></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>FK → item.item (#9)</td><td>Mã đã nhập. Các mã khác cùng nhóm thay thế hiện trên cùng dòng khi đọc.</td></tr>
+    <tr><td>qty</td><td>integer</td><td>không trống; CHECK &gt; 0</td><td>Số lượng lắp trên đối tượng (câu 4).</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td></td></tr>
+  </table>
+  <ul>
+    <li>Không trùng <code>(process_code, target_code, item)</code>. Chỉ mục theo <code>item</code> cho chế độ Theo mã và tab Phụ tùng.</li>
+    <li>Một đối tượng chỉ có một dòng cho mỗi nhóm thay thế (server kiểm). Mã không thuộc nhóm nào tính như một nhóm riêng.</li>
+  </ul>
+
+  <h3><code>ebom_req_type</code> ⏱ <span class="pill new">Mới</span> – loại bắt buộc của công đoạn</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>integer</td><td>PK, tự tăng</td><td></td></tr>
+    <tr><td>process_code</td><td>varchar(20)</td><td>FK → process.code</td><td></td></tr>
+    <tr><td>name</td><td>varchar(100)</td><td>không trùng trong công đoạn, không phân biệt hoa thường</td><td>Cable, Sensor, Diaphragm…</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td></td></tr>
+  </table>
+
+  <h3><code>ebom_req_category</code> <span class="pill new">Mới</span> – category của loại (#5, #7)</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>req_type_id</td><td>integer</td><td>PK (cùng catalog_group_id); FK → ebom_req_type.id, xoá theo</td><td></td></tr>
+    <tr><td>catalog_group_id</td><td>varchar(50)</td><td>PK; phải có trong <code>item_category.catalog_group_id</code> (kiểm khi lưu)</td><td>976 → hiện "Q4.Pressure Sensor/Pressure Switch".</td></tr>
+  </table>
+
+  <h3><code>ebom_req_part_group</code> <span class="pill new">Mới</span> – nhóm phụ tùng của loại (#7)</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>req_type_id</td><td>integer</td><td>PK (cùng part_group_id); FK → ebom_req_type.id, xoá theo</td><td></td></tr>
+    <tr><td>part_group_id</td><td>integer</td><td>PK; FK → part_group.id</td><td>Nhóm phụ tùng đang được loại bắt buộc dùng thì không xoá được.</td></tr>
+  </table>
+
+  <h3><code>ebom_req_target</code> <span class="pill new">Mới</span> – loại gắn vào đối tượng</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>req_type_id</td><td>integer</td><td>PK (cùng target_code); FK → ebom_req_type.id, xoá theo</td><td></td></tr>
+    <tr><td>target_code</td><td>varchar(14)</td><td>PK; CHECK độ dài 10, 12 hoặc 14; thuộc công đoạn của loại</td><td>Máy, unit hoặc assembly (câu 2).</td></tr>
+  </table>
+  <div class="formula">Loại R đạt ở đối tượng T ⇔ có một dòng <code>ebom_row</code> d cùng công đoạn, với d.target_code bắt đầu bằng T (T hoặc cấp dưới của T) <span class="pill info">câu 3: hoặc là cấp trên của T</span>; mã của d (hoặc một mã cùng nhóm thay thế) có <code>catalog_group</code> bằng tên một category của R, hoặc thuộc một nhóm phụ tùng của R; và d có hiệu lực: mã không gắn model, hoặc có một model của mã đang có kế hoạch trên line của T, cho công đoạn đó.</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Lịch sử và hoàn tác</h2>
+  <h3><code>ebom_save</code> <span class="pill new">Mới</span> – một lần lưu</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>varchar(36)</td><td>PK (uuid)</td><td></td></tr>
+    <tr><td>changed_by</td><td>varchar(100)</td><td>không trống</td><td>Mã nhân viên (#10).</td></tr>
+    <tr><td>changed_at</td><td>timestamp</td><td>không trống</td><td></td></tr>
+    <tr><td>reason</td><td>varchar(20)</td><td>CHECK: INITIAL | IMPROVEMENT | MODEL_CHANGE | REPLACEMENT | CORRECTION | REMOVED</td><td>Bắt buộc.</td></tr>
+    <tr><td>note</td><td>varchar(1000)</td><td>mặc định ''</td><td>Số phiếu cải tiến…</td></tr>
+    <tr><td>undo_of</td><td>varchar(36), có thể trống</td><td>FK → ebom_save.id; không trùng</td><td>Lần lưu này hoàn tác lần lưu nào; mỗi lần lưu chỉ hoàn tác một lần (#11).</td></tr>
+  </table>
+
+  <h3><code>ebom_change</code> <span class="pill new">Mới</span> – từng thay đổi (chỉ thêm, không sửa, không xoá)</h3>
+  <table class="cols">
+    <tr><th>Cột</th><th>Kiểu</th><th>Ràng buộc</th><th>Ý nghĩa</th></tr>
+    <tr><td>id</td><td>integer</td><td>PK, tự tăng</td><td></td></tr>
+    <tr><td>save_id</td><td>varchar(36)</td><td>FK → ebom_save.id</td><td></td></tr>
+    <tr><td>process_code</td><td>varchar(20)</td><td>mặc định ''</td><td>'' = dữ liệu phụ tùng dùng chung (#2).</td></tr>
+    <tr><td>entity</td><td>varchar(30)</td><td>tên bảng</td><td>ebom_row, ebom_process_item, ebom_req_*, part_group, item_part, item_model, substitute_*</td></tr>
+    <tr><td>entity_key</td><td>varchar(200)</td><td></td><td>Khoá của dòng, ví dụ <code>PA|FABMTL21100101|QC-3104</code>.</td></tr>
+    <tr><td>target_code</td><td>varchar(14)</td><td>mặc định ''</td><td>Để xem lịch sử theo cơ cấu.</td></tr>
+    <tr><td>item</td><td>varchar(50)</td><td>mặc định ''</td><td>Để xem lịch sử theo mã.</td></tr>
+    <tr><td>old_value / new_value</td><td>JSON, có thể trống</td><td></td><td>old trống = thêm mới; new trống = xoá.</td></tr>
+  </table>
+  <p>Chỉ mục: <code>save_id</code>, <code>(process_code, target_code)</code>, <code>item</code>.</p>
+  <div class="note"><b>Hoàn tác</b> một lần lưu: với từng thay đổi của nó, dữ liệu hiện tại phải còn đúng <code>new_value</code>. Nếu có dòng đã bị sửa tiếp thì từ chối và liệt kê các dòng đó. Nếu được, server ghi một lần lưu mới (reason CORRECTION, <code>undo_of</code> = lần lưu cũ) với các thay đổi đảo ngược.</div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Server kiểm tra khi lưu</h2>
+  <h3>Dữ liệu</h3>
+  <ul>
+    <li>Mã và đối tượng được viết hoa, bỏ khoảng trắng thừa. <code>target_code</code> là một EM No của công đoạn, hoặc 10 hay 12 ký tự đầu của một EM No của công đoạn.</li>
+    <li>Mã phải có trong <code>item</code>: ô nhập tra EMS và thêm mã vào <code>item</code> trước. Mã không tồn tại thì từ chối. Mã Stop PO hoặc disuse: cảnh báo, vẫn lưu được.</li>
+    <li>Một đối tượng có tối đa một dòng cho mỗi nhóm thay thế; mỗi công đoạn có tối đa một "mã của công đoạn" cho mỗi nhóm.</li>
+    <li>Cùng mã hoặc cùng nhóm thay thế ở một đối tượng và ở cấp trên hay cấp dưới của nó: cảnh báo (#12).</li>
+    <li><code>item_model.model_code</code> phải có trong tab Models. Category của loại bắt buộc phải có trong <code>item_category</code>.</li>
+  </ul>
+  <h3>Nhóm thay thế (#1)</h3>
+  <ul>
+    <li>Mỗi nhóm có ít nhất một mã và đúng một mã chính.</li>
+    <li>Thêm một mã vào nhóm mà có đối tượng đang có dòng riêng cho hai mã của nhóm: từ chối, kèm danh sách đối tượng cần gộp tay.</li>
+    <li>Bỏ một mã khỏi nhóm (hoặc xoá nhóm) mà còn dòng EBOM lưu mã đó: yêu cầu phải nói rõ từng dòng chuyển sang mã chính hay giữ mã cũ. Các dòng đó ghi vào cùng lần lưu, có thể thuộc nhiều công đoạn.</li>
+  </ul>
+  <h3>Quyền, lý do, xung đột</h3>
+  <ul>
+    <li>Dòng EBOM, mã của công đoạn, loại bắt buộc: REQUESTOR của công đoạn (theo <code>person_process</code>) hoặc ADMIN. Phụ tùng dùng chung: mọi REQUESTOR và ADMIN. Nhóm thay thế: câu 5. Dòng EBOM của công đoạn khác bị kéo theo khi sửa nhóm thay thế (#1) đi theo quyền sửa nhóm; trước khi lưu, màn hình liệt kê các công đoạn bị ảnh hưởng.</li>
+    <li>Bắt buộc có lý do. Lưu theo lô như Settings: sai một dòng thì không lưu dòng nào; dòng đã bị người khác sửa từ lúc đọc (<code>updated_at</code>, nhóm thay thế: <code>version</code>) thì từ chối. Ở bảng nối: thêm cặp đã có hoặc xoá cặp không còn cũng bị từ chối.</li>
+  </ul>
+  <h3>Ở màn hình khác</h3>
+  <ul>
+    <li>Settings › Equipment: chặn xoá hoặc đổi công đoạn của EM No đang được EBOM dùng, kể cả qua máy/unit (#3).</li>
+    <li>Settings › Models: không chặn; tab Phụ tùng cảnh báo model không còn trên line nào (#4).</li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>Dữ liệu mẫu</h2>
+  <p>Công đoạn PA, máy <code>FABMTL2110</code>, unit <code>FABMTL211001</code>, assembly <code>FABMTL21100101</code>, line #201 (ký tự 7–8 = "21").</p>
+  <div class="grid2">
+    <div class="card"><h4><code>ebom_process_item</code></h4>
+      <table class="cols">
+        <tr><th>process_code</th><th>item</th><th>Khi đọc</th></tr>
+        <tr><td>PA</td><td>QC-7700</td><td>chưa đặt (0 cơ cấu)</td></tr>
+        <tr><td>PA</td><td>QC-3104</td><td>đã đặt ở 1 cơ cấu</td></tr>
+      </table></div>
+    <div class="card"><h4>Phụ tùng</h4>
+      <div class="mono">part_group: (1, Diaphragm Lower), (2, Fiber Sensor)<br>
+      item_part: QCAC00001→1, QCAC00002→1, QC-2001→2, QC-2009→2<br>
+      item_model: (QCAC00001, Model_D201), (QCAC00002, Model_D202)<br>
+      substitute_group: (sg-fiber, Fiber sensor, TWO_WAY)<br>
+      substitute_member: (QC-2009, sg-fiber, is_primary ✓), (QC-2001, sg-fiber, ✗)</div></div>
+  </div>
+  <h3><code>ebom_row</code></h3>
+  <table class="cols">
+    <tr><th>id</th><th>process_code</th><th>target_code</th><th>item</th><th>qty</th><th>Ý nghĩa</th></tr>
+    <tr><td>1</td><td>PA</td><td>FABMTL2110</td><td>QC-5001</td><td>2</td><td>Áp cho cả máy</td></tr>
+    <tr><td>2</td><td>PA</td><td>FABMTL211001</td><td>QC-6002</td><td>1</td><td>Áp cho cả unit</td></tr>
+    <tr><td>3</td><td>PA</td><td>FABMTL21100101</td><td>QC-3104</td><td>4</td><td>Vacuum pad ở assembly</td></tr>
+    <tr><td>4</td><td>PA</td><td>FABMTL21100101</td><td>QC-2001</td><td>1</td><td>Hiện cùng QC-2009 (mã chính); số lượng chung là 1</td></tr>
+    <tr><td>5</td><td>PA</td><td>FABMTL21100101</td><td>QCAC00001</td><td>2</td><td>Chỉ tính khi Model_D201 có kế hoạch trên #201 cho PA</td></tr>
+  </table>
+  <h3>Loại bắt buộc</h3>
+  <div class="mono">ebom_req_type: (1, PA, Sensor)<br>
+  ebom_req_category: (1, 976)  → "Q4.Pressure Sensor/Pressure Switch"<br>
+  ebom_req_part_group: (1, 2)  → Fiber Sensor<br>
+  ebom_req_target: (1, FABMTL2110)</div>
+  <p>Sensor đạt ở máy FABMTL2110 nhờ dòng 4: QC-2001 thuộc nhóm Fiber Sensor và nằm ở một assembly của máy.</p>
+  <h3>Bỏ QC-2001 khỏi nhóm khi đã hết tồn (#1)</h3>
+  <div class="mono">ebom_save: (s-9a10…, 10234, 2026-12-21 09:00, REPLACEMENT, "QC-2001 hết tồn")<br>
+  ebom_change: ('', substitute_member, QC-2001, old {group: sg-fiber}, new ∅)<br>
+  ebom_change: (PA, ebom_row, PA|FABMTL21100101|QC-2001, old {qty: 1}, new ∅)<br>
+  ebom_change: (PA, ebom_row, PA|FABMTL21100101|QC-2009, old ∅, new {qty: 1})</div>
+  <p>Dòng 4 chuyển sang QC-2009 vì người lưu chọn "chuyển sang mã chính". Các thay đổi trên ghi chung một lần lưu, nên hoàn tác được cả lần.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Migration</h2>
+  <table>
+    <tr><th>Bước</th><th>Việc</th></tr>
+    <tr><td>1</td><td>Tạo 13 bảng: <code>part_group</code>, <code>item_part</code>, <code>item_model</code>, <code>substitute_group</code>, <code>substitute_member</code>, <code>ebom_process_item</code>, <code>ebom_row</code>, <code>ebom_req_type</code>, <code>ebom_req_category</code>, <code>ebom_req_part_group</code>, <code>ebom_req_target</code>, <code>ebom_save</code>, <code>ebom_change</code>.</td></tr>
+    <tr><td>2</td><td>Chép mỗi tài liệu <code>substitute-group</code> sang <code>substitute_group</code> (id, name, direction, note, createdBy, version) và <code>substitute_member</code> (codes theo thứ tự, <code>is_primary</code> = primaryCode), rồi xoá các tài liệu đó. Test đối chiếu trước và sau: cùng số nhóm, cùng mã, cùng mã chính, API trả cùng JSON.</td></tr>
+    <tr><td>3</td><td>Xoá cột <code>equipment.element</code>. SQLite chép lại bảng (batch mode của Alembic, như các migration trước).</td></tr>
+    <tr><td>4</td><td>Dữ liệu mẫu: bỏ element khỏi <code>equipment.json</code> (530 EM No đang có element); thêm vài dòng EBOM, nhóm phụ tùng và loại bắt buộc.</td></tr>
+  </table>
+  <p>Một file migration nối tiếp <code>0047_drop_person_category</code>. Downgrade xoá 13 bảng, đưa nhóm thay thế về JSON và tạo lại cột element (rỗng).</p>
+</section>
+
+<section id="sQ">
+  <h2><span class="n">10</span>Cần anh quyết</h2>
+  <div class="q"><b>1. Cài đặt đối chiếu (assembly đầu tiên / chính mã máy hay unit): đặt ở đâu, làm khi nào?</b><br>
+    <span class="rec">Đề xuất: mỗi công đoạn một giá trị (cột trên bảng <code>process</code>, mặc định "assembly đầu tiên"), thêm cùng bước đối chiếu (Hàng chờ, Dùng sai), không thêm ở bản đầu.</span> Nếu cần chọn riêng cho từng mã thì thay bằng cột trên <code>ebom_row</code>.</div>
+  <div class="q"><b>2. Loại bắt buộc mặc định gắn ở cấp nào?</b> (ở bản 3 anh có ghi "assembly")<br>
+    <span class="rec">Đề xuất: mặc định cấp máy, gắn được ở unit và assembly.</span> Gắn ở máy: đạt khi bất kỳ chỗ nào trong máy có mã. Gắn ở assembly: phải có ở đúng assembly đó.</div>
+  <div class="q"><b>3. Loại bắt buộc gắn ở assembly hay unit: mã đăng ký ở cấp trên (máy, unit) có được tính không?</b><br>
+    <span class="rec">Đề xuất: có.</span> Theo câu 1 bản 3, mã ở cấp máy/unit là dùng chung cho các cơ cấu bên dưới. Nếu không tính, assembly dùng mã chung của máy sẽ luôn bị báo thiếu.</div>
+  <div class="q"><b>4. Số lượng là số nguyên?</b><br>
+    <span class="rec">Đề xuất: số nguyên.</span> Nếu có phụ tùng tính theo mét hoặc lít (cable, ống) thì cần số thập phân.</div>
+  <div class="q"><b>5. Ai sửa nhóm thay thế?</b><br>
+    <span class="rec">Đề xuất: giữ như hiện nay (REQUESTOR, LEC, ADMIN)</span>, để màn Gợi ý mua không đổi quyền. Nhóm phụ tùng và model của mã: REQUESTOR và ADMIN.</div>
+  <div class="q"><b>6. Đồng ý 16 điểm sửa ở mục 0?</b><br>
+    <span class="rec">Đề xuất: đồng ý.</span> Không đồng ý điểm nào thì ghi số điểm ở ô ghi chú.</div>
+</section>
+
+</main>
+</div>
+
+<div class="fbbar">
+  <span class="count" id="fbCount">Chưa có ý kiến</span>
+  <button type="button" id="fbCopy">Sao chép</button>
+  <button type="button" id="fbFolder">Chọn thư mục lưu</button>
+  <button type="button" class="primary" id="fbSave">Lưu file ý kiến</button>
+</div>
+<script>
+(() => {
+  const STORE = 'ebom-db-v5-feedback';
+  const FILE = 'ebom-db-feedback-v5.md';
+  const data = JSON.parse(localStorage.getItem(STORE) || '{}');
+  const fields = [];
+
+  const textBox = (key, title, label) => {
+    const box = document.createElement('div');
+    box.className = 'fb';
+    box.innerHTML = `<label>${label}</label><textarea placeholder="Nhập ý kiến, chỉnh sửa hoặc câu hỏi…"></textarea>`;
+    const area = box.querySelector('textarea');
+    area.value = data[key]?.note || '';
+    box.classList.toggle('filled', !!area.value.trim());
+    area.addEventListener('input', () => { set(key, title, { note: area.value }); box.classList.toggle('filled', !!area.value.trim()); });
+    fields.push(key);
+    return box;
+  };
+
+  const set = (key, title, patch) => {
+    data[key] = { ...(data[key] || {}), title, ...patch };
+    localStorage.setItem(STORE, JSON.stringify(data));
+    count();
+    autoWrite();
+  };
+
+  // The folder the feedback file is written into: picked once, its handle kept in IndexedDB.
+  const canPickFolder = 'showDirectoryPicker' in window;
+  let folder = null;
+  let writeTimer = 0;
+  const idb = (mode, fn) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('ebom-review', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const req = fn(open.result.transaction('kv', mode).objectStore('kv'));
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    };
+  });
+  const status = (msg) => { document.getElementById('fbCount').textContent = msg; };
+  const granted = async (ask) => {
+    if (!folder) return false;
+    const opts = { mode: 'readwrite' };
+    if ((await folder.queryPermission(opts)) === 'granted') return true;
+    return ask && (await folder.requestPermission(opts)) === 'granted';
+  };
+  const writeFile = async () => {
+    const file = await folder.getFileHandle(FILE, { create: true });
+    const out = await file.createWritable();
+    await out.write(text());
+    await out.close();
+    status(`Đã ghi ${FILE} vào thư mục "${folder.name}" lúc ${new Date().toTimeString().slice(0, 5)}`);
+  };
+  function autoWrite() {
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(async () => {
+      try { if (await granted(false)) await writeFile(); } catch (e) { status(`Không ghi được file: ${e.message}`); }
+    }, 800);
+  }
+  async function pickFolder() {
+    folder = await window.showDirectoryPicker({ id: 'ebom-review', mode: 'readwrite' });
+    await idb('readwrite', (s) => s.put(folder, 'folder'));
+    folderLabel();
+  }
+  function folderLabel() {
+    document.getElementById('fbFolder').textContent = folder ? `Thư mục: ${folder.name}` : 'Chọn thư mục lưu';
+  }
+
+  // One comment box at the end of every section, except the decisions (they get their own).
+  document.querySelectorAll('main > section').forEach((sec) => {
+    if (sec.id === 'sQ') return;
+    const title = sec.querySelector('h2').textContent.trim();
+    sec.appendChild(textBox(sec.id, title, 'Ý kiến của anh về phần này'));
+  });
+
+  // Each decision: agree / disagree / other, plus a note.
+  document.querySelectorAll('#sQ .q').forEach((q, i) => {
+    const key = `q${i + 1}`;
+    const title = q.querySelector('b').textContent.trim();
+    const choice = document.createElement('div');
+    choice.className = 'choice';
+    choice.innerHTML = ['Đồng ý đề xuất', 'Không đồng ý', 'Khác (ghi bên dưới)']
+      .map((v) => `<label><input type="radio" name="${key}" value="${v}"${data[key]?.choice === v ? ' checked' : ''}> ${v}</label>`).join('');
+    choice.addEventListener('change', (e) => set(key, title, { choice: e.target.value }));
+    q.appendChild(choice);
+    q.appendChild(textBox(key, title, 'Ghi chú'));
+  });
+
+  // A free box at the very end.
+  const last = document.createElement('section');
+  last.id = 'sEnd';
+  last.innerHTML = '<h2>Ý kiến chung</h2>';
+  last.appendChild(textBox('sEnd', 'Ý kiến chung', 'Điều gì còn thiếu, cần thêm hoặc bỏ'));
+  document.querySelector('main').appendChild(last);
+
+  function filled() {
+    return Object.entries(data).filter(([, v]) => (v.note || '').trim() || v.choice);
+  }
+  function count() {
+    const n = filled().length;
+    document.getElementById('fbCount').textContent = n ? `${n} mục có ý kiến · đã lưu tự động` : 'Chưa có ý kiến';
+  }
+  function text() {
+    const order = (k) => { const i = fields.indexOf(k); return i < 0 ? 999 : i; };
+    const rows = filled().sort(([a], [b]) => order(a) - order(b));
+    const out = ['# EBOM – ý kiến review cấu trúc database (bản 5)', '', `Ngày: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`, ''];
+    rows.forEach(([, v]) => {
+      out.push(`## ${v.title}`);
+      if (v.choice) out.push(`- Chọn: ${v.choice}`);
+      if ((v.note || '').trim()) out.push(v.note.trim());
+      out.push('');
+    });
+    return out.join('\n');
+  }
+  document.getElementById('fbCopy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(text());
+    document.getElementById('fbCount').textContent = 'Đã sao chép – dán vào chat';
+  });
+  document.getElementById('fbFolder').addEventListener('click', async () => {
+    if (!canPickFolder) { status('Trình duyệt này không chọn được thư mục: dùng Chrome hoặc Edge'); return; }
+    try { await pickFolder(); await writeFile(); } catch (e) { if (e.name !== 'AbortError') status(`Không ghi được file: ${e.message}`); }
+  });
+  document.getElementById('fbSave').addEventListener('click', async () => {
+    if (canPickFolder) {
+      try {
+        if (!folder) await pickFolder();
+        if (await granted(true)) { await writeFile(); return; }
+        status('Chưa được phép ghi vào thư mục');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        status(`Không ghi được file: ${e.message}`);
+        return;
+      }
+    }
+    // Browsers without folder access: a normal download.
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text()], { type: 'text/markdown;charset=utf-8' }));
+    a.download = FILE;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    document.getElementById('fbCount').textContent = `Đã tải ${FILE} vào thư mục Downloads`;
+  });
+  count();
+  if (canPickFolder) {
+    idb('readonly', (s) => s.get('folder')).then(async (h) => {
+      folder = h || null;
+      folderLabel();
+      if (folder && !(await granted(false))) status('Bấm "Lưu file ý kiến" để cho phép ghi lại vào thư mục');
+    }).catch(() => folderLabel());
+  }
+})();
+</script>
+</body>
+</html>
