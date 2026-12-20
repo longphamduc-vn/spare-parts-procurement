@@ -1,0 +1,273 @@
+{
+  "items": [
+    {
+      "item": "QCAD91015",
+      "item_desc": "Vacuum Pad(except Robot) ** ZP2-B08MBN, MAKER-03, Shape:CIRCLE, Thickness:9mm, Material:NBR, Robot Maker:, Application:GLASS ADSORB, Remark:, Pad Area:9mm",
+      "catalog_group": "Q4.Vacuum Pad(except Robot)",
+      "category_code": "QCAD0902",
+      "maker": "MAKER-03",
+      "model": "ZP2-B08MBN",
+      "inventory_item_id": "500004"
+    },
+    {
+      "item": "QCAD20056",
+      "item_desc": "Pneumatic Cylinder ** CDQ2YA32-30DCM, MAKER-03, Inner Diameter:32㎜",
+      "catalog_group": "Q4.Pneumatic Cylinder",
+      "category_code": "QCAD1102",
+      "maker": "MAKER-03",
+      "model": "CDQ2YA32-30DCM",
+      "inventory_item_id": "500019"
+    },
+    {
+      "item": "QDAC77617",
+      "item_desc": "Power Supply ** BACK-UPS-RS500, MAKER-31, Rating Power:300W, Output Voltage:, Output Current:, Input Supply Voltage:220VDC, Addition Specification:, Remark:UPS CATEGORY PART",
+      "catalog_group": "Q4.Power Supply",
+      "category_code": "QDAC0304",
+      "maker": "MAKER-31",
+      "model": "BACK-UPS-RS500",
+      "inventory_item_id": "500009"
+    },
+    {
+      "item": "QCAF97636",
+      "item_desc": "Gas Filter ** ZFC100-06, MAKER-03, Type:, Material Of Media:PVF, Material Of O-Ring:NBR, Pore Size:10㎛, Remark:, Rating:",
+      "catalog_group": "Q4.Gas Filter",
+      "category_code": "QCAF1305",
+      "maker": "MAKER-03",
+      "model": "ZFC100-06",
+      "inventory_item_id": "500021"
+    },
+    {
+      "item": "QCAB22783",
+      "item_desc": "Shaft ** NAPFTH-1.5A-10-K, MAKER-17, Material:STAINLESS, Length:57mm, Shape:, Remark:, Detail Outside Diameter(mm):",
+      "catalog_group": "Q4.Shaft",
+      "category_code": "QCAB0601",
+      "maker": "MAKER-17",
+      "model": "NAPFTH-1.5A-10-K",
+      "inventory_item_id": "500018"
+    },
+    {
+      "item": "QCAC25569",
+      "item_desc": "Solenoid Valve ** VX244BZ2AXB, MAKER-03, Voltage:24VDC, The Diameter Of A Pipe:, Wiring Method:DIN TYPE TERMINAL, Conversion Method:2PORT 2WAY NORMAL OPEN, Remark:",
+      "catalog_group": "Q4.Solenoid Valve",
+      "category_code": "QCAC1408",
+      "maker": "MAKER-03",
+      "model": "VX244BZ2AXB",
+      "inventory_item_id": "500003"
+    },
+    {
+      "item": "QDAE38107",
+      "item_desc": "Back Light ** DGBS-210170W-12, MAKER-16, Face Width:210mm, Power Rating:0, Length:170mm, Input Supply Voltage:12VDC, Type:LED, Remark:",
+      "catalog_group": "Q4.Back Light",
+      "category_code": "QDAE0102",
+      "maker": "MAKER-16",
+      "model": "DGBS-210170W-12",
+      "inventory_item_id": "500012"
+    },
+    {
+      "item": "QDAE31556",
+      "item_desc": "LED Lamp ** WL-DGBS-4723RC-12, MAKER-06, Voltage Rating:12VDC, Material:ALUMINUM, Color:, Temperature Rating:, Insulation Resistance:, Lighting Color:RED, Rating Turn On An Electric Current:4",
+      "catalog_group": "Q4.LED Lamp",
+      "category_code": "QDAE0109",
+      "maker": "MAKER-06",
+      "model": "WL-DGBS-4723RC-12",
+      "inventory_item_id": "500016"
+    },
+    {
+      "item": "QDAG70100",
+      "item_desc": "Network Hardware ** HG25008T1, MAKER-19, Application:SWITCHING HUB, Remark:",
+      "catalog_group": "Q4.Network Hardware",
+      "category_code": "QDAG0209",
+      "maker": "MAKER-19",
+      "model": "HG25008T1",
+      "inventory_item_id": "500017"
+    },
+    {
+      "item": "QCAB92953",
+      "item_desc": "Timing Belt ** ER13106A-BB-P01, MAKER-22, Thickness(mm):4.8mm, Material:PU, Pitch(mm):12.7mm, Width(mm):0, Length(mm):7442.2mm, Belt Type:RING SHAPE, Number of Teeth(EA):586EA, Remark:",
+      "catalog_group": "Q4.Timing Belt",
+      "category_code": "QCAB0202",
+      "maker": "MAKER-22",
+      "model": "",
+      "inventory_item_id": "500037"
+    },
+    {
+      "item": "QCAD04933",
+      "item_desc": "Conveyor Roller ** GIE-22VH2-CPC-RL-01, MAKER-25, Length(mm):853mm, Outside Diameter(mm):60mm, Inside Diameter(mm):, Material:S45C+ELECTROLESS NICKEL PLATING, Remark:",
+      "catalog_group": "Q4.Conveyor Roller",
+      "category_code": "",
+      "maker": "MAKER-25",
+      "model": "",
+      "inventory_item_id": "500044"
+    },
+    {
+      "item": "QCAD04224",
+      "item_desc": "Guide Roller ** 5026141BD19, ACME PRI, Type:, Width(mm):10mm, Inside Diameter(mm):9mm, Material:STAINLESS303, Remark:, Outside Diameter(mm):13mm",
+      "catalog_group": "Q4.Guide Roller",
+      "category_code": "",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventory_item_id": "500027"
+    },
+    {
+      "item": "QCAD09272",
+      "item_desc": "Guide Roller ** 3-FS14008-008-E006D, ACME PRI, Type:, Face Width:45mm, Inner Diameter:15mm, Material:STAINLESS304+URETHANE, Remark:, Detail Outside Diameter(mm):30mm",
+      "catalog_group": "Q4.Guide Roller",
+      "category_code": "",
+      "maker": "ACME PRI",
+      "model": "",
+      "inventory_item_id": "500034"
+    }
+  ],
+  "parts": {
+    "reason": "INITIAL",
+    "note": "Part groups and models of the sample codes",
+    "part_groups": [
+      {
+        "name": "Vacuum Pad",
+        "note": "Suction pads of buffer stages and heads"
+      },
+      {
+        "name": "Lighting",
+        "note": "Back lights and lamps: each variant serves its models"
+      },
+      {
+        "name": "Guide Roller",
+        "note": ""
+      }
+    ],
+    "item_parts": {
+      "QCAD91015": "Vacuum Pad",
+      "QDAE38107": "Lighting",
+      "QDAE31556": "Lighting",
+      "QCAD04224": "Guide Roller",
+      "QCAD09272": "Guide Roller"
+    },
+    "models": {
+      "QDAE38107": [
+        "Model A1",
+        "Model A2"
+      ],
+      "QDAE31556": [
+        "Model E1"
+      ]
+    }
+  },
+  "saves": [
+    {
+      "process": "PA",
+      "reason": "INITIAL",
+      "note": "First registration of the CLEAN machine of line #201",
+      "codes": [
+        "QCAD91015",
+        "QCAD04933",
+        "QCAD09272"
+      ],
+      "rows": [
+        {
+          "target": "FABMTL2110",
+          "item": "QDAG70100",
+          "qty": 1,
+          "note": "Switching hub of the whole machine"
+        },
+        {
+          "target": "FABMTL211011",
+          "item": "QCAB92953",
+          "qty": 2,
+          "note": "Belts of the whole loading unit"
+        },
+        {
+          "target": "FABMTL21101101",
+          "item": "QCAD91015",
+          "qty": 4
+        },
+        {
+          "target": "FABMTL21101101",
+          "item": "QCAD20056",
+          "qty": 1
+        },
+        {
+          "target": "FABMTL21101101",
+          "item": "QDAE38107",
+          "qty": 2
+        },
+        {
+          "target": "FABMTL21101101",
+          "item": "QDAE31556",
+          "qty": 2,
+          "note": "Only for Model E1, not planned on #201"
+        },
+        {
+          "target": "FABMTL21101102",
+          "item": "QCAD91015",
+          "qty": 4
+        }
+      ],
+      "required_types": [
+        {
+          "name": "Vacuum",
+          "note": "Every CLEAN machine needs its suction pads",
+          "part_groups": [
+            "Vacuum Pad"
+          ],
+          "targets": [
+            "FABMTL2110",
+            "FABMTL61P2"
+          ]
+        },
+        {
+          "name": "Lighting",
+          "part_groups": [
+            "Lighting"
+          ],
+          "targets": [
+            "FABMTL2110"
+          ]
+        }
+      ]
+    },
+    {
+      "process": "PA",
+      "reason": "INITIAL",
+      "note": "Buffer stages of the CLEAN machines of lines #202 to #210",
+      "rows": [
+        {
+          "target": "FABMTL22P20101",
+          "item": "QCAD91015",
+          "qty": 4
+        },
+        {
+          "target": "FABMTL23P20101",
+          "item": "QCAD91015",
+          "qty": 4
+        },
+        {
+          "target": "FABMTL28P20101",
+          "item": "QCAD91015",
+          "qty": 4
+        },
+        {
+          "target": "FABMTL29P20101",
+          "item": "QCAD91015",
+          "qty": 4
+        },
+        {
+          "target": "FABMTL2AP20101",
+          "item": "QCAD91015",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "process": "PA",
+      "reason": "IMPROVEMENT",
+      "note": "IMP-S-0007: an extra valve on buffer stage 1 of line #203",
+      "rows": [
+        {
+          "target": "FABMTL23P20101",
+          "item": "QCAC25569",
+          "qty": 1
+        }
+      ]
+    }
+  ]
+}

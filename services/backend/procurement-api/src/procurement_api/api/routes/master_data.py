@@ -54,7 +54,6 @@ class EquipmentIn(_Row):
     machine: str = Field("", max_length=200)
     unit: str = Field("", max_length=200)
     assembly: str = Field("", max_length=200)
-    element: str = Field("", max_length=300)
     maker: str = Field("", max_length=200)
 
 

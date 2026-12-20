@@ -28,8 +28,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from procurement_api import em_no_code
 from procurement_api import em_no_rules as em_rules
 from procurement_api.auth.sessions import as_utc
+from procurement_api.ebom_targets import LEVEL_OF_LENGTH, used_targets
 from procurement_api.errors import AppError
-from procurement_api.models import Equipment, OrgProcess, PersonProcess, Process, ProductionModel
+from procurement_api.models import (
+    EbomProcessItem,
+    EbomReqType,
+    EbomRow,
+    Equipment,
+    OrgProcess,
+    PersonProcess,
+    Process,
+    ProductionModel,
+)
 from procurement_api.models.org import TEAM
 from procurement_api.org_tree import load as load_org
 
@@ -57,7 +67,7 @@ def _clean_process(r: Row) -> Row:
             "is_active": bool(r.get("is_active", True)), "note": _text(r.get("note"))}
 
 
-_EM_TEXT = ("machine", "unit", "assembly", "element", "maker")
+_EM_TEXT = ("machine", "unit", "assembly", "maker")
 
 
 def _clean_equipment(r: Row) -> Row:
@@ -296,6 +306,7 @@ async def _check_references(db: AsyncSession, kind: Kind, rows: dict[str, Row],
     _check_unknown(kind, rows, tables, errors)
     if kind.name == "equipment":
         await _check_models_kept(db, rows, deleted, errors)
+        await _check_ebom_kept(db, rows, deleted, errors)
     for key in deleted:
         used = await _used_by(db, kind.name, key)
         if used:
@@ -318,6 +329,26 @@ async def _check_models_kept(db: AsyncSession, rows: dict[str, Row], deleted: se
                        f"Line {pair[0]} keeps models for process {pair[1]}: move those first.")
 
 
+async def _check_ebom_kept(db: AsyncSession, rows: dict[str, Row], deleted: set[str],
+                           errors: _Errors) -> None:
+    """An EBOM target (a row or a required type on it) keeps an EM No of its process under it."""
+    used = await used_targets(db)
+    if not used:
+        return
+    stored = await _all(db, Equipment)
+    after = _after(stored, "em_no", rows, deleted, True)
+    kept = {(r["process_code"], r["em_no"][:n]) for r in after.values() for n in LEVEL_OF_LENGTH}
+    for eq in stored:
+        if eq.em_no not in rows.keys() | deleted:
+            continue
+        lost = [t for n in LEVEL_OF_LENGTH if (t := (eq.process_code, eq.em_no[:n])) in used and t not in kept]
+        if lost:
+            process, target = lost[0]
+            errors.add(eq.em_no, None, "IN_USE",
+                       f"{target} of process {process} has EBOM rows or required types: keep an EM No of "
+                       f"{process} under it, or move those first.")
+
+
 def _check_unknown(kind: Kind, rows: dict[str, Row], tables: dict[str, dict[str, Row]],
                    errors: _Errors) -> None:
     for key, row in rows.items():
@@ -334,7 +365,10 @@ async def _used_by(db: AsyncSession, kind_name: str, key: str) -> list[str]:
     if kind_name == "processes":
         used += await counted(db, (OrgProcess.process_code, key, "organisation nodes"),
                               (Equipment.process_code, key, "EM No"),
-                              (ProductionModel.process_code, key, "line models"))
+                              (ProductionModel.process_code, key, "line models"),
+                              (EbomProcessItem.process_code, key, "EBOM codes"),
+                              (EbomRow.process_code, key, "EBOM rows"),
+                              (EbomReqType.process_code, key, "required types"))
         used += await _people_with_process(db, key)
     return used
 

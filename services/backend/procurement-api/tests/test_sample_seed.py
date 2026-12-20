@@ -28,9 +28,12 @@ def _seed(name: str) -> Any:
 
 
 def test_seed_loads_every_file_then_adds_nothing(migrated: str) -> None:
-    first = asyncio.run(seed_sample(migrated)).loaded
-    for name in (*MASTER_ORDER, "personnel", "requisitions", "login-events"):
+    result = asyncio.run(seed_sample(migrated))
+    first = result.loaded
+    for name in (*MASTER_ORDER, "personnel", "requisitions", "login-events", "substitute-groups"):
         assert first[name] == len(_seed(name)) > 0, name
+    # The parts data and every EBOM save pass the checks of the screens.
+    assert (first["ebom"], result.skipped["ebom"]) == (1 + len(_seed("ebom")["saves"]), 0)
     again = asyncio.run(seed_sample(migrated))
     assert not any(again.loaded.values())
     assert again.line() == "Sample data: nothing to add."

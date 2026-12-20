@@ -39,7 +39,6 @@ class Equipment(TimestampMixin, Base):
     # Unit of the machine (EBOM), not an organisation unit.
     unit: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     assembly: Mapped[str] = mapped_column(String(200), default="", nullable=False)
-    element: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     maker: Mapped[str] = mapped_column(String(200), default="", nullable=False)
 
 

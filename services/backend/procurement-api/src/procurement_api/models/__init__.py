@@ -3,6 +3,16 @@
 from procurement_api.db import Base
 from procurement_api.models.app_config import AppConfig
 from procurement_api.models.drawing import DrawingImage
+from procurement_api.models.ebom import (
+    EbomChange,
+    EbomProcessItem,
+    EbomReqCategory,
+    EbomReqPartGroup,
+    EbomReqTarget,
+    EbomReqType,
+    EbomRow,
+    EbomSave,
+)
 from procurement_api.models.ems_binding import EmsBinding
 from procurement_api.models.ems_po import (
     EmsIssue,
@@ -23,6 +33,13 @@ from procurement_api.models.item import (
 from procurement_api.models.login_event import LoginEvent
 from procurement_api.models.master_data import Equipment, Process, ProductionModel
 from procurement_api.models.org import Org, OrgProcess
+from procurement_api.models.parts import (
+    ItemModel,
+    ItemPart,
+    PartGroup,
+    SubstituteGroup,
+    SubstituteMember,
+)
 from procurement_api.models.person import (
     ContactDuty,
     ContactFunction,
@@ -43,6 +60,14 @@ __all__ = [
     "ContactDuty",
     "ContactFunction",
     "DrawingImage",
+    "EbomChange",
+    "EbomProcessItem",
+    "EbomReqCategory",
+    "EbomReqPartGroup",
+    "EbomReqTarget",
+    "EbomReqType",
+    "EbomRow",
+    "EbomSave",
     "EmsBinding",
     "EmsIssue",
     "LoginEvent",
@@ -56,11 +81,14 @@ __all__ = [
     "Equipment",
     "Item",
     "ItemCategory",
+    "ItemModel",
     "ItemNote",
+    "ItemPart",
     "ItemStatus",
     "ItemStatusHistory",
     "ItemTeamStock",
     "ItemWatch",
+    "PartGroup",
     "Person",
     "PersonDuty",
     "PersonProcess",
@@ -72,5 +100,7 @@ __all__ = [
     "Requisition",
     "RequisitionCounter",
     "RequisitionEvent",
+    "SubstituteGroup",
+    "SubstituteMember",
     "UserSession",
 ]

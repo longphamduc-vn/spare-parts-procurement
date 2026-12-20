@@ -46,6 +46,10 @@ MATRIX: Final[dict[str, dict[str, str]]] = {
     "replenishment.item_note.edit": {LEC: DEPT, ENGINEER: PROCESS},
     "replenishment.cart": {ENGINEER: OWN},
     "item.common.mark": {LEC: DEPT},
+    # EBOM (docs/plans/ebom-plan.md): the requestors of a process register its EBOM; the parts data
+    # (part groups, item models) is shared by every process.
+    "ebom.edit": {ADMIN: ALL, ENGINEER: PROCESS},
+    "parts.edit": {ADMIN: ALL, ENGINEER: ALL},
     # Shared settings
     "config.reasons.edit": {ADMIN: ALL, LEC: DEPT},
     "config.alerts.edit": {ADMIN: ALL},

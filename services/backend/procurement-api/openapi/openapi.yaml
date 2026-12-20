@@ -2343,6 +2343,336 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/processes/{code}:
+    get:
+      tags:
+      - EBOM
+      summary: EBOM of a process
+      operationId: read_process_api_v1_ebom_processes__code__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessEbomOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/processes/{code}/save:
+    post:
+      tags:
+      - EBOM
+      summary: Save codes, rows and required types
+      operationId: save_process_ebom_api_v1_ebom_processes__code__save_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessSaveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/items:
+    get:
+      tags:
+      - EBOM
+      summary: Details of codes and of their substitute codes
+      operationId: read_items_api_v1_ebom_items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: codes
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 500
+          title: Codes
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/parts:
+    get:
+      tags:
+      - EBOM
+      summary: Codes in use, substitute groups and models
+      operationId: read_parts_api_v1_ebom_parts_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: process
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Process
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/part-groups:
+    get:
+      tags:
+      - EBOM
+      summary: Part groups and what uses them
+      operationId: read_part_groups_api_v1_ebom_part_groups_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartGroupsOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/ebom/categories:
+    get:
+      tags:
+      - EBOM
+      summary: Item categories a required type may use
+      operationId: read_categories_api_v1_ebom_categories_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriesOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/ebom/parts/save:
+    post:
+      tags:
+      - EBOM
+      summary: Save part groups, item models and substitute groups
+      operationId: save_parts_data_api_v1_ebom_parts_save_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartsSaveIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/ebom/history:
+    get:
+      tags:
+      - EBOM
+      summary: Saves and their changes, newest first
+      operationId: read_history_api_v1_ebom_history_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: process
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 20
+          default: ''
+          title: Process
+      - name: target
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 14
+          default: ''
+          title: Target
+      - name: item
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+          default: ''
+          title: Item
+      - name: save
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 36
+          default: ''
+          title: Save
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/saves/{save_id}/undo:
+    post:
+      tags:
+      - EBOM
+      summary: Undo a save as a whole
+      operationId: undo_save_api_v1_ebom_saves__save_id__undo_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: save_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Save Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UndoIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/progress:
+    get:
+      tags:
+      - EBOM
+      summary: Coverage of the EBOM per machine or unit
+      operationId: read_progress_api_v1_ebom_progress_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: process
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Process
+      - name: level
+        in: query
+        required: false
+        schema:
+          enum:
+          - MACHINE
+          - UNIT
+          type: string
+          default: MACHINE
+          title: Level
+      - name: line
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Line
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EbomProgressOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/common-items:
     get:
       tags:
@@ -3625,6 +3955,17 @@ components:
       required:
       - codes
       title: BuyersIn
+    CategoriesOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/CategoryOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: CategoriesOut
     CategoryListOut:
       properties:
         categories:
@@ -3636,6 +3977,58 @@ components:
       required:
       - categories
       title: CategoryListOut
+    CategoryOut:
+      properties:
+        catalog_group_id:
+          type: string
+          title: Catalog Group Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - catalog_group_id
+      - name
+      title: CategoryOut
+    ChangeOut:
+      properties:
+        entity:
+          type: string
+          title: Entity
+        entity_key:
+          type: string
+          title: Entity Key
+        process_code:
+          type: string
+          title: Process Code
+        target_code:
+          type: string
+          title: Target Code
+        item:
+          type: string
+          title: Item
+        old_value:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Old Value
+        new_value:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: New Value
+      type: object
+      required:
+      - entity
+      - entity_key
+      - process_code
+      - target_code
+      - item
+      - old_value
+      - new_value
+      title: ChangeOut
     CheckOut:
       properties:
         items:
@@ -3653,6 +4046,26 @@ components:
       - items
       - not_found
       title: CheckOut
+    CodeIn:
+      properties:
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - item
+      title: CodeIn
     CommonItemList:
       properties:
         items:
@@ -4426,6 +4839,118 @@ components:
       - name
       - has_mail
       title: DutyOut
+    EbomProgressLineOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        level:
+          type: string
+          title: Level
+        line_id:
+          type: string
+          title: Line Id
+        machine:
+          type: string
+          title: Machine
+        unit:
+          type: string
+          title: Unit
+        assemblies:
+          type: integer
+          title: Assemblies
+        assemblies_with_codes:
+          type: integer
+          title: Assemblies With Codes
+        required_attached:
+          type: integer
+          title: Required Attached
+        required_met:
+          type: integer
+          title: Required Met
+        missing_types:
+          items:
+            type: string
+          type: array
+          title: Missing Types
+        coarse_rows:
+          type: integer
+          title: Coarse Rows
+        differs:
+          items:
+            type: string
+          type: array
+          title: Differs
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - code
+      - level
+      - line_id
+      - machine
+      - unit
+      - assemblies
+      - assemblies_with_codes
+      - required_attached
+      - required_met
+      - missing_types
+      - coarse_rows
+      - differs
+      - updated_at
+      title: EbomProgressLineOut
+    EbomProgressOut:
+      properties:
+        process:
+          type: string
+          title: Process
+        level:
+          type: string
+          title: Level
+        lines:
+          items:
+            $ref: '#/components/schemas/EbomProgressLineOut'
+          type: array
+          title: Lines
+        codes:
+          type: integer
+          title: Codes
+        codes_not_placed:
+          type: integer
+          title: Codes Not Placed
+      type: object
+      required:
+      - process
+      - level
+      - lines
+      - codes
+      - codes_not_placed
+      title: EbomProgressOut
+    EffectsOut:
+      properties:
+        targets:
+          type: integer
+          title: Targets
+        lines:
+          items:
+            type: string
+          type: array
+          title: Lines
+        processes:
+          items:
+            type: string
+          type: array
+          title: Processes
+      type: object
+      required:
+      - targets
+      - lines
+      - processes
+      title: EffectsOut
     EmsDepartmentOut:
       properties:
         department_code:
@@ -4722,11 +5247,6 @@ components:
           maxLength: 200
           title: Assembly
           default: ''
-        element:
-          type: string
-          maxLength: 300
-          title: Element
-          default: ''
         maker:
           type: string
           maxLength: 200
@@ -4755,6 +5275,20 @@ components:
       - name
       - duties
       title: FunctionOut
+    GroupDeleteIn:
+      properties:
+        id:
+          type: string
+          maxLength: 80
+          title: Id
+        version:
+          type: integer
+          title: Version
+      type: object
+      required:
+      - id
+      - version
+      title: GroupDeleteIn
     HTTPValidationError:
       properties:
         detail:
@@ -4773,6 +5307,21 @@ components:
       required:
       - hidden
       title: HiddenIn
+    HistoryOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SaveViewOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: HistoryOut
     HistoryPageOut:
       properties:
         items:
@@ -4925,6 +5474,88 @@ components:
       - last_error
       - maybe_truncated
       title: ItemCategoryOut
+    ItemInfoOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        known:
+          type: boolean
+          title: Known
+        desc:
+          type: string
+          title: Desc
+        catalog_group:
+          type: string
+          title: Catalog Group
+        maker:
+          type: string
+          title: Maker
+        model:
+          type: string
+          title: Model
+        stop_po:
+          type: boolean
+          title: Stop Po
+        disuse:
+          type: boolean
+          title: Disuse
+        onhand:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Onhand
+        available:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Available
+        part_group_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Part Group Id
+        models:
+          items:
+            type: string
+          type: array
+          title: Models
+        substitute_group_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Substitute Group Id
+      type: object
+      required:
+      - item
+      - known
+      - desc
+      - catalog_group
+      - maker
+      - model
+      - stop_po
+      - disuse
+      - onhand
+      - available
+      - part_group_id
+      - models
+      - substitute_group_id
+      title: ItemInfoOut
+    ItemModelIn:
+      properties:
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        model_code:
+          type: string
+          maxLength: 100
+          title: Model Code
+      type: object
+      required:
+      - item
+      - model_code
+      title: ItemModelIn
     ItemOut:
       properties:
         item:
@@ -4981,6 +5612,26 @@ components:
       - items
       - total
       title: ItemPage
+    ItemPartIn:
+      properties:
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        group:
+          type: string
+          maxLength: 100
+          title: Group
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - item
+      - group
+      title: ItemPartIn
     ItemStatusOut:
       properties:
         item:
@@ -5279,6 +5930,17 @@ components:
       - status_changed_at
       - last_error
       title: ItemStatusOut
+    ItemsOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ItemInfoOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: ItemsOut
     JsonValue: {}
     LineCorrectionsIn:
       properties:
@@ -5558,6 +6220,27 @@ components:
           default: ''
       type: object
       title: MarkIn
+    ModelOut:
+      properties:
+        model_code:
+          type: string
+          title: Model Code
+        lines:
+          items:
+            type: string
+          type: array
+          title: Lines
+        idle_lines:
+          items:
+            type: string
+          type: array
+          title: Idle Lines
+      type: object
+      required:
+      - model_code
+      - lines
+      - idle_lines
+      title: ModelOut
     NodeIn:
       properties:
         code:
@@ -5787,6 +6470,286 @@ components:
       required:
       - status
       title: OpsHealth
+    PartCodeOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        known:
+          type: boolean
+          title: Known
+        desc:
+          type: string
+          title: Desc
+        catalog_group:
+          type: string
+          title: Catalog Group
+        maker:
+          type: string
+          title: Maker
+        model:
+          type: string
+          title: Model
+        stop_po:
+          type: boolean
+          title: Stop Po
+        disuse:
+          type: boolean
+          title: Disuse
+        onhand:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Onhand
+        available:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Available
+        part_group_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Part Group Id
+        models:
+          items:
+            type: string
+          type: array
+          title: Models
+        substitute_group_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Substitute Group Id
+        targets:
+          type: integer
+          title: Targets
+        processes:
+          items:
+            type: string
+          type: array
+          title: Processes
+        process_code:
+          type: boolean
+          title: Process Code
+        part_updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Part Updated At
+      type: object
+      required:
+      - item
+      - known
+      - desc
+      - catalog_group
+      - maker
+      - model
+      - stop_po
+      - disuse
+      - onhand
+      - available
+      - part_group_id
+      - models
+      - substitute_group_id
+      - targets
+      - processes
+      - process_code
+      - part_updated_at
+      title: PartCodeOut
+    PartGroupIn:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+        name:
+          type: string
+          maxLength: 100
+          title: Name
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - name
+      title: PartGroupIn
+    PartGroupOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        note:
+          type: string
+          title: Note
+        codes:
+          items:
+            $ref: '#/components/schemas/PartMemberOut'
+          type: array
+          title: Codes
+        targets:
+          type: integer
+          title: Targets
+        required_types:
+          type: integer
+          title: Required Types
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - id
+      - name
+      - note
+      - codes
+      - targets
+      - required_types
+      - updated_at
+      - updated_by
+      title: PartGroupOut
+    PartGroupsOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PartGroupOut'
+          type: array
+          title: Items
+      type: object
+      required:
+      - items
+      title: PartGroupsOut
+    PartMemberOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - item
+      - updated_at
+      title: PartMemberOut
+    PartsOut:
+      properties:
+        codes:
+          items:
+            $ref: '#/components/schemas/PartCodeOut'
+          type: array
+          title: Codes
+        substitute_groups:
+          items:
+            $ref: '#/components/schemas/SubstituteGroupFullOut'
+          type: array
+          title: Substitute Groups
+        models:
+          items:
+            $ref: '#/components/schemas/ModelOut'
+          type: array
+          title: Models
+      type: object
+      required:
+      - codes
+      - substitute_groups
+      - models
+      title: PartsOut
+    PartsSaveIn:
+      properties:
+        reason:
+          type: string
+          enum:
+          - INITIAL
+          - IMPROVEMENT
+          - MODEL_CHANGE
+          - REPLACEMENT
+          - CORRECTION
+          - REMOVED
+          title: Reason
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+        part_groups:
+          items:
+            $ref: '#/components/schemas/PartGroupIn'
+          type: array
+          maxItems: 5000
+          title: Part Groups
+        part_group_deletes:
+          items:
+            type: integer
+          type: array
+          maxItems: 5000
+          title: Part Group Deletes
+        item_parts:
+          items:
+            $ref: '#/components/schemas/ItemPartIn'
+          type: array
+          maxItems: 5000
+          title: Item Parts
+        item_part_deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Item Part Deletes
+        model_adds:
+          items:
+            $ref: '#/components/schemas/ItemModelIn'
+          type: array
+          maxItems: 5000
+          title: Model Adds
+        model_removes:
+          items:
+            $ref: '#/components/schemas/ItemModelIn'
+          type: array
+          maxItems: 5000
+          title: Model Removes
+        substitute_groups:
+          items:
+            $ref: '#/components/schemas/SubstituteGroupIn'
+          type: array
+          maxItems: 5000
+          title: Substitute Groups
+        substitute_group_deletes:
+          items:
+            $ref: '#/components/schemas/GroupDeleteIn'
+          type: array
+          maxItems: 5000
+          title: Substitute Group Deletes
+        row_choices:
+          items:
+            $ref: '#/components/schemas/RowChoiceIn'
+          type: array
+          maxItems: 5000
+          title: Row Choices
+      type: object
+      required:
+      - reason
+      title: PartsSaveIn
     PendingApproval:
       properties:
         step_id:
@@ -6245,6 +7208,108 @@ components:
       - part
       - process
       title: PositionOut
+    ProblemOut:
+      properties:
+        key:
+          type: string
+          title: Key
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Field
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - key
+      - field
+      - code
+      - message
+      title: ProblemOut
+    ProcessCodeOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        note:
+          type: string
+          title: Note
+        placed:
+          type: integer
+          title: Placed
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - item
+      - note
+      - placed
+      - updated_at
+      - updated_by
+      title: ProcessCodeOut
+    ProcessEbomOut:
+      properties:
+        process:
+          type: string
+          title: Process
+        targets:
+          items:
+            $ref: '#/components/schemas/TargetOut'
+          type: array
+          title: Targets
+        planned:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Planned
+        codes:
+          items:
+            $ref: '#/components/schemas/ProcessCodeOut'
+          type: array
+          title: Codes
+        rows:
+          items:
+            $ref: '#/components/schemas/RowOut'
+          type: array
+          title: Rows
+        req_types:
+          items:
+            $ref: '#/components/schemas/ReqTypeOut'
+          type: array
+          title: Req Types
+        items:
+          items:
+            $ref: '#/components/schemas/ItemInfoOut'
+          type: array
+          title: Items
+        substitute_groups:
+          items:
+            $ref: '#/components/schemas/SubstituteGroupOut'
+          type: array
+          title: Substitute Groups
+      type: object
+      required:
+      - process
+      - targets
+      - planned
+      - codes
+      - rows
+      - req_types
+      - items
+      - substitute_groups
+      title: ProcessEbomOut
     ProcessIn:
       properties:
         updated_at:
@@ -6274,6 +7339,67 @@ components:
       required:
       - code
       title: ProcessIn
+    ProcessSaveIn:
+      properties:
+        reason:
+          type: string
+          enum:
+          - INITIAL
+          - IMPROVEMENT
+          - MODEL_CHANGE
+          - REPLACEMENT
+          - CORRECTION
+          - REMOVED
+          title: Reason
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+        rows:
+          items:
+            $ref: '#/components/schemas/RowIn'
+          type: array
+          maxItems: 5000
+          title: Rows
+        row_deletes:
+          items:
+            $ref: '#/components/schemas/RowKeyIn'
+          type: array
+          maxItems: 5000
+          title: Row Deletes
+        codes:
+          items:
+            $ref: '#/components/schemas/CodeIn'
+          type: array
+          maxItems: 5000
+          title: Codes
+        code_deletes:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Code Deletes
+        req_types:
+          items:
+            $ref: '#/components/schemas/ReqTypeIn'
+          type: array
+          maxItems: 200
+          title: Req Types
+        req_type_deletes:
+          items:
+            type: integer
+          type: array
+          maxItems: 200
+          title: Req Type Deletes
+      type: object
+      required:
+      - reason
+      title: ProcessSaveIn
     ProductionModelBatchIn:
       properties:
         upserts:
@@ -6530,6 +7656,106 @@ components:
           default: false
       type: object
       title: ReplayIn
+    ReqTargetOut:
+      properties:
+        target_code:
+          type: string
+          title: Target Code
+        met:
+          type: boolean
+          title: Met
+      type: object
+      required:
+      - target_code
+      - met
+      title: ReqTargetOut
+    ReqTypeIn:
+      properties:
+        id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Id
+        name:
+          type: string
+          maxLength: 100
+          title: Name
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        categories:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          title: Categories
+        part_groups:
+          items:
+            type: integer
+          type: array
+          maxItems: 200
+          title: Part Groups
+        targets:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          title: Targets
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - name
+      title: ReqTypeIn
+    ReqTypeOut:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        note:
+          type: string
+          title: Note
+        categories:
+          items:
+            type: string
+          type: array
+          title: Categories
+        part_groups:
+          items:
+            type: integer
+          type: array
+          title: Part Groups
+        targets:
+          items:
+            $ref: '#/components/schemas/ReqTargetOut'
+          type: array
+          title: Targets
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - id
+      - name
+      - note
+      - categories
+      - part_groups
+      - targets
+      - updated_at
+      - updated_by
+      title: ReqTypeOut
     RequisitionList:
       properties:
         items:
@@ -6678,6 +7904,114 @@ components:
       required:
       - role
       title: RoleIn
+    RowChoiceIn:
+      properties:
+        process_code:
+          type: string
+          maxLength: 20
+          title: Process Code
+        target_code:
+          type: string
+          maxLength: 14
+          title: Target Code
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        action:
+          type: string
+          enum:
+          - MOVE_TO_PRIMARY
+          - KEEP
+          title: Action
+      type: object
+      required:
+      - process_code
+      - target_code
+      - item
+      - action
+      title: RowChoiceIn
+      description: For a row holding a code that leaves its substitute group.
+    RowIn:
+      properties:
+        target_code:
+          type: string
+          maxLength: 14
+          title: Target Code
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        qty:
+          type: integer
+          maximum: 1000000.0
+          minimum: 1.0
+          title: Qty
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - target_code
+      - item
+      - qty
+      title: RowIn
+    RowKeyIn:
+      properties:
+        target_code:
+          type: string
+          maxLength: 14
+          title: Target Code
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+      type: object
+      required:
+      - target_code
+      - item
+      title: RowKeyIn
+    RowOut:
+      properties:
+        target_code:
+          type: string
+          title: Target Code
+        item:
+          type: string
+          title: Item
+        qty:
+          type: integer
+          title: Qty
+        note:
+          type: string
+          title: Note
+        effective:
+          type: boolean
+          title: Effective
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - target_code
+      - item
+      - qty
+      - note
+      - effective
+      - updated_at
+      - updated_by
+      title: RowOut
     RowsOut:
       properties:
         items:
@@ -6983,6 +8317,82 @@ components:
       - version
       - requisition
       title: SaveIn
+    SaveOut:
+      properties:
+        save_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Save Id
+        changes:
+          type: integer
+          title: Changes
+        warnings:
+          items:
+            $ref: '#/components/schemas/ProblemOut'
+          type: array
+          title: Warnings
+        effects:
+          $ref: '#/components/schemas/EffectsOut'
+      type: object
+      required:
+      - save_id
+      - changes
+      - warnings
+      - effects
+      title: SaveOut
+    SaveViewOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        changed_by:
+          type: string
+          title: Changed By
+        changed_by_name:
+          type: string
+          title: Changed By Name
+        changed_at:
+          type: string
+          format: date-time
+          title: Changed At
+        reason:
+          type: string
+          title: Reason
+        note:
+          type: string
+          title: Note
+        undo_of:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Undo Of
+        undone_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Undone By
+        changes:
+          items:
+            $ref: '#/components/schemas/ChangeOut'
+          type: array
+          title: Changes
+        change_count:
+          type: integer
+          title: Change Count
+      type: object
+      required:
+      - id
+      - changed_by
+      - changed_by_name
+      - changed_at
+      - reason
+      - note
+      - undo_of
+      - undone_by
+      - changes
+      - change_count
+      title: SaveViewOut
     SessionInfo:
       properties:
         user:
@@ -7154,6 +8564,132 @@ components:
       - attempt
       - latency_ms
       title: StepRun
+    SubstituteGroupFullOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        direction:
+          type: string
+          title: Direction
+        note:
+          type: string
+          title: Note
+        codes:
+          items:
+            type: string
+          type: array
+          title: Codes
+        primary:
+          type: string
+          title: Primary
+        version:
+          type: integer
+          title: Version
+        created_by:
+          type: string
+          title: Created By
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+        updated_by:
+          type: string
+          title: Updated By
+      type: object
+      required:
+      - id
+      - name
+      - direction
+      - note
+      - codes
+      - primary
+      - version
+      - created_by
+      - updated_at
+      - updated_by
+      title: SubstituteGroupFullOut
+    SubstituteGroupIn:
+      properties:
+        id:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          title: Id
+        name:
+          type: string
+          maxLength: 200
+          title: Name
+        primary:
+          type: string
+          maxLength: 50
+          title: Primary
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          title: Codes
+        direction:
+          type: string
+          enum:
+          - TWO_WAY
+          - ONE_WAY
+          title: Direction
+          default: TWO_WAY
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+      type: object
+      required:
+      - name
+      - primary
+      - codes
+      title: SubstituteGroupIn
+    SubstituteGroupOut:
+      properties:
+        id:
+          type: string
+          title: Id
+        name:
+          type: string
+          title: Name
+        direction:
+          type: string
+          title: Direction
+        note:
+          type: string
+          title: Note
+        codes:
+          items:
+            type: string
+          type: array
+          title: Codes
+        primary:
+          type: string
+          title: Primary
+      type: object
+      required:
+      - id
+      - name
+      - direction
+      - note
+      - codes
+      - primary
+      title: SubstituteGroupOut
     SyncConfigIn:
       properties:
         version:
@@ -7296,6 +8832,47 @@ components:
       - finished_at
       - last_error
       title: SyncStatusOut
+    TargetOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        level:
+          type: string
+          enum:
+          - MACHINE
+          - UNIT
+          - ASSEMBLY
+          title: Level
+        line_id:
+          type: string
+          title: Line Id
+        machine:
+          type: string
+          title: Machine
+        unit:
+          type: string
+          title: Unit
+        assembly:
+          type: string
+          title: Assembly
+        name:
+          type: string
+          title: Name
+        similar_key:
+          type: string
+          title: Similar Key
+      type: object
+      required:
+      - code
+      - level
+      - line_id
+      - machine
+      - unit
+      - assembly
+      - name
+      - similar_key
+      title: TargetOut
     TeamStockOut:
       properties:
         department_code:
@@ -7365,6 +8942,19 @@ components:
           title: Idempotency Key
       type: object
       title: TriggerIn
+    UndoIn:
+      properties:
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+      type: object
+      title: UndoIn
     UnwatchIn:
       properties:
         codes:

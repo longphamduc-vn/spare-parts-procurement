@@ -1,12 +1,13 @@
-"""Replenishment data: rules, substitute groups, purchase prep lines, custom names and lead times
-(docs/sso-simulation-and-api-data-plan.md, step 5).
+"""Replenishment data: rules, purchase prep lines, custom names and lead times
+(docs/sso-simulation-and-api-data-plan.md, step 5). Substitute groups have their own tables since
+the EBOM (``substitutes``).
 
 The web keeps the rules of the screens (utils/replenishment.ts, utils/substitutes.ts); the API
 keeps the data, says who may change it, and refuses a save made from an outdated copy.
 
 Who may read or change what: the ``replenishment.*`` rows of ``auth/permissions.py`` (the web's
 utils/permissions.ts mirrors them), narrowed by ``scopes``. Prep lines are each user's own cart; a
-code belongs to at most one substitute group.
+code belongs to at most one substitute group (``substitute_save``).
 """
 
 from __future__ import annotations
@@ -36,7 +37,6 @@ class Kind:
 
 KINDS: dict[str, Kind] = {
     "rules": Kind("rule", "Replenishment rule", "replenishment.rule.edit"),
-    "substitute-groups": Kind("substitute-group", "Substitute group", "replenishment.substitute.edit"),
     "prep-lines": Kind("prep-line", "Purchase prep line", "replenishment.cart", owned=True),
 }
 NOTE_PERMISSION = "replenishment.item_note.edit"
@@ -57,36 +57,15 @@ def _check_writer(kind: Kind, actor: Actor) -> None:
                              code="REPLENISHMENT_FORBIDDEN")
 
 
-def _codes(doc: dict[str, Any]) -> list[str]:
-    codes = doc.get("codes")
-    if not isinstance(codes, list) or not codes or not all(isinstance(c, str) and c.strip() for c in codes):
-        raise _invalid("A substitute group needs its codes.")
-    return [c.strip().upper() for c in codes]
-
-
-async def _check(db: AsyncSession, kind: Kind, doc_id: str, doc: dict[str, Any]) -> None:
-    if kind.name == "substitute-group":
-        codes = _codes(doc)
-        if _text(doc, "primaryCode").upper() not in codes:
-            raise _invalid("The primary code of a substitute group must be one of its codes.")
-        others = await db.scalars(select(ReplenishmentDoc).where(
-            ReplenishmentDoc.kind == kind.name, ReplenishmentDoc.id != doc_id))
-        mine = set(codes)
-        for other in others:
-            taken = mine & {str(c).strip().upper() for c in other.data.get("codes") or []}
-            if taken:
-                raise ConflictError(f"{', '.join(sorted(taken))} already in the group "
-                                    f"'{other.data.get('name') or other.id}'.",
-                                    code="SUBSTITUTE_CODE_TAKEN")
-    else:
-        if not _text(doc, "itemCode") or not _text(doc, "team"):
-            raise _invalid(f"A {kind.label.lower()} needs its itemCode and team.")
+def _check(kind: Kind, doc: dict[str, Any]) -> None:
+    if not _text(doc, "itemCode") or not _text(doc, "team"):
+        raise _invalid(f"A {kind.label.lower()} needs its itemCode and team.")
 
 
 def _apply(row: ReplenishmentDoc, doc: dict[str, Any]) -> None:
     row.data = {k: v for k, v in doc.items() if k != "id"}
     row.team = _text(doc, "team")[:50]
-    row.item_code = (_text(doc, "itemCode") or _text(doc, "primaryCode")).upper()[:50]
+    row.item_code = _text(doc, "itemCode").upper()[:50]
 
 
 def document(row: ReplenishmentDoc) -> dict[str, Any]:
@@ -98,7 +77,7 @@ async def list_docs(db: AsyncSession, kind: Kind, actor: Actor) -> list[Replenis
     if kind.owned:
         query = query.where(ReplenishmentDoc.owner_sso_id == actor.sso_id)
     else:
-        # Rules and groups of the teams the user reaches; a group of no team is everyone's.
+        # Rules of the teams the user reaches; a rule of no team is everyone's.
         teams = (await scopes.reach(db, actor, "replenishment.read", wide=True)).teams
         if teams is not None:
             query = query.where(ReplenishmentDoc.team.in_(teams | {""}))
@@ -145,7 +124,7 @@ async def save(
     if row is not None:
         await _check_scope(db, kind, actor, row.team, row.data)
     await _check_scope(db, kind, actor, _text(doc, "team"), doc)
-    await _check(db, kind, doc_id, doc)
+    _check(kind, doc)
     if row is None:
         if version is not None:
             raise NotFoundError(f"{kind.label} {doc_id} not found.", code="REPLENISHMENT_NOT_FOUND")
@@ -214,7 +193,7 @@ async def save_note(
 async def import_sample(
     db: AsyncSession, docs: dict[str, list[dict[str, Any]]], notes: dict[str, dict[str, Any]], user: str,
 ) -> dict[str, int]:
-    """Load sample rules and groups, and the item names and lead times (``notes``: ``custom_names``,
+    """Load sample rules, and the item names and lead times (``notes``: ``custom_names``,
     ``lead_times``), as they are (sample_seed.py). Does not commit."""
     loaded: dict[str, int] = {}
     for path, rows in docs.items():

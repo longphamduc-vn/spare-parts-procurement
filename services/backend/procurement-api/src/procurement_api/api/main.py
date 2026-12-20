@@ -27,6 +27,7 @@ from procurement_api.api.routes import (
     common_items,
     contacts,
     drawings,
+    ebom,
     ems_po,
     health,
     items,
@@ -254,6 +255,7 @@ def create_app(
     app.include_router(ems_po.router)
     app.include_router(requisitions.router)
     app.include_router(replenishment.router)
+    app.include_router(ebom.router)
     app.include_router(common_items.router)
     app.include_router(app_config.router)
     app.include_router(contacts.router)

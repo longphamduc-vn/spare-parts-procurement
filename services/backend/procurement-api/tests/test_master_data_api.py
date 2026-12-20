@@ -228,7 +228,7 @@ def test_em_no_code_decoding() -> None:
 
 
 EM_FIELDS = {"em_no", "factory", "group_line", "floor", "line_id", "shop", "process_code",
-             "machine", "unit", "assembly", "element", "maker", "team_code", "created_at", "updated_at"}
+             "machine", "unit", "assembly", "maker", "team_code", "created_at", "updated_at"}
 
 
 def test_em_no_fields_come_from_the_code(client: TestClient) -> None:

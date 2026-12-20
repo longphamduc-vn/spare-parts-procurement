@@ -201,3 +201,43 @@ def test_purchasers_stored_before_the_quote_flag_keep_counting_as_buyers(databas
     schema_migrations.upgrade(database_url, "0037_contact_handles_quote")
     rows = _sql(database_url, "SELECT employee_no, handles_quote FROM contact ORDER BY employee_no")
     assert rows == [("E1", 1), ("E2", 0), ("E3", 0)]
+
+
+def test_substitute_groups_move_to_their_tables_and_element_goes(database_url: str) -> None:
+    from procurement_api import substitutes
+    from procurement_api.db import create_sessionmaker
+
+    schema_migrations.upgrade(database_url, "0047_drop_person_category")
+    docs = {"g1": ({"name": "Pads", "direction": "ONE_WAY", "primaryCode": "qb", "codes": ["QA", "qb", "QA"],
+                    "note": "n", "createdBy": "VH1 (A)"}, 3),
+            "g2": ({"name": "Odd", "primaryCode": "QX", "codes": ["QC"]}, 1)}
+    for gid, (data, version) in docs.items():
+        _sql(database_url, "INSERT INTO replenishment_doc (kind, id, team, item_code, owner_sso_id, version, data, "
+                           "created_by, updated_by, created_at, updated_at) VALUES ('substitute-group', :id, '', '', '', "
+                           ":v, :d, 'u1', 'u2', '2026-01-01', '2026-01-02')", {"id": gid, "v": version, "d": json.dumps(data)})
+    schema_migrations.upgrade(database_url, "0048_ebom")
+    assert _sql(database_url, "SELECT id, name, direction, note, version, created_by FROM substitute_group ORDER BY id") == [
+        ("g1", "Pads", "ONE_WAY", "n", 3, "VH1 (A)"), ("g2", "Odd", "TWO_WAY", "", 1, "u1")]
+    assert _sql(database_url, "SELECT item, group_id, is_primary, sort_order FROM substitute_member "
+                              "ORDER BY group_id, sort_order") == [("QA", "g1", 0, 0), ("QB", "g1", 1, 1), ("QC", "g2", 1, 0)]
+    assert _sql(database_url, "SELECT count(*) FROM replenishment_doc WHERE kind = 'substitute-group'") == [(0,)]
+    assert "element" not in [c[1] for c in _sql(database_url, "PRAGMA table_info(equipment)")]
+
+    async def documents() -> list[dict]:
+        engine = create_engine(database_url)
+        async with create_sessionmaker(engine)() as db:
+            out = [g.document for g in await substitutes.list_groups(db)]
+        await engine.dispose()
+        return out
+
+    keys = ("id", "name", "direction", "primaryCode", "codes", "note", "createdBy")
+    assert [{k: d[k] for k in keys} for d in asyncio.run(documents())] == [
+        {"id": "g1", "name": "Pads", "direction": "ONE_WAY", "primaryCode": "QB", "codes": ["QA", "QB"], "note": "n",
+         "createdBy": "VH1 (A)"},
+        {"id": "g2", "name": "Odd", "direction": "TWO_WAY", "primaryCode": "QC", "codes": ["QC"], "note": "",
+         "createdBy": "u1"}]
+    schema_migrations.downgrade(database_url, "0047_drop_person_category")
+    back = {r[0]: json.loads(r[1]) for r in _sql(database_url, "SELECT id, data FROM replenishment_doc "
+                                                               "WHERE kind = 'substitute-group'")}
+    assert (back["g1"]["primaryCode"], back["g1"]["codes"], back["g2"]["codes"]) == ("QB", ["QA", "QB"], ["QC"])
+    assert "element" in [c[1] for c in _sql(database_url, "PRAGMA table_info(equipment)")]

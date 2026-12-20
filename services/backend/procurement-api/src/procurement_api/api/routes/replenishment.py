@@ -3,6 +3,7 @@
 ``/api/v1/replenishment/{kind}`` with kind ``rules``, ``substitute-groups`` or ``prep-lines`` (the
 logged-in user's cart): documents as the web keeps them. ``PUT`` creates (``version`` null) or
 replaces the copy read at ``version``; another value answers 409 ``REPLENISHMENT_CHANGED``.
+Substitute groups keep this JSON but live in their own tables (``procurement_api.substitutes``).
 ``/api/v1/item-notes``: custom names and lead times per Q-code.
 """
 
@@ -16,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api import replenishment as svc
+from procurement_api import substitutes
 from procurement_api.api.auth import CurrentUser
 from procurement_api.api.routes.requisitions import CurrentActor, current_actor
 from procurement_api.db import get_session
@@ -24,6 +26,7 @@ from procurement_api.models import ItemNote, ReplenishmentDoc
 router = APIRouter(tags=["Replenishment"])
 Db = Annotated[AsyncSession, Depends(get_session)]
 KindPath = Literal["rules", "substitute-groups", "prep-lines"]
+SUBSTITUTE_GROUPS = "substitute-groups"
 P = "/api/v1/replenishment/{kind}"
 
 
@@ -70,14 +73,23 @@ def _out(row: ReplenishmentDoc) -> DocOut:
                   updated_by=row.updated_by)
 
 
+def _group_out(group: substitutes.GroupDoc) -> DocOut:
+    return DocOut(document=group.document, version=group.version, updated_at=group.updated_at,
+                  updated_by=group.updated_by)
+
+
 @router.get(P, response_model=DocList, summary="List replenishment data")
 async def list_docs(kind: KindPath, request: Request, user: CurrentUser, db: Db) -> DocList:
+    if kind == SUBSTITUTE_GROUPS:
+        return DocList(items=[_group_out(g) for g in await substitutes.list_groups(db)])
     actor = await current_actor(request, db, user)
     return DocList(items=[_out(r) for r in await svc.list_docs(db, svc.KINDS[kind], actor)])
 
 
 @router.put(P + "/{doc_id}", response_model=DocOut, summary="Save replenishment data")
 async def save_doc(kind: KindPath, doc_id: str, body: DocIn, actor: CurrentActor, db: Db) -> DocOut:
+    if kind == SUBSTITUTE_GROUPS:
+        return _group_out(await substitutes.save_group(db, actor, doc_id, body.version, body.document))
     return _out(await svc.save(db, svc.KINDS[kind], actor, doc_id, body.version, body.document))
 
 
@@ -85,6 +97,9 @@ async def save_doc(kind: KindPath, doc_id: str, body: DocIn, actor: CurrentActor
 async def delete_doc(
     kind: KindPath, doc_id: str, version: Annotated[int, Query()], actor: CurrentActor, db: Db,
 ) -> None:
+    if kind == SUBSTITUTE_GROUPS:
+        await substitutes.delete_group(db, actor, doc_id, version)
+        return
     await svc.delete(db, svc.KINDS[kind], actor, doc_id, version)
 
 

@@ -2,12 +2,14 @@
 
 ``seed/sample/*.json`` holds fictional, anonymous rows covering every case the screens show:
 master data, People (contacts and user roles included), shared settings, requisitions in every status,
-replenishment rules and groups, item names and lead times, and login log events. Items, stock
-and purchase orders are not here: they come from (simulated) EMS.
+replenishment rules and substitute groups, item names and lead times, the EBOM (``ebom_sample``) and
+login log events. Items, stock and purchase orders come from (simulated) EMS; only the items the sample
+EBOM uses are stored, as a lookup of the simulator stores them.
 
 The seed only adds what is missing, so it never overwrites what was saved and may run again:
 a master-data row, person or requisition whose key is stored is left as it is;
-settings are loaded key by key; replenishment data and the login log only into empty tables.
+settings are loaded key by key; replenishment data, substitute groups, the EBOM and the login log
+only into empty tables.
 Master data goes through the same checks as a save from the web (``apply_batch``, the
 organisation ``org_save``); a sample row
 those checks refuse against what is stored (a machine of a team not in the tree) is
@@ -25,29 +27,42 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from procurement_api import equipment_lines, personnel_save, production_models
+from procurement_api import (
+    ebom_sample,
+    equipment_lines,
+    personnel_save,
+    production_models,
+    substitutes,
+)
+from procurement_api.auth import permissions as perms
 from procurement_api.db import create_engine, create_sessionmaker, utcnow
 from procurement_api.errors import AppError
 from procurement_api.master_data import KINDS, BatchChange, apply_batch
 from procurement_api.models import (
     AppConfig,
+    EbomProcessItem,
+    EbomRow,
     ItemNote,
     LoginEvent,
     Org,
+    PartGroup,
     Person,
     ReplenishmentDoc,
     Requisition,
+    SubstituteGroup,
 )
 from procurement_api.models.app_config import CONFIG_KEYS
 from procurement_api.org_save import save as save_org
 from procurement_api.personnel import Editor
 from procurement_api.replenishment import import_sample
-from procurement_api.requisitions import import_documents
+from procurement_api.requisitions import Actor, import_documents
 
 SEED_DIR = Path(__file__).resolve().parents[2] / "seed" / "sample"
 # Master-data files in load order: each refers to the ones before ("org" is the organisation tree).
 MASTER_ORDER = ("processes", "org", "equipment")
 SEED_USER = "seed-sample"
+# Saves of the EBOM and substitute groups go through the checks of the screens, as a super admin.
+SEED_ACTOR = Actor(sso_id=SEED_USER, employee_id="", name=SEED_USER, role=perms.ADMIN, super_admin=True)
 # Every sample address is on example.com: the CC of the sample people is checked against it.
 SAMPLE_MAIL_DOMAINS = ("example.com",)
 
@@ -185,12 +200,20 @@ async def _seed_requisitions(db: AsyncSession, seed_dir: Path) -> int:
 
 
 async def _seed_replenishment(db: AsyncSession, seed_dir: Path) -> dict[str, int]:
-    if await _count(db, ReplenishmentDoc) or await _count(db, ItemNote):
-        return {}
-    docs = {"rules": _rows(seed_dir, "rules"), "substitute-groups": _rows(seed_dir, "substitute-groups")}
-    loaded = await import_sample(db, docs, _read(seed_dir, "item-notes"), SEED_USER)
-    await db.commit()
+    loaded: dict[str, int] = {}
+    if not await _count(db, ReplenishmentDoc) and not await _count(db, ItemNote):
+        loaded = await import_sample(db, {"rules": _rows(seed_dir, "rules")}, _read(seed_dir, "item-notes"), SEED_USER)
+        await db.commit()
+    if not await _count(db, SubstituteGroup):
+        loaded["substitute-groups"] = await substitutes.import_sample(db, _rows(seed_dir, "substitute-groups"),
+                                                                      SEED_ACTOR)
     return loaded
+
+
+async def _seed_ebom(db: AsyncSession, seed_dir: Path, result: SeedResult) -> None:
+    if await _count(db, EbomRow) or await _count(db, EbomProcessItem) or await _count(db, PartGroup):
+        return
+    result.loaded["ebom"], result.skipped["ebom"] = await ebom_sample.seed(db, _read(seed_dir, "ebom"), SEED_ACTOR)
 
 
 async def _seed_login_log(db: AsyncSession, seed_dir: Path) -> int:
@@ -214,6 +237,7 @@ async def seed_session(db: AsyncSession, seed_dir: Path = SEED_DIR) -> SeedResul
     result.loaded["config"] = await _seed_config(db, seed_dir)
     result.loaded["requisitions"] = await _seed_requisitions(db, seed_dir)
     result.loaded.update(await _seed_replenishment(db, seed_dir))
+    await _seed_ebom(db, seed_dir, result)
     result.loaded["login-events"] = await _seed_login_log(db, seed_dir)
     return result
 
