@@ -4,13 +4,9 @@
 The web keeps the rules of the screens (utils/replenishment.ts, utils/substitutes.ts); the API
 keeps the data, says who may change it, and refuses a save made from an outdated copy.
 
-Rights (as utils/permissions.ts of the web):
-
-* reading: any logged-in user; prep lines: only one's own cart;
-* rules: REQUESTOR, ADMIN;
-* substitute groups: REQUESTOR, LEC, ADMIN; a code belongs to at most one group;
-* prep lines: REQUESTOR, ADMIN, each in their own cart;
-* custom names and lead times: REQUESTOR, LEC, ADMIN.
+Who may read or change what: the ``replenishment.*`` rows of ``auth/permissions.py`` (the web's
+utils/permissions.ts mirrors them), narrowed by ``scopes``. Prep lines are each user's own cart; a
+code belongs to at most one substitute group.
 """
 
 from __future__ import annotations
