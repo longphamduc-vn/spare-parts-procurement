@@ -9,7 +9,9 @@ code starts only after the user approves the design.
 | `ebom-plan.html` | Design, review 3 (Vietnamese, for the user). Open it in Chrome or Edge. |
 | `ebom-plan-v2.html` | Review 2, kept for reference (rejected the "common EBOM + overrides" layers). |
 | `ebom-feedback-v2.md` | The user's answers to review 2. |
-| `ebom-feedback.md` | Answers to review 3, once the user saves them (not there yet). |
+| `ebom-feedback.md` | Answers to review 3 (pasted in chat; summarised under "Decided in review 3"). |
+| `ebom-db-v4.html` | Review 4: database structure only (tables, keys, checks, sample rows, migration). |
+| `ebom-db-feedback.md` | Answers to review 4, once the user saves them (localStorage key `ebom-db-v4-feedback`). |
 
 ## How the user answers
 - Each section of the HTML has a comment box; section 13 has the open decisions (agree / disagree /
@@ -51,23 +53,28 @@ code starts only after the user approves the design.
 - Later, not now: EMS stock issues and purchase requests feed a queue that suggests EBOM and rule
   registration.
 
-## Open (review 3, section 13)
-1. Process-level codes carry no quantity?
-2. Required types attach at machine level by default, unit/assembly allowed?
-3. Who edits item groups, item models and substitute groups (shared by every process)?
-4. At most one item group per code?
-5. Drop the `element` column from `equipment` (data loss: ask before migrating)?
-6. Keep ONE_WAY substitute groups for the purchase suggestions screen?
-7. A model-bound row counts when the model is planned on the line (Models tab)?
-8. Similar-mechanism match: machine name without the line number + unit + assembly?
+## Decided in review 3
+1. Process-level codes carry no quantity. Some codes apply to a whole unit or machine (shared by
+   many mechanisms): machine/unit rows are real registrations. Matching back to an EM No uses a
+   setting: the first assembly of the machine/unit, or the 10/12-char code itself.
+2-4, 6-8. Proposals accepted (required-type default level asked again in review 4).
+5. No element at all: no element on EBOM rows, `equipment.element` dropped with its data.
 
-## Proposed tables (review 3, section 9)
+## Open (review 4, `ebom-db-v4.html` section 10)
+1. Scope of the matching setting: per process with a default?
+2. Default level of required types: machine or assembly?
+3. History as `ebom_save` + `ebom_change` instead of one `ebom_log`?
+4. Integer quantities?
+5. Substitute groups keep today's editors (REQUESTOR, LEC, ADMIN)?
+
+## Proposed tables (review 4)
 `part_group`, `item_part`, `item_model`, `substitute_group`, `substitute_member`, `ebom_row`
-(`target_code` empty = process, 10/12/14 chars = machine/unit/assembly), `ebom_req_type`,
-`ebom_req_source`, `ebom_req_target`, `ebom_log` (save id, reason, before/after, undo).
+(`target_code` empty = process, 10/12/14 chars = machine/unit/assembly; no element),
+`ebom_req_type`, `ebom_req_source` (category or `part_group_id`), `ebom_req_target`,
+`ebom_save` + `ebom_change` (history, undo); `app_config` key `ebom-matching`.
 
 ## Next steps
-1. Read `ebom-feedback.md` (or the pasted answers) and settle section 13.
+1. Read `ebom-db-feedback.md` (or the pasted answers) and settle review 4, section 10.
 2. Write the approved design in English as `docs/plans/ebom-plan.md`.
 3. Build in the order of section 12: backend tables + substitute migration + API + tests,
    then the Items tab, the Register tab, the Progress tab, Excel export.
