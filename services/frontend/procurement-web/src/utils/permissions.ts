@@ -56,6 +56,8 @@ export const PERMISSION_TABLE: Readonly<Record<string, Partial<Record<TableRow, 
   'replenishment.item_note.edit': { [L]: 'DEPT', [E]: 'PROCESS' },
   'replenishment.cart': { [E]: 'OWN' },
   'item.common.mark': { [L]: 'DEPT' },
+  'ebom.edit': { [A]: 'ALL', [E]: 'PROCESS' },
+  'parts.edit': { [A]: 'ALL', [E]: 'ALL' },
   'config.reasons.edit': { [A]: 'ALL', [L]: 'DEPT' },
   'config.alerts.edit': { [A]: 'ALL' },
   'config.sg.edit': { [A]: 'ALL', [L]: 'DEPT' },
@@ -128,6 +130,10 @@ export interface Permissions {
   editBudget: boolean;
   /** Items common to every process of the department: LEC. */
   markCommon: boolean;
+  /** EBOM of a process (its codes, rows and required types): its engineers, and ADMIN for every process. */
+  editEbom: boolean;
+  /** Part groups and item models, shared by every process: engineers and ADMIN. */
+  editParts: boolean;
   /** Demand reasons: ADMIN and LEC. */
   editReasons: boolean;
   /** Overdue alert thresholds: ADMIN. */
@@ -183,6 +189,8 @@ export function permissionsFor(role: UserRole, granted?: Record<string, string>,
     editDepartments: has('master.department.edit'),
     editBudget: has('master.budget.edit'),
     markCommon: has('item.common.mark'),
+    editEbom: has('ebom.edit'),
+    editParts: has('parts.edit'),
     editReasons: has('config.reasons.edit'),
     editAlerts: has('config.alerts.edit'),
     editSg: has('config.sg.edit'),

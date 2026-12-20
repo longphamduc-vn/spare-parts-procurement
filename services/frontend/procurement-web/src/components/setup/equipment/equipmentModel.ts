@@ -42,7 +42,7 @@ export function matchesFind(row: EquipmentRow, find: string): boolean {
   const q = find.trim().toLowerCase();
   if (!q) return true;
   const { record: r, budget } = row;
-  return [r.emNo, r.line, r.process, ...row.models, r.machine, r.unit, r.assembly, r.element, r.team, row.teamName, budget.code, budget.name]
+  return [r.emNo, r.line, r.process, ...row.models, r.machine, r.unit, r.assembly, r.team, row.teamName, budget.code, budget.name]
     .some((v) => v?.toLowerCase().includes(q));
 }
 
@@ -112,7 +112,7 @@ export function equipmentTree({ lines, processes, rows, showEmpty }: TreeInput):
 /** The export in the import's columns, so a file goes back in as it is. */
 const EM_NO_EXPORT_HEADER: Record<(typeof EM_NO_COLUMNS)[number], string> = {
   em_no: 'EM No', factory: 'Factory', shop: 'Shop', group_line: 'Group Line', floor: 'Floor', line: 'Line',
-  process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly', element: 'Element', maker: 'Maker', team: 'Team',
+  process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly', maker: 'Maker', team: 'Team',
 };
 
 export const equipmentCsvRows = (rows: readonly EquipmentRow[]): string[][] => [

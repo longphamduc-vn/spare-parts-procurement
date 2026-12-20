@@ -200,7 +200,6 @@ export const emNoFromApi = (r: ApiRow): EmNoRecord => {
     machine: str(r.machine),
     unit: str(r.unit),
     assembly: str(r.assembly),
-    element: str(r.element),
     maker: str(r.maker) || undefined,
     team: str(r.team_code),
   };
@@ -212,7 +211,6 @@ export const emNoToApi = (e: Omit<EmNoRecord, 'id'> & { id?: string }): ApiRow =
   machine: e.machine,
   unit: e.unit,
   assembly: e.assembly,
-  element: e.element,
   maker: e.maker ?? '',
   team_code: e.team,
 });

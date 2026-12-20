@@ -21,7 +21,7 @@ const CELL = 'py-2 px-3 truncate';
 const MUTED = `${CELL} text-slate-600 dark:text-slate-300`;
 // Factory, shop, group line, floor and line are read from the EM No; models are the line's.
 const COLUMNS = [
-  ['factory', 'w-14'], ['shop', 'w-12'], ['groupLine', 'w-16'], ['floor', 'w-12'], ['line', 'w-16'], ['models', 'w-44'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'], ['element', 'w-48'],
+  ['factory', 'w-14'], ['shop', 'w-12'], ['groupLine', 'w-16'], ['floor', 'w-12'], ['line', 'w-16'], ['models', 'w-44'], ['process', 'w-20'], ['machine', 'w-32'], ['unit', 'w-28'], ['assembly', 'w-32'],
   ['team', 'w-44'], ['budget', 'w-36'], ['links', 'w-20'],
 ] as const;
 
@@ -48,7 +48,6 @@ const Row: React.FC<{ row: EquipmentRow; onOpen: (record: EmNoRecord) => void; s
       <td className={MUTED} title={r.machine}>{r.machine || '—'}</td>
       <td className={MUTED} title={r.unit}>{r.unit || '—'}</td>
       <td className={MUTED} title={r.assembly}>{r.assembly || '—'}</td>
-      <td className={MUTED} title={r.element}>{r.element || '—'}</td>
       <td className={MUTED}><TeamCell row={row} /></td>
       <td className={MUTED}><EmNoBudgetText budget={row.budget} /></td>
       <td className={CELL}><LinksCell row={row} /></td>

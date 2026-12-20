@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { EmNoRecord } from '../../../types/equipment';
 import type { LineConfig } from '../../../types/masterData';
 import type { TeamConfig } from '../../../types/personnel';
-import { EM_NO_COLUMNS } from '../../../utils/masterData';
 import { chipCounts, equipmentCsvRows, equipmentRows, equipmentTree, matchesFind } from './equipmentModel';
 
 const team = { id: 'T1', name: 'Assembly Team 1', code: '70001', budgetCode: '70001', budgetName: 'Assembly Team 1' } as TeamConfig;
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
   id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
+  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', team: 'T1', ...over,
 });
 const lines: LineConfig[] = [
   { id: '#202', factoryId: 'HW', processes: ['PB'], active: true },
@@ -51,7 +50,8 @@ describe('equipmentModel', () => {
 
   it('exports in the import columns', () => {
     const csv = equipmentCsvRows(rows.slice(0, 1));
-    expect(csv[0]).toEqual([...EM_NO_COLUMNS]);
+    expect(csv[0]).toEqual(['EM No', 'Factory', 'Shop', 'Group Line', 'Floor', 'Line', 'Process', 'Machine', 'Unit',
+      'Assembly', 'Maker', 'Team']);
     expect(csv[1][0]).toBe('HWBMTL21EC0101');
   });
 });

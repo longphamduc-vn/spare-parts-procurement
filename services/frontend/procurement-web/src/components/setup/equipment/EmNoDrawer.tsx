@@ -12,7 +12,7 @@ import { EmNoBudgetText, EmNoCodeField, emNoBudget, emNoCheckText, emNoErrorText
 export type EmNoDraft = Omit<EmNoRecord, 'id'> & { id?: string };
 
 export const newEmNoDraft = (team = ''): EmNoDraft =>
-  emNoRecord({ emNo: '', process: '', machine: '', unit: '', assembly: '', element: '', team });
+  emNoRecord({ emNo: '', process: '', machine: '', unit: '', assembly: '', team });
 
 /** Values already used, offered while typing so the same unit / maker is not spelled two ways. */
 const usedValues = (records: readonly EmNoRecord[], pick: (r: EmNoRecord) => string | undefined) =>
@@ -28,8 +28,8 @@ const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Pa
   const processOptions = processes.filter((p) => p.active || p.code === draft.process);
   const teams = master.teams.filter((x) => x.active || x.id === draft.team);
 
-  const text = (key: keyof EmNoDraft, id: string, label: string, opts: { list?: string; upper?: boolean; wide?: boolean } = {}) => (
-    <div className={opts.wide ? 'col-span-2' : undefined}>
+  const text = (key: keyof EmNoDraft, id: string, label: string, opts: { list?: string; upper?: boolean } = {}) => (
+    <div>
       <label className={labelClass} htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -70,7 +70,6 @@ const EmNoFields: React.FC<{ draft: EmNoDraft; canEdit: boolean; set: (patch: Pa
       {text('unit', 'em-unit', t('emNo.field.unit'), { list: 'em-units', upper: true })}
       {text('assembly', 'em-assembly', t('emNo.field.assembly'), { upper: true })}
       {text('maker', 'em-maker', t('emNo.field.maker'), { list: 'em-makers' })}
-      {text('element', 'em-element', t('emNo.field.element'), { wide: true })}
       <datalist id="em-machines">{machines.map((m) => <option key={m} value={m} />)}</datalist>
       <datalist id="em-units">{units.map((u) => <option key={u} value={u} />)}</datalist>
       <datalist id="em-makers">{makers.map((m) => <option key={m} value={m} />)}</datalist>

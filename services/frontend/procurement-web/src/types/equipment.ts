@@ -21,7 +21,6 @@ export interface EmNoRecord {
   machine: string;         // e.g. CLEAN, TSA BONDER
   unit: string;            // e.g. LOADING, BONDING
   assembly: string;        // e.g. BUFFER STAGE 1-1
-  element: string;         // e.g. Porous Ceramic Vacuum Chuck & Air Float Stage
   maker?: string;          // e.g. MAKER-01
   /** Team id: required. The budget of the machine is the team's (design v7). */
   team: string;

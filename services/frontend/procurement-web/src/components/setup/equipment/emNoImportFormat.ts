@@ -16,7 +16,7 @@ type Column = (typeof EM_NO_INPUT_COLUMNS)[number];
 const REQUIRED: readonly Column[] = ['em_no', 'process', 'machine', 'team'];
 /** Title Case labels for Excel export/template; parser normalizes spaces to '_' so old snake_case files keep importing. */
 const HEADER_LABEL: Record<Column, string> = {
-  em_no: 'EM No', process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly', element: 'Element',
+  em_no: 'EM No', process: 'Process', machine: 'Machine', unit: 'Unit', assembly: 'Assembly',
   maker: 'Maker', team: 'Team',
 };
 
@@ -25,14 +25,14 @@ export function emNoTemplate(master: Pick<MasterData, 'processes' | 'teams'>): s
   const process = master.processes.find((p) => p.active)?.name ?? 'Assembly';
   const team = master.teams[0]?.name ?? 'Assembly Team 1';
   const example = emNoRecord({
-    emNo: 'HWBMTL21EC0101', process, machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1', element: '', maker: 'MAKER-01', team,
+    emNo: 'HWBMTL21EC0101', process, machine: 'CLEAN', unit: 'LOADING', assembly: 'BUFFER STAGE 1-1', maker: 'MAKER-01', team,
   });
   return [EM_NO_INPUT_COLUMNS.map((c) => HEADER_LABEL[c]), emNoInputRow(example)];
 }
 
 /** Help text key (`setup.equipment.import.col.<key>`) of each column. */
 const HELP_KEY: Record<Column, string> = {
-  em_no: 'emNo', process: 'process', machine: 'machine', unit: 'unit', assembly: 'assembly', element: 'element',
+  em_no: 'emNo', process: 'process', machine: 'machine', unit: 'unit', assembly: 'assembly',
   maker: 'maker', team: 'team',
 };
 

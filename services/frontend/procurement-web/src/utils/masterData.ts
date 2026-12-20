@@ -272,23 +272,23 @@ export function validateEmNo(
 /** Columns of the EM No export, as the API names them; factory to line are read from the code. */
 export const EM_NO_COLUMNS = [
   'em_no', 'factory', 'shop', 'group_line', 'floor', 'line', 'process',
-  'machine', 'unit', 'assembly', 'element', 'maker', 'team',
+  'machine', 'unit', 'assembly', 'maker', 'team',
 ] as const;
 
 /** Columns typed in an EM No file (the template): the ones read from the code are left out. */
 export const EM_NO_INPUT_COLUMNS = [
-  'em_no', 'process', 'machine', 'unit', 'assembly', 'element', 'maker', 'team',
+  'em_no', 'process', 'machine', 'unit', 'assembly', 'maker', 'team',
 ] as const;
 
 /** A record as a row of EM_NO_COLUMNS. */
 export const emNoCsvRow = (r: Omit<EmNoRecord, 'id'>): string[] => [
   r.emNo, r.factory, r.shop, r.groupLine, r.floor, r.line, r.process,
-  r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team,
+  r.machine, r.unit, r.assembly, r.maker ?? '', r.team,
 ];
 
 /** A record as a row of EM_NO_INPUT_COLUMNS. */
 export const emNoInputRow = (r: Omit<EmNoRecord, 'id'>): string[] => [
-  r.emNo, r.process, r.machine, r.unit, r.assembly, r.element, r.maker ?? '', r.team,
+  r.emNo, r.process, r.machine, r.unit, r.assembly, r.maker ?? '', r.team,
 ];
 
 /** A new EM No record: the parts read from the code are filled in. */
@@ -335,7 +335,6 @@ function emNoFromCells(get: Cell, master: Pick<MasterData, 'processes' | 'teams'
     machine: get('machine'),
     unit: get('unit') || prev?.unit || '',
     assembly: get('assembly') || prev?.assembly || '',
-    element: get('element') || prev?.element || '',
     maker: get('maker') || prev?.maker,
     team: resolveTeam(master.teams, get('team')),
   });
@@ -343,7 +342,8 @@ function emNoFromCells(get: Cell, master: Pick<MasterData, 'processes' | 'teams'
 
 /**
  * Read pasted / CSV rows into EM No records. The header row names the columns (EM_NO_COLUMNS,
- * case-insensitive); factory to line are read from the code, so those columns are ignored. A line
+ * case-insensitive); factory to line are read from the code, so those columns are ignored, and so is
+ * the Element column of an old file (there is no element any more). A line
  * not seen before comes with its first EM No (the lines are read from the equipment).
  */
 export function previewEmNoImport(

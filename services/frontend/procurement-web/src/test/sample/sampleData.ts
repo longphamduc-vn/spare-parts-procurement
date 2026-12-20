@@ -282,16 +282,6 @@ const MACHINES: Record<string, { machine: string; maker: string; units: string[]
     { machine: 'UNLOADER', maker: 'MAKER-01', units: ['UNLOADING'] },
   ],
 };
-const ELEMENTS = [
-  '5MP Telecentric CCD Camera Sensor',
-  'Porous Ceramic Vacuum Chuck & Air Float Stage',
-  'Linear Motion Guide & Timing Belt Carriage',
-  'Electro-Pneumatic Air Knife & Pressure Regulator',
-  'Compact Guided Pneumatic Cylinder',
-  'Servo Amplifier Drive',
-  'Titanium Ultrasonic Thermocompression Bonding Tool',
-  'Fiber-Optic Photoelectric Precision Sensor',
-];
 /** Equipment group (characters 4-6) and machine code letter per process, as in the real EM Nos. */
 const GROUP: Record<string, string> = { PA: 'MTL', PB: 'MTL', PC: 'MTL', PD: 'LTL', PE: 'DBN', PF: 'BND' };
 /** Team that keeps the EM Nos of each process. */
@@ -316,7 +306,6 @@ function generateEmNos(): EmNoRecord[] {
         m.units.forEach((unit, ui) => {
           for (let a = 1; a <= 2; a++) {
             const emNo = `FAB${GROUP[process]}${lineCode(lineNo)}${MACHINE_LETTER[process]}${mi + 1}${pad(ui + 1)}${pad(a)}`;
-            const seed = emNo;
             out.push({
               id: `em-s-${emNo}`,
               emNo,
@@ -329,7 +318,6 @@ function generateEmNos(): EmNoRecord[] {
               machine: m.machine,
               unit,
               assembly: `${unit === 'LOADING' || unit === 'UNLOADING' ? 'BUFFER STAGE' : 'HEAD'} ${a}`,
-              element: pick(ELEMENTS, seed + 'e'),
               maker: m.maker,
               team: PROCESS_TEAM[process],
             });
@@ -341,7 +329,7 @@ function generateEmNos(): EmNoRecord[] {
   return out;
 }
 
-/** Hand-written #201 EM Nos (every case: no maker, very long element) plus generated ones for every other line and process. */
+/** Hand-written #201 EM Nos (every case, a code with no maker too) plus generated ones for every other line and process. */
 export const FIXTURE_EM_NOS = emNoFixture as EmNoRecord[];
 export const SAMPLE_EM_NOS: EmNoRecord[] = [...FIXTURE_EM_NOS, ...generateEmNos()];
 

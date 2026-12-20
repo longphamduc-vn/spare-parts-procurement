@@ -22,7 +22,7 @@ vi.mock('../../common/Confirm', () => ({ useConfirm: () => confirm }));
 
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
   id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: '', ...over,
+  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', team: '', ...over,
 });
 const emNos = [em('1'), em('2', { machine: 'BONDER' })];
 const line: LineConfig = { id: '#201', factoryId: 'HW', processes: ['PA'], active: true };

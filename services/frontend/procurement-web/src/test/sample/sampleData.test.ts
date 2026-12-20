@@ -51,7 +51,6 @@ describe('sample data', () => {
       expect(teamIds.has(r.team), r.emNo).toBe(true);
     }
     expect(FIXTURE_EM_NOS.some((r) => r.maker === undefined)).toBe(true);
-    expect(FIXTURE_EM_NOS.some((r) => r.element.length > 100)).toBe(true);
     expect(SAMPLE_EM_NOS).toEqual(expect.arrayContaining(FIXTURE_EM_NOS));
   });
 

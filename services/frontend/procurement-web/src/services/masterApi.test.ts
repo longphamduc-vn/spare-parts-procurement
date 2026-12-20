@@ -29,16 +29,16 @@ describe('master data mapping', () => {
   it('reads an EM No row and sends only the fields the server stores', () => {
     const row = {
       em_no: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', group_line: 'MTL', floor: '2', line_id: '#201', process_code: 'PA',
-      machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: null, team_code: 'TEAM_1', created_at: 'c', updated_at: 'u',
+      machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', maker: null, team_code: 'TEAM_1', created_at: 'c', updated_at: 'u',
     };
     const rec = emNoFromApi(row);
     expect(rec).toEqual({
       id: 'HWBMTL21EC0101', emNo: 'HWBMTL21EC0101', factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-      process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: undefined, team: 'TEAM_1',
+      process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', maker: undefined, team: 'TEAM_1',
     });
     // The parts read from the code are left out: the server decodes them.
     expect(emNoToApi(rec)).toEqual({
-      em_no: 'HWBMTL21EC0101', process_code: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', element: '', maker: '', team_code: 'TEAM_1',
+      em_no: 'HWBMTL21EC0101', process_code: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: 'STAGE', maker: '', team_code: 'TEAM_1',
     });
     expect(emNoFromApi({ em_no: 'HWBMTL21EC0101' })).toMatchObject({ factory: 'HW', line: '#201' });
   });

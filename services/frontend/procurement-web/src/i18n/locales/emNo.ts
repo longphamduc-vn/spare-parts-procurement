@@ -26,7 +26,6 @@ export const emNo = {
       unit: 'Unit',
       assembly: 'Assembly',
       maker: 'Maker',
-      element: 'Element',
     },
     col: {
       row: 'Row',
@@ -39,7 +38,6 @@ export const emNo = {
       machine: 'Machine',
       unit: 'Unit',
       assembly: 'Assembly',
-      element: 'Element',
       maker: 'Maker',
       shop: 'Shop',
       models: 'Models',
@@ -99,7 +97,6 @@ export const emNo = {
       unit: 'Unit',
       assembly: 'Assembly',
       maker: 'Maker',
-      element: 'Element',
     },
     col: {
       row: 'Dòng',
@@ -112,7 +109,6 @@ export const emNo = {
       machine: 'Máy',
       unit: 'Unit',
       assembly: 'Assembly',
-      element: 'Element',
       maker: 'Maker',
       shop: 'Shop',
       models: 'Model',

@@ -45,7 +45,6 @@ const em = (emNo: string, line: string, process: string, machine = 'CLEAN'): EmN
   machine,
   unit: 'LOADING',
   assembly: 'STAGE',
-  element: '',
   team: 'A',
 });
 

@@ -18,6 +18,14 @@ describe('permissions', () => {
     expect(permissionsFor('VIEWER').readRequisitions).toBe(false);
   });
 
+  it('lets engineers and ADMIN register the EBOM; substitute groups stay with engineers and LEC', () => {
+    for (const role of ['ADMIN', 'REQUESTOR'] as const) expect(permissionsFor(role).editEbom && permissionsFor(role).editParts).toBe(true);
+    for (const role of ['LEC', 'VIEWER'] as const) expect(permissionsFor(role).editEbom || permissionsFor(role).editParts).toBe(false);
+    expect(grantedTo('REQUESTOR')['ebom.edit']).toBe('PROCESS');
+    expect(permissionsFor('ADMIN').editSubstituteGroups).toBe(false);
+    expect(readOnly(permissionsFor('ADMIN')).editEbom).toBe(false);
+  });
+
   it('prefers the permissions listed by the session', () => {
     const superAdmin = permissionsFor('ADMIN', { 'requisition.create': 'ALL', 'requisition.review': 'ALL' });
     expect(superAdmin.registerPurchases && superAdmin.reviewRequisitions).toBe(true);

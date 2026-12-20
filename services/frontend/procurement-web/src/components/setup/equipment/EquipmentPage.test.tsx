@@ -40,7 +40,7 @@ const team: TeamConfig = {
 const line: LineConfig = { id: '#201', factoryId: 'HW', floor: '2', processes: ['PA', 'PB'], active: true };
 const em = (n: string, over: Partial<EmNoRecord> = {}): EmNoRecord => ({
   id: `E${n}`, emNo: `HWBMTL21EC010${n}`, factory: 'HW', shop: 'B', groupLine: 'MTL', floor: '2', line: '#201',
-  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', element: '', team: 'T1', ...over,
+  process: 'PA', machine: 'CLEAN', unit: 'LOADING', assembly: '', team: 'T1', ...over,
 });
 const emNos = [em('1'), em('2', { process: 'PB' }), em('3', { team: '' })];
 const integrity: IntegrityIssue[] = [{ area: 'EM_NO', ref: 'HWBMTL21EC0103', message: 'EM No HWBMTL21EC0103: no team' }];
