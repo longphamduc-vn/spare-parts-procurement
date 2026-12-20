@@ -1,7 +1,7 @@
-# EBOM registration – design in review
+# EBOM registration – design reviews
 
-Status: **design only, no code yet**. The user reviews the design as an HTML page and answers in it;
-code starts only after the user approves the design.
+Status: **design approved** (2026-12-20, review 5). The approved design is `docs/plans/ebom-plan.md`;
+it wins over the review pages here. No code yet: build step 1 starts when the user asks.
 
 ## Files
 | File | What |
@@ -10,8 +10,8 @@ code starts only after the user approves the design.
 | `ebom-plan-v2.html` | Review 2, kept for reference (rejected the "common EBOM + overrides" layers). |
 | `ebom-feedback-v2.md` | The user's answers to review 2. |
 | `ebom-feedback.md` | Answers to review 3 (pasted in chat; summarised under "Decided in review 3"). |
-| `ebom-db-v5.html` | Review 5: database structure after a self-review of review 4 (section 0 lists the 16 fixes). |
-| `ebom-db-feedback-v5.md` | Answers to review 5, once the user saves them (localStorage key `ebom-db-v5-feedback`). |
+| `ebom-db-v5.html` | Review 5, approved: database structure after a self-review of review 4 (section 0 lists the 16 fixes). |
+| `ebom-db-feedback-v5.md` | Not saved: the answers to review 5 were pasted in chat (summarised under "Decided in review 5"). |
 | `ebom-db-v4.html` | Review 4, never reviewed; replaced by review 5. |
 
 ## How the user answers
@@ -34,8 +34,7 @@ code starts only after the user approves the design.
 - The REQUESTOR of the process registers; no approval for now. Entry is per process; teams do not matter.
 - No "common EBOM + overrides": each mechanism (machine, unit, assembly) has its own code list.
   Lines are kept alike by "apply to similar mechanisms" (copies rows), and by suggestions.
-- EM No levels by length: 10 machine, 12 unit, 14 assembly. Element is not in EMS: an optional
-  label that splits an assembly, the EM No stays.
+- EM No levels by length: 10 machine, 12 unit, 14 assembly. No element (review 3, answer 5).
 - Similar mechanisms are matched implicitly by name (machine name without the line number +
   unit + assembly); used for suggestions and bulk selection, not stored.
 - Two entry modes: many codes to one mechanism, one code to many mechanisms.
@@ -61,15 +60,18 @@ code starts only after the user approves the design.
 2-4, 6-8. Proposals accepted (required-type default level asked again in review 5).
 5. No element at all: no element on EBOM rows, `equipment.element` dropped with its data.
 
-## Open (review 5, `ebom-db-v5.html` section 10)
-1. Matching setting: a `process` column (default first assembly), added with the matching step?
-2. Default level of required types: machine or assembly?
-3. Rows at a machine/unit count for a required type attached below them?
-4. Integer quantities?
-5. Substitute groups keep today's editors (REQUESTOR, LEC, ADMIN)?
-6. The 16 self-review fixes of section 0?
+## Decided in review 5
+All six proposals accepted:
+1. The matching setting becomes a `process` column (default: first assembly), added with the
+   matching step, not in the first release.
+2. Required types attach to machines by default; units and assemblies are allowed.
+3. Rows at a machine or unit count for a required type attached below them.
+4. Quantities are integers.
+5. Substitute groups keep today's editors. The code has REQUESTOR, LEC and super admins; review 5
+   listed ADMIN by mistake.
+6. The 16 self-review fixes of section 0.
 
-## Proposed tables (review 5)
+## Tables (approved in review 5; detail in section 4 of `docs/plans/ebom-plan.md`)
 Parts (shared): `part_group`, `item_part`, `item_model`, `substitute_group`, `substitute_member`
 (`is_primary`, one per group). EBOM (per process): `ebom_process_item` (process-level codes, no
 quantity), `ebom_row` (`target_code` 10/12/14 chars = machine/unit/assembly, `qty` > 0, no element),
@@ -79,10 +81,9 @@ quantity), `ebom_row` (`target_code` 10/12/14 chars = machine/unit/assembly, `qt
 to `item.item`, except `substitute_member` (old groups may hold codes never loaded).
 
 ## Next steps
-1. Read `ebom-db-feedback-v5.md` (or the pasted answers) and settle review 5, section 10.
-2. Write the approved design in English as `docs/plans/ebom-plan.md`.
-3. Build in the order of section 12: backend tables + substitute migration + API + tests,
-   then the Items tab, the Register tab, the Progress tab, Excel export.
+Build in the order of section 12 of `docs/plans/ebom-plan.md`, when the user asks: the backend
+(tables, substitute-group move, API, history, undo, element removal) with its tests, then the Parts
+tab, the Register tab, the Progress tab and the Excel export.
 
 ## Other open items from the same session
 - Schema v7 is committed (`b3ddf65`, progress in `docs/plans/schema-v7-progress.md`). The running
