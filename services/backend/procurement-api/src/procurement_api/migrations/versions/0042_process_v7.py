@@ -17,12 +17,26 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table("process") as batch:
-        batch.drop_column("sort_order")
-        batch.alter_column("active", new_column_name="is_active")
+    is_sqlite = op.get_bind().dialect.name == "sqlite"
+    if is_sqlite:
+        op.execute("PRAGMA foreign_keys=OFF")
+    try:
+        with op.batch_alter_table("process") as batch:
+            batch.drop_column("sort_order")
+            batch.alter_column("active", new_column_name="is_active")
+    finally:
+        if is_sqlite:
+            op.execute("PRAGMA foreign_keys=ON")
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("process") as batch:
-        batch.alter_column("is_active", new_column_name="active")
-        batch.add_column(sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"))
+    is_sqlite = op.get_bind().dialect.name == "sqlite"
+    if is_sqlite:
+        op.execute("PRAGMA foreign_keys=OFF")
+    try:
+        with op.batch_alter_table("process") as batch:
+            batch.alter_column("is_active", new_column_name="active")
+            batch.add_column(sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"))
+    finally:
+        if is_sqlite:
+            op.execute("PRAGMA foreign_keys=ON")
