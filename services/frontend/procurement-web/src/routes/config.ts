@@ -1,4 +1,5 @@
 import type { NavView } from '../types/navigation';
+import type { Perspective } from '../components/requisitions/requisitionList';
 
 
 export const ROUTES = {
@@ -18,7 +19,7 @@ export const ROUTES = {
 
 export const VIEW_PATHS: Record<NavView, string> = {
   'qcode-lookup': ROUTES.QCODE_LOOKUP,
-  suggestions: ROUTES.SUGGESTIONS,
+  suggestions: `${ROUTES.SUGGESTIONS}/to-buy`,
   'purchase-prep': ROUTES.PURCHASE_PREP,
   progress: ROUTES.PROGRESS,
   dashboard: ROUTES.DASHBOARD,
@@ -82,3 +83,51 @@ export function opsTabFromSlug(slug?: string): OpsTab {
 
 export const opsPath = (tab: OpsTab) => `${ROUTES.OPS}/${tab}`;
 export const opsRunPath = (runId: string) => `${ROUTES.OPS}/run/${encodeURIComponent(runId)}`;
+
+/** Tabs of Purchase Suggestions (/suggestions/<tab>). */
+export const SUGGESTIONS_TABS = ['to-buy', 'rules', 'substitute-groups'] as const;
+export type SuggestionsTab = (typeof SUGGESTIONS_TABS)[number];
+
+export function suggestionsTabFromSlug(slug?: string): SuggestionsTab | undefined {
+  return SUGGESTIONS_TABS.find((tab) => tab === slug?.toLowerCase());
+}
+
+export const suggestionsPath = (tab: SuggestionsTab) => `${ROUTES.SUGGESTIONS}/${tab}`;
+
+/** Tabs/perspectives of Requisitions (/requisitions/<tab>). */
+export const REQUISITIONS_TABS = [
+  'my-process',
+  'pre-check',
+  'appraisal-prep',
+  'leader-review',
+  'monthly',
+  'po-request',
+  'all',
+] as const;
+export type RequisitionsTab = (typeof REQUISITIONS_TABS)[number];
+
+export const REQUISITIONS_TAB_TO_PERSPECTIVE: Record<RequisitionsTab, Perspective> = {
+  'my-process': 'MY_PROCESS',
+  'pre-check': 'LEC_WORKBENCH',
+  'appraisal-prep': 'APPRAISAL_PREP',
+  'leader-review': 'LEADER_SESSION',
+  monthly: 'APPRAISAL',
+  'po-request': 'PO_REQUEST',
+  all: 'ALL',
+};
+
+export const PERSPECTIVE_TO_REQUISITIONS_TAB: Record<Perspective, RequisitionsTab> = {
+  MY_PROCESS: 'my-process',
+  LEC_WORKBENCH: 'pre-check',
+  APPRAISAL_PREP: 'appraisal-prep',
+  LEADER_SESSION: 'leader-review',
+  APPRAISAL: 'monthly',
+  PO_REQUEST: 'po-request',
+  ALL: 'all',
+};
+
+export function requisitionsTabFromSlug(slug?: string): RequisitionsTab | undefined {
+  return REQUISITIONS_TABS.find((tab) => tab === slug?.toLowerCase());
+}
+
+export const requisitionsPath = (tab: RequisitionsTab) => `${ROUTES.REQUISITIONS}/${tab}`;

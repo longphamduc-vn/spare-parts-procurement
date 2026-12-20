@@ -96,7 +96,7 @@ const GroupChips: React.FC<{ visible: SetupSection[]; active: SetupGroup; onOpen
 };
 
 /**
- * The new Settings at /setup/:section. The old Settings stays at /settings until it is removed.
+ * Settings at /setup/:section (/settings is kept as a legacy redirect).
  * Group chips on top; each page shows its group's sections on its own toolbar, folded to icons
  * on narrow screens, a dot on a section with unsaved changes.
  */

@@ -47,12 +47,14 @@ export const AppRoutes: React.FC = () => (
         <Route path={ROUTES.ROOT} element={<Navigate to={ROUTES.QCODE_LOOKUP} replace />} />
         <Route path={ROUTES.QCODE_LOOKUP} element={<QCodeLookupView />} />
         <Route path={ROUTES.SUGGESTIONS} element={<SuggestionsView />} />
+        <Route path={`${ROUTES.SUGGESTIONS}/:tab`} element={<SuggestionsView />} />
         <Route path={ROUTES.PURCHASE_PREP} element={<PurchasePrepView />} />
         <Route path={ROUTES.PROGRESS} element={<ProgressView />} />
         <Route path={`${ROUTES.PROGRESS}/:tab`} element={<ProgressView />} />
         <Route path={ROUTES.PO_TRACKING} element={<Navigate to={`${ROUTES.PROGRESS}/po-lines`} replace />} />
         <Route path={ROUTES.DASHBOARD} element={<DashboardView />} />
         <Route path={ROUTES.REQUISITIONS} element={<RequisitionsView />} />
+        <Route path={`${ROUTES.REQUISITIONS}/:tab`} element={<RequisitionsView />} />
         <Route path={ROUTES.SETTINGS} element={<OldSettings />} />
         <Route path={`${ROUTES.SETTINGS}/:tab`} element={<OldSettings />} />
         <Route path={ROUTES.SETUP} element={<Navigate to={`${ROUTES.SETUP}/organisation`} replace />} />

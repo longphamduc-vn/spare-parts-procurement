@@ -1,5 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  PERSPECTIVE_TO_REQUISITIONS_TAB,
+  REQUISITIONS_TAB_TO_PERSPECTIVE,
+  requisitionsPath,
+  requisitionsTabFromSlug,
+} from '../../routes/config';
 import { Calendar, ClipboardList, Download, FileSpreadsheet, FileText, ShieldCheck, Upload, UserCheck, Workflow, Zap } from 'lucide-react';
 import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { useLanguage } from '../../context/LanguageContext';
@@ -55,8 +61,14 @@ export const RequisitionsView: React.FC = () => {
   // Only LEC and admin decide; auditors and requestors see the same list read-only.
   const canReview = usePermissions().reviewRequisitions;
   const actor = { employeeId: currentUser.employeeId, name: currentUser.name, role: currentRole };
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { tab: tabSlug } = useParams<{ tab?: string }>();
+  const urlTab = requisitionsTabFromSlug(tabSlug);
+  const urlPerspective = urlTab ? REQUISITIONS_TAB_TO_PERSPECTIVE[urlTab] : undefined;
+
   // A dashboard link opens a given tab (and status chip) through the router state.
-  const link = (useLocation().state ?? null) as RequisitionsLink | null;
+  const link = (location.state ?? null) as RequisitionsLink | null;
 
   // In the monthly appraisal list: passed the LEC check, waiting for the leader review.
   const appraisalQueue = useMemo(() => leaderQueue(requisitions), [requisitions]);
@@ -93,6 +105,19 @@ export const RequisitionsView: React.FC = () => {
     stopReasonOf,
   });
   const { perspective, filteredItems, scopedItems, isCheck, isPrep, groupIssue, engineerProcess } = f;
+  const { setPerspective: setFilterPerspective } = f;
+
+  useEffect(() => {
+    if (urlPerspective && urlPerspective !== perspective) {
+      setFilterPerspective(urlPerspective);
+    } else if (!tabSlug) {
+      navigate(requisitionsPath(PERSPECTIVE_TO_REQUISITIONS_TAB[perspective]), {
+        replace: true,
+        state: location.state,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlPerspective, tabSlug, perspective, navigate, location.state]);
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
   const [costImportOpen, setCostImportOpen] = useState(false);
   const [poCheckFilter, setPoCheckFilter] = useState<PoCheckFilter>('ALL');
@@ -202,6 +227,7 @@ export const RequisitionsView: React.FC = () => {
   const setPerspective = (p: Perspective) => {
     f.setPerspective(p);
     clearSelection();
+    navigate(requisitionsPath(PERSPECTIVE_TO_REQUISITIONS_TAB[p]));
   };
   // Request PO: a PO request goes out only for the selected rows whose EMS check is OK.
   const poCheckOk = (r: RequisitionItem) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'OK');
@@ -210,6 +236,10 @@ export const RequisitionsView: React.FC = () => {
   const selectedItem = selectedReq?.itemCode ? lookupQCode(selectedReq.itemCode) : null;
   const selectedIndex = selectedReq ? orderedItems.findIndex((r) => r.id === selectedReq.id) : -1;
   const { selectedVisible } = b.selection;
+
+  if (tabSlug && !urlTab) {
+    return <Navigate to={requisitionsPath(PERSPECTIVE_TO_REQUISITIONS_TAB[perspective])} replace />;
+  }
 
   return (
     <div className="space-y-4 w-full max-w-full overflow-x-clip">
