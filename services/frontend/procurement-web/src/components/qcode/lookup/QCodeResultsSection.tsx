@@ -5,7 +5,7 @@ import { useReplenishment } from '../../../context/ReplenishmentContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useViewState } from '../../../hooks/useViewState';
 import { FilterChips } from '../../common/FilterChips';
-import { GenericGroupRow, HierarchyControl, useTableHierarchy, type HierarchyLevelOption, type TableHierarchy } from '../../common/HierarchyPopover';
+import { GenericGroupRow, HierarchyControl, useLevelLabel, useLevelOptions, useTableHierarchy, type TableHierarchy } from '../../common/HierarchyPopover';
 import { Panel } from '../../common/Panel';
 import { EmptyState } from '../../common/EmptyState';
 import { Pager, QCODE_COLUMNS, QCodeTableHead } from '../table/QCodeTable';
@@ -111,11 +111,6 @@ const SelectAllBanner: React.FC<{ results: QCodeResults; selection: QCodeSelecti
 
 const QCODE_HIERARCHY_LEVELS = ['category', 'maker', 'model'] as const;
 type QCodeHierarchyLevel = (typeof QCODE_HIERARCHY_LEVELS)[number];
-const HIERARCHY_OPTIONS: HierarchyLevelOption<QCodeHierarchyLevel>[] = [
-  { id: 'category', label: 'Category' },
-  { id: 'maker', label: 'Maker' },
-  { id: 'model', label: 'Model' },
-];
 const VIEW_MODES = [
   ['table', Rows3, 'qcode.grid.viewTable'],
   ['tree', ListTree, 'qcode.grid.viewTree'],
@@ -161,8 +156,7 @@ const ResultsTable: React.FC<{
   hierarchy: TableHierarchy<QCodeHierarchyLevel>;
 }> = ({ ctx, hierarchy }) => {
   const { results, selection } = ctx;
-  const levelLabel = (lvl: QCodeHierarchyLevel) =>
-    lvl === 'category' ? 'Category' : lvl === 'maker' ? 'Maker' : 'Model';
+  const levelLabel = useLevelLabel();
   const items = hierarchy.buildItems(results.pageItems, (item, lvl) => {
     if (lvl === 'category') return item.catalog_group || '';
     if (lvl === 'maker') return item.maker || '';
@@ -214,6 +208,7 @@ export const QCodeResultsSection: React.FC<RowContext & { token: string | null; 
   /** How the results are shown: rows, or one large picture per Q-code. */
   const [viewType, setViewType] = useViewState<'table' | 'images'>('qcode:viewType', 'table');
   const hierarchy = useTableHierarchy<QCodeHierarchyLevel>('qcode:hierarchy', QCODE_HIERARCHY_LEVELS, ['category', 'maker'], 'table');
+  const levels = useLevelOptions(QCODE_HIERARCHY_LEVELS);
   return (
     <Panel className="overflow-hidden">
       <SelectAllBanner results={results} selection={selection} />
@@ -226,7 +221,7 @@ export const QCodeResultsSection: React.FC<RowContext & { token: string | null; 
           onChange={results.setQuickStatusFilter}
         />
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {viewType !== 'images' && <HierarchyControl hierarchy={hierarchy} levels={HIERARCHY_OPTIONS} hideSwitch />}
+          {viewType !== 'images' && <HierarchyControl hierarchy={hierarchy} levels={levels} hideSwitch />}
           <ViewModeSwitch viewType={viewType} onViewType={setViewType} hierarchy={hierarchy} />
         </div>
       </div>

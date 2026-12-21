@@ -3,7 +3,7 @@ import { ClipboardList, PencilLine } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
-import { GenericGroupRow, type useTableHierarchy } from '../common/HierarchyPopover';
+import { GenericGroupRow, useLevelLabel, type useTableHierarchy } from '../common/HierarchyPopover';
 import type { EmsPoLine } from '../../services/emsPoApi';
 import { TD, TH } from '../common/panelUi';
 import { LABEL_TEXT, STATUS_LABEL, STATUS_VARIANT, formatQty, shownDate } from './poLines';
@@ -19,11 +19,10 @@ export const PoLinesTable: React.FC<{
   hierarchy?: ReturnType<typeof useTableHierarchy<PoHierarchyLevel>>;
 }> = ({ lines, onOpen, hierarchy }) => {
   const { t } = useLanguage();
+  const levelLabel = useLevelLabel();
   if (lines.length === 0) {
     return <EmptyState icon={ClipboardList}>{t('poTracking.empty', 'No line for these filters. Lines come from Settings › EMS sync.')}</EmptyState>;
   }
-  const levelLabel = (lvl: PoHierarchyLevel) =>
-    lvl === 'budgetDept' ? 'Budget team' : lvl === 'requestorDept' ? 'Requestor dept' : lvl === 'status' ? 'Status' : 'PO No';
   const items = hierarchy
     ? hierarchy.buildItems(lines, (line, lvl) => {
         if (lvl === 'budgetDept') return line.budget_dept || '';

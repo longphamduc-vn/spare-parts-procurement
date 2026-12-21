@@ -30,6 +30,7 @@ import { dashboard } from './locales/dashboard';
 import { requisitions } from './locales/requisitions';
 import { status } from './locales/status';
 import { nav } from './locales/nav';
+import { hierarchy } from './locales/hierarchy';
 import { header } from './locales/header';
 import { models } from './locales/models';
 import { purchaseForm } from './locales/purchaseForm';
@@ -84,6 +85,7 @@ export const translations = {
     requisitions: requisitions.en,
     status: status.en,
     nav: nav.en,
+    hierarchy: hierarchy.en,
     header: header.en,
     models: models.en,
     purchaseForm: purchaseForm.en,
@@ -137,6 +139,7 @@ export const translations = {
     requisitions: requisitions.vi,
     status: status.vi,
     nav: nav.vi,
+    hierarchy: hierarchy.vi,
     header: header.vi,
     models: models.vi,
     purchaseForm: purchaseForm.vi,

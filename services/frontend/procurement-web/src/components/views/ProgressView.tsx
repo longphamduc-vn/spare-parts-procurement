@@ -9,7 +9,7 @@ import { ROUTES } from '../../routes/config';
 import type { RequisitionItem } from '../../types/requisition';
 import type { TabDef } from '../common/Tabs';
 import { buttonClass } from '../common/Drawer';
-import { HierarchyControl, useTableHierarchy, type HierarchyLevelOption } from '../common/HierarchyPopover';
+import { HierarchyControl, useLevelOptions, useTableHierarchy } from '../common/HierarchyPopover';
 import { PageToolbar } from '../common/PageToolbar';
 import { SIGNED_OUT } from '../poTracking/poErrors';
 import { PoLinesTab } from '../poTracking/PoLinesTab';
@@ -105,12 +105,6 @@ const PoBundleButton: React.FC = () => {
 
 export const PROGRESS_REQ_HIERARCHY_LEVELS = ['team', 'process', 'status', 'requestor'] as const;
 export type ProgressReqHierarchyLevel = (typeof PROGRESS_REQ_HIERARCHY_LEVELS)[number];
-const HIERARCHY_OPTIONS: HierarchyLevelOption<ProgressReqHierarchyLevel>[] = [
-  { id: 'team', label: 'Team' },
-  { id: 'process', label: 'Process' },
-  { id: 'status', label: 'Status' },
-  { id: 'requestor', label: 'Requestor' },
-];
 
 const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ mode, sections }) => {
   const { requisitions } = useProcurement();
@@ -120,6 +114,7 @@ const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ 
   const { rows } = filters;
   const { ems, rowIds, emsErrorCount, loadEms, refreshAll, showLinked, isRefreshingEms } = useRowsPo(rows);
   const hierarchy = useTableHierarchy<ProgressReqHierarchyLevel>('progress:hierarchy', PROGRESS_REQ_HIERARCHY_LEVELS, ['team', 'process'], 'table');
+  const levels = useLevelOptions(PROGRESS_REQ_HIERARCHY_LEVELS);
   const groups = useGroups(rows, mode);
   const orderedRows = useMemo(() => (mode === 'batch' ? groups.flatMap((g) => g.items) : rows), [mode, groups, rows]);
   const openIndex = openId ? orderedRows.findIndex((r) => r.id === openId) : -1;
@@ -145,7 +140,7 @@ const RequisitionProgress: React.FC<{ mode: Mode; sections: SectionTabs }> = ({ 
       <ProgressBanners filters={filters} emsErrors={emsErrorCount} />
       <ProgressTable groups={groups} grouped={mode === 'batch'} empty={rows.length === 0} ems={ems} overdue={filters.overdue} openId={openId} onOpen={openRow}
         hierarchy={mode === 'requisition' ? hierarchy : undefined}
-        chips={<><ProgressChips filters={filters} />{mode === 'requisition' && <HierarchyControl hierarchy={hierarchy} levels={HIERARCHY_OPTIONS} />}</>} />
+        chips={<><ProgressChips filters={filters} />{mode === 'requisition' && <HierarchyControl hierarchy={hierarchy} levels={levels} />}</>} />
       <p className="px-1 text-[11px] text-slate-600 dark:text-slate-400">{t('progress.stageLegend', 'Stages: Submitted → Reviewed → PO issued → Shipped → Received')}</p>
       {openReq && (
         <ProgressDrawer

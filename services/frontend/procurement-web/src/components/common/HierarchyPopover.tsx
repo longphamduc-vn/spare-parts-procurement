@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ListTree, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import {
   buildGenericTree,
@@ -106,17 +107,18 @@ function HierarchyLevelRow<L extends string>({ opt, enabled, first, last, onTogg
   onToggle: () => void;
   onMove: (delta: -1 | 1) => void;
 }) {
+  const { t } = useLanguage();
   return (
     <li className={`flex items-center gap-1.5 px-1.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700/60 ${opt.hidden ? 'opacity-55' : ''}`}>
       <input type="checkbox" checked={enabled} onChange={onToggle} aria-label={opt.label} />
       <span className="flex-1 truncate font-medium text-slate-800 dark:text-slate-100">
         {opt.label}
-        {opt.hidden && <span className="ml-1 text-[10px] font-normal text-slate-500 dark:text-slate-400">(filtered)</span>}
+        {opt.hidden && <span className="ml-1 text-[10px] font-normal text-slate-500 dark:text-slate-400">{t('hierarchy.filtered')}</span>}
       </span>
-      <button type="button" disabled={first} onClick={() => onMove(-1)} aria-label={`Move ${opt.label} up`} className={MOVE_BUTTON}>
+      <button type="button" disabled={first} onClick={() => onMove(-1)} aria-label={t('hierarchy.moveUp', { level: opt.label })} className={MOVE_BUTTON}>
         <ArrowUp className="w-3 h-3" />
       </button>
-      <button type="button" disabled={last} onClick={() => onMove(1)} aria-label={`Move ${opt.label} down`} className={MOVE_BUTTON}>
+      <button type="button" disabled={last} onClick={() => onMove(1)} aria-label={t('hierarchy.moveDown', { level: opt.label })} className={MOVE_BUTTON}>
         <ArrowDown className="w-3 h-3" />
       </button>
     </li>
@@ -135,6 +137,7 @@ function HierarchyPanel<L extends string>({ levels, config, onChange, onReset }:
   onChange: (next: GenericHierarchyConfig<L>) => void;
   onReset: () => void;
 }) {
+  const { t } = useLanguage();
   const byId = new Map(levels.map((l) => [l.id, l]));
   const order = levelOrder(levels, config);
   const enabledSet = new Set(config.enabled);
@@ -152,13 +155,13 @@ function HierarchyPanel<L extends string>({ levels, config, onChange, onReset }:
   return (
     <div
       role="dialog"
-      aria-label="Customize hierarchy"
+      aria-label={t('hierarchy.dialog')}
       className="absolute right-0 top-full mt-1 z-30 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg p-2.5 space-y-1.5 text-xs"
     >
       <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-700">
-        <span className="font-bold text-slate-700 dark:text-slate-200">Tree hierarchy</span>
+        <span className="font-bold text-slate-700 dark:text-slate-200">{t('hierarchy.title')}</span>
         <button type="button" onClick={onReset} className={RESET_BUTTON}>
-          <RotateCcw className="w-3 h-3" /> Reset
+          <RotateCcw className="w-3 h-3" /> {t('hierarchy.reset')}
         </button>
       </div>
       <ul className="space-y-1">
@@ -196,6 +199,7 @@ export function HierarchyToolbar<L extends string>({
   onViewChange: (v: OrgView) => void;
   hideSwitch?: boolean;
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -209,10 +213,10 @@ export function HierarchyToolbar<L extends string>({
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
           className={`${buttonClass.secondary} !py-1`}
-          title="Customize tree grouping levels and order"
+          title={t('hierarchy.buttonTip')}
         >
           <ListTree className="w-3.5 h-3.5" />
-          <span>Hierarchy</span>
+          <span>{t('hierarchy.button')}</span>
           <ChevronDown className="w-3.5 h-3.5" />
         </button>
         {open && <HierarchyPanel levels={levels} config={config} onChange={onChange} onReset={onReset} />}
@@ -220,6 +224,18 @@ export function HierarchyToolbar<L extends string>({
       {!hideSwitch && <OrgViewSwitch value={view} onChange={onViewChange} />}
     </div>
   );
+}
+
+/** Level options named from `hierarchy.level.*`; `hidden` marks levels a filter already fixes. */
+export function useLevelOptions<L extends string>(ids: readonly L[], hidden: readonly L[] = []): HierarchyLevelOption<L>[] {
+  const { t } = useLanguage();
+  return ids.map((id) => ({ id, label: t(`hierarchy.level.${id}`), hidden: hidden.includes(id) || undefined }));
+}
+
+/** The translated name of a level, for the group rows. */
+export function useLevelLabel(): (level: string) => string {
+  const { t } = useLanguage();
+  return (level) => t(`hierarchy.level.${level}`);
 }
 
 export type TableHierarchy<L extends string> = ReturnType<typeof useTableHierarchy<L>>;

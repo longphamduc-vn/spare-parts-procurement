@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChipStrip } from '../common/FilterBar';
-import { GenericGroupRow, type useTableHierarchy } from '../common/HierarchyPopover';
+import { GenericGroupRow, useLevelLabel, type useTableHierarchy } from '../common/HierarchyPopover';
 import { AlertTriangle, ChevronDown, ChevronRight, Clock } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { OverdueBadge } from '../requisitions/RequisitionBadges';
@@ -260,9 +260,6 @@ function levelValue(r: RequisitionItem, lvl: ProgressReqHierarchyLevel): string 
   return r.requestorName ?? r.requestedBy ?? '';
 }
 
-const levelLabel = (lvl: ProgressReqHierarchyLevel) =>
-  lvl === 'team' ? 'Team' : lvl === 'process' ? 'Process' : lvl === 'status' ? 'Status' : 'Requestor';
-
 const EmptyRow: React.FC<{ text: string }> = ({ text }) => (
   <tr>
     <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">{text}</td>
@@ -283,6 +280,7 @@ export const ProgressTable: React.FC<{
   chips?: React.ReactNode;
 }> = ({ groups, grouped, empty, ems, overdue, openId, onOpen, hierarchy, chips }) => {
   const { t } = useLanguage();
+  const levelLabel = useLevelLabel();
   const [collapsedBatches, setCollapsedBatches] = useState<Set<string>>(new Set());
   const toggleBatch = (key: string) =>
     setCollapsedBatches((prev) => {

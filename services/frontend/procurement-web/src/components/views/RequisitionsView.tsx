@@ -19,7 +19,7 @@ import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';
 import { useRequisitionFilters } from '../../hooks/useRequisitionFilters';
 import { useReviewBatch } from '../../hooks/useReviewBatch';
 import { Tabs } from '../common/Tabs';
-import { HierarchyToolbar, useTableHierarchy, type HierarchyLevelOption } from '../common/HierarchyPopover';
+import { HierarchyToolbar, useLevelOptions, useTableHierarchy } from '../common/HierarchyPopover';
 import { useToast } from '../common/Toast';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { RequisitionDrawer, type DrawerTab } from '../requisitions/RequisitionDrawer';
@@ -145,12 +145,7 @@ export const RequisitionsView: React.FC = () => {
     ['team', 'process'],
     'table',
   );
-  const hierarchyOptions: HierarchyLevelOption<'team' | 'process' | 'status' | 'requestor'>[] = [
-    { id: 'team', label: 'Team' },
-    { id: 'process', label: 'Process' },
-    { id: 'status', label: 'Status' },
-    { id: 'requestor', label: 'Requestor' },
-  ];
+  const hierarchyOptions = useLevelOptions(['team', 'process', 'status', 'requestor'] as const);
   const toggleSection = (key: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);

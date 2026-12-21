@@ -9,7 +9,7 @@ import { inputClass } from '../../common/Drawer';
 import { EmptyState } from '../../common/EmptyState';
 import { FilterBar } from '../../common/FilterBar';
 import { FindInput } from '../../common/FindInput';
-import { GenericGroupRow, HierarchyStrip, useTableHierarchy, type HierarchyLevelOption, type TableHierarchy } from '../../common/HierarchyPopover';
+import { GenericGroupRow, HierarchyStrip, useLevelLabel, useLevelOptions, useTableHierarchy, type TableHierarchy } from '../../common/HierarchyPopover';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import type { SectionTabs } from '../../setup/sectionTabs';
@@ -89,12 +89,6 @@ const Footer: React.FC<{ data: ProgressData }> = ({ data }) => {
 
 const PROGRESS_HIERARCHY_LEVELS = ['line', 'machine', 'unit'] as const;
 type ProgressHierarchyLevel = (typeof PROGRESS_HIERARCHY_LEVELS)[number];
-const HIERARCHY_OPTIONS: HierarchyLevelOption<ProgressHierarchyLevel>[] = [
-  { id: 'line', label: 'Line' },
-  { id: 'machine', label: 'Machine' },
-  { id: 'unit', label: 'Unit' },
-];
-const levelLabel = (lvl: ProgressHierarchyLevel) => HIERARCHY_OPTIONS.find((o) => o.id === lvl)?.label ?? lvl;
 function levelValue(l: ProgressLine, lvl: ProgressHierarchyLevel): string {
   if (lvl === 'line') return l.line_id || '';
   if (lvl === 'machine') return l.machine || '';
@@ -102,24 +96,27 @@ function levelValue(l: ProgressLine, lvl: ProgressHierarchyLevel): string {
 }
 
 /** The rows, under their group rows when the tree view is on. */
-const ProgressRows: React.FC<{ rows: ProgressLine[]; hierarchy: TableHierarchy<ProgressHierarchyLevel>; onOpen: (l: ProgressLine) => void }> = ({ rows, hierarchy, onOpen }) => (
-  <>
-    {hierarchy.buildItems(rows, levelValue).map((item) =>
-      item.kind === 'group' ? (
-        <GenericGroupRow
-          key={item.node.key}
-          node={item.node}
-          collapsed={item.collapsed}
-          colSpan={COLUMNS.length}
-          labelOf={levelLabel}
-          onToggle={hierarchy.toggleGroup}
-        />
-      ) : (
-        <Row key={item.row.code} line={item.row} onOpen={onOpen} />
-      ),
-    )}
-  </>
-);
+const ProgressRows: React.FC<{ rows: ProgressLine[]; hierarchy: TableHierarchy<ProgressHierarchyLevel>; onOpen: (l: ProgressLine) => void }> = ({ rows, hierarchy, onOpen }) => {
+  const levelLabel = useLevelLabel();
+  return (
+    <>
+      {hierarchy.buildItems(rows, levelValue).map((item) =>
+        item.kind === 'group' ? (
+          <GenericGroupRow
+            key={item.node.key}
+            node={item.node}
+            collapsed={item.collapsed}
+            colSpan={COLUMNS.length}
+            labelOf={levelLabel}
+            onToggle={hierarchy.toggleGroup}
+          />
+        ) : (
+          <Row key={item.row.code} line={item.row} onOpen={onOpen} />
+        ),
+      )}
+    </>
+  );
+};
 
 /** EBOM › Progress: per machine (or unit), how far the registration got. A click opens Register on it. */
 export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onProcess: (code: string) => void }> = ({ sections, process, onProcess }) => {
@@ -140,7 +137,7 @@ export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onP
     return true;
   });
   const hierarchy = useTableHierarchy<ProgressHierarchyLevel>('ebom:progress:hierarchy', PROGRESS_HIERARCHY_LEVELS, ['line', 'machine'], 'table', line ? ['line'] : []);
-  const hierarchyOptions = HIERARCHY_OPTIONS.map((o) => (o.id === 'line' ? { ...o, hidden: Boolean(line) } : o));
+  const hierarchyOptions = useLevelOptions(PROGRESS_HIERARCHY_LEVELS, line ? ['line'] : []);
   const open = (l: ProgressLine) => navigate(ebomPath('register', { process, target: l.code }));
   const empty = all.loading ? t('common.loading') : t('ebomProgress.empty');
   return (

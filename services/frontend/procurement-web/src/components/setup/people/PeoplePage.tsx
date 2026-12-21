@@ -128,7 +128,7 @@ const PeopleChips: React.FC<{
   const label = (id: (typeof PEOPLE_CHIPS)[number]) => (isRole(id) ? t(`setup.people.chip.${id}`, personnelRoleLabel(id)) : isFunction(id) ? t(`setup.people.duty.${id}`) : t(`setup.people.chip.${id}`));
   const levels: HierarchyLevelOption<PeopleHierarchyLevel>[] = [
     { id: 'team', label: t('setup.people.edit.col.place', 'Team'), hidden: Boolean(editor.filter.scope.team) },
-    { id: 'part', label: 'Part' },
+    { id: 'part', label: t('hierarchy.level.part') },
     { id: 'role', label: t('setup.people.col.role', 'Role') },
     { id: 'process', label: t('setup.people.col.processes', 'Process'), hidden: Boolean(editor.filter.scope.process) },
   ];

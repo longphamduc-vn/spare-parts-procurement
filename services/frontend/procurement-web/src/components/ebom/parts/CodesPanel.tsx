@@ -107,7 +107,7 @@ function useCodeHierarchy(process: string) {
     { id: 'category', label: t('ebomParts.codes.col.category', 'Category') },
     { id: 'partGroup', label: t('ebomParts.codes.col.group', 'Part group') },
     { id: 'substituteGroup', label: t('ebomParts.codes.col.substitute', 'Substitute group') },
-    { id: 'process', label: 'Process', hidden: Boolean(process) },
+    { id: 'process', label: t('hierarchy.level.process'), hidden: Boolean(process) },
   ];
   return { hierarchy, options };
 }

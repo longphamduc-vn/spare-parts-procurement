@@ -4,7 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { personnelRoleLabel } from '../../../utils/permissions';
 import { EmptyState } from '../../common/EmptyState';
 import { Drawer, buttonClass, labelClass } from '../../common/Drawer';
-import { GenericGroupRow, type useTableHierarchy } from '../../common/HierarchyPopover';
+import { GenericGroupRow, useLevelLabel, type useTableHierarchy } from '../../common/HierarchyPopover';
 import { useProcessName } from '../processNames';
 import { nodeText, type PersonLine, type PersonValues } from './peopleDraft';
 import { DutiesCell, InfoCell, NotesCell, PlaceCell, ProcessesCell, RoleCell, dutyLabel } from './peopleCells';
@@ -117,8 +117,7 @@ export const PeopleGrid: React.FC<{
       })
     : rows.map((row) => ({ kind: 'row' as const, row }));
   const colSpan = canEdit ? COLUMNS : COLUMNS - 1;
-  const levelLabel = (lvl: PeopleHierarchyLevel) =>
-    lvl === 'team' ? 'Team' : lvl === 'part' ? 'Part' : lvl === 'role' ? 'Role' : 'Process';
+  const levelLabel = useLevelLabel();
 
   return (
     <>
