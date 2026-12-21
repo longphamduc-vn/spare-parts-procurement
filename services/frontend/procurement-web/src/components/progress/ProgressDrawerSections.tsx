@@ -6,6 +6,7 @@ import type { RequisitionItem } from '../../types/requisition';
 import { deliveryRisk, effectiveUsagePlan, type Stage } from '../../utils/progress';
 import { StageIcon } from './StageIcon';
 import { dash, linesOf, money } from './progressFormat';
+import { justificationTexts } from '../../utils/purchaseReasons';
 
 
 const STAGE_BOX = {
@@ -109,7 +110,9 @@ const CostCard: React.FC<{ req: RequisitionItem }> = ({ req }) => {
 
 /** Requestor, lines and equipment, quantity, cost and the field change log. */
 export const RequisitionDetailsTab: React.FC<{ req: RequisitionItem }> = ({ req }) => {
+  const { t } = useLanguage();
   const lines = linesOf(req);
+  const why = justificationTexts(req, t);
   return (
     <div className="space-y-3 text-xs">
       <Card
@@ -162,6 +165,11 @@ export const RequisitionDetailsTab: React.FC<{ req: RequisitionItem }> = ({ req 
         <div>
           Formula: <span className="font-mono">{dash(req.quantityLogicText)}</span>
         </div>
+        <div>
+          {t('purchaseReason.drawer.reason')}: <b>{dash(why.reason)}</b>
+          {why.reference && <> · <span className="font-mono">{why.reference}</span></>}
+        </div>
+        {why.whyNew && <div>{t('purchaseReason.drawer.whyNew')}: {why.whyNew}</div>}
         <div>Problem: {dash(req.problemDescription)}</div>
         <div>
           Line status: {dash(req.currentSituation)}

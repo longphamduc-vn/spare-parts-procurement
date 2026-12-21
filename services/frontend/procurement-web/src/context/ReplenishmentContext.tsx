@@ -21,6 +21,7 @@ import { withKnownTeam } from '../utils/currentScope';
 import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
 import { isQuoteOnly } from '../utils/requisitionPurpose';
+import { REASON_FOR_SOURCE, purchaseReasonOf } from '../utils/purchaseReasons';
 
 /** Requisitions in these states no longer count as "open". */
 const CLOSED_STATUSES: readonly RequisitionStatus[] = ['REJECTED', 'FULFILLED', 'WITHDRAWN', 'QUOTED'];
@@ -334,6 +335,9 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
         const rule = e.ruleId ? ruleById.get(e.ruleId) : undefined;
         const demandType = e.fields?.demandType ?? rule?.demandType;
         const reason = demandReasons.find((r) => r.code === demandType);
+        const source = e.source ?? 'MANUAL';
+        // A line from a replenishment trigger starts with its restock reason.
+        const purchaseReason = e.fields?.purchaseReason ?? REASON_FOR_SOURCE[source];
         // A suggestion that buys a substitute of the rule's code records which code it replaces.
         const replaces = e.ruleCode && e.ruleCode !== e.itemCode ? e.ruleCode : undefined;
         const id = newId('line');
@@ -347,10 +351,11 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
           team: e.team ?? rule?.team ?? currentTeam,
           ruleId: e.ruleId,
           quantity: e.quantity ?? item?.min_order_qty ?? 1,
-          source: e.source ?? 'MANUAL',
+          source,
           ruleCode: e.ruleCode && e.ruleCode !== e.itemCode ? e.ruleCode : undefined,
           demandType,
-          priority: e.fields?.priority ?? reason?.priority,
+          purchaseReason,
+          priority: e.fields?.priority ?? purchaseReasonOf(purchaseReason)?.priority ?? reason?.priority,
           emNo: e.fields?.emNo ?? rule?.emNo,
           addedBy: currentUser.employeeId,
           addedAt: now,
@@ -441,6 +446,10 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             quote: needsQuote(item) ? { status: 'NEEDED' } : undefined,
             urgentReason: line.urgent ? line.urgentReason?.trim() : undefined,
             demandType: line.demandType,
+            purchaseReason: line.purchaseReason,
+            whyNew: line.whyNew,
+            whyNewNote: line.whyNewNote?.trim() || undefined,
+            referenceNo: line.referenceNo?.trim() || undefined,
             team: line.team,
             department: teamName(line.team),
             ruleId: line.ruleId,

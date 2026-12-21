@@ -7,6 +7,7 @@ import { checkUsagePlan } from './progress';
 import { ANY_PROCESS, EM_NO_PATTERN, isAnyProcess, normalizeEmNo } from './masterData';
 import { upStatusLabel } from './qcodeStatusLabels';
 import { hasPrice } from './qcodeVerdict';
+import { justificationIssues } from './purchaseReasons';
 
 export type CheckLevel = 'BLOCK' | 'WARN' | 'OK';
 
@@ -16,6 +17,9 @@ export type PrepField =
   | 'team'
   | 'quantity'
   | 'demandType'
+  | 'purchaseReason'
+  | 'whyNew'
+  | 'reference'
   | 'urgent'
   | 'processStep'
   | 'lines'
@@ -132,6 +136,10 @@ export function lineFromRequisition(r: RequisitionItem): PurchasePrepItem {
     addedBy: r.requestorEmployeeId ?? '',
     addedAt: r.createdAt,
     demandType: r.demandType,
+    purchaseReason: r.purchaseReason,
+    whyNew: r.whyNew,
+    whyNewNote: r.whyNewNote,
+    referenceNo: r.referenceNo,
     processStep: r.processStep,
     machineLines: r.machineLines?.length ? r.machineLines : r.machineLine ? [r.machineLine] : [],
     machineName: r.machineName,
@@ -199,6 +207,8 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
   // Reason
   if (!line.demandType) block('demandType', 'Demand reason is required', 'purchasePrep.issue.reasonRequired');
   else if (!ctx.demandReasons.some((r) => r.code === line.demandType)) block('demandType', `Demand reason ${line.demandType} is not configured`, 'purchasePrep.issue.reasonUnknown', { reason: line.demandType });
+
+  issues.push(...justificationIssues(line));
 
   for (const f of REQUIRED_FIELDS) {
     if (!f.check(line)) block(f.field, f.message, f.key);

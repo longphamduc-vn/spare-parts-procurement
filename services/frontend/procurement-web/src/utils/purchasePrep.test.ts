@@ -26,7 +26,8 @@ const line = (o: Partial<PurchasePrepItem> = {}): PurchasePrepItem => ({
   id: 'l1', itemCode: 'A', team: 'TEAM_2', quantity: 5, source: 'MANUAL', addedBy: 'EMP-1', addedAt: '', demandType: 'MP',
   usageStart: '2027-01-10', usageEnd: '2027-01-20',
   processStep: 'PE', machineLines: ['Line #204'], emNo: 'FABMTL21EC0101',
-  problemDescription: 'Vacuum leak on head 1', currentSituation: 'Line running, 2 EA buffer', ...o,
+  problemDescription: 'Vacuum leak on head 1', currentSituation: 'Line running, 2 EA buffer',
+  purchaseReason: 'DEGRADED', whyNew: ['NO_STOCK'], ...o,
 });
 const ctx = { openRequisitions: [], demandReasons: reasons, today: new Date('2026-11-23T00:00:00Z') };
 
@@ -35,7 +36,7 @@ describe('checkLine', () => {
     const lookupIn = (lang: 'en' | 'vi', key: string) =>
       key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], translations[lang]);
     const bad = line({
-      quantity: 3.5, urgent: true, demandType: 'XX', processStep: undefined, machineLines: [], emNo: 'SHORT',
+      quantity: 3.5, urgent: true, demandType: 'XX', purchaseReason: 'XX', processStep: undefined, machineLines: [], emNo: 'SHORT',
       problemDescription: 'x', currentSituation: '', bufferQuantityOnLine: -1, usageStart: '2026-11-01', usageEnd: '2026-10-01',
       neededBy: '2026-11-01', spq: -1, substituteType: 'CUSTOM',
     });
@@ -43,6 +44,9 @@ describe('checkLine', () => {
       ...checkLine(bad, item({ interlock_stop_po: true, unit_price_status_code: 'UP004', transfer_qty: 2, min_order_qty: 4 }), ctx).issues,
       ...checkLine(line({ quantity: 6, spq: 4 }), item({ min_order_qty: 4 }), ctx).issues,
       ...checkLine(line(), null, ctx).issues,
+      ...checkLine(line({ purchaseReason: undefined }), item(), ctx).issues,
+      ...checkLine(line({ purchaseReason: 'BREAKDOWN', whyNew: undefined }), item(), ctx).issues,
+      ...checkLine(line({ purchaseReason: 'PM_USAGE' }), item(), ctx).issues,
     ];
     expect(issues.length).toBeGreaterThan(15);
     for (const i of issues) {

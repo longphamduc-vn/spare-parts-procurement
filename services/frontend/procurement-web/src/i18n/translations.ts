@@ -22,6 +22,7 @@ import { substituteImport } from './locales/substituteImport';
 import { rules } from './locales/rules';
 import { quoteOnly } from './locales/quoteOnly';
 import { purchasePrep } from './locales/purchasePrep';
+import { purchaseReason } from './locales/purchaseReason';
 import { reviewPanel } from './locales/reviewPanel';
 import { reviewList } from './locales/reviewList';
 import { dashboard } from './locales/dashboard';
@@ -74,6 +75,7 @@ export const translations = {
     rules: rules.en,
     quoteOnly: quoteOnly.en,
     purchasePrep: purchasePrep.en,
+    purchaseReason: purchaseReason.en,
     reviewPanel: reviewPanel.en,
     reviewList: reviewList.en,
     dashboard: dashboard.en,
@@ -125,6 +127,7 @@ export const translations = {
     rules: rules.vi,
     quoteOnly: quoteOnly.vi,
     purchasePrep: purchasePrep.vi,
+    purchaseReason: purchaseReason.vi,
     reviewPanel: reviewPanel.vi,
     reviewList: reviewList.vi,
     dashboard: dashboard.vi,

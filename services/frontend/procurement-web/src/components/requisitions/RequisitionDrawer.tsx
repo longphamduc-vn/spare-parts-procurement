@@ -10,6 +10,7 @@ import { reviewPosition } from '../../utils/review';
 import type { fulfilmentOptions } from '../../utils/fulfilment';
 import type { RequisitionItem } from '../../types';
 import { dash, linesOfReq, money, processText } from './requisitionList';
+import { justificationTexts } from '../../utils/purchaseReasons';
 
 export type DrawerTab = 'REVIEW' | 'OPTIONS' | 'DETAILS';
 
@@ -46,6 +47,7 @@ export const RequisitionDrawer: React.FC<{
 }> = ({ req, tab, onTab, onClose, options, canChooseOption, onChooseOption, position, onStep }) => {
   const { t } = useLanguage();
   const lines = linesOfReq(req);
+  const why = justificationTexts(req, t);
   const tabs: { id: DrawerTab; label: string; icon: React.ReactNode }[] = [
     { id: 'REVIEW', label: t('requisitions.drawerReview'), icon: <ClipboardCheck className="w-3.5 h-3.5" /> },
     { id: 'OPTIONS', label: t('requisitions.drawerOptions'), icon: <Sparkles className="w-3.5 h-3.5" /> },
@@ -166,6 +168,13 @@ export const RequisitionDrawer: React.FC<{
               </Detail>
               <Detail label="EM No">
                 <span className="font-mono">{dash(req.ebomEmNo)}</span>
+              </Detail>
+            </DetailGroup>
+            <DetailGroup title={t('purchaseReason.section')}>
+              <Detail label={t('purchaseReason.drawer.reason')}>{dash(why.reason)}</Detail>
+              <Detail label={t('purchaseReason.drawer.whyNew')}>{dash(why.whyNew)}</Detail>
+              <Detail label={t('purchaseReason.drawer.reference')}>
+                <span className="font-mono">{dash(why.reference)}</span>
               </Detail>
             </DetailGroup>
             <DetailGroup title={t('reviewList.drawer.qtyProblem')}>

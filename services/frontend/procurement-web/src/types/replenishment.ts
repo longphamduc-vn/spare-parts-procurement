@@ -114,7 +114,13 @@ export interface PrepLineFields {
   ebomUnit?: string;
   ebomAssembly?: string;
   emNo?: string;
-  // Why
+  // Why: purchase reason and justification (utils/purchaseReasons.ts)
+  purchaseReason?: string;
+  /** Why the part is bought new: WHY_NEW_OPTIONS codes. */
+  whyNew?: string[];
+  whyNewNote?: string;
+  /** Ticket, PM plan, 8D, project or notice the purchase rests on. */
+  referenceNo?: string;
   problemDescription?: string;
   currentSituation?: string;
   lineRunningStatus?: LineRunningStatus;

@@ -14,6 +14,7 @@ import type { Priority } from '../../types/requisition';
 import type { LineRunningStatus, PurchasePrepItem } from '../../types/replenishment';
 import { evaluateMathExpression } from '../../utils/mathEvaluator';
 import { LineIssue, PrepField, linesOf } from '../../utils/purchasePrep';
+import { PurchaseReasonPicker, WhyNewAndReference } from './PurchaseReasonFields';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -280,6 +281,9 @@ export const FIELD_ANCHOR: Record<PrepField, string> = {
   team: 'team',
   quantity: 'qty',
   demandType: 'reason',
+  purchaseReason: 'preason',
+  whyNew: 'whynew',
+  reference: 'ref',
   urgent: 'urgent-reason',
   processStep: 'process',
   lines: 'lines',
@@ -343,6 +347,9 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
   const of = (f: PrepField) => issues.filter((i) => i.field === f);
   const invalid = (f: PrepField) => of(f).some((i) => i.level === 'BLOCK');
   const err = (f: PrepField) => (invalid(f) ? ' border-rose-500 dark:border-rose-500 ring-1 ring-rose-400' : '');
+  // Placeholder from the chosen purchase reason, else the general one.
+  const reasonHint = (key: 'need' | 'ifNot', fallback: string) =>
+    line.purchaseReason ? t(`purchaseReason.reasons.${line.purchaseReason}.${key}`) : t(`purchaseReason.field.${fallback}`);
 
   return (
     <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs bg-slate-50/80 dark:bg-slate-950/60">
@@ -428,7 +435,8 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
               value={line.demandType ?? ''}
               onChange={(e) => {
                 const r = demandReasons.find((x) => x.code === e.target.value);
-                onChange({ demandType: e.target.value || undefined, priority: r?.priority ?? line.priority });
+                // The purchase reason sets the priority; the demand type only when no reason is chosen.
+                onChange({ demandType: e.target.value || undefined, priority: line.purchaseReason ? line.priority : r?.priority ?? line.priority });
               }}
               className={`${inputClass}${err('demandType')}`}
             >
@@ -484,15 +492,16 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
       </Section>
 
       {/* D. Problem and line situation */}
-      <Section title={t('purchasePrep.section.problem')} icon={<Wrench className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />} className="lg:col-span-1">
+      <Section title={t('purchaseReason.section')} icon={<Wrench className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />} className="lg:col-span-1">
+        <PurchaseReasonPicker idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
         <div>
-          <label className={labelClass} htmlFor={`${id}-problem`}>{t('purchasePrep.field.problem')} *</label>
-          <textarea id={`${id}-problem`} placeholder={t('purchasePrep.problemPlaceholder')} aria-invalid={invalid('problemDescription') || undefined} rows={3} value={line.problemDescription ?? ''} onChange={(e) => onChange({ problemDescription: e.target.value || undefined })} className={`${inputClass}${err('problemDescription')} resize-y`} />
+          <label className={labelClass} htmlFor={`${id}-problem`}>{t('purchaseReason.field.need')} *</label>
+          <textarea id={`${id}-problem`} placeholder={reasonHint('need', 'needPlaceholder')} aria-invalid={invalid('problemDescription') || undefined} rows={3} value={line.problemDescription ?? ''} onChange={(e) => onChange({ problemDescription: e.target.value || undefined })} className={`${inputClass}${err('problemDescription')} resize-y`} />
             <FieldIssues issues={of('problemDescription')} />
         </div>
         <div>
-          <label className={labelClass} htmlFor={`${id}-situation`}>{t('purchasePrep.field.situation')} *</label>
-          <textarea id={`${id}-situation`} placeholder={t('purchasePrep.situationPlaceholder')} aria-invalid={invalid('currentSituation') || undefined} rows={3} value={line.currentSituation ?? ''} onChange={(e) => onChange({ currentSituation: e.target.value || undefined })} className={`${inputClass}${err('currentSituation')} resize-y`} />
+          <label className={labelClass} htmlFor={`${id}-situation`}>{t('purchaseReason.field.ifNot')} *</label>
+          <textarea id={`${id}-situation`} placeholder={reasonHint('ifNot', 'ifNotPlaceholder')} aria-invalid={invalid('currentSituation') || undefined} rows={3} value={line.currentSituation ?? ''} onChange={(e) => onChange({ currentSituation: e.target.value || undefined })} className={`${inputClass}${err('currentSituation')} resize-y`} />
             <FieldIssues issues={of('currentSituation')} />
         </div>
         <div className="flex items-end gap-3 flex-wrap">
@@ -518,6 +527,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
             />
           </div>
         </div>
+        <WhyNewAndReference idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
       </Section>
 
       {/* E. Quantity */}

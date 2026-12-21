@@ -246,6 +246,11 @@ export interface RequisitionItem {
   activeCode?: ActiveCodeState;
   /** The code had no price when registered: a purchaser quotes it before the monthly appraisal. */
   quote?: QuoteState;
+  /** Purchase reason and justification (utils/purchaseReasons.ts), beside the demand type. */
+  purchaseReason?: string;
+  whyNew?: string[];
+  whyNewNote?: string;
+  referenceNo?: string;
   problemDescription?: string;
   currentSituation?: string;
   lineRunningStatus?: 'NORMAL' | 'DEGRADED' | 'STALLED';

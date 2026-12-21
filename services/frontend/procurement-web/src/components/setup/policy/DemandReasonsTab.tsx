@@ -3,6 +3,9 @@ import { DemandReasonConfig } from '../../../types';
 import { Tag, Plus, Trash2, Pencil } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { SavedBy } from '../SavedBy';
+import { DEFAULT_DEMAND_REASONS } from '../../../context/procurementDefaults';
+
+const CORE_CODES = new Set(DEFAULT_DEMAND_REASONS.map((r) => r.code));
 
 interface DemandReasonsTabProps {
   demandReasons: DemandReasonConfig[];
@@ -64,7 +67,7 @@ export const DemandReasonsTab: React.FC<DemandReasonsTabProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {demandReasons.map((reason) => {
-                const isCoreReason = ['BM', 'MP', 'Setup', 'MC', 'Setup/MC', 'PD'].includes(reason.code);
+                const isCoreReason = CORE_CODES.has(reason.code);
                 return (
                   <tr key={reason.code} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-3 font-mono font-bold text-purple-600 dark:text-purple-400">

@@ -1,49 +1,15 @@
 import type { DemandReasonConfig, PolicySettings } from '../types';
 
-/** Built-in purchase reasons; Settings > Reasons edits the stored copy. */
+/**
+ * Demand types entered with a purchase. Why the part is bought is the purchase reason
+ * (utils/purchaseReasons.ts), chosen beside it; admins edit these in Settings.
+ */
 export const DEFAULT_DEMAND_REASONS: DemandReasonConfig[] = [
-  {
-    code: 'BM',
-    label: 'Breakdown Maintenance (Line Stoppage)',
-    priority: 'URGENT',
-    impactDescription: 'Machine down or critical station stalled; requires immediate emergency resolution.',
-    badgeColor: 'rose'
-  },
-  {
-    code: 'MP',
-    label: 'Periodic PM Overhaul',
-    priority: 'MEDIUM',
-    impactDescription: 'Scheduled monthly/quarterly cleanroom overhaul and component cycle replacement.',
-    badgeColor: 'emerald'
-  },
-  {
-    code: 'Setup',
-    label: 'Machine Tooling Setup & Fixture Alignment',
-    priority: 'HIGH',
-    impactDescription: 'Tooling swap, nozzle conversion, or new fixture installation.',
-    badgeColor: 'purple'
-  },
-  {
-    code: 'MC',
-    label: 'Model Change / Line Conversion',
-    priority: 'HIGH',
-    impactDescription: 'Product line switchover, mechanical guide change, sensor retuning.',
-    badgeColor: 'amber'
-  },
-  {
-    code: 'Setup/MC',
-    label: 'Combined Setup & Model Conversion',
-    priority: 'HIGH',
-    impactDescription: 'Comprehensive setup and model conversion procedure.',
-    badgeColor: 'purple'
-  },
-  {
-    code: 'PD',
-    label: 'Production Demand (Volume Surge)',
-    priority: 'HIGH',
-    impactDescription: 'Safety buffer stock replenishment for planned volume ramp and shift run-rate.',
-    badgeColor: 'blue'
-  }
+  { code: 'MP', label: 'Mass production', priority: 'MEDIUM', impactDescription: 'Parts used to keep mass production running.', badgeColor: 'blue' },
+  { code: 'Safety stock', label: 'Safety stock', priority: 'MEDIUM', impactDescription: 'Restock to the safety stock level.', badgeColor: 'emerald' },
+  { code: 'Setup', label: 'Setup', priority: 'HIGH', impactDescription: 'Tooling, fixture or model set-up.', badgeColor: 'purple' },
+  { code: 'Dev', label: 'Development', priority: 'MEDIUM', impactDescription: 'New model, new machine or improvement.', badgeColor: 'amber' },
+  { code: 'PM', label: 'Preventive maintenance', priority: 'MEDIUM', impactDescription: 'Scheduled maintenance.', badgeColor: 'emerald' },
 ];
 
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = {
