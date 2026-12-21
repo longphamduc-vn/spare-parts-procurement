@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Gauge } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
+import { ebomPath } from '../../../routes/config';
+import { ebomApi } from '../../../services/ebomApi';
+import type { ProgressData, ProgressLevel, ProgressLine } from '../../../types/ebom';
+import { inputClass } from '../../common/Drawer';
+import { EmptyState } from '../../common/EmptyState';
+import { PageToolbar } from '../../common/PageToolbar';
+import { Panel } from '../../common/Panel';
+import type { SectionTabs } from '../../setup/sectionTabs';
+import { MUTED, NUM, ProcessSelect, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
+import { useEbomQuery } from '../useEbom';
+
+const COLUMNS = [['target', 'w-64'], ['line', 'w-16'], ['assemblies', 'w-40 text-right'], ['required', 'w-56'], ['coarse', 'w-24 text-right'], ['differs', 'w-56'], ['updated', 'w-36']] as const;
+
+const pct = (part: number, whole: number) => (whole ? Math.round((part * 100) / whole) : 0);
+
+/** Assemblies with codes as a bar and a figure: coverage, not correctness. */
+const Coverage: React.FC<{ line: ProgressLine }> = ({ line: l }) => (
+  <div className="flex items-center justify-end gap-2">
+    <div className="w-16 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+      <div className="h-full bg-blue-600" style={{ width: `${pct(l.assemblies_with_codes, l.assemblies)}%` }} />
+    </div>
+    <span className="font-mono tabular-nums">{l.assemblies_with_codes}/{l.assemblies} · {pct(l.assemblies_with_codes, l.assemblies)}%</span>
+  </div>
+);
+
+const Row: React.FC<{ line: ProgressLine; onOpen: (l: ProgressLine) => void }> = ({ line: l, onOpen }) => {
+  const { t } = useLanguage();
+  const missing = l.missing_types.join(', ');
+  return (
+    <tr onClick={() => onOpen(l)} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40">
+      <td className={TD}><div className="font-mono font-bold">{l.code}</div><div className={`truncate ${MUTED}`} title={[l.machine, l.unit].filter(Boolean).join(' › ')}>{[l.machine, l.unit].filter(Boolean).join(' › ') || '—'}</div></td>
+      <td className={`${TD} font-mono`}>{l.line_id || '—'}</td>
+      <td className={TD}><Coverage line={l} /></td>
+      <td className={TD}>
+        <div className="font-mono tabular-nums">{l.required_met}/{l.required_attached}</div>
+        {missing && <div className="truncate text-amber-700 dark:text-amber-400" title={missing}>{t('ebomProgress.missing', { list: missing })}</div>}
+      </td>
+      <td className={`${TD} ${NUM}`}>{l.coarse_rows || '—'}</td>
+      <td className={`${TD} truncate ${MUTED}`} title={l.differs.join(', ')}>{l.differs.length ? t('ebomProgress.differCount', { n: l.differs.length, list: l.differs.join(', ') }) : '—'}</td>
+      <td className={`${TD} font-mono tabular-nums ${MUTED}`}>{shortTime(l.updated_at)}</td>
+    </tr>
+  );
+};
+
+/** Filters of the tab: machine or unit level, one line. */
+const Filters: React.FC<{ level: ProgressLevel; onLevel: (l: ProgressLevel) => void; line: string; onLine: (l: string) => void; lines: string[] }> = ({ level, onLevel, line, onLine, lines }) => {
+  const { t } = useLanguage();
+  return (
+    <Panel className="p-3 flex flex-wrap items-center gap-3">
+      <select value={level} onChange={(e) => onLevel(e.target.value as ProgressLevel)} aria-label={t('ebomProgress.level')} className={`${inputClass} !w-40`}>
+        <option value="MACHINE">{t('ebomProgress.byMachine')}</option>
+        <option value="UNIT">{t('ebomProgress.byUnit')}</option>
+      </select>
+      <select value={line} onChange={(e) => onLine(e.target.value)} aria-label={t('ebomProgress.line')} className={`${inputClass} !w-40`}>
+        <option value="">{t('ebomProgress.allLines')}</option>
+        {lines.map((l) => <option key={l} value={l}>{l}</option>)}
+      </select>
+      <span className={MUTED}>{t('ebomProgress.hint')}</span>
+    </Panel>
+  );
+};
+
+const Footer: React.FC<{ data: ProgressData }> = ({ data }) => {
+  const { t } = useLanguage();
+  return <p className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 font-semibold">{t('ebomProgress.codes', { n: data.codes, open: data.codes_not_placed })}</p>;
+};
+
+/** EBOM › Progress: per machine (or unit), how far the registration got. A click opens Register on it. */
+export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onProcess: (code: string) => void }> = ({ sections, process, onProcess }) => {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+  const [level, setLevel] = useState<ProgressLevel>('MACHINE');
+  const [line, setLine] = useState('');
+  const all = useEbomQuery(process ? (token) => ebomApi.progress(token, process, level) : null, `${process}|${level}`);
+  const lines = [...new Set((all.data?.lines ?? []).map((l) => l.line_id).filter(Boolean))].sort();
+  const rows = (all.data?.lines ?? []).filter((l) => !line || l.line_id === line);
+  const open = (l: ProgressLine) => navigate(ebomPath('register', { process, target: l.code }));
+  const empty = all.loading ? t('common.loading') : t('ebomProgress.empty');
+  return (
+    <div className="space-y-4 text-xs">
+      <PageToolbar {...sections} loading={all.loading} count={t('ebomProgress.count', { n: rows.length })} actions={<ProcessSelect value={process} onChange={onProcess} />} />
+      <Filters level={level} onLevel={setLevel} line={line} onLine={setLine} lines={lines} />
+      {all.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: all.error })}</p>}
+      <Panel className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className={`${TABLE} min-w-[1000px]`} aria-label={t('ebom.tab.progress')}>
+            <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomProgress.col.${key}`)}</th>)}</tr></thead>
+            <tbody className={TBODY}>
+              {rows.length === 0 && <EmptyState icon={Gauge} colSpan={COLUMNS.length}>{empty}</EmptyState>}
+              {rows.map((l) => <Row key={l.code} line={l} onOpen={open} />)}
+            </tbody>
+          </table>
+        </div>
+        {all.data && <Footer data={all.data} />}
+      </Panel>
+    </div>
+  );
+};

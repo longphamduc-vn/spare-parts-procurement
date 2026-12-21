@@ -9,6 +9,9 @@ export interface TabDef<T extends string> {
   trailing?: React.ReactNode;
   /** On screens under 1440 px a tab that is not selected shows only its icon (its name on hover). */
   compact?: boolean;
+  /** Shown greyed and not selectable (a tab that comes later); `title` says why. */
+  disabled?: boolean;
+  title?: string;
 }
 
 /**
@@ -72,9 +75,10 @@ export function Tabs<T extends string>({
               role="tab"
               aria-selected={selected}
               aria-label={folds ? t.label : undefined}
-              title={folds ? t.label : undefined}
+              title={t.title ?? (folds ? t.label : undefined)}
+              disabled={t.disabled}
               onClick={() => onChange(t.id)}
-              className={className}
+              className={`${className} disabled:opacity-50 disabled:cursor-not-allowed`}
             >
               {t.icon}
               {folds ? <span className="hidden min-[1440px]:inline">{t.label}</span> : t.label}

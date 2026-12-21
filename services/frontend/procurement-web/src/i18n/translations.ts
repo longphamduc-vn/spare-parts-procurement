@@ -48,6 +48,9 @@ import { emNo } from './locales/emNo';
 import { mailTest } from './locales/mailTest';
 import { emsSync } from './locales/emsSync';
 import { poTracking } from './locales/poTracking';
+import { ebom } from './locales/ebom';
+import { ebomParts } from './locales/ebomParts';
+import { ebomProgress } from './locales/ebomProgress';
 
 export const translations = {
   en: {
@@ -97,6 +100,9 @@ export const translations = {
     mailTest: mailTest.en,
     emsSync: emsSync.en,
     poTracking: poTracking.en,
+    ebom: ebom.en,
+    ebomParts: ebomParts.en,
+    ebomProgress: ebomProgress.en,
   },
   vi: {
     ops: ops.vi,
@@ -145,5 +151,8 @@ export const translations = {
     mailTest: mailTest.vi,
     emsSync: emsSync.vi,
     poTracking: poTracking.vi,
+    ebom: ebom.vi,
+    ebomParts: ebomParts.vi,
+    ebomProgress: ebomProgress.vi,
   },
 };

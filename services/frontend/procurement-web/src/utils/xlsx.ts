@@ -349,57 +349,83 @@ const STYLES_XML =
   '</cellXfs>' +
   '</styleSheet>';
 
-/** One-sheet workbook: the first row is the header. Strings that are plain numbers become numbers. */
-export async function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1', options: XlsxSheetOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
-  const width = Math.max(1, ...rows.map((r) => r.length));
-  const hintRow = hasColumnHintRow(options)
-    ? Array.from({ length: width }, (_, c) => options.hints?.[c] ?? '')
-    : null;
-  const sheetRows = [
-    ...(options.notice ? [[options.notice]] : []),
-    ...(hintRow ? [hintRow] : []),
-    ...rows,
-  ];
-  const headerRowNum = (options.notice ? 1 : 0) + (hintRow ? 1 : 0) + 1;
-  const enc = new TextEncoder();
-  const name = escapeXml(sheetName.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31));
+/** One sheet of a workbook: the first row of `rows` is the header. */
+export interface XlsxSheet {
+  name: string;
+  rows: readonly (readonly XlsxCell[])[];
+  options?: XlsxSheetOptions;
+}
+
+const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+/** The rows Excel holds for a sheet (notice and hint rows on top) and the row number of its header. */
+function layoutSheet(sheet: XlsxSheet): { rows: XlsxCell[][]; headerRow: number; width: number } {
+  const options = sheet.options ?? {};
+  const width = Math.max(1, ...sheet.rows.map((r) => r.length));
+  const hintRow = hasColumnHintRow(options) ? Array.from({ length: width }, (_, c) => options.hints?.[c] ?? '') : null;
+  const rows = [...(options.notice ? [[options.notice]] : []), ...(hintRow ? [hintRow] : []), ...sheet.rows.map((r) => [...r])];
+  return { rows, headerRow: (options.notice ? 1 : 0) + (hintRow ? 1 : 0) + 1, width };
+}
+
+const safeSheetName = (name: string) => escapeXml(name.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31));
+
+function workbookXml(sheets: readonly XlsxSheet[]): string {
+  const names = sheets.map((s) => safeSheetName(s.name));
+  const filters = sheets.flatMap((s, i) => {
+    const { rows, headerRow, width } = layoutSheet(s);
+    if (rows.length <= headerRow) return [];
+    const range = `'${names[i].replace(/'/g, "''")}'!$A$${headerRow}:$${columnName(width - 1)}$${rows.length}`;
+    return [`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${range}</definedName>`];
+  });
+  return (
+    `${XML_HEAD}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${REL_NS}">` +
+    `<sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>` +
+    (filters.length ? `<definedNames>${filters.join('')}</definedNames>` : '') +
+    '</workbook>'
+  );
+}
+
+/** A workbook of several sheets, in order. Strings that are plain numbers become numbers. */
+export async function xlsxWorkbookBytes(sheets: readonly XlsxSheet[]): Promise<Uint8Array<ArrayBuffer>> {
+  const n = sheets.length;
+  const sheetTypes = sheets
+    .map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)
+    .join('');
+  const sheetRels = sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL_NS}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
   const files = [
     {
       name: '[Content_Types].xml',
       xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        sheetTypes +
         '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
     },
     {
       name: '_rels/.rels',
       xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="${REL_NS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     },
-    {
-      name: 'xl/workbook.xml',
-      xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-        `<sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets>` +
-        (sheetRows.length > headerRowNum
-          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${name.replace(/'/g, "''")}'!$A$${headerRowNum}:$${columnName(width - 1)}$${sheetRows.length}</definedName></definedNames>`
-          : '') +
-        '</workbook>',
-    },
+    { name: 'xl/workbook.xml', xml: workbookXml(sheets) },
     {
       name: 'xl/_rels/workbook.xml.rels',
       xml:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `${sheetRels}<Relationship Id="rId${n + 1}" Type="${REL_NS}/styles" Target="styles.xml"/></Relationships>`,
     },
     { name: 'xl/styles.xml', xml: STYLES_XML },
-    { name: 'xl/worksheets/sheet1.xml', xml: sheetXml(sheetRows, options) },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, xml: sheetXml(layoutSheet(s).rows, s.options) })),
   ];
+  const enc = new TextEncoder();
   return zipFiles(files.map((f) => ({ name: f.name, data: enc.encode(f.xml) })));
+}
+
+/** One-sheet workbook: the first row is the header. Strings that are plain numbers become numbers. */
+export function xlsxBytes(rows: readonly (readonly XlsxCell[])[], sheetName = 'Sheet1', options: XlsxSheetOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
+  return xlsxWorkbookBytes([{ name: sheetName, rows, options }]);
 }
 
 // ---------------------------------------------------------------- read
@@ -475,9 +501,8 @@ export async function readXlsx(data: ArrayBuffer | Uint8Array): Promise<string[]
   return rows.filter((r) => r && r.some((c) => c !== '')).map((r) => [...r, ...Array<string>(width - r.length).fill('')]);
 }
 
-/** Save the rows as a formatted .xlsx file in the browser. */
-export async function downloadXlsx(filename: string, rows: readonly (readonly XlsxCell[])[], sheetName?: string, options?: XlsxSheetOptions): Promise<void> {
-  const blob = new Blob([await xlsxBytes(rows, sheetName, options)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+function saveBlob(filename: string, bytes: Uint8Array<ArrayBuffer>): void {
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -486,4 +511,14 @@ export async function downloadXlsx(filename: string, rows: readonly (readonly Xl
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+/** Save the rows as a formatted .xlsx file in the browser. */
+export async function downloadXlsx(filename: string, rows: readonly (readonly XlsxCell[])[], sheetName?: string, options?: XlsxSheetOptions): Promise<void> {
+  saveBlob(filename, await xlsxBytes(rows, sheetName, options));
+}
+
+/** Save several sheets as one .xlsx file in the browser. */
+export async function downloadWorkbook(filename: string, sheets: readonly XlsxSheet[]): Promise<void> {
+  saveBlob(filename, await xlsxWorkbookBytes(sheets));
 }
