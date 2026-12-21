@@ -25,6 +25,8 @@ paths:
 - An EM No's level is its length: 10 characters a machine, 12 a unit, 14 an assembly (its
   description reads machine-unit-assembly, the machine name holding the line number). Element is
   not an EMS level and the app keeps none: the user dropped it from equipment and EBOM.
+- On screens, name a machine, unit or assembly by its path (machine › unit › assembly) and line; the
+  EM No is only a muted second line or a tooltip: users do not work by EM No.
 - Q4 catalog groups (categories) are one flat level; item `model` is the maker's part model, not a
   production model.
 
