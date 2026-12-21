@@ -1,7 +1,7 @@
 # EBOM registration – design reviews
 
 Status: **design approved** (2026-12-20, review 5). The approved design is `docs/plans/ebom-plan.md`;
-it wins over the review pages here. Build in progress: see `HANDOFF.md` for what is done and what is next.
+it wins over the review pages here. First release (steps 1–5) built: see `HANDOFF.md` for the commits and what is open.
 
 ## Files
 | File | What |
