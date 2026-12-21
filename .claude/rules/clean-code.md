@@ -17,6 +17,8 @@ bigger, and split it when it is the task (see CLAUDE.md "Working rules").
 - Moving state into a child: state that must outlive the child (a form kept while a drawer closes
   for an element pick, collapsed groups) stays in the parent or a hook; the child's state resets on unmount.
 - A context holds one area of data. Over ~20 values: split it (settings, data, actions).
+- No two files in one folder whose names differ only in case (`CodeImport.tsx`, `codeImport.ts`): Windows
+  resolves the import to the wrong one and the whole screen fails to load.
 
 ## Parameters
 - At most 5 parameters. More: group them in a dataclass or an options object (`RefreshOptions`).
