@@ -43,14 +43,14 @@ describe('Sidebar', () => {
     expect(screen.getAllByRole('button', { name: /^Settings/ }).map((b) => b.textContent)).toEqual(['Settings']);
   });
 
-  it('shows the EBOM to signed-in users, whatever their role', () => {
+  it('shows Equipment parts to signed-in users, whatever their role', () => {
     can = permissionsFor('VIEWER');
     render(<Sidebar />);
-    expect(screen.queryByRole('button', { name: 'EBOM' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Equipment parts' })).toBeNull();
     cleanup();
     session = { role: 'VIEWER' };
     render(<Sidebar />);
-    expect(screen.getByRole('button', { name: 'EBOM' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Equipment parts' })).toBeTruthy();
     session = null;
   });
 });

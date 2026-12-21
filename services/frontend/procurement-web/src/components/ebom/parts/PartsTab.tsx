@@ -12,12 +12,11 @@ import { useReportUnsaved } from '../../setup/unsavedChanges';
 import { HistoryDrawer } from '../HistoryDrawer';
 import { ProblemList } from '../ProblemList';
 import { SaveDialog } from '../SaveDialog';
-import { ProcessSelect } from '../ebomUi';
 import { useEbomRights, useEbomToken } from '../useEbom';
 import { CodesPanel } from './CodesPanel';
 import { EMPTY_CODES_DRAFT, codesChanges, draftCount, modelsOnNoLine, type CodesDraft } from './codesDraft';
 import { PartGroupsPanel, type GroupEdit, type SaveRequest } from './PartGroupsPanel';
-import { ExcelMenu, SubstitutePanel } from './SubstitutePanel';
+import { SpreadsheetMenu, SubstitutePanel } from './SubstitutePanel';
 import { substituteDraft, type SubstituteDraft } from './SubstituteDrawer';
 import { usePartsData, type PartsState } from './usePartsData';
 
@@ -52,9 +51,9 @@ const Actions: React.FC<{ sub: Sub; state: PartsState; edits: PartsEdits; canEdi
   return (
     <>
       <button type="button" onClick={() => edits.setHistory(true)} className={buttonClass.secondary}><History className="w-3.5 h-3.5" /> {t('ebom.history.open')}</button>
-      {sub === 'substitutes' && <ExcelMenu groups={state.parts?.substitute_groups ?? []} canEdit={canEdit} onImport={() => edits.setImporting(true)} />}
-      {canEdit && sub === 'substitutes' && <button type="button" onClick={() => edits.setSubEdit(substituteDraft())} className={buttonClass.secondary}><Plus className="w-3.5 h-3.5" /> {t('groups.newGroup')}</button>}
-      {canEdit && sub === 'groups' && <button type="button" onClick={() => edits.setGroupEdit({ kind: 'new' })} className={buttonClass.secondary}><Plus className="w-3.5 h-3.5" /> {t('ebomParts.groups.new')}</button>}
+      {sub === 'substitutes' && <SpreadsheetMenu groups={state.parts?.substitute_groups ?? []} canEdit={canEdit} onImport={() => edits.setImporting(true)} />}
+      {canEdit && sub === 'substitutes' && <button type="button" onClick={() => edits.setSubEdit(substituteDraft())} className={buttonClass.primary}><Plus className="w-3.5 h-3.5" /> {t('groups.newGroup')}</button>}
+      {canEdit && sub === 'groups' && <button type="button" onClick={() => edits.setGroupEdit({ kind: 'new' })} className={buttonClass.primary}><Plus className="w-3.5 h-3.5" /> {t('ebomParts.groups.new')}</button>}
       {canEdit && sub === 'codes' && (
         <>
           <button type="button" onClick={() => edits.setDraft(EMPTY_CODES_DRAFT)} disabled={!n} className={buttonClass.secondary}><Undo2 className="w-3.5 h-3.5" /> {t('setup.org.discard')}</button>
@@ -117,13 +116,13 @@ export const PartsTab: React.FC<{ sections: SectionTabs; process: string; onProc
   };
   return (
     <div className="space-y-4 text-xs">
-      <PageToolbar {...sections} loading={state.loading} actions={<><ProcessSelect value={process} onChange={onProcess} /><Actions sub={sub} state={state} edits={edits} canEdit={sub === 'substitutes' ? rights.substitutes : rights.parts} /></>} />
+      <PageToolbar {...sections} loading={state.loading} actions={<Actions sub={sub} state={state} edits={edits} canEdit={sub === 'substitutes' ? rights.substitutes : rights.parts} />} />
       {!rights.parts && <ReadOnlyNotice>{t('ebomParts.readOnly')}</ReadOnlyNotice>}
       {state.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: state.error })}</p>}
       <SubTabs sub={sub} onSub={setSub} state={state} />
-      {sub === 'codes' && <CodesPanel state={state} draft={edits.draft} onDraft={edits.setDraft} canEdit={rights.parts} canEditSubstitutes={rights.substitutes} onSubstitute={openSubstitute} />}
-      {sub === 'groups' && <PartGroupsPanel groups={state.groups} loading={state.loading} canEdit={rights.parts} edit={edits.groupEdit} onEdit={edits.setGroupEdit} onSave={edits.setPending} />}
-      {sub === 'substitutes' && <SubstitutePanel groups={state.parts?.substitute_groups ?? null} loading={state.loading} canEdit={rights.substitutes} editing={edits.subEdit} onEditing={edits.setSubEdit} importing={edits.importing} onImporting={edits.setImporting} onSave={edits.setPending} />}
+      {sub === 'codes' && <CodesPanel process={process} onProcess={onProcess} state={state} draft={edits.draft} onDraft={edits.setDraft} canEdit={rights.parts} canEditSubstitutes={rights.substitutes} onSubstitute={openSubstitute} />}
+      {sub === 'groups' && <PartGroupsPanel process={process} onProcess={onProcess} groups={state.groups} loading={state.loading} canEdit={rights.parts} edit={edits.groupEdit} onEdit={edits.setGroupEdit} onSave={edits.setPending} />}
+      {sub === 'substitutes' && <SubstitutePanel process={process} onProcess={onProcess} groups={state.parts?.substitute_groups ?? null} loading={state.loading} canEdit={rights.substitutes} editing={edits.subEdit} onEditing={edits.setSubEdit} importing={edits.importing} onImporting={edits.setImporting} onSave={edits.setPending} />}
       <PartsSave edits={edits} reload={state.reload} />
       {edits.history && <HistoryDrawer title={t('ebomParts.historyTitle')} filter={{}} canUndo={rights.parts || rights.substitutes} onClose={() => edits.setHistory(false)} onUndone={state.reload} />}
     </div>

@@ -8,6 +8,7 @@ import type { ProgressData, ProgressLevel, ProgressLine } from '../../../types/e
 import { inputClass } from '../../common/Drawer';
 import { EmptyState } from '../../common/EmptyState';
 import { FilterBar } from '../../common/FilterBar';
+import { FindInput } from '../../common/FindInput';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import type { SectionTabs } from '../../setup/sectionTabs';
@@ -48,11 +49,25 @@ const Row: React.FC<{ line: ProgressLine; onOpen: (l: ProgressLine) => void }> =
   );
 };
 
-/** Filters of the tab: machine or unit level, one line. */
-const Filters: React.FC<{ level: ProgressLevel; onLevel: (l: ProgressLevel) => void; line: string; onLine: (l: string) => void; lines: string[] }> = ({ level, onLevel, line, onLine, lines }) => {
+/** Filters of the tab: search, process, machine or unit level, one line. */
+const Filters: React.FC<{
+  search: string;
+  onSearch: (v: string) => void;
+  process: string;
+  onProcess: (code: string) => void;
+  level: ProgressLevel;
+  onLevel: (l: ProgressLevel) => void;
+  line: string;
+  onLine: (l: string) => void;
+  lines: string[];
+}> = ({ search, onSearch, process, onProcess, level, onLevel, line, onLine, lines }) => {
   const { t } = useLanguage();
   return (
     <FilterBar>
+      <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
+        <FindInput value={search} onChange={onSearch} placeholder={t('ebom.filter.search')} aria-label={t('ebom.filter.search')} clearLabel={t('setup.clearFind')} className="w-full" />
+      </div>
+      <ProcessSelect value={process} onChange={onProcess} />
       <select value={level} onChange={(e) => onLevel(e.target.value as ProgressLevel)} aria-label={t('ebomProgress.level')} className={`${inputClass} !w-40`}>
         <option value="MACHINE">{t('ebomProgress.byMachine')}</option>
         <option value="UNIT">{t('ebomProgress.byUnit')}</option>
@@ -77,15 +92,24 @@ export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onP
   const navigate = useNavigate();
   const [level, setLevel] = useState<ProgressLevel>('MACHINE');
   const [line, setLine] = useState('');
+  const [search, setSearch] = useState('');
   const all = useEbomQuery(process ? (token) => ebomApi.progress(token, process, level) : null, `${process}|${level}`);
   const lines = [...new Set((all.data?.lines ?? []).map((l) => l.line_id).filter(Boolean))].sort();
-  const rows = (all.data?.lines ?? []).filter((l) => !line || l.line_id === line);
+  const q = search.trim().toLowerCase();
+  const rows = (all.data?.lines ?? []).filter((l) => {
+    if (line && l.line_id !== line) return false;
+    if (q) {
+      const hay = `${l.code} ${l.machine} ${l.unit} ${l.line_id}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
   const open = (l: ProgressLine) => navigate(ebomPath('register', { process, target: l.code }));
   const empty = all.loading ? t('common.loading') : t('ebomProgress.empty');
   return (
     <div className="space-y-4 text-xs">
-      <PageToolbar {...sections} loading={all.loading} count={t('ebomProgress.count', { n: rows.length })} actions={<ProcessSelect value={process} onChange={onProcess} />} />
-      <Filters level={level} onLevel={setLevel} line={line} onLine={setLine} lines={lines} />
+      <PageToolbar {...sections} loading={all.loading} count={t('ebomProgress.count', { n: rows.length })} />
+      <Filters search={search} onSearch={setSearch} process={process} onProcess={onProcess} level={level} onLevel={setLevel} line={line} onLine={setLine} lines={lines} />
       {all.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: all.error })}</p>}
       <Panel className="overflow-hidden">
         <div className="overflow-x-auto">

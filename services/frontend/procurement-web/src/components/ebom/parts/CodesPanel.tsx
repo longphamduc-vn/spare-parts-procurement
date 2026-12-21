@@ -9,7 +9,7 @@ import { FindInput } from '../../common/FindInput';
 import { inputClass } from '../../common/Drawer';
 import { Panel } from '../../common/Panel';
 import { ProcessPicker } from '../../setup/ProcessPicker';
-import { CodeCell, MUTED, NUM, TABLE, TBODY, TD, TH, THEAD } from '../ebomUi';
+import { CodeCell, MUTED, NUM, ProcessSelect, TABLE, TBODY, TD, TH, THEAD } from '../ebomUi';
 import { CODE_CHIPS, groupNames, matchesChip, matchesFind, setGroup, setModels, type CodeChip, type CodesDraft } from './codesDraft';
 import type { PartsState } from './usePartsData';
 
@@ -75,6 +75,8 @@ const SameGroupHint: React.FC<{ name: string; codes: readonly PartCode[]; names:
 };
 
 export interface CodesPanelProps {
+  process: string;
+  onProcess: (code: string) => void;
   state: PartsState;
   draft: CodesDraft;
   onDraft: (draft: CodesDraft) => void;
@@ -94,7 +96,7 @@ function useCodeFilters(codes: readonly PartCode[], names: ReadonlyMap<string, s
 }
 
 /** Every code of the process (process codes and rows), with its part group and models edited in place. */
-export const CodesPanel: React.FC<CodesPanelProps> = ({ state, draft, onDraft, canEdit, canEditSubstitutes, onSubstitute }) => {
+export const CodesPanel: React.FC<CodesPanelProps> = ({ process, onProcess, state, draft, onDraft, canEdit, canEditSubstitutes, onSubstitute }) => {
   const { t } = useLanguage();
   const codes = useMemo(() => state.parts?.codes ?? [], [state.parts]);
   const stored = useMemo(() => groupNames(codes, state.groups ?? []), [codes, state.groups]);
@@ -114,6 +116,7 @@ export const CodesPanel: React.FC<CodesPanelProps> = ({ state, draft, onDraft, c
     <>
       <FilterBar>
         <FindInput value={filters.find} onChange={filters.setFind} placeholder={t('ebomParts.codes.find')} aria-label={t('ebomParts.codes.find')} clearLabel={t('setup.clearFind')} className="w-full sm:flex-1 sm:max-w-md min-w-[220px]" />
+        <ProcessSelect value={process} onChange={onProcess} />
       </FilterBar>
       <Panel className="overflow-hidden">
         <ChipStrip>

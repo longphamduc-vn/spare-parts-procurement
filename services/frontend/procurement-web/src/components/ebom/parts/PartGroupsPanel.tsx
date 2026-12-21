@@ -8,7 +8,7 @@ import { FilterBar } from '../../common/FilterBar';
 import { FindInput } from '../../common/FindInput';
 import { Panel } from '../../common/Panel';
 import { CodeTags } from '../../setup/masterUi';
-import { MUTED, NUM, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
+import { MUTED, NUM, ProcessSelect, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
 
 /** A save asked for by a panel; the Parts tab runs it through the save dialog. */
 export interface SaveRequest {
@@ -99,7 +99,7 @@ const GroupRow: React.FC<{ group: PartGroup; canEdit: boolean; onEdit: (e: Group
 };
 
 /** Part groups: what each code is (Diaphragm Lower, Fiber Sensor), with the codes and targets using it. */
-export const PartGroupsPanel: React.FC<{ groups: readonly PartGroup[] | null; loading: boolean; canEdit: boolean; edit: GroupEdit | null; onEdit: (e: GroupEdit | null) => void; onSave: (r: SaveRequest) => void }> = ({ groups, loading, canEdit, edit, onEdit, onSave }) => {
+export const PartGroupsPanel: React.FC<{ process: string; onProcess: (code: string) => void; groups: readonly PartGroup[] | null; loading: boolean; canEdit: boolean; edit: GroupEdit | null; onEdit: (e: GroupEdit | null) => void; onSave: (r: SaveRequest) => void }> = ({ process, onProcess, groups, loading, canEdit, edit, onEdit, onSave }) => {
   const { t } = useLanguage();
   const [find, setFind] = useState('');
   const list = groups ?? [];
@@ -111,6 +111,7 @@ export const PartGroupsPanel: React.FC<{ groups: readonly PartGroup[] | null; lo
     <>
       <FilterBar>
         <FindInput value={find} onChange={setFind} placeholder={t('ebomParts.groups.find')} aria-label={t('ebomParts.groups.find')} clearLabel={t('setup.clearFind')} className="w-full sm:flex-1 sm:max-w-md min-w-[220px]" />
+        <ProcessSelect value={process} onChange={onProcess} />
         <span className={`ml-auto ${MUTED}`}>{t('groups.shown', { shown: rows.length, total: list.length })}</span>
       </FilterBar>
       <Panel className="overflow-hidden">

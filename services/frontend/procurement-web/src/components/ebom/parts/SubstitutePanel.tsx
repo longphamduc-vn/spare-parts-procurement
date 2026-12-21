@@ -12,7 +12,7 @@ import { FindInput } from '../../common/FindInput';
 import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { Panel } from '../../common/Panel';
 import { CodeTags } from '../../setup/masterUi';
-import { MUTED, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
+import { MUTED, ProcessSelect, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
 import type { SaveRequest } from './PartGroupsPanel';
 import { SubstituteDrawer, substituteDraft, type SubstituteDraft } from './SubstituteDrawer';
 import { SubstituteImport, asOldGroup } from './SubstituteImport';
@@ -20,7 +20,7 @@ import { SubstituteImport, asOldGroup } from './SubstituteImport';
 const COLUMNS = [['name', 'w-56'], ['direction', 'w-28'], ['primary', 'w-28'], ['codes', 'w-80'], ['updated', 'w-44'], ['actions', 'w-20']] as const;
 
 /** Export, template and (for editors) import of the groups, in the file layout of Suggestions. */
-export const ExcelMenu: React.FC<{ groups: readonly SubstituteGroupFull[]; canEdit: boolean; onImport: () => void }> = ({ groups, canEdit, onImport }) => {
+export const SpreadsheetMenu: React.FC<{ groups: readonly SubstituteGroupFull[]; canEdit: boolean; onImport: () => void }> = ({ groups, canEdit, onImport }) => {
   const { t } = useLanguage();
   const download = useDownloadTable();
   const hints = Object.fromEntries(SUBSTITUTE_TEMPLATE[0].map((_, i) => [i, t(`substituteImport.col${i}`)]));
@@ -57,6 +57,8 @@ const GroupRow: React.FC<{ group: SubstituteGroupFull; canEdit: boolean; onEdit:
 };
 
 export interface SubstitutePanelProps {
+  process: string;
+  onProcess: (code: string) => void;
   groups: readonly SubstituteGroupFull[] | null;
   loading: boolean;
   canEdit: boolean;
@@ -70,7 +72,7 @@ export interface SubstitutePanelProps {
 }
 
 /** Substitute groups on the EBOM tables: codes that share one row and one quantity on every target. */
-export const SubstitutePanel: React.FC<SubstitutePanelProps> = ({ groups, loading, canEdit, editing, onEditing, importing, onImporting, onSave }) => {
+export const SubstitutePanel: React.FC<SubstitutePanelProps> = ({ process, onProcess, groups, loading, canEdit, editing, onEditing, importing, onImporting, onSave }) => {
   const { t } = useLanguage();
   const [find, setFind] = useState('');
   const list = groups ?? [];
@@ -82,6 +84,7 @@ export const SubstitutePanel: React.FC<SubstitutePanelProps> = ({ groups, loadin
     <>
       <FilterBar>
         <FindInput value={find} onChange={setFind} placeholder={t('groups.findPlaceholder')} aria-label={t('groups.find')} clearLabel={t('setup.clearFind')} className="w-full sm:flex-1 sm:max-w-md min-w-[220px]" />
+        <ProcessSelect value={process} onChange={onProcess} />
         <span className={`ml-auto ${MUTED}`}>{t('groups.shown', { shown: rows.length, total: list.length })}</span>
       </FilterBar>
       <Panel className="overflow-hidden">

@@ -1,17 +1,17 @@
-/** EBOM: Register tab and the pieces shared by every tab (docs/plans/ebom-plan.md). */
+/** Equipment parts (EBOM): Register tab and the pieces shared by every tab (docs/plans/ebom-plan.md). */
 export const ebom = {
   en: {
     tab: { register: 'Register', parts: 'Parts', progress: 'Progress', queue: 'Queue', wrongUse: 'Wrong use', coming: 'Coming soon' },
-    tabsLabel: 'EBOM tabs',
-    signIn: 'Sign in to see the EBOM.',
+    tabsLabel: 'Equipment parts tabs',
+    signIn: 'Sign in to see the equipment parts.',
     process: 'Process',
     pickProcess: 'Pick a process',
-    loadFailed: 'Could not read the EBOM: {{error}}',
+    loadFailed: 'Could not read the equipment parts: {{error}}',
     saved: 'Saved: {{n}} change(s).',
     edit: 'Edit',
     rights: {
-      otherProcess: 'You can edit only the EBOM of your process ({{process}}).',
-      none: 'You may only read the EBOM.',
+      otherProcess: 'You can edit only the equipment parts of your process ({{process}}).',
+      none: 'You may only read the equipment parts.',
     },
     level: { MACHINE: 'Machine', UNIT: 'Unit', ASSEMBLY: 'Assembly' },
     col: { qty: 'Qty' },
@@ -132,7 +132,7 @@ export const ebom = {
     },
     history: {
       open: 'History',
-      title: 'EBOM history',
+      title: 'Equipment parts history',
       count: '{{n}} save(s)',
       empty: 'No save yet.',
       more: 'Show more',
@@ -183,8 +183,8 @@ export const ebom = {
     error: {
       EBOM_INVALID: 'The save is refused.',
       EBOM_CONFLICT: 'Someone else saved first: read again and retry.',
-      EBOM_FORBIDDEN: 'You may not change the EBOM.',
-      EBOM_OUT_OF_SCOPE: 'You can edit only the EBOM of your process.',
+      EBOM_FORBIDDEN: 'You may not change the equipment parts.',
+      EBOM_OUT_OF_SCOPE: 'You can edit only the equipment parts of your process.',
       EBOM_PROCESS_NOT_FOUND: 'Unknown process.',
       EBOM_SAVE_NOT_FOUND: 'The save was not found.',
       EBOM_UNDO_REFUSED: 'This save can no longer be undone.',
@@ -200,16 +200,16 @@ export const ebom = {
   },
   vi: {
     tab: { register: 'Đăng ký', parts: 'Phụ tùng', progress: 'Tiến độ', queue: 'Hàng chờ', wrongUse: 'Dùng sai', coming: 'Sắp có' },
-    tabsLabel: 'Các tab EBOM',
-    signIn: 'Đăng nhập để xem EBOM.',
+    tabsLabel: 'Các tab phụ tùng thiết bị',
+    signIn: 'Đăng nhập để xem phụ tùng thiết bị.',
     process: 'Công đoạn',
     pickProcess: 'Chọn công đoạn',
-    loadFailed: 'Không đọc được EBOM: {{error}}',
+    loadFailed: 'Không đọc được phụ tùng thiết bị: {{error}}',
     saved: 'Đã lưu: {{n}} thay đổi.',
     edit: 'Sửa',
     rights: {
-      otherProcess: 'Bạn chỉ sửa được EBOM của công đoạn mình ({{process}}).',
-      none: 'Bạn chỉ được xem EBOM.',
+      otherProcess: 'Bạn chỉ sửa được phụ tùng thiết bị của công đoạn mình ({{process}}).',
+      none: 'Bạn chỉ được xem phụ tùng thiết bị.',
     },
     level: { MACHINE: 'Máy', UNIT: 'Cụm', ASSEMBLY: 'Bộ phận' },
     col: { qty: 'SL' },
@@ -330,7 +330,7 @@ export const ebom = {
     },
     history: {
       open: 'Lịch sử',
-      title: 'Lịch sử EBOM',
+      title: 'Lịch sử phụ tùng thiết bị',
       count: '{{n}} lần lưu',
       empty: 'Chưa có lần lưu nào.',
       more: 'Xem thêm',
@@ -381,8 +381,8 @@ export const ebom = {
     error: {
       EBOM_INVALID: 'Không lưu được.',
       EBOM_CONFLICT: 'Người khác đã lưu trước: đọc lại rồi thử lại.',
-      EBOM_FORBIDDEN: 'Bạn không được sửa EBOM.',
-      EBOM_OUT_OF_SCOPE: 'Bạn chỉ sửa được EBOM của công đoạn mình.',
+      EBOM_FORBIDDEN: 'Bạn không được sửa phụ tùng thiết bị.',
+      EBOM_OUT_OF_SCOPE: 'Bạn chỉ sửa được phụ tùng thiết bị của công đoạn mình.',
       EBOM_PROCESS_NOT_FOUND: 'Công đoạn không tồn tại.',
       EBOM_SAVE_NOT_FOUND: 'Không tìm thấy lần lưu.',
       EBOM_UNDO_REFUSED: 'Lần lưu này không còn hoàn tác được.',

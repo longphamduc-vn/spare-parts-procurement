@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, History, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { ebomApi } from '../../../services/ebomApi';
+import { stampedFileName } from '../../../utils/csv';
 import { ebomSheets } from '../../../utils/ebomExport';
 import { downloadWorkbook } from '../../../utils/xlsx';
 import { buttonClass, inputClass } from '../../common/Drawer';
@@ -41,7 +42,7 @@ interface Filters {
   search: string;
 }
 
-const RegisterFilters: React.FC<{ state: RegisterState; filters: Filters; onFilters: (f: Filters) => void }> = ({ state, filters, onFilters }) => {
+const RegisterFilters: React.FC<{ state: RegisterState; process: string; onProcess: (code: string) => void; filters: Filters; onFilters: (f: Filters) => void }> = ({ state, process, onProcess, filters, onFilters }) => {
   const { t } = useLanguage();
   const lines = [...new Set((state.data?.targets ?? []).map((x) => x.line_id).filter(Boolean))].sort();
   return (
@@ -49,14 +50,11 @@ const RegisterFilters: React.FC<{ state: RegisterState; filters: Filters; onFilt
       <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
         <FindInput value={filters.search} onChange={(search) => onFilters({ ...filters, search })} placeholder={t('ebom.filter.search')} aria-label={t('ebom.filter.search')} clearLabel={t('setup.clearFind')} className="w-full" />
       </div>
+      <ProcessSelect value={process} onChange={onProcess} />
       <select value={filters.line} onChange={(e) => onFilters({ ...filters, line: e.target.value })} aria-label={t('ebom.filter.line')} className={`${inputClass} !w-40`}>
         <option value="">{t('ebom.filter.allLines')}</option>
         {lines.map((l) => <option key={l} value={l}>{l}</option>)}
       </select>
-      <Tabs<Mode> variant="segmented" active={filters.mode} onChange={(mode) => onFilters({ ...filters, mode })} ariaLabel={t('ebom.mode.label')} tabs={[
-        { id: 'target', label: t('ebom.mode.target') },
-        { id: 'code', label: t('ebom.mode.code') },
-      ]} />
     </FilterBar>
   );
 };
@@ -83,13 +81,13 @@ const Actions: React.FC<ActionsProps> = ({ state, filters, lists, canEdit, onSav
       categoryName: (id) => lists.categories.find((c) => c.catalog_group_id === id)?.name ?? id,
       partGroupName: (id) => lists.partGroups.find((g) => g.id === id)?.name ?? '',
     }, t);
-    downloadWorkbook(`ebom-${data.process}.xlsx`, sheets).catch((e: unknown) => notify(errorText(t, e), { tone: 'warning' }));
+    downloadWorkbook(stampedFileName(`equipment_parts_${data.process}`, 'xlsx'), sheets).catch((e: unknown) => notify(errorText(t, e), { tone: 'warning' }));
   };
   const save = () => data && onSave({ title: t('ebom.save.title', { n }), changes: draftChanges(state.draft, data), fromDraft: true });
   return (
     <>
       <button type="button" onClick={onHistory} className={buttonClass.secondary}><History className="w-3.5 h-3.5" /> {t('ebom.history.open')}</button>
-      <button type="button" onClick={exportXlsx} disabled={!data} title={t('ebom.export.tip')} className={`${buttonClass.secondary} whitespace-nowrap`}><Download className="w-3.5 h-3.5" /> {t('common.export')}</button>
+      <button type="button" onClick={exportXlsx} disabled={!data} title={t('ebom.export.tip')} className={buttonClass.secondary}><Download className="w-3.5 h-3.5" /> {t('common.export')}</button>
       {canEdit && <button type="button" onClick={() => state.setDraft(EMPTY_DRAFT)} disabled={!n} className={buttonClass.secondary}><Undo2 className="w-3.5 h-3.5" /> {t('setup.org.discard')}</button>}
       {canEdit && <button type="button" onClick={save} disabled={!n} title={n ? undefined : t('setup.org.nothingToSave')} className={buttonClass.primary}><Save className="w-3.5 h-3.5" /> {t('setup.org.save', { count: n })}</button>}
     </>
@@ -154,12 +152,22 @@ export const RegisterTab: React.FC<{ sections: SectionTabs; process: string; tar
   const actions = <Actions state={state} filters={filters} lists={lists} canEdit={rights.rows} onSave={setPending} onHistory={() => setHistory('')} />;
   return (
     <div className="space-y-4 text-xs">
-      <PageToolbar {...sections} loading={state.loading} count={count} actions={<><ProcessSelect value={process} onChange={onProcess} />{actions}</>} />
+      <PageToolbar {...sections} loading={state.loading} count={count} actions={actions} />
       {!rights.rows && <ReadOnlyNotice>{rights.rowsWhy}</ReadOnlyNotice>}
       {state.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: state.error })}</p>}
       {!process && <p className="text-slate-600 dark:text-slate-300">{t('ebom.pickProcess')}</p>}
-      <RegisterFilters state={state} filters={filters} onFilters={setFilters} />
-      {state.data && <Body state={state} filters={filters} canEdit={rights.rows} lists={lists} onSave={setPending} onHistory={setHistory} />}
+      <RegisterFilters state={state} process={process} onProcess={onProcess} filters={filters} onFilters={setFilters} />
+      {state.data && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-end">
+            <Tabs<Mode> variant="segmented" active={filters.mode} onChange={(mode) => setFilters({ ...filters, mode })} ariaLabel={t('ebom.mode.label')} tabs={[
+              { id: 'target', label: t('ebom.mode.target') },
+              { id: 'code', label: t('ebom.mode.code') },
+            ]} />
+          </div>
+          <Body state={state} filters={filters} canEdit={rights.rows} lists={lists} onSave={setPending} onHistory={setHistory} />
+        </div>
+      )}
       {pending && <RegisterSave process={process} pending={pending} state={state} onClose={() => setPending(null)} />}
       {history !== null && (
         <HistoryDrawer title={t('ebom.history.title')} filter={history ? { process, target: history } : { process }} canUndo={rights.rows} onClose={() => setHistory(null)} onUndone={state.reload} />
