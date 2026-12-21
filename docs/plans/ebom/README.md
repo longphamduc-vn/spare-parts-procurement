@@ -14,6 +14,7 @@ it wins over the review pages here. Build in progress: see `HANDOFF.md` for what
 | `ebom-db-feedback-v5.md` | Not saved: the answers to review 5 were pasted in chat (summarised under "Decided in review 5"). |
 | `ebom-db-v4.html` | Review 4, never reviewed; replaced by review 5. |
 | `HANDOFF.md` | State of the build (steps done, files written, next steps). |
+| `conversation-log.md` | The messages of the session that designed and started the build (no tool output). |
 
 ## How the user answers
 - Each section of the HTML has a comment box; section 13 has the open decisions (agree / disagree /
