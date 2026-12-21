@@ -7,7 +7,7 @@ import { checkUsagePlan } from './progress';
 import { ANY_PROCESS, EM_NO_PATTERN, isAnyProcess, normalizeEmNo } from './masterData';
 import { upStatusLabel } from './qcodeStatusLabels';
 import { hasPrice } from './qcodeVerdict';
-import { justificationIssues } from './purchaseReasons';
+import { justificationIssues, purchaseReasonOf } from './purchaseReasons';
 
 export type CheckLevel = 'BLOCK' | 'WARN' | 'OK';
 
@@ -205,8 +205,8 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
   if (line.urgent && !line.urgentReason?.trim()) block('urgent', 'Say why it is urgent', 'purchasePrep.issue.urgentReason');
 
   // Reason
-  if (!line.demandType) block('demandType', 'Demand reason is required', 'purchasePrep.issue.reasonRequired');
-  else if (!ctx.demandReasons.some((r) => r.code === line.demandType)) block('demandType', `Demand reason ${line.demandType} is not configured`, 'purchasePrep.issue.reasonUnknown', { reason: line.demandType });
+  if (!line.demandType) block('demandType', 'Demand type is required', 'purchasePrep.issue.reasonRequired');
+  else if (!ctx.demandReasons.some((r) => r.code === line.demandType)) block('demandType', `Demand type ${line.demandType} is not configured`, 'purchasePrep.issue.reasonUnknown', { reason: line.demandType });
 
   issues.push(...justificationIssues(line));
 
@@ -310,8 +310,9 @@ export function applyBulkFields(
     const empty = v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
     if (!empty) (patch as Record<string, unknown>)[k] = v;
   });
-  if (patch.demandType && !patch.priority) {
-    const reason = demandReasons.find((r) => r.code === patch.demandType);
+  // A purchase reason sets the priority; a demand type only when no reason comes with it.
+  if (!patch.priority) {
+    const reason = purchaseReasonOf(patch.purchaseReason) ?? demandReasons.find((r) => r.code === patch.demandType);
     if (reason) patch.priority = reason.priority;
   }
   return lines.map((l) => (selected.has(l.id) ? { ...l, ...patch } : l));

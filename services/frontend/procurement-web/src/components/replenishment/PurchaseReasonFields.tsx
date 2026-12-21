@@ -13,6 +13,22 @@ interface Props {
   issuesOf: (field: PrepField) => LineIssue[];
 }
 
+/** The reasons by group, as options of a select (the empty choice is the caller's). */
+export const PurchaseReasonOptions: React.FC = () => {
+  const { t } = useLanguage();
+  return (
+    <>
+      {PURCHASE_REASON_GROUPS.map((g) => (
+        <optgroup key={g} label={t(`purchaseReason.group.${g}`)}>
+          {PURCHASE_REASONS.filter((r) => r.group === g).map((r) => (
+            <option key={r.code} value={r.code}>{t(`purchaseReason.reasons.${r.code}.label`)}</option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
+};
+
 const errClass = (issues: readonly LineIssue[]) =>
   issues.some((i) => i.level === 'BLOCK') ? ' border-rose-500 dark:border-rose-500 ring-1 ring-rose-400' : '';
 
@@ -36,13 +52,7 @@ export const PurchaseReasonPicker: React.FC<Props> = ({ idPrefix, line, onChange
         className={`${inputClass}${errClass(issues)}`}
       >
         <option value="">{t('purchaseReason.field.choose')}</option>
-        {PURCHASE_REASON_GROUPS.map((g) => (
-          <optgroup key={g} label={t(`purchaseReason.group.${g}`)}>
-            {PURCHASE_REASONS.filter((r) => r.group === g).map((r) => (
-              <option key={r.code} value={r.code}>{t(`purchaseReason.reasons.${r.code}.label`)}</option>
-            ))}
-          </optgroup>
-        ))}
+        <PurchaseReasonOptions />
       </select>
       <FieldIssues issues={issues} />
       {reason && (

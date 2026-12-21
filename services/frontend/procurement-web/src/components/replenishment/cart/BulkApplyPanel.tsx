@@ -6,10 +6,13 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import type { Priority } from '../../../types/requisition';
 import type { PrepLineFields } from '../../../types/replenishment';
+import { purchaseReasonOf } from '../../../utils/purchaseReasons';
 import { EmNoPicker, EquipmentPicker, LinePicker, PRIORITIES, ProcessPicker, chip } from '../CartLineDetail';
+import { PurchaseReasonOptions } from '../PurchaseReasonFields';
 
 export const EMPTY_BULK: PrepLineFields = {
   demandType: '',
+  purchaseReason: '',
   priority: undefined,
   neededBy: '',
   usageStart: '',
@@ -41,7 +44,8 @@ export const BulkApplyPanel: React.FC<{
   const [bulk, setBulk] = useState<PrepLineFields>(EMPTY_BULK);
   const [bulkMore, setBulkMore] = useState(false);
   const bulkHasValue = Object.values(bulk).some(isSet);
-  const bulkReason = demandReasons.find((r) => r.code === bulk.demandType);
+  // The purchase reason gives the default priority, else the demand type.
+  const bulkReason = purchaseReasonOf(bulk.purchaseReason) ?? demandReasons.find((r) => r.code === bulk.demandType);
   const applyBulk = () => {
     onApply(bulk);
     setBulk(EMPTY_BULK);
@@ -90,6 +94,19 @@ export const BulkApplyPanel: React.FC<{
                 {r.code} – {r.label}
               </option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="bulk-preason">{t('purchaseReason.field.reason')}</label>
+          <select
+            id="bulk-preason"
+            aria-label={t('purchaseReason.bulk')}
+            value={bulk.purchaseReason}
+            onChange={(e) => setBulk((b) => ({ ...b, purchaseReason: e.target.value }))}
+            className={inputClass}
+          >
+            <option value="">—</option>
+            <PurchaseReasonOptions />
           </select>
         </div>
         <div>

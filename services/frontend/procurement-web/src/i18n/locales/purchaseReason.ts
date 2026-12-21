@@ -6,6 +6,7 @@ import { purchaseReasonTexts } from './purchaseReasonTexts';
 export const purchaseReason = {
   en: {
     section: 'Why buy',
+    bulk: 'Bulk purchase reason',
     field: {
       reason: 'Purchase reason',
       choose: 'Choose a reason',
@@ -55,6 +56,7 @@ export const purchaseReason = {
   },
   vi: {
     section: 'Giải trình mua',
+    bulk: 'Lý do mua (hàng loạt)',
     field: {
       reason: 'Lý do mua',
       choose: 'Chọn lý do',

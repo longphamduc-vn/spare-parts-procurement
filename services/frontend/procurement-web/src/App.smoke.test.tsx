@@ -117,6 +117,7 @@ describe('purchase registration flow', () => {
 
     // Bulk-apply reason and usage plan to both lines.
     fireEvent.change(screen.getByLabelText('Bulk demand reason'), { target: { value: 'MP' } });
+    fireEvent.change(screen.getByLabelText('Bulk purchase reason'), { target: { value: 'DEGRADED' } });
     fireEvent.change(screen.getByLabelText('Bulk usage start'), { target: { value: '2027-03-01' } });
     fireEvent.change(screen.getByLabelText('Bulk usage end'), { target: { value: '2027-03-31' } });
     // The remaining registration fields, in bulk too.
@@ -135,8 +136,8 @@ describe('purchase registration flow', () => {
       const cart = JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]');
       expect(
         cart.every(
-          (l: { demandType?: string; usageStart?: string; emNo?: string; machineLines?: string[]; processStep?: string }) =>
-            l.demandType === 'MP' && l.usageStart === '2027-03-01' && l.emNo === 'FABMTL21101101' &&
+          (l: { demandType?: string; purchaseReason?: string; usageStart?: string; emNo?: string; machineLines?: string[]; processStep?: string }) =>
+            l.demandType === 'MP' && l.purchaseReason === 'DEGRADED' && l.usageStart === '2027-03-01' && l.emNo === 'FABMTL21101101' &&
             l.processStep === 'PA' && l.machineLines?.includes('#201'),
         ),
       ).toBe(true);
@@ -151,7 +152,7 @@ describe('purchase registration flow', () => {
     expect(screen.queryByText('MPQ')).toBeNull();
     expect(screen.queryByLabelText('Other code')).toBeNull();
     expect(screen.getAllByLabelText('Machine').length).toBeGreaterThan(0);
-    expect((screen.getByLabelText('Problem description / defect symptoms *') as HTMLTextAreaElement).value).toBe('Vacuum leak on bonding head');
+    expect((screen.getByLabelText('1. What is it for? *') as HTMLTextAreaElement).value).toBe('Vacuum leak on bonding head');
 
     // The same code can be bought again by another team for another process.
     fireEvent.click(screen.getByLabelText('Duplicate QCAD08935'));

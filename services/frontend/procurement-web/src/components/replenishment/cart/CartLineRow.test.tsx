@@ -21,7 +21,7 @@ const renderIn = (language: 'en' | 'vi', check: LineCheck) => {
 const check: LineCheck = {
   level: 'BLOCK',
   issues: [
-    { level: 'BLOCK', field: 'demandType', message: 'Demand reason is required', key: 'purchasePrep.issue.reasonRequired' },
+    { level: 'BLOCK', field: 'demandType', message: 'Demand type is required', key: 'purchasePrep.issue.reasonRequired' },
     { level: 'BLOCK', field: 'emNo', message: 'EM No is required', key: 'purchasePrep.issue.emNoRequired' },
     { level: 'WARN', field: 'item', message: 'No price: LEC requests a quotation before the monthly appraisal', key: 'purchasePrep.issue.noPrice' },
   ],
@@ -44,7 +44,7 @@ describe('ChecksCell', () => {
   it('speaks Vietnamese, tooltip included', () => {
     const { container } = renderIn('vi', check);
     expect(screen.getByText(/Thiếu 2/)).toBeTruthy();
-    expect(container.firstElementChild?.getAttribute('title')).toContain('Cần chọn lý do mua');
+    expect(container.firstElementChild?.getAttribute('title')).toContain('Cần chọn loại mua');
   });
 
   it('says Ready when nothing is missing', () => {
