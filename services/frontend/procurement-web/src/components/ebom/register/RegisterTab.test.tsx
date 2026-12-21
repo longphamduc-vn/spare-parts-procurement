@@ -41,6 +41,7 @@ describe('RegisterTab', () => {
     renderTab();
     expect(await screen.findByText('Codes known to be used in the process, before they are placed on a machine, unit or assembly.')).toBeTruthy();
     expect(screen.getByText('C9')).toBeTruthy();
+    expect(screen.getByText('2 of 2 machines')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: /Press 1/ })[0]);
     await waitFor(() => expect(screen.getAllByText('MCH0000001').length).toBeGreaterThan(0));
   });
@@ -48,6 +49,7 @@ describe('RegisterTab', () => {
   it('counts a deleted row as an unsaved change', async () => {
     renderTab('MCH0000001U1A1');
     expect(await screen.findByRole('table', { name: 'Registered codes' })).toBeTruthy();
+    expect(screen.getByText('Press 1 › Feeder › Roller', { selector: 'span' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete C1' }));
     expect(screen.getByRole('button', { name: /Save/ }).hasAttribute('disabled')).toBe(false);
   });

@@ -26,7 +26,7 @@ describe('registerDraft', () => {
   it('puts a substitute code into the row of its group instead of a second row', () => {
     const data = sampleProcess();
     const { draft, merged } = addRows(EMPTY_DRAFT, data, { targets: [A1, A2], items: ['C2'], qty: 3, infos });
-    expect(merged).toEqual([`${A1} · C2`]);
+    expect(merged).toEqual([{ target: A1, item: 'C2' }]);
     expect([...draft.rows.keys()]).toEqual([`${A2}|C2`]);
   });
 

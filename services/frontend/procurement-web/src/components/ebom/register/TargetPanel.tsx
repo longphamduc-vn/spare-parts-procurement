@@ -29,8 +29,11 @@ const Header: React.FC<{ target: EbomTarget; planned: readonly string[]; onHisto
   return (
     <div className="flex items-start gap-3">
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2"><span className="font-mono font-bold text-sm">{target.code}</span><span className={CHIP}>{t(`ebom.level.${target.level}`)}</span></div>
-        <div className={`truncate ${MUTED}`} title={pathOf(target)}>{pathOf(target)}</div>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-sm truncate" title={pathOf(target)}>{pathOf(target)}</span>
+          <span className={CHIP}>{t(`ebom.level.${target.level}`)}</span>
+        </div>
+        <div className={`font-mono ${MUTED}`}>{target.code}</div>
         <div className={MUTED}>{t('ebom.target.line', { line: target.line_id || '—', models: planned.join(', ') || t('ebom.target.noPlan') })}</div>
       </div>
       <button type="button" onClick={onHistory} className={buttonClass.secondary}><History className="w-3.5 h-3.5" /> {t('ebom.history.open')}</button>
@@ -67,7 +70,7 @@ export const TargetPanel: React.FC<TargetPanelProps> = ({ target, state, canEdit
     const infos = new Map([...state.infos, ...items.map((i) => [i.item, i] as const)]);
     const { draft, merged } = addRows(state.draft, data, { targets: [target.code], items: items.map((i) => i.item), qty, infos });
     state.setDraft(draft);
-    if (merged.length) notify(t('ebom.rows.merged', { list: merged.join(', ') }), { tone: 'warning' });
+    if (merged.length) notify(t('ebom.rows.merged', { list: merged.map((m) => m.item).join(', ') }), { tone: 'warning' });
   };
   return (
     <Panel className="p-4 space-y-3">

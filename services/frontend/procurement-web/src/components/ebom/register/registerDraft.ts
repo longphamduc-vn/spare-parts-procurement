@@ -116,7 +116,7 @@ export function familyRow(rows: readonly ShownRow[], infos: ReadonlyMap<string, 
 export interface AddResult {
   draft: RegisterDraft;
   /** Codes that went into the row of their substitute group (or were already on the target). */
-  merged: string[];
+  merged: { target: string; item: string }[];
 }
 
 /** Add codes to targets with one quantity; a code whose group already has a row there joins that row. */
@@ -127,10 +127,10 @@ export function addRows(
 ): AddResult {
   const { infos } = add;
   let next = draft;
-  const merged: string[] = [];
+  const merged: AddResult['merged'] = [];
   for (const target of add.targets) {
     for (const item of add.items) {
-      if (familyRow(shownRows(data, next), infos, target, item)) merged.push(`${target} · ${item}`);
+      if (familyRow(shownRows(data, next), infos, target, item)) merged.push({ target, item });
       else next = putRow(next, data, { target_code: target, item, qty: add.qty, note: '' });
     }
   }

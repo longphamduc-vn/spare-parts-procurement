@@ -7,6 +7,7 @@ import { ebomApi } from '../../../services/ebomApi';
 import type { ProgressData, ProgressLevel, ProgressLine } from '../../../types/ebom';
 import { inputClass } from '../../common/Drawer';
 import { EmptyState } from '../../common/EmptyState';
+import { FilterBar } from '../../common/FilterBar';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import type { SectionTabs } from '../../setup/sectionTabs';
@@ -30,9 +31,10 @@ const Coverage: React.FC<{ line: ProgressLine }> = ({ line: l }) => (
 const Row: React.FC<{ line: ProgressLine; onOpen: (l: ProgressLine) => void }> = ({ line: l, onOpen }) => {
   const { t } = useLanguage();
   const missing = l.missing_types.join(', ');
+  const name = [l.machine, l.unit].filter(Boolean).join(' › ') || l.code;
   return (
     <tr onClick={() => onOpen(l)} className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40">
-      <td className={TD}><div className="font-mono font-bold">{l.code}</div><div className={`truncate ${MUTED}`} title={[l.machine, l.unit].filter(Boolean).join(' › ')}>{[l.machine, l.unit].filter(Boolean).join(' › ') || '—'}</div></td>
+      <td className={TD}><div className="font-bold truncate" title={name}>{name}</div><div className={`font-mono ${MUTED}`}>{l.code}</div></td>
       <td className={`${TD} font-mono`}>{l.line_id || '—'}</td>
       <td className={TD}><Coverage line={l} /></td>
       <td className={TD}>
@@ -40,7 +42,7 @@ const Row: React.FC<{ line: ProgressLine; onOpen: (l: ProgressLine) => void }> =
         {missing && <div className="truncate text-amber-700 dark:text-amber-400" title={missing}>{t('ebomProgress.missing', { list: missing })}</div>}
       </td>
       <td className={`${TD} ${NUM}`}>{l.coarse_rows || '—'}</td>
-      <td className={`${TD} truncate ${MUTED}`} title={l.differs.join(', ')}>{l.differs.length ? t('ebomProgress.differCount', { n: l.differs.length, list: l.differs.join(', ') }) : '—'}</td>
+      <td className={`${TD} truncate ${MUTED}`} title={l.differs.join(', ')}>{l.differs.length ? t('ebomProgress.differCount', { n: l.differs.length }) : '—'}</td>
       <td className={`${TD} font-mono tabular-nums ${MUTED}`}>{shortTime(l.updated_at)}</td>
     </tr>
   );
@@ -50,17 +52,17 @@ const Row: React.FC<{ line: ProgressLine; onOpen: (l: ProgressLine) => void }> =
 const Filters: React.FC<{ level: ProgressLevel; onLevel: (l: ProgressLevel) => void; line: string; onLine: (l: string) => void; lines: string[] }> = ({ level, onLevel, line, onLine, lines }) => {
   const { t } = useLanguage();
   return (
-    <Panel className="p-3 flex flex-wrap items-center gap-3">
+    <FilterBar>
       <select value={level} onChange={(e) => onLevel(e.target.value as ProgressLevel)} aria-label={t('ebomProgress.level')} className={`${inputClass} !w-40`}>
         <option value="MACHINE">{t('ebomProgress.byMachine')}</option>
         <option value="UNIT">{t('ebomProgress.byUnit')}</option>
       </select>
-      <select value={line} onChange={(e) => onLine(e.target.value)} aria-label={t('ebomProgress.line')} className={`${inputClass} !w-40`}>
-        <option value="">{t('ebomProgress.allLines')}</option>
+      <select value={line} onChange={(e) => onLine(e.target.value)} aria-label={t('ebom.filter.line')} className={`${inputClass} !w-40`}>
+        <option value="">{t('ebom.filter.allLines')}</option>
         {lines.map((l) => <option key={l} value={l}>{l}</option>)}
       </select>
       <span className={MUTED}>{t('ebomProgress.hint')}</span>
-    </Panel>
+    </FilterBar>
   );
 };
 

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, History, Save, Undo2 } from 'lucide-react';
+import { Download, History, Save, Undo2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { ebomApi } from '../../../services/ebomApi';
 import { ebomSheets } from '../../../utils/ebomExport';
 import { downloadWorkbook } from '../../../utils/xlsx';
 import { buttonClass, inputClass } from '../../common/Drawer';
 import { FilterBar } from '../../common/FilterBar';
+import { FindInput } from '../../common/FindInput';
 import { PageToolbar } from '../../common/PageToolbar';
 import { ReadOnlyNotice, Tabs } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
@@ -20,7 +21,7 @@ import { ByCodePanel } from './ByCodePanel';
 import { ProcessCodesPanel } from './ProcessCodesPanel';
 import type { ProcessSaveRequest, ReqLists } from './ReqTypes';
 import { EMPTY_DRAFT, draftChanges, draftCount } from './registerDraft';
-import { matchesSearch } from './registerModel';
+import { matchesSearch, shownMachines } from './registerModel';
 import { TargetPanel } from './TargetPanel';
 import { TargetTree } from './TargetTree';
 import { useRegister, type RegisterState } from './useRegister';
@@ -45,6 +46,9 @@ const RegisterFilters: React.FC<{ state: RegisterState; filters: Filters; onFilt
   const lines = [...new Set((state.data?.targets ?? []).map((x) => x.line_id).filter(Boolean))].sort();
   return (
     <FilterBar>
+      <div className="w-full sm:flex-1 sm:max-w-md min-w-[220px]">
+        <FindInput value={filters.search} onChange={(search) => onFilters({ ...filters, search })} placeholder={t('ebom.filter.search')} aria-label={t('ebom.filter.search')} clearLabel={t('setup.clearFind')} className="w-full" />
+      </div>
       <select value={filters.line} onChange={(e) => onFilters({ ...filters, line: e.target.value })} aria-label={t('ebom.filter.line')} className={`${inputClass} !w-40`}>
         <option value="">{t('ebom.filter.allLines')}</option>
         {lines.map((l) => <option key={l} value={l}>{l}</option>)}
@@ -53,7 +57,6 @@ const RegisterFilters: React.FC<{ state: RegisterState; filters: Filters; onFilt
         { id: 'target', label: t('ebom.mode.target') },
         { id: 'code', label: t('ebom.mode.code') },
       ]} />
-      <input type="search" value={filters.search} onChange={(e) => onFilters({ ...filters, search: e.target.value })} placeholder={t('ebom.filter.search')} aria-label={t('ebom.filter.search')} className={`${inputClass} !w-72`} />
     </FilterBar>
   );
 };
@@ -86,7 +89,7 @@ const Actions: React.FC<ActionsProps> = ({ state, filters, lists, canEdit, onSav
   return (
     <>
       <button type="button" onClick={onHistory} className={buttonClass.secondary}><History className="w-3.5 h-3.5" /> {t('ebom.history.open')}</button>
-      <button type="button" onClick={exportXlsx} disabled={!data} className={buttonClass.secondary}><FileSpreadsheet className="w-3.5 h-3.5" /> {t('ebom.export.button')}</button>
+      <button type="button" onClick={exportXlsx} disabled={!data} title={t('ebom.export.tip')} className={`${buttonClass.secondary} whitespace-nowrap`}><Download className="w-3.5 h-3.5" /> {t('common.export')}</button>
       {canEdit && <button type="button" onClick={() => state.setDraft(EMPTY_DRAFT)} disabled={!n} className={buttonClass.secondary}><Undo2 className="w-3.5 h-3.5" /> {t('setup.org.discard')}</button>}
       {canEdit && <button type="button" onClick={save} disabled={!n} title={n ? undefined : t('setup.org.nothingToSave')} className={buttonClass.primary}><Save className="w-3.5 h-3.5" /> {t('setup.org.save', { count: n })}</button>}
     </>
@@ -146,10 +149,12 @@ export const RegisterTab: React.FC<{ sections: SectionTabs; process: string; tar
   const [pending, setPending] = useState<ProcessSaveRequest | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   useReportUnsaved('ebom-register', draftCount(state.draft));
+  const all = (state.data?.targets ?? []).filter((x) => x.level === 'MACHINE');
+  const count = state.data ? t('ebom.filter.shown', { shown: shownMachines(state.data.targets, filters.line, filters.search, state.rows).length, total: all.length }) : undefined;
   const actions = <Actions state={state} filters={filters} lists={lists} canEdit={rights.rows} onSave={setPending} onHistory={() => setHistory('')} />;
   return (
     <div className="space-y-4 text-xs">
-      <PageToolbar {...sections} loading={state.loading} actions={<><ProcessSelect value={process} onChange={onProcess} />{actions}</>} />
+      <PageToolbar {...sections} loading={state.loading} count={count} actions={<><ProcessSelect value={process} onChange={onProcess} />{actions}</>} />
       {!rights.rows && <ReadOnlyNotice>{rights.rowsWhy}</ReadOnlyNotice>}
       {state.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: state.error })}</p>}
       {!process && <p className="text-slate-600 dark:text-slate-300">{t('ebom.pickProcess')}</p>}

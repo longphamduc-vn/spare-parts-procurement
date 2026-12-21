@@ -5,7 +5,7 @@ import type { EbomTarget } from '../../../types/ebom';
 import { Panel } from '../../common/Panel';
 import { CHIP, MUTED } from '../ebomUi';
 import type { ShownRow } from './registerDraft';
-import { childrenOf, matchesSearch, missingOf } from './registerModel';
+import { childrenOf, missingOf, shownMachines } from './registerModel';
 import type { RegisterState } from './useRegister';
 
 const ITEM = 'w-full flex items-center gap-1.5 px-2 py-1 rounded-lg text-left';
@@ -22,8 +22,7 @@ const Node: React.FC<{ target: EbomTarget; depth: number; rows: readonly ShownRo
   return (
     <button type="button" onClick={() => onSelect(t.code)} aria-current={on || undefined} className={`${itemClass(on)} ${INDENT[depth]}`}>
       {open === undefined ? <span className="w-3.5" /> : open ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
-      <span className="font-mono font-semibold shrink-0">{t.code}</span>
-      <span className={`truncate flex-1 ${on ? '' : MUTED}`} title={t.name}>{t.name}</span>
+      <span className={`truncate flex-1 ${depth === 0 ? 'font-semibold' : ''}`} title={`${t.name} · ${t.code}`}>{t.name || t.code}</span>
       {depth === 0 && <span className={`font-mono shrink-0 ${on ? '' : MUTED}`}>{t.line_id}</span>}
       {!!missing?.length && <span className={CHIP} title={missing.join(', ')}>{tr('ebom.tree.missing', { n: missing.length })}</span>}
       <span className={`tabular-nums shrink-0 ${on ? '' : MUTED}`}>{n ? n : tr('ebom.tree.none')}</span>
@@ -53,8 +52,7 @@ const MachineNodes: React.FC<{ machine: EbomTarget; state: RegisterState; onSele
 export const TargetTree: React.FC<{ state: RegisterState; line: string; search: string }> = ({ state, line, search }) => {
   const { t } = useLanguage();
   const targets = useMemo(() => state.data?.targets ?? [], [state.data]);
-  const machines = targets.filter((m) => m.level === 'MACHINE' && (!line || m.line_id === line)
-    && targets.some((x) => x.code.startsWith(m.code) && matchesSearch(x, search, state.rows)));
+  const machines = shownMachines(targets, line, search, state.rows);
   const codes = state.data?.codes ?? [];
   const open = codes.filter((c) => !c.placed).length;
   return (

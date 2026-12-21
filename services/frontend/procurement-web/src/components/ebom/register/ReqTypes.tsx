@@ -5,7 +5,7 @@ import type { EbomCategory, EbomProcess, EbomReqType, EbomTarget, PartGroup, Pro
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { ProcessPicker } from '../../setup/ProcessPicker';
 import { MUTED } from '../ebomUi';
-import { machineOf, reqTypesAround } from './registerModel';
+import { labelOf, labelOfCode, machineOf, reqTypesAround } from './registerModel';
 
 /** A process save asked for by the Register tab; `fromDraft` clears the draft once saved. */
 export interface ProcessSaveRequest {
@@ -40,7 +40,7 @@ const ReqForm: React.FC<{ form: Form; onForm: (f: Form) => void; lists: ReqLists
   const { t } = useLanguage();
   const catName = new Map(lists.categories.map((c) => [c.catalog_group_id, c.name]));
   const groupName = new Map(lists.partGroups.map((g) => [String(g.id), g.name]));
-  const targetName = new Map(targets.map((x) => [x.code, `${x.code} · ${x.name}`]));
+  const targetName = new Map(targets.map((x) => [x.code, labelOf(x)]));
   return (
     <div className="space-y-3">
       <label className="block"><span className={labelClass}>{t('ebom.req.name')}</span><input value={form.name} maxLength={100} onChange={(e) => onForm({ ...form, name: e.target.value })} className={inputClass} /></label>
@@ -96,7 +96,7 @@ export const ReqTypesPanel: React.FC<{ data: EbomProcess; target: EbomTarget; li
         <div key={`${type.id}|${x.target_code}`} className="flex items-center gap-2">
           {x.met ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <CircleAlert className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />}
           <span className="font-semibold">{type.name}</span>
-          <span className="font-mono">{x.target_code}</span>
+          <span className="truncate" title={x.target_code}>{labelOfCode(data.targets, x.target_code)}</span>
           <span className={x.met ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>{t(x.met ? 'ebom.req.met' : 'ebom.req.missing')}</span>
         </div>
       )))}

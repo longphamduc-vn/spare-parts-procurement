@@ -78,7 +78,7 @@ const ApplyToSimilar: React.FC<{ target: EbomTarget; state: RegisterState; simil
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-1">
         {similar.map((s) => (
-          <label key={s.code} className="flex items-center gap-1.5"><input type="checkbox" checked={picked.has(s.code)} onChange={() => toggle(s.code)} /><span className="font-mono">{s.code}</span><span className={MUTED}>{s.line_id}</span></label>
+          <label key={s.code} className="flex items-center gap-1.5" title={s.code}><input type="checkbox" checked={picked.has(s.code)} onChange={() => toggle(s.code)} /><span className="truncate">{s.machine}</span><span className={`font-mono ${MUTED}`}>{s.line_id}</span></label>
         ))}
       </div>
       {other > 0 && <label className="flex items-center gap-1.5"><input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} />{t('ebom.similar.overwrite', { n: other })}</label>}

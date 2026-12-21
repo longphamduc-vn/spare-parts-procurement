@@ -41,10 +41,10 @@ const GroupBlock: React.FC<{ group: SimilarGroup; picked: ReadonlySet<string>; o
       </label>
       <div className="pl-6 grid grid-cols-2 xl:grid-cols-3 gap-1">
         {group.targets.map((x) => (
-          <label key={x.code} className="flex items-center gap-1.5">
+          <label key={x.code} className="flex items-center gap-1.5" title={x.code}>
             <input type="checkbox" checked={picked.has(x.code)} onChange={() => onPick([x.code], !picked.has(x.code))} />
-            <span className="font-mono">{x.code}</span>
-            <span className={MUTED}>{x.line_id}</span>
+            <span className="truncate">{x.machine}</span>
+            <span className={`font-mono ${MUTED}`}>{x.line_id}</span>
             {qtyOn(x.code) !== undefined && <span className={CHIP}>{t('ebom.byCode.has', { qty: qtyOn(x.code) ?? 0 })}</span>}
           </label>
         ))}

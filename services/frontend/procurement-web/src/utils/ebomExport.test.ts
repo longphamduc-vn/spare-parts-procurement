@@ -12,9 +12,9 @@ describe('ebomExport', () => {
     const data = sampleProcess();
     const [reg, req, parts] = ebomSheets(data, data.targets, lists, t);
     expect(reg.name).toBe('Registration');
-    expect(reg.rows[0]).toEqual(['Process', 'Level', 'Target', 'Name', 'Code', 'Substitute codes', 'Qty', 'Models']);
-    expect(reg.rows[1]).toEqual(['P1', 'Assembly', 'MCH0000001U1A1', 'Roller', 'C1', 'C2', 2, 'M1']);
-    expect(req.rows.slice(1)).toEqual([['Bearing', 'Bearings', '', 'MCH0000001', 'Missing']]);
+    expect(reg.rows[0]).toEqual(['Process', 'Level', 'Target', 'EM No', 'Code', 'Substitute codes', 'Qty', 'Models']);
+    expect(reg.rows[1]).toEqual(['P1', 'Assembly', 'Press 1 › Feeder › Roller', 'MCH0000001U1A1', 'C1', 'C2', 2, 'M1']);
+    expect(req.rows.slice(1)).toEqual([['Bearing', 'Bearings', '', 'Press 1 · L1', 'MCH0000001', 'Missing']]);
     expect(parts.rows.slice(1).map((r) => r[0])).toEqual(['C1', 'C9']);
   });
 
@@ -22,7 +22,7 @@ describe('ebomExport', () => {
     const data = sampleProcess();
     const line2 = data.targets.filter((x) => x.line_id === 'L2');
     const [reg, req, parts] = ebomSheets(data, line2, lists, t);
-    expect(reg.rows.slice(1).map((r) => r[2])).toEqual(['MCH0000002U1A1']);
+    expect(reg.rows.slice(1).map((r) => r[3])).toEqual(['MCH0000002U1A1']);
     expect(req.rows).toHaveLength(1);
     expect(parts.rows.slice(1).map((r) => r[0])).toEqual(['C1']);
   });

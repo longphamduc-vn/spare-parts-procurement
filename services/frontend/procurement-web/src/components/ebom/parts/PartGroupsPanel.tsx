@@ -4,6 +4,8 @@ import { useLanguage } from '../../../context/LanguageContext';
 import type { PartGroup, PartsChanges } from '../../../types/ebom';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { EmptyState } from '../../common/EmptyState';
+import { FilterBar } from '../../common/FilterBar';
+import { FindInput } from '../../common/FindInput';
 import { Panel } from '../../common/Panel';
 import { CodeTags } from '../../setup/masterUi';
 import { MUTED, NUM, TABLE, TBODY, TD, TH, THEAD, shortTime } from '../ebomUi';
@@ -99,20 +101,30 @@ const GroupRow: React.FC<{ group: PartGroup; canEdit: boolean; onEdit: (e: Group
 /** Part groups: what each code is (Diaphragm Lower, Fiber Sensor), with the codes and targets using it. */
 export const PartGroupsPanel: React.FC<{ groups: readonly PartGroup[] | null; loading: boolean; canEdit: boolean; edit: GroupEdit | null; onEdit: (e: GroupEdit | null) => void; onSave: (r: SaveRequest) => void }> = ({ groups, loading, canEdit, edit, onEdit, onSave }) => {
   const { t } = useLanguage();
+  const [find, setFind] = useState('');
   const list = groups ?? [];
+  const q = find.trim().toLowerCase();
+  const rows = list.filter((g) => !q || g.name.toLowerCase().includes(q) || g.codes.some((c) => c.item.toLowerCase().includes(q)));
   const remove = (g: PartGroup) => onSave({ title: t('ebomParts.groups.deleteTitle', { name: g.name }), changes: { part_group_deletes: [g.id] } });
+  const empty = loading ? t('common.loading') : list.length ? t('ebomParts.groups.noMatch') : t('ebomParts.groups.empty');
   return (
-    <Panel className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className={`${TABLE} min-w-[900px]`} aria-label={t('ebomParts.groups.title')}>
-          <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomParts.groups.col.${key}`)}</th>)}</tr></thead>
-          <tbody className={TBODY}>
-            {list.length === 0 && <EmptyState icon={Tags} colSpan={COLUMNS.length}>{loading ? t('common.loading') : t('ebomParts.groups.empty')}</EmptyState>}
-            {list.map((g) => <GroupRow key={g.id} group={g} canEdit={canEdit} onEdit={onEdit} onDelete={remove} />)}
-          </tbody>
-        </table>
-      </div>
-      {edit && <GroupDrawer key={edit.kind === 'new' ? 'new' : `${edit.kind}${edit.group.id}`} edit={edit} groups={list} onSave={(r) => (onEdit(null), onSave(r))} onClose={() => onEdit(null)} />}
-    </Panel>
+    <>
+      <FilterBar>
+        <FindInput value={find} onChange={setFind} placeholder={t('ebomParts.groups.find')} aria-label={t('ebomParts.groups.find')} clearLabel={t('setup.clearFind')} className="w-full sm:flex-1 sm:max-w-md min-w-[220px]" />
+        <span className={`ml-auto ${MUTED}`}>{t('groups.shown', { shown: rows.length, total: list.length })}</span>
+      </FilterBar>
+      <Panel className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className={`${TABLE} min-w-[900px]`} aria-label={t('ebomParts.groups.title')}>
+            <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomParts.groups.col.${key}`)}</th>)}</tr></thead>
+            <tbody className={TBODY}>
+              {rows.length === 0 && <EmptyState icon={Tags} colSpan={COLUMNS.length}>{empty}</EmptyState>}
+              {rows.map((g) => <GroupRow key={g.id} group={g} canEdit={canEdit} onEdit={onEdit} onDelete={remove} />)}
+            </tbody>
+          </table>
+        </div>
+        {edit && <GroupDrawer key={edit.kind === 'new' ? 'new' : `${edit.kind}${edit.group.id}`} edit={edit} groups={list} onSave={(r) => (onEdit(null), onSave(r))} onClose={() => onEdit(null)} />}
+      </Panel>
+    </>
   );
 };

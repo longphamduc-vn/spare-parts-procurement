@@ -3,6 +3,7 @@
  * current filter: Registration, Required types, Parts. Export only; the import comes later.
  */
 import type { EbomItemInfo, EbomProcess, EbomTarget } from '../types/ebom';
+import { labelOfCode, pathOf } from '../components/ebom/register/registerModel';
 import type { XlsxCell, XlsxSheet } from './xlsx';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
@@ -19,20 +20,20 @@ const substitutesOf = (data: EbomProcess, info: EbomItemInfo | undefined) =>
 
 function registrationRows(data: EbomProcess, targets: readonly EbomTarget[], infos: ReadonlyMap<string, EbomItemInfo>, t: Translate): Rows {
   const byCode = new Map(targets.map((x) => [x.code, x]));
-  const head = ['process', 'level', 'target', 'name', 'code', 'substitutes', 'qty', 'models'].map((k) => t(`ebom.export.reg.${k}`));
+  const head = ['process', 'level', 'name', 'target', 'code', 'substitutes', 'qty', 'models'].map((k) => t(`ebom.export.reg.${k}`));
   const body = data.rows
     .filter((r) => byCode.has(r.target_code))
     .map((r) => {
       const target = byCode.get(r.target_code) as EbomTarget;
       const info = infos.get(r.item);
-      return [data.process, t(`ebom.level.${target.level}`), r.target_code, target.name, r.item, substitutesOf(data, info).join(', '), r.qty, info?.models.join(', ') ?? ''];
+      return [data.process, t(`ebom.level.${target.level}`), pathOf(target), r.target_code, r.item, substitutesOf(data, info).join(', '), r.qty, info?.models.join(', ') ?? ''];
     });
   return [head, ...body];
 }
 
 function reqTypeRows(data: EbomProcess, targets: readonly EbomTarget[], lists: EbomExportLists, t: Translate): Rows {
   const shown = new Set(targets.map((x) => x.code));
-  const head = ['type', 'categories', 'partGroups', 'target', 'status'].map((k) => t(`ebom.export.req.${k}`));
+  const head = ['type', 'categories', 'partGroups', 'name', 'target', 'status'].map((k) => t(`ebom.export.req.${k}`));
   const body = data.req_types.flatMap((type) =>
     type.targets
       .filter((x) => shown.has(x.target_code))
@@ -40,6 +41,7 @@ function reqTypeRows(data: EbomProcess, targets: readonly EbomTarget[], lists: E
         type.name,
         type.categories.map(lists.categoryName).join(', '),
         type.part_groups.map(lists.partGroupName).join(', '),
+        labelOfCode(data.targets, x.target_code),
         x.target_code,
         t(x.met ? 'ebom.req.met' : 'ebom.req.missing'),
       ]),

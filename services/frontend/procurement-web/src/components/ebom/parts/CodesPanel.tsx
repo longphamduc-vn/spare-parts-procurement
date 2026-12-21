@@ -3,7 +3,7 @@ import { PackageSearch, Plus } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { PartCode } from '../../../types/ebom';
 import { EmptyState } from '../../common/EmptyState';
-import { ChipStrip } from '../../common/FilterBar';
+import { ChipStrip, FilterBar } from '../../common/FilterBar';
 import { FilterChips } from '../../common/FilterChips';
 import { FindInput } from '../../common/FindInput';
 import { inputClass } from '../../common/Drawer';
@@ -111,27 +111,29 @@ export const CodesPanel: React.FC<CodesPanelProps> = ({ state, draft, onDraft, c
   };
   const empty = state.loading && !state.parts ? t('common.loading') : codes.length ? t('ebomParts.codes.noMatch') : t('ebomParts.codes.empty');
   return (
-    <Panel className="overflow-hidden">
-      <div className="p-3 border-b border-slate-100 dark:border-slate-800">
-        <FindInput value={filters.find} onChange={filters.setFind} placeholder={t('ebomParts.codes.find')} aria-label={t('ebomParts.codes.find')} clearLabel={t('setup.clearFind')} className="w-full sm:w-80" />
-      </div>
-      <ChipStrip>
-        <FilterChips chips={CODE_CHIPS.map((id) => ({ id, label: t(`ebomParts.codes.chip.${id}`), count: filters.counts[id] }))} active={filters.chip} onChange={filters.setChip} ariaLabel={t('setup.filters')} />
-      </ChipStrip>
-      <datalist id={LIST_ID}>{(state.groups ?? []).map((g) => <option key={g.id} value={g.name} />)}</datalist>
-      <div className="overflow-x-auto">
-        <table className={`${TABLE} min-w-[1100px]`} aria-label={t('ebomParts.codes.title')}>
-          <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomParts.codes.col.${key}`)}</th>)}</tr></thead>
-          <tbody className={TBODY}>
-            {filters.rows.length === 0 && <EmptyState icon={PackageSearch} colSpan={COLUMNS.length}>{empty}</EmptyState>}
-            {filters.rows.map((c) => (
-              <CodeRow key={c.item} code={c} group={names.get(c.item) ?? ''} models={draft.models.get(c.item) ?? c.models}
-                changed={draft.groups.has(c.item) || draft.models.has(c.item)} ctx={ctx} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {hint && <SameGroupHint name={hint} codes={codes} names={names} />}
-    </Panel>
+    <>
+      <FilterBar>
+        <FindInput value={filters.find} onChange={filters.setFind} placeholder={t('ebomParts.codes.find')} aria-label={t('ebomParts.codes.find')} clearLabel={t('setup.clearFind')} className="w-full sm:flex-1 sm:max-w-md min-w-[220px]" />
+      </FilterBar>
+      <Panel className="overflow-hidden">
+        <ChipStrip>
+          <FilterChips chips={CODE_CHIPS.map((id) => ({ id, label: t(`ebomParts.codes.chip.${id}`), count: filters.counts[id] }))} active={filters.chip} onChange={filters.setChip} ariaLabel={t('setup.filters')} />
+        </ChipStrip>
+        <datalist id={LIST_ID}>{(state.groups ?? []).map((g) => <option key={g.id} value={g.name} />)}</datalist>
+        <div className="overflow-x-auto">
+          <table className={`${TABLE} min-w-[1100px]`} aria-label={t('ebomParts.codes.title')}>
+            <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomParts.codes.col.${key}`)}</th>)}</tr></thead>
+            <tbody className={TBODY}>
+              {filters.rows.length === 0 && <EmptyState icon={PackageSearch} colSpan={COLUMNS.length}>{empty}</EmptyState>}
+              {filters.rows.map((c) => (
+                <CodeRow key={c.item} code={c} group={names.get(c.item) ?? ''} models={draft.models.get(c.item) ?? c.models}
+                  changed={draft.groups.has(c.item) || draft.models.has(c.item)} ctx={ctx} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {hint && <SameGroupHint name={hint} codes={codes} names={names} />}
+      </Panel>
+    </>
   );
 };

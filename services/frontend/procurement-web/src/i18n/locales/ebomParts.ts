@@ -23,6 +23,8 @@ export const ebomParts = {
     groups: {
       title: 'Part groups',
       empty: 'No part group yet.',
+      noMatch: 'No group matches the search.',
+      find: 'Find a group or code',
       new: 'New part group',
       newTitle: 'New part group',
       editTitle: 'Rename {{name}}',
@@ -93,6 +95,8 @@ export const ebomParts = {
     groups: {
       title: 'Nhóm phụ tùng',
       empty: 'Chưa có nhóm phụ tùng.',
+      noMatch: 'Không nhóm nào khớp.',
+      find: 'Tìm nhóm hoặc mã',
       new: 'Nhóm phụ tùng mới',
       newTitle: 'Nhóm phụ tùng mới',
       editTitle: 'Đổi tên {{name}}',

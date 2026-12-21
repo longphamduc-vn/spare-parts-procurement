@@ -11,6 +11,15 @@ export const machineOf = (code: string) => code.slice(0, MACHINE_LEN);
 /** The path of a target: machine › unit › assembly names. */
 export const pathOf = (t: EbomTarget) => [t.machine, t.unit, t.assembly].filter(Boolean).join(' › ');
 
+/** What users read for a target: its path and line. The EM No is only a tooltip. */
+export const labelOf = (t: EbomTarget) => (t.line_id ? `${pathOf(t)} · ${t.line_id}` : pathOf(t));
+
+/** The label of a target code of the process (the code itself when it is not a target any more). */
+export function labelOfCode(targets: readonly EbomTarget[], code: string): string {
+  const t = targets.find((x) => x.code === code);
+  return t ? labelOf(t) : code;
+}
+
 /** Targets directly under `code`: units of a machine, assemblies of a unit (or of a machine without units). */
 export function childrenOf(targets: readonly EbomTarget[], code: string): EbomTarget[] {
   const under = targets.filter((t) => t.code !== code && t.code.startsWith(code));
@@ -80,6 +89,12 @@ export function reqTypesAround(data: EbomProcess, code: string): ReqOnTarget[] {
 /** Missing required types of a machine (its own attachments and those under it). */
 export const missingOf = (data: EbomProcess, machine: string) =>
   data.req_types.filter((t) => t.targets.some((x) => x.target_code.startsWith(machine) && !x.met)).map((t) => t.name);
+
+/** Machines of the line filter with the machine or something under it matching the search. */
+export function shownMachines(targets: readonly EbomTarget[], line: string, search: string, rows: readonly ShownRow[]): EbomTarget[] {
+  return targets.filter((m) => m.level === 'MACHINE' && (!line || m.line_id === line)
+    && targets.some((x) => x.code.startsWith(m.code) && matchesSearch(x, search, rows)));
+}
 
 /** A target matches the search on its code, names or the codes of its rows. */
 export function matchesSearch(t: EbomTarget, q: string, rows: readonly ShownRow[]): boolean {

@@ -17,7 +17,7 @@ import { useEbomRights, useEbomToken } from '../useEbom';
 import { CodesPanel } from './CodesPanel';
 import { EMPTY_CODES_DRAFT, codesChanges, draftCount, modelsOnNoLine, type CodesDraft } from './codesDraft';
 import { PartGroupsPanel, type GroupEdit, type SaveRequest } from './PartGroupsPanel';
-import { SubstitutePanel } from './SubstitutePanel';
+import { ExcelMenu, SubstitutePanel } from './SubstitutePanel';
 import { substituteDraft, type SubstituteDraft } from './SubstituteDrawer';
 import { usePartsData, type PartsState } from './usePartsData';
 
@@ -32,7 +32,8 @@ function usePartsEdits() {
   const [subEdit, setSubEdit] = useState<SubstituteDraft | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [history, setHistory] = useState(false);
-  return { draft, setDraft, groupEdit, setGroupEdit, subEdit, setSubEdit, pending, setPending, history, setHistory };
+  const [importing, setImporting] = useState(false);
+  return { draft, setDraft, groupEdit, setGroupEdit, subEdit, setSubEdit, pending, setPending, history, setHistory, importing, setImporting };
 }
 type PartsEdits = ReturnType<typeof usePartsEdits>;
 
@@ -51,6 +52,8 @@ const Actions: React.FC<{ sub: Sub; state: PartsState; edits: PartsEdits; canEdi
   return (
     <>
       <button type="button" onClick={() => edits.setHistory(true)} className={buttonClass.secondary}><History className="w-3.5 h-3.5" /> {t('ebom.history.open')}</button>
+      {sub === 'substitutes' && <ExcelMenu groups={state.parts?.substitute_groups ?? []} canEdit={canEdit} onImport={() => edits.setImporting(true)} />}
+      {canEdit && sub === 'substitutes' && <button type="button" onClick={() => edits.setSubEdit(substituteDraft())} className={buttonClass.secondary}><Plus className="w-3.5 h-3.5" /> {t('groups.newGroup')}</button>}
       {canEdit && sub === 'groups' && <button type="button" onClick={() => edits.setGroupEdit({ kind: 'new' })} className={buttonClass.secondary}><Plus className="w-3.5 h-3.5" /> {t('ebomParts.groups.new')}</button>}
       {canEdit && sub === 'codes' && (
         <>
@@ -120,7 +123,7 @@ export const PartsTab: React.FC<{ sections: SectionTabs; process: string; onProc
       <SubTabs sub={sub} onSub={setSub} state={state} />
       {sub === 'codes' && <CodesPanel state={state} draft={edits.draft} onDraft={edits.setDraft} canEdit={rights.parts} canEditSubstitutes={rights.substitutes} onSubstitute={openSubstitute} />}
       {sub === 'groups' && <PartGroupsPanel groups={state.groups} loading={state.loading} canEdit={rights.parts} edit={edits.groupEdit} onEdit={edits.setGroupEdit} onSave={edits.setPending} />}
-      {sub === 'substitutes' && <SubstitutePanel groups={state.parts?.substitute_groups ?? null} loading={state.loading} canEdit={rights.substitutes} editing={edits.subEdit} onEditing={edits.setSubEdit} onSave={edits.setPending} />}
+      {sub === 'substitutes' && <SubstitutePanel groups={state.parts?.substitute_groups ?? null} loading={state.loading} canEdit={rights.substitutes} editing={edits.subEdit} onEditing={edits.setSubEdit} importing={edits.importing} onImporting={edits.setImporting} onSave={edits.setPending} />}
       <PartsSave edits={edits} reload={state.reload} />
       {edits.history && <HistoryDrawer title={t('ebomParts.historyTitle')} filter={{}} canUndo={rights.parts || rights.substitutes} onClose={() => edits.setHistory(false)} onUndone={state.reload} />}
     </div>
