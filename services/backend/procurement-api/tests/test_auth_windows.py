@@ -129,10 +129,24 @@ def test_refusals(client: TestClient, token: bytes, status: int, code: str) -> N
 def test_config_and_sso_login_in_windows_mode(client: TestClient) -> None:
     config = client.get("/api/v1/auth/config").json()
     assert config["mode"] == "windows"
+    assert config["methods"] == ["windows"]
     assert config["windows_login_port"] == 8100
     res = client.post("/api/v1/auth/login", json={"sso_token": "t"})
     assert res.status_code == 400
     assert res.json()["code"] == "SSO_LOGIN_DISABLED"
+
+
+def test_sso_then_windows_keeps_both_logins(settings: Settings, migrated: str) -> None:
+    both = replace(settings, auth=replace(settings.auth, mode="sso,windows", windows_domains=("corp",)))
+    app = create_app(both)
+    app.state.windows_auth = WindowsAuthenticator(("corp",), context_factory=lambda: FakeContext(ACCOUNTS))
+    app.state.directory = FakeDirectory(searches=[])
+    with TestClient(app) as c:
+        config = c.get("/api/v1/auth/config").json()
+        assert (config["mode"], config["methods"]) == ("sso", ["sso", "windows"])
+        assert config["windows_login_port"] == 8100
+        assert c.post("/api/v1/auth/login", json={}).json().get("code") != "SSO_LOGIN_DISABLED"
+        assert c.get(URL, headers=negotiate(b"krb-bob")).status_code == 200
 
 
 def test_windows_login_is_off_in_sso_mode(settings: Settings, migrated: str) -> None:
@@ -154,3 +168,14 @@ def test_windows_mode_needs_domains_and_the_web_origin(monkeypatch: pytest.Monke
     monkeypatch.setenv("PROCUREMENT_API_CORS_ORIGINS", "http://web.example:5173")
     auth = load_settings().auth
     assert (auth.mode, auth.windows_domains) == ("windows", ("corp",))
+
+
+def test_auth_mode_lists_methods_in_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PROCUREMENT_API_AUTH_MODE", " SSO , windows,sso ")
+    monkeypatch.setenv("PROCUREMENT_API_WINDOWS_DOMAINS", "corp")
+    monkeypatch.setenv("PROCUREMENT_API_CORS_ORIGINS", "http://web.example:5173")
+    auth = load_settings().auth
+    assert (auth.mode, auth.methods, auth.windows_enabled) == ("sso,windows", ("sso", "windows"), True)
+    monkeypatch.setenv("PROCUREMENT_API_AUTH_MODE", "sso,ldap")
+    with pytest.raises(ValueError, match="sso,windows"):
+        load_settings()

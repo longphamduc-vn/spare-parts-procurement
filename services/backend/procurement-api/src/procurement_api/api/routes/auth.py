@@ -34,8 +34,11 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
 
 
 class AuthConfig(BaseModel):
-    #: "windows": log in with GET /auth/windows on windows_login_port (PROCUREMENT_API_AUTH_MODE).
+    #: The first login method (methods[0]); kept for older web builds.
     mode: Literal["sso", "windows"] = "sso"
+    #: Login methods in the order the web tries them (PROCUREMENT_API_AUTH_MODE): "sso" with
+    #: POST /auth/login, "windows" with GET /auth/windows on windows_login_port.
+    methods: list[str] = Field(default_factory=lambda: ["sso"])
     windows_login_port: int | None = None
     #: EMS or SSO settings point at ems-simulation (the web shows a SIMULATED EMS label).
     ems_simulated: bool = False
@@ -140,8 +143,9 @@ async def auth_config(request: Request) -> AuthConfig:
     authenticator: Authenticator = request.app.state.authenticator
     a = settings.auth
     return AuthConfig(
-        mode="windows" if a.mode == "windows" else "sso",
-        windows_login_port=a.api_port if a.mode == "windows" else None,
+        mode="windows" if a.methods[0] == "windows" else "sso",
+        methods=list(a.methods),
+        windows_login_port=a.api_port if a.windows_enabled else None,
         token_from_browser=authenticator.token_from_browser,
         agent_request=authenticator.sso.agent_request(),
         ems_simulated=bool(simulator_hosts(a)),
@@ -157,7 +161,7 @@ async def auth_config(request: Request) -> AuthConfig:
     response_model=LoginResponse,
     summary="Log in through SSO with the token of the user's SSO agent",
     responses={
-        400: {"description": "SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (windows mode)"},
+        400: {"description": "SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (Windows login only)"},
         401: {"description": "SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND"},
         502: {"description": "SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)"},
         503: {"description": "SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED"},
@@ -169,7 +173,7 @@ async def login(
     body: LoginRequest | None = None,
 ) -> LoginResponse:
     settings: Settings = request.app.state.settings
-    if settings.auth.mode == "windows":
+    if "sso" not in settings.auth.methods:
         raise AppError("SSO login is off: log in with the Windows account (GET /auth/windows).",
                        code="SSO_LOGIN_DISABLED", status_code=400)
     authenticator: Authenticator = request.app.state.authenticator

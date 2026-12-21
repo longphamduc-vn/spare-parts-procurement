@@ -7,12 +7,17 @@ const API_BASE = (import.meta.env.VITE_PROCUREMENT_API_URL || '/papi').replace(/
 /** Full URL of an API path (e.g. for <img src> of a drawing image, served without a token). */
 export const apiUrl = (path: string) => `${API_BASE}${path}`;
 
-/** Always 'sso'; 'dev' only on a session opened before the dev login was removed. */
-export type AuthMode = 'sso' | 'dev';
+/** How a session was opened; 'dev' only on a session opened before the dev login was removed. */
+export type AuthMode = LoginMethod | 'dev';
+
+/** 'sso': authApi.login with the agent's token; 'windows': authApi.windowsLogin. */
+export type LoginMethod = 'sso' | 'windows';
 
 export interface AuthConfig {
-  /** 'windows': log in with authApi.windowsLogin on windows_login_port (stand-in for SSO). */
-  mode: 'sso' | 'windows';
+  /** The first login method; older servers send only this. */
+  mode: LoginMethod;
+  /** Login methods in the order to try them: 'sso,windows' falls back to Windows when SSO fails. */
+  methods?: LoginMethod[];
   windows_login_port?: number | null;
   /** EMS or SSO settings point at ems-simulation (the header shows SIMULATED EMS). */
   ems_simulated?: boolean;

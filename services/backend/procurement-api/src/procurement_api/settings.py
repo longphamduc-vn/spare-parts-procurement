@@ -56,8 +56,9 @@ class AuthSettings(EmsAuthConfig):
     ``EmsAuthConfig`` (ems-auth)."""
 
     session_hours: int = 12
-    #: "sso" (SSO agent -> ssoId -> EMS login) or "windows" (the Windows account of the browser's
-    #: user, found in the EMS employee directory): a stand-in while SSO cannot log in other PCs.
+    #: "sso" (SSO agent -> ssoId -> EMS login), "windows" (the Windows account of the browser's
+    #: user, found in the EMS employee directory), or both in the order the web tries them
+    #: ("sso,windows": Windows when SSO fails, while SSO cannot log in other PCs).
     mode: str = "sso"
     #: Windows domains allowed to log in (e.g. "corp"); required in windows mode, so local
     #: accounts of a PC never log in.
@@ -65,6 +66,15 @@ class AuthSettings(EmsAuthConfig):
     #: Port of this API: the browser calls the Windows login on it directly (NTLM breaks
     #: through the web's /papi proxy).
     api_port: int = 8100
+
+    @property
+    def methods(self) -> tuple[str, ...]:
+        """The login methods, in the order the web tries them."""
+        return tuple(self.mode.split(","))
+
+    @property
+    def windows_enabled(self) -> bool:
+        return "windows" in self.methods
 
 
 @dataclass(frozen=True)
@@ -131,13 +141,16 @@ class Settings:
 
 def _load_auth(env: str) -> AuthSettings:
     d = AuthSettings()
-    mode = (_env("PROCUREMENT_API_AUTH_MODE", "sso") or "sso").strip().lower()
-    if mode not in ("sso", "windows"):
-        raise ValueError("PROCUREMENT_API_AUTH_MODE must be 'sso' or 'windows' (the 'dev' login was "
-                         "removed). Without the real SSO, point the EMS and SSO settings at ems-simulation.")
+    methods = tuple(dict.fromkeys(
+        x.strip().lower() for x in (_env("PROCUREMENT_API_AUTH_MODE", "sso") or "sso").split(",") if x.strip()
+    )) or ("sso",)
+    if any(m not in ("sso", "windows") for m in methods):
+        raise ValueError("PROCUREMENT_API_AUTH_MODE must be 'sso', 'windows' or 'sso,windows' (the 'dev' "
+                         "login was removed). Without the real SSO, point the EMS and SSO settings at "
+                         "ems-simulation.")
     domains = tuple(x.lower() for x in _env_list("PROCUREMENT_API_WINDOWS_DOMAINS"))
-    if mode == "windows" and not domains:
-        raise ValueError("PROCUREMENT_API_AUTH_MODE=windows needs PROCUREMENT_API_WINDOWS_DOMAINS "
+    if "windows" in methods and not domains:
+        raise ValueError("The Windows login (PROCUREMENT_API_AUTH_MODE) needs PROCUREMENT_API_WINDOWS_DOMAINS "
                          "(the company's Windows domain, e.g. corp).")
     try:
         hours = int(_env("PROCUREMENT_API_SESSION_HOURS", str(d.session_hours)) or d.session_hours)
@@ -145,7 +158,7 @@ def _load_auth(env: str) -> AuthSettings:
         hours = d.session_hours
     auth = AuthSettings(
         session_hours=max(hours, 1),
-        mode=mode,
+        mode=",".join(methods),
         windows_domains=domains,
         api_port=_number("PROCUREMENT_API_PORT", d.api_port),
         ems_base_url=(_env("EMS_BASE_URL", d.ems_base_url) or d.ems_base_url).rstrip("/"),
@@ -215,8 +228,8 @@ def load_settings() -> Settings:
 
     cors_origins = _env_list("PROCUREMENT_API_CORS_ORIGINS")
     auth = _load_auth(env)
-    if auth.mode == "windows" and (not cors_origins or "*" in cors_origins):
-        raise ValueError("PROCUREMENT_API_AUTH_MODE=windows needs PROCUREMENT_API_CORS_ORIGINS: the "
+    if auth.windows_enabled and (not cors_origins or "*" in cors_origins):
+        raise ValueError("The Windows login needs PROCUREMENT_API_CORS_ORIGINS: the "
                          "address users open procurement-web with (the login sends credentials).")
 
     return Settings(

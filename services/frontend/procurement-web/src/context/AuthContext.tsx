@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearViewState } from '../hooks/useViewState';
-import { ApiError, AuthConfig, LoginResponse, SessionInfo, authApi, tokenStore } from '../services/procurementApi';
+import {
+  ApiError, AuthConfig, LoginMethod, LoginResponse, SessionInfo, authApi, tokenStore,
+} from '../services/procurementApi';
 import { tokenFromAgent } from '../services/ssoAgent';
 
 /**
@@ -13,7 +15,8 @@ import { tokenFromAgent } from '../services/ssoAgent';
  * Login is always through SSO: machines without the real SSO point the EMS and SSO settings at
  * ems-simulation (simulated SSO). With the real SSO the browser gets the token from the agent on
  * the user's machine; the server's own agent would name whoever is logged in there.
- * Windows mode (config.mode) stands in for SSO: the browser's Windows account, checked by the API.
+ * The Windows login (config.methods) stands in for SSO: the browser's Windows account, checked
+ * by the API; with 'sso,windows' it is tried when SSO fails.
  */
 export type AuthStatus =
   | 'disabled' // auth switched off (tests)
@@ -68,6 +71,32 @@ const browserSsoToken = (cfg: AuthConfig | null): Promise<string | undefined> =>
   cfg?.token_from_browser
     ? tokenFromAgent(cfg.sso_agent_url ?? '', cfg.agent_request ?? '')
     : Promise.resolve(undefined);
+
+/** Login methods in the order to try them (servers before `methods` send only `mode`). */
+const loginMethods = (cfg: AuthConfig | null): LoginMethod[] =>
+  cfg?.methods?.length ? cfg.methods : [cfg?.mode ?? 'sso'];
+
+/** One login attempt with one method. */
+const loginWith = async (method: LoginMethod, cfg: AuthConfig | null): Promise<LoginResponse> =>
+  method === 'windows' && cfg?.windows_login_port
+    ? authApi.windowsLogin(cfg.windows_login_port)
+    : authApi.login(await browserSsoToken(cfg));
+
+/**
+ * Each method in turn until one logs in (SSO first, then the Windows account). When all fail,
+ * the first method's error is kept: SSO's codes let the page ask the user to log in to SSO and retry.
+ */
+const loginInTurn = async (cfg: AuthConfig | null): Promise<LoginResponse> => {
+  let firstError: unknown = null;
+  for (const method of loginMethods(cfg)) {
+    try {
+      return await loginWith(method, cfg);
+    } catch (err) {
+      firstError ??= err;
+    }
+  }
+  throw firstError;
+};
 
 /** The session part of a login response (everything but the token). */
 const sessionOf = ({ token: _token, ...info }: LoginResponse): SessionInfo => info;
@@ -128,9 +157,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     busyRef.current = true;
     setStatus('signing-in');
     try {
-      const res = cfg?.mode === 'windows' && cfg.windows_login_port
-        ? await authApi.windowsLogin(cfg.windows_login_port)
-        : await authApi.login(await browserSsoToken(cfg));
+      const res = await loginInTurn(cfg);
       setToken(res.token);
       setSession(sessionOf(res));
       setError(null);

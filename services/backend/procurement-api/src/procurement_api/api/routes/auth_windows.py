@@ -1,4 +1,4 @@
-"""Windows login of procurement-web (PROCUREMENT_API_AUTH_MODE=windows), see auth/windows.py.
+"""Windows login of procurement-web (PROCUREMENT_API_AUTH_MODE has windows), see auth/windows.py.
 
 The web calls ``GET /api/v1/auth/windows`` on this API's own port with credentials; the browser
 answers the ``401 WWW-Authenticate: Negotiate`` challenges by itself.
@@ -40,7 +40,7 @@ def _challenge(out_token: bytes | None = None) -> JSONResponse:
     responses={
         401: {"description": "WINDOWS_AUTH_REQUIRED (Negotiate challenge), WINDOWS_AUTH_FAILED"},
         403: {"description": "WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS"},
-        404: {"description": "WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE is not windows)"},
+        404: {"description": "WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE has no windows)"},
     },
 )
 async def windows_login(
@@ -48,7 +48,7 @@ async def windows_login(
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> LoginResponse | JSONResponse:
     settings: Settings = request.app.state.settings
-    if settings.auth.mode != "windows":
+    if not settings.auth.windows_enabled:
         raise AppError("The Windows login is off (PROCUREMENT_API_AUTH_MODE).",
                        code="WINDOWS_LOGIN_OFF", status_code=404)
     token = parse_token(request.headers.get("authorization", ""))

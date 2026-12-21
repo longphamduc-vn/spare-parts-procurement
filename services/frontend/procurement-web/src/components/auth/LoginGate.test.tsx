@@ -166,6 +166,39 @@ describe('LoginGate', () => {
     expect(calls).not.toContain('POST /papi/api/v1/auth/login');
   });
 
+  it('falls back to the Windows account when SSO fails (sso,windows)', async () => {
+    routes['GET /papi/api/v1/auth/config'] = () =>
+      json(200, {
+        mode: 'sso', methods: ['sso', 'windows'], windows_login_port: 8100, session_hours: 12,
+        sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
+      });
+    routes['POST /papi/api/v1/auth/login'] = () => problem(502, 'SSO_EXCHANGE_FAILED', 'SSO refused the token');
+    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = () =>
+      json(200, { token: 'tok-win', ...session('sso'), auth_method: 'windows' });
+
+    renderGate();
+    expect(await screen.findByText('APP CONTENT')).toBeTruthy();
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-win');
+    expect(calls.indexOf('POST /papi/api/v1/auth/login')).toBeLessThan(
+      calls.indexOf(`GET http://${window.location.hostname}:8100/api/v1/auth/windows`),
+    );
+  });
+
+  it('keeps the SSO error when the Windows login fails too', async () => {
+    routes['GET /papi/api/v1/auth/config'] = () =>
+      json(200, {
+        mode: 'sso', methods: ['sso', 'windows'], windows_login_port: 8100, session_hours: 12,
+        sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
+      });
+    routes['POST /papi/api/v1/auth/login'] = () => problem(503, 'SSO_AGENT_UNAVAILABLE', 'agent down');
+    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = () =>
+      problem(403, 'WINDOWS_DOMAIN_NOT_ALLOWED', 'not of the domain');
+
+    renderGate();
+    expect(await screen.findByText('Log in to SSO first')).toBeTruthy();
+    expect(screen.getByText('SSO_AGENT_UNAVAILABLE')).toBeTruthy();
+  });
+
   it('reuses a stored valid session without logging in again', async () => {
     localStorage.setItem(TOKEN_KEY, 'tok-old');
     routes['GET /papi/api/v1/auth/config'] = config('sso');

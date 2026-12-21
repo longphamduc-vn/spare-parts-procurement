@@ -83,7 +83,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
         '400':
-          description: SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (windows mode)
+          description: SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (Windows login only)
         '401':
           description: SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND
         '502':
@@ -155,7 +155,7 @@ paths:
         '403':
           description: WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS
         '404':
-          description: WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE is not windows)
+          description: WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE has no windows)
   /api/v1/users/role-history:
     get:
       tags:
@@ -3646,6 +3646,11 @@ components:
           - windows
           title: Mode
           default: sso
+        methods:
+          items:
+            type: string
+          type: array
+          title: Methods
         windows_login_port:
           anyOf:
           - type: integer
