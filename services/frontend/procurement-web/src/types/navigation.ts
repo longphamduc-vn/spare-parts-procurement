@@ -13,7 +13,9 @@ export type NavView =
   /** Settings: master data, purchasing and system sections (/setup). */
   | 'setup'
   /** Operations: ops-workflow's runs and workflows, super admins only. */
-  | 'ops';
+  | 'ops'
+  /** EBOM: the codes each machine, unit and assembly of a process uses (/ebom). */
+  | 'ebom';
 
 export type UserRole = 'ADMIN' | 'REQUESTOR' | 'LEC' | 'VIEWER';
 

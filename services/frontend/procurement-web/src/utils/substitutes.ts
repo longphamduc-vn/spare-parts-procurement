@@ -237,7 +237,8 @@ export function exportGroupsTable(groups: readonly SubstituteGroup[]): string[][
  */
 export function previewSubstituteImport(
   rows: readonly (readonly string[])[],
-  ctx: { lookup: ItemLookup; groups: readonly SubstituteGroup[] },
+  // Only whether a code is known matters here (the EBOM screen knows codes, not their EMS rows).
+  ctx: { lookup: (code: string) => unknown; groups: readonly SubstituteGroup[] },
 ): SubstituteImportGroup[] {
   const normalize = (c: string) => c.trim().toUpperCase();
   const head = (rows[0] ?? []).map(header);

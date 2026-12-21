@@ -113,6 +113,8 @@ export const Header: React.FC = () => {
           title: t('header.setupTitle', 'Settings'),
           subtitle: t('header.setupSubtitle', 'Master data, purchasing and system, one section per tab')
         };
+      case 'ebom':
+        return { title: t('header.ebomTitle'), subtitle: t('header.ebomSubtitle') };
       case 'ops':
         return {
           title: t('header.opsTitle', 'Operations'),

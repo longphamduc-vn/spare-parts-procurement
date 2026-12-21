@@ -15,6 +15,7 @@ export const ROUTES = {
   SETTINGS: '/settings',
   SETUP: '/setup',
   OPS: '/ops',
+  EBOM: '/ebom',
 } as const;
 
 export const VIEW_PATHS: Record<NavView, string> = {
@@ -26,6 +27,7 @@ export const VIEW_PATHS: Record<NavView, string> = {
   requisitions: ROUTES.REQUISITIONS,
   setup: `${ROUTES.SETUP}/organisation`,
   ops: `${ROUTES.OPS}/dashboard`,
+  ebom: `${ROUTES.EBOM}/register`,
 };
 
 export function pathForView(view: NavView): string {
@@ -43,6 +45,7 @@ export function viewFromPath(pathname: string): NavView {
     'requisitions',
     'setup',
     'ops',
+    'ebom',
   ];
   return valid.includes(seg as NavView) ? (seg as NavView) : 'qcode-lookup';
 }
@@ -131,3 +134,17 @@ export function requisitionsTabFromSlug(slug?: string): RequisitionsTab | undefi
 }
 
 export const requisitionsPath = (tab: RequisitionsTab) => `${ROUTES.REQUISITIONS}/${tab}`;
+
+/** Tabs of the EBOM (/ebom/<tab>); queue and wrong use are shown as coming. */
+export const EBOM_TABS = ['register', 'parts', 'progress', 'queue', 'wrong-use'] as const;
+export type EbomTab = (typeof EBOM_TABS)[number];
+
+export function ebomTabFromSlug(slug?: string): EbomTab | undefined {
+  return EBOM_TABS.find((tab) => tab === slug?.toLowerCase());
+}
+
+/** An EBOM tab; `process` and `target` (Register opened on a machine) go in the query. */
+export function ebomPath(tab: EbomTab, params: { process?: string; target?: string } = {}): string {
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+  return `${ROUTES.EBOM}/${tab}${query ? `?${query}` : ''}`;
+}

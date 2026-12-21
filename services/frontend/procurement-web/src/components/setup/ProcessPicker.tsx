@@ -15,6 +15,9 @@ export interface ProcessPickerProps {
   disabled?: boolean;
   /** Names the field for screen readers ("Processes of 62074"). */
   label: string;
+  /** Other values than processes (models of a code): how each reads, and the text when none is picked. */
+  nameOf?: (value: string) => string;
+  noneText?: string;
 }
 
 /** Where the list opens: under the field, or above it near the bottom of the window. */
@@ -69,9 +72,10 @@ const ICON = 'p-0.5 rounded text-slate-500 dark:text-slate-400 hover:bg-slate-20
  * Processes picked from a drop-down list of ticks; closed, the field reads the picked names. A pick
  * no longer offered (its team dropped it) stays listed, struck through, so it can be taken off.
  */
-export const ProcessPicker: React.FC<ProcessPickerProps> = ({ value, choices, onChange, ordered = false, disabled = false, label }) => {
+export const ProcessPicker: React.FC<ProcessPickerProps> = ({ value, choices, onChange, ordered = false, disabled = false, label, nameOf: nameOfValue, noneText }) => {
   const { t } = useLanguage();
-  const nameOf = useProcessName();
+  const processName = useProcessName();
+  const nameOf = nameOfValue ?? processName;
   const { field, list, place, toggle } = usePopover();
   const outside = value.filter((p) => !choices.includes(p));
   const shown = ordered ? [...value, ...choices.filter((p) => !value.includes(p))] : [...choices, ...outside];
@@ -83,7 +87,7 @@ export const ProcessPicker: React.FC<ProcessPickerProps> = ({ value, choices, on
   return (
     <>
       <button ref={field} type="button" disabled={disabled} onClick={toggle} aria-haspopup="true" aria-expanded={place !== null} aria-label={label} title={text || undefined} className={`${inputClass} !py-1 flex items-center gap-1 text-left disabled:opacity-60`}>
-        <span className={`flex-1 truncate ${text ? '' : 'text-slate-500 dark:text-slate-400'}`}>{text || t('setup.processPicker.none')}</span>
+        <span className={`flex-1 truncate ${text ? '' : 'text-slate-500 dark:text-slate-400'}`}>{text || noneText || t('setup.processPicker.none')}</span>
         <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
       </button>
       {place && (
