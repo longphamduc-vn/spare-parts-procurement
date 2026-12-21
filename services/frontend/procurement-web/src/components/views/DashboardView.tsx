@@ -20,6 +20,8 @@ import {
   totalOfMonths,
   workflowSteps,
 } from '../../utils/dashboard';
+import { computeQuoteStats } from '../../utils/quoteStats';
+import { QuoteStatsBlock } from '../dashboard/QuoteStatsBlock';
 import {
   ExecutiveKpiStrip,
   GroupSpendBlock,
@@ -87,6 +89,7 @@ export const DashboardView: React.FC = () => {
   const monthRows = useMemo(() => monthlyOverview(reqs, yearMonths, sg, team), [reqs, yearMonths, sg, team]);
   const yearTotal = useMemo(() => totalOfMonths(monthRows), [monthRows]);
   const stock = useMemo(() => stockOfOpenCodes(reqs, lookupQCode), [reqs]);
+  const quoteStats = useMemo(() => computeQuoteStats(reqs, month), [reqs, month]);
   const sgTeams = useMemo(
     () => sgTeamsInPeriod(teams, sg, periodMonths, team),
     [teams, sg, periodMonths, team],
@@ -176,8 +179,8 @@ export const DashboardView: React.FC = () => {
             ))}
           </div>
           <label className="flex items-center gap-1.5 font-medium">
-            {t('dashboard.team', 'Team')}
-            <select aria-label={t('dashboard.team', 'Team')} className={selectClass} value={team} onChange={(e) => setTeam(e.target.value)}>
+            {t('common.team')}
+            <select aria-label={t('common.team')} className={selectClass} value={team} onChange={(e) => setTeam(e.target.value)}>
               <option value="ALL">{t('dashboard.allTeams', 'All teams')}</option>
               {teams.map((tm) => (
                 <option key={tm} value={tm}>
@@ -187,8 +190,8 @@ export const DashboardView: React.FC = () => {
             </select>
           </label>
           <label className="flex items-center gap-1.5 font-medium">
-            {t('dashboard.process', 'Process')}
-            <select aria-label={t('dashboard.process', 'Process')} className={selectClass} value={process} onChange={(e) => setProcess(e.target.value)}>
+            {t('common.process')}
+            <select aria-label={t('common.process')} className={selectClass} value={process} onChange={(e) => setProcess(e.target.value)}>
               <option value="ALL">{t('dashboard.allProcesses', 'All processes')}</option>
               {processes.map((p) => (
                 <option key={p} value={p}>
@@ -240,6 +243,8 @@ export const DashboardView: React.FC = () => {
       </div>
 
       <ExecutiveKpiStrip stats={pillarStats} />
+
+      <QuoteStatsBlock stats={quoteStats} month={month} onOpenList={() => openRequisitions({ perspective: 'ALL' })} />
 
       <div id="section-po" className="scroll-mt-4">
         <WorkflowBlock steps={steps} />

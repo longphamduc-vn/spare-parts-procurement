@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { lookupQCode } from '../../data/nexacroItems';
 import { useItemCheck } from '../../hooks/useItemCheck';
 import { parseCodeList } from '../../utils/qcodeFilters';
+import { Modal } from '../common/Modal';
 import { buttonClass, inputClass } from '../common/Drawer';
 
 /**
@@ -21,17 +22,22 @@ export const NewRuleDialog: React.FC<{ onNext: (codes: string[]) => void; onClos
   const next = () => known.length > 0 && !check.checking && onNext(known);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+    <Modal
+      onClose={onClose}
+      width="max-w-md"
+      title={t('rules.newRule')}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={buttonClass.secondary}>
+            {t('common.cancel')}
+          </button>
+          <button type="button" onClick={next} disabled={known.length === 0 || check.checking} className={buttonClass.primary}>
+            {t('rules.newRuleNext', { n: known.length })}
+          </button>
+        </>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('rules.newRule')}
-        className="bg-surface dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3 text-xs"
-      >
-        <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">{t('rules.newRule')}</h3>
+      <div className="space-y-3 text-xs">
         <label className="block space-y-1">
           <span className="font-semibold text-slate-700 dark:text-slate-300">{t('rules.newCodes')}</span>
           {/* A textarea: a one-line input drops the line breaks of a pasted column of codes. */}
@@ -58,15 +64,7 @@ export const NewRuleDialog: React.FC<{ onNext: (codes: string[]) => void; onClos
             </span>
           </p>
         )}
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className={buttonClass.secondary}>
-            {t('common.cancel')}
-          </button>
-          <button type="button" onClick={next} disabled={known.length === 0 || check.checking} className={buttonClass.primary}>
-            {t('rules.newRuleNext', { n: known.length })}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 };

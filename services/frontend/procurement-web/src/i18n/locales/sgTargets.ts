@@ -1,7 +1,6 @@
 export const sgTargets = {
   en: {
     department: 'department',
-    process: 'Process',
     name: 'Name',
     negative: 'Cannot be negative',
     title: 'SG targets',
@@ -24,7 +23,6 @@ export const sgTargets = {
   },
   vi: {
     department: 'bộ phận',
-    process: 'Công đoạn',
     name: 'Tên',
     negative: 'Không được âm',
     title: 'Mục tiêu SG',

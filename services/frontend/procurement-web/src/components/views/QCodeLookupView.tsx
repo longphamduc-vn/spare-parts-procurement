@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Download, Repeat, ShoppingCart } from 'lucide-react';
+import { Download, Repeat, ShoppingCart, Tag } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -106,6 +106,16 @@ export const QCodeLookupView: React.FC = () => {
     });
   };
 
+  const addCodesToQuote = (codes: string[]) => {
+    const { added, skipped } = addToCart(codes.map((itemCode) => ({ itemCode })));
+    if (added.length > 0) {
+      const token = ssoMode ? getToken() : null;
+      if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
+      notify(`${added.length} line${added.length > 1 ? 's' : ''} added for quote${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
+    }
+    setActiveView('purchase-prep');
+  };
+
   const exportCsv = (items: NexacroItemInfo[]) => {
     const table = qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode });
     const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Item field: ${h} (read-only).`]));
@@ -183,6 +193,18 @@ export const QCodeLookupView: React.FC = () => {
                 className={selectionButton.primary}
               >
                 <ShoppingCart className="w-3.5 h-3.5" /> Add to purchase prep
+              </button>
+            )}
+            {can.registerPurchases && (
+              <button
+                type="button"
+                onClick={() => {
+                  addCodesToQuote([...selected]);
+                  selection.setSelected(new Set());
+                }}
+                className={selectionButton.secondary}
+              >
+                <Tag className="w-3.5 h-3.5" /> {t('purchasePrep.quoteOnly')}
               </button>
             )}
             {can.editRules && (

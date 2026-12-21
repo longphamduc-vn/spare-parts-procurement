@@ -32,7 +32,7 @@ export const SaveErrorBanner: React.FC = () => {
           <span className="flex-1"><strong>{m.label}:</strong> {m.text}</span>
           <button
             type="button"
-            aria-label={t('saveError.close', 'Close')}
+            aria-label={t('common.close')}
             onClick={() => setClosed((s) => new Set(s).add(`${m.key}:${m.text}`))}
             className="hover:opacity-70"
           >

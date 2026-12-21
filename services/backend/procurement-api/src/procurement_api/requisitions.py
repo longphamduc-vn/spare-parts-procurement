@@ -147,9 +147,12 @@ def purpose_of(doc: dict[str, Any]) -> str:
     return _text(doc, "purpose") or "PURCHASE"
 
 
+_QUOTE_CLOSABLE_STATUSES = frozenset({"SUBMITTED", "UNDER_REVIEW", "FEEDBACK_PENDING", "PENDING", "APPROVED"})
+
+
 def _check_purpose(actor: Actor, old: dict[str, Any] | None, doc: dict[str, Any]) -> None:
-    """Quote-only rules: never ordered; QUOTED only after approval, set by LEC; purpose fixed once
-    submitted. ``old`` is the stored document (None when registering)."""
+    """Quote-only rules: never ordered; QUOTED may be set directly by LEC once submitted (skipping
+    leader/cost review) or after approval; purpose fixed once submitted."""
     purpose, status = purpose_of(doc), _text(doc, "status")
     if purpose not in REQUISITION_PURPOSES:
         raise _invalid(f"Unknown purpose '{purpose}'.")
@@ -161,8 +164,8 @@ def _check_purpose(actor: Actor, old: dict[str, Any] | None, doc: dict[str, Any]
         raise _invalid("A quote-only requisition is never ordered: turn it into a purchase first.",
                        code="REQUISITION_QUOTE_ONLY_NO_PO")
     if status == "QUOTED" and old_status != "QUOTED":
-        if purpose != "QUOTE_ONLY" or old_status != "APPROVED":
-            raise _invalid("Only an approved quote-only requisition can be closed as quoted.",
+        if purpose != "QUOTE_ONLY" or old_status not in _QUOTE_CLOSABLE_STATUSES:
+            raise _invalid("Only a submitted or approved quote-only requisition can be closed as quoted.",
                            code="REQUISITION_INVALID_STATUS")
         if not actor.manages:
             raise ForbiddenError("Only an LEC closes a requisition as quoted.", code="REQUISITION_FORBIDDEN")

@@ -56,7 +56,7 @@ export const common = {
     na: 'N/A',
     activeEngine: 'Active Engine',
     process: 'Công đoạn',
-    team: 'Đội / Nhóm',
+    team: 'Team',
     role: 'Vai trò',
     export: 'Xuất',
     exportEmpty: 'Không có dòng nào để xuất',

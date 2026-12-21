@@ -10,6 +10,16 @@ export const quoteOnly = {
     waitPrice: 'The price is not received yet.',
     createPurchase: 'Create purchase requisition',
     openPurchase: 'Open the purchase in purchase prep',
+    exportQuotes: 'Export quotes (.xlsx)',
+    stats: {
+      title: 'Quotes (RFQ)',
+      viewAll: 'View quotes',
+      open: 'Open quotes',
+      quotedMonth: 'Quoted this month',
+      avgDays: 'Avg. time to quote',
+      daysUnit: 'days',
+      converted: 'Converted to purchase',
+    },
   },
   vi: {
     title: 'Chỉ báo giá',
@@ -22,5 +32,15 @@ export const quoteOnly = {
     waitPrice: 'Chưa nhận được giá.',
     createPurchase: 'Tạo yêu cầu mua',
     openPurchase: 'Mở yêu cầu mua trong chuẩn bị mua',
+    exportQuotes: 'Xuất báo giá (.xlsx)',
+    stats: {
+      title: 'Báo giá (RFQ)',
+      viewAll: 'Xem báo giá',
+      open: 'Đang chờ báo giá',
+      quotedMonth: 'Đã báo giá tháng này',
+      avgDays: 'Thời gian báo giá TB',
+      daysUnit: 'ngày',
+      converted: 'Chuyển thành mua hàng',
+    },
   },
 };

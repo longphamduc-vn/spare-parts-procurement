@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
-import { ExternalLink, Plus, X } from 'lucide-react';
+import React from 'react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import type { VerdictResult } from '../../utils/qcodeVerdict';
+import { Modal } from '../common/Modal';
 import { buttonClass } from '../common/Drawer';
 import { DrawingViewer } from './DrawingViewer';
 import { VerdictBadge } from './VerdictBadge';
@@ -37,84 +38,27 @@ export const ImagePreviewModal: React.FC<{
   const { t, language } = useLanguage();
   const { getToken } = useAuth();
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   if (!item) return null;
   const uom = item.uom || 'EA';
   const subtitle = [item.maker, item.model, item.catalog_group].filter(Boolean).join(' · ');
   const none = <span className="font-normal text-slate-500 dark:text-slate-400">—</span>;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="item-preview-title"
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col bg-surface dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-scaleUp"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="flex items-start gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
-          <div className="min-w-0 flex-1">
-            <h3 id="item-preview-title" className="flex flex-wrap items-baseline gap-x-2 text-base font-bold text-slate-900 dark:text-slate-100">
-              <span className="font-mono">{item.item_code}</span>
-              <span className="truncate">{customName || shortName(item.description)}</span>
-            </h3>
-            {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
-          </div>
+    <Modal
+      onClose={onClose}
+      width="max-w-5xl"
+      ariaLabel={`${item.item_code} ${customName || shortName(item.description)}`}
+      title={
+        <span className="inline-flex flex-wrap items-baseline gap-x-2">
+          <span className="font-mono">{item.item_code}</span>
+          <span className="truncate">{customName || shortName(item.description)}</span>
           {verdict && <VerdictBadge result={verdict} lang={language} showReasons={false} />}
-          <button type="button" onClick={onClose} className={buttonClass.ghost} aria-label={t('common.close', 'Close')}>
-            <X className="w-5 h-5" />
-          </button>
-        </header>
-
-        <div className="flex-1 overflow-y-auto grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_17rem]">
-          <DrawingViewer code={item.item_code} token={getToken()} />
-
-          <aside className="space-y-4">
-            <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-              <Fact label={t('qcode.preview.price', 'Unit price (SP)')}>
-                {item.unit_price_sp > 0 ? (
-                  <span className="font-mono tabular-nums">
-                    {item.unit_price_sp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
-                  </span>
-                ) : none}
-              </Fact>
-              <Fact label={t('qcode.preview.available', 'Available stock')}>
-                <span className={`font-mono tabular-nums ${item.available_qty > 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
-                  {item.available_qty} {uom}
-                </span>
-              </Fact>
-              <Fact label={t('qcode.preview.onhand', 'On hand')}>
-                <span className="font-mono tabular-nums">{item.onhand_qty} {uom}</span>
-              </Fact>
-              <Fact label={t('qcode.preview.leadTime', 'Lead time')}>
-                {item.lead_time_days
-                  ? <span className="font-mono tabular-nums">{t('qcode.preview.days', '{{n}} days', { n: String(item.lead_time_days) })}</span>
-                  : none}
-              </Fact>
-              <Fact label={t('qcode.preview.moq', 'Minimum order')}>
-                {item.min_order_qty > 0 ? <span className="font-mono tabular-nums">{item.min_order_qty} {uom}</span> : none}
-              </Fact>
-              {item.vendor_name && <Fact label={t('qcode.preview.vendor', 'Vendor')}>{item.vendor_name}</Fact>}
-            </dl>
-            {verdict && verdict.reasons.length > 0 && <VerdictBadge result={verdict} lang={language} />}
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t('qcode.preview.description', 'EMS description')}
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300 break-words">{item.description}</p>
-            </div>
-          </aside>
-        </div>
-
-        <footer className="flex flex-wrap items-center gap-2 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+        </span>
+      }
+      subtitle={subtitle || undefined}
+      bodyClassName="p-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_17rem]"
+      footer={
+        <div className="flex flex-wrap items-center gap-2 w-full">
           {item.fdm_url && (
             <a href={item.fdm_url} target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
@@ -136,8 +80,46 @@ export const ImagePreviewModal: React.FC<{
               </button>
             )}
           </div>
-        </footer>
-      </div>
-    </div>
+        </div>
+      }
+    >
+      <DrawingViewer code={item.item_code} token={getToken()} />
+
+      <aside className="space-y-4">
+        <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+          <Fact label={t('qcode.preview.price', 'Unit price (SP)')}>
+            {item.unit_price_sp > 0 ? (
+              <span className="font-mono tabular-nums">
+                {item.unit_price_sp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+              </span>
+            ) : none}
+          </Fact>
+          <Fact label={t('qcode.preview.available', 'Available stock')}>
+            <span className={`font-mono tabular-nums ${item.available_qty > 0 ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>
+              {item.available_qty} {uom}
+            </span>
+          </Fact>
+          <Fact label={t('qcode.preview.onhand', 'On hand')}>
+            <span className="font-mono tabular-nums">{item.onhand_qty} {uom}</span>
+          </Fact>
+          <Fact label={t('qcode.preview.leadTime', 'Lead time')}>
+            {item.lead_time_days
+              ? <span className="font-mono tabular-nums">{t('qcode.preview.days', '{{n}} days', { n: String(item.lead_time_days) })}</span>
+              : none}
+          </Fact>
+          <Fact label={t('qcode.preview.moq', 'Minimum order')}>
+            {item.min_order_qty > 0 ? <span className="font-mono tabular-nums">{item.min_order_qty} {uom}</span> : none}
+          </Fact>
+          {item.vendor_name && <Fact label={t('qcode.preview.vendor', 'Vendor')}>{item.vendor_name}</Fact>}
+        </dl>
+        {verdict && verdict.reasons.length > 0 && <VerdictBadge result={verdict} lang={language} />}
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t('qcode.preview.description', 'EMS description')}
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300 break-words">{item.description}</p>
+        </div>
+      </aside>
+    </Modal>
   );
 };

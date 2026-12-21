@@ -67,7 +67,7 @@ export const SgTargetsTab: React.FC = () => {
     () => [
       {
         key: 'process',
-        title: t('sgTargets.process'),
+        title: t('common.process'),
         type: 'select',
         required: true,
         upper: true,

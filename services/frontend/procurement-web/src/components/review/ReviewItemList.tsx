@@ -46,7 +46,7 @@ const ReviewItemCard: React.FC<{ item: ReviewItem; selected: boolean; showRoute:
             type="button"
             onClick={() => actions.onRemove(item.id)}
             className="p-1 rounded text-slate-500 hover:text-rose-600 dark:text-slate-400"
-            title={t('reviewWidget.delete', 'Delete')}
+            title={t('common.delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

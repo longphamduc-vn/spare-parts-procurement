@@ -5,7 +5,7 @@ import { monthlyOverview, spendByGroup, stockOfOpenCodes, workflowSteps } from '
 import { DEFAULT_OVERDUE_POLICY, overdueAlerts } from './overdue';
 import { deriveStages, progressStatusInfo } from './progress';
 import { poLine } from '../test/poLine';
-import { isPurchase, isQuoteOnly } from './requisitionPurpose';
+import { isPurchase, isQuoteOnly, quoteCloseBlock } from './requisitionPurpose';
 import { stageOf } from './review';
 
 let n = 0;
@@ -47,5 +47,12 @@ describe('requisition purpose', () => {
     const quoted = quote({ status: 'QUOTED' });
     expect(progressStatusInfo(quoted, deriveStages(quoted))).toMatchObject({ defaultLabel: 'Quoted ✓', tone: 'done' });
     expect(stageOf(quoted)).toBe('DONE');
+  });
+
+  it('allows closing a submitted quote-only requisition as quoted once a price is known (Option B)', () => {
+    expect(quoteCloseBlock(quote({ status: 'SUBMITTED', estimatedPrice: 20 }))).toBeNull();
+    expect(quoteCloseBlock(quote({ status: 'SUBMITTED', quote: { status: 'NEEDED' } }))).toBe('noPrice');
+    expect(quoteCloseBlock(quote({ status: 'DRAFT' }))).toBe('notApproved');
+    expect(quoteCloseBlock(req({ status: 'SUBMITTED' }))).toBe('notQuoteOnly');
   });
 });

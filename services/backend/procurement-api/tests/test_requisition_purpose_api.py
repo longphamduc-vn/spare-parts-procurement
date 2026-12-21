@@ -39,22 +39,22 @@ def test_a_quote_only_requisition_is_never_ordered(client: TestClient) -> None:
     assert res.status_code == 422 and res.json()["code"] == "REQUISITION_PURPOSE_LOCKED"
 
 
-def test_lec_closes_an_approved_quote_only_requisition_as_quoted(client: TestClient) -> None:
+def test_lec_closes_a_quote_only_requisition_as_quoted(client: TestClient) -> None:
     alice, lec = login(client, "alice01"), login(client, "lec01")
-    register(client, alice, draft("REQ-1", purpose="QUOTE_ONLY"), draft("REQ-2"))
-    # Not approved yet, or a purchase: refused.
-    res = put(client, lec, "REQ-1", 1, purpose="QUOTE_ONLY", status="QUOTED")
+    register(client, alice, draft("REQ-1", purpose="QUOTE_ONLY"), draft("REQ-2"), draft("REQ-3", purpose="QUOTE_ONLY", status="DRAFT"))
+    # Draft or purchase: refused.
+    res = put(client, lec, "REQ-3", 1, purpose="QUOTE_ONLY", status="QUOTED")
     assert res.status_code == 422 and res.json()["code"] == "REQUISITION_INVALID_STATUS"
     assert put(client, lec, "REQ-2", 1, status="APPROVED").status_code == 200
     assert put(client, lec, "REQ-2", 2, status="QUOTED").json()["code"] == "REQUISITION_INVALID_STATUS"
 
-    assert put(client, lec, "REQ-1", 1, purpose="QUOTE_ONLY", status="APPROVED").status_code == 200
-    # The requestor may not close it; LEC may, and it stays editable as quoted (notes, links).
-    res = put(client, alice, "REQ-1", 2, purpose="QUOTE_ONLY", status="QUOTED")
+    # Option B: requestor may not close it; LEC may close directly from SUBMITTED (skipping leader/cost).
+    res = put(client, alice, "REQ-1", 1, purpose="QUOTE_ONLY", status="QUOTED")
     assert res.status_code == 403 and res.json()["code"] == "REQUISITION_FORBIDDEN"
-    res = put(client, lec, "REQ-1", 2, purpose="QUOTE_ONLY", status="QUOTED", quotedUnitPrice=12.5)
+    res = put(client, lec, "REQ-1", 1, purpose="QUOTE_ONLY", status="QUOTED", quotedUnitPrice=12.5)
     assert res.status_code == 200, res.text
-    res = put(client, alice, "REQ-1", 3, purpose="QUOTE_ONLY", status="QUOTED", purchaseRequisitionId="REQ-9")
+    # Stays editable as quoted (notes, links).
+    res = put(client, alice, "REQ-1", 2, purpose="QUOTE_ONLY", status="QUOTED", purchaseRequisitionId="REQ-9")
     assert res.status_code == 200, res.text
 
 

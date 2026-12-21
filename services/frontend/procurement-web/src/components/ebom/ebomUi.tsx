@@ -70,7 +70,7 @@ export const ProcessSelect: React.FC<{ value: string; onChange: (code: string) =
   const { processes } = useMasterData();
   const shown = processes.filter((p) => p.active || p.code === value);
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={t('ebom.process')} className={`${inputClass} !w-48 !py-1`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={t('common.process')} className={`${inputClass} !w-48 !py-1`}>
       {!value && <option value="">{t('ebom.pickProcess')}</option>}
       {shown.map((p) => (
         <option key={p.code} value={p.code}>

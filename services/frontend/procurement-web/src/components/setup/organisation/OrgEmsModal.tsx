@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { CloudDownload, Loader2, Search } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useMasterData } from '../../../context/MasterDataContext';
 import { departmentsApi } from '../../../services/masterApi';
 import { ApiError } from '../../../services/procurementApi';
+import { Modal } from '../../common/Modal';
 import { buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { childLevel, treeLines, type DraftNode, type EmsRow } from './orgDraft';
 import { classifyFound, parentOf, type PickRow } from './emsRows';
@@ -124,33 +125,34 @@ export const OrgEmsModal: React.FC<{
   const why = !picked.length ? t('setup.org.ems.pickFirst') : missing ? t('setup.org.ems.parentsMissing', { n: missing }) : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div role="dialog" aria-label={title} className="bg-surface dark:bg-slate-900 rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl text-xs">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{title}</h2>
-          <button type="button" onClick={onClose} className={buttonClass.ghost} aria-label={t('common.close')}>
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <SearchForm busy={search.busy} onSearch={(name, code) => void search.run(name, code)} onEdit={search.clearError} />
-        {search.error && <p role="alert" className="mx-5 mb-2 px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">{search.error}</p>}
-        <div className="flex-1 overflow-auto px-5">
-          {search.busy ? (
-            <p className="py-10 text-center text-slate-500 dark:text-slate-400">{t('setup.org.ems.searching')}</p>
-          ) : search.rows === null ? (
-            <p className="py-10 text-center text-slate-500 dark:text-slate-400">{t('setup.org.ems.hint')}</p>
-          ) : (
-            <OrgEmsResults rows={search.rows} nodes={nodes} fallback={fallback} onChange={search.change} />
-          )}
-        </div>
-        <div className="flex justify-end items-center gap-2 p-4 border-t border-slate-200 dark:border-slate-800">
+    <Modal
+      onClose={onClose}
+      width="max-w-6xl"
+      icon={<CloudDownload className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+      title={title}
+      subtitle={t('setup.org.ems.hint')}
+      bodyClassName="flex flex-col min-h-0"
+      footer={
+        <>
           <PlacePicker nodes={nodes} value={place} onChange={setPlace} />
           <button type="button" onClick={onClose} className={buttonClass.secondary}>{t('common.cancel')}</button>
           <button type="button" onClick={add} disabled={!!why} title={why} className={buttonClass.primary}>
             {t('setup.org.ems.add', { n: picked.length })}
           </button>
-        </div>
+        </>
+      }
+    >
+      <SearchForm busy={search.busy} onSearch={(name, code) => void search.run(name, code)} onEdit={search.clearError} />
+      {search.error && <p role="alert" className="mx-5 mb-2 px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">{search.error}</p>}
+      <div className="flex-1 overflow-auto px-5 pb-2">
+        {search.busy ? (
+          <p className="py-10 text-center text-slate-500 dark:text-slate-400">{t('setup.org.ems.searching')}</p>
+        ) : search.rows === null ? (
+          <p className="py-10 text-center text-slate-500 dark:text-slate-400">{t('setup.org.ems.hint')}</p>
+        ) : (
+          <OrgEmsResults rows={search.rows} nodes={nodes} fallback={fallback} onChange={search.change} />
+        )}
       </div>
-    </div>
+    </Modal>
   );
 };

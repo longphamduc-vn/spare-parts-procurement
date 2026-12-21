@@ -30,9 +30,11 @@ export function quotedPriceOf(r: RequisitionItem): number | undefined {
   return r.quote.status === 'RECEIVED' ? r.quote.unitPrice : undefined;
 }
 
+const QUOTE_CLOSABLE_STATUSES = new Set(['SUBMITTED', 'UNDER_REVIEW', 'FEEDBACK_PENDING', 'PENDING', 'APPROVED']);
+
 export function quoteCloseBlock(r: RequisitionItem): QuoteCloseBlock | null {
   if (!isQuoteOnly(r)) return 'notQuoteOnly';
-  if (r.status !== 'APPROVED') return 'notApproved';
+  if (!QUOTE_CLOSABLE_STATUSES.has(r.status)) return 'notApproved';
   return quotedPriceOf(r) === undefined ? 'noPrice' : null;
 }
 

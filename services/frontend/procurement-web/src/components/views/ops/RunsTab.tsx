@@ -88,7 +88,7 @@ const DeleteAllRuns: React.FC<{ total: number; onDeleted: () => void }> = ({ tot
         title: t('ops.runs.deleteAllTitle', 'Delete every run?'),
         message: t('ops.runs.deleteAllMsg', { total }),
         danger: true,
-        confirmLabel: t('ops.action.delete', 'Delete'),
+        confirmLabel: t('common.delete'),
       },
       done: (res) => t('ops.runs.deletedAll', { runs: res.deleted_count ?? 0, logs: res.deleted_logs_count ?? 0 }),
     });

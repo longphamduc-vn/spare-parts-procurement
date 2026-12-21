@@ -1240,7 +1240,7 @@ export const PurchaseIssueBlock: React.FC<{ requisitions: readonly RequisitionIt
             >
               <thead className="sticky top-0 bg-surface dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-800">
                 <tr>
-                  <th className="text-left font-medium py-2 pr-2">{by === 'code' ? t('dashboard.colCode', 'Code') : t('dashboard.process', 'Process')}</th>
+                  <th className="text-left font-medium py-2 pr-2">{by === 'code' ? t('dashboard.colCode', 'Code') : t('common.process')}</th>
                   <th className="text-right font-medium px-1.5">{t('dashboard.purchased', 'Purchased')}</th>
                   <th className="text-right font-medium px-1.5">{t('dashboard.issued', 'Issued')}</th>
                   <th className="text-right font-medium pl-1.5">{t('dashboard.diff', 'Purchased − issued')}</th>

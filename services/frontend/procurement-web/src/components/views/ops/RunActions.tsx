@@ -40,14 +40,14 @@ function useRunActions(run: RunRecord, onChanged: () => void) {
   };
   const deleteLog = async () => {
     const r = await act('log', (token) => opsApi.deleteLogs(token, id), {
-      confirm: { title: t('ops.action.deleteLogTitle', 'Delete this run\'s log?'), message: t('ops.action.deleteLogMsg', 'The log file is removed; the run and its steps stay.'), danger: true, confirmLabel: t('ops.action.delete', 'Delete') },
+      confirm: { title: t('ops.action.deleteLogTitle', 'Delete this run\'s log?'), message: t('ops.action.deleteLogMsg', 'The log file is removed; the run and its steps stay.'), danger: true, confirmLabel: t('common.delete') },
       done: () => t('ops.action.logDeleted', 'Log deleted.'),
     });
     if (r) onChanged();
   };
   const deleteRun = async () => {
     const r = await act('run', (token) => opsApi.deleteRun(token, id), {
-      confirm: { title: t('ops.action.deleteRunTitle', 'Delete this run?'), message: t('ops.action.deleteRunMsg', 'The run, its steps and its log are removed for good. An active run is cancelled first.'), danger: true, confirmLabel: t('ops.action.delete', 'Delete') },
+      confirm: { title: t('ops.action.deleteRunTitle', 'Delete this run?'), message: t('ops.action.deleteRunMsg', 'The run, its steps and its log are removed for good. An active run is cancelled first.'), danger: true, confirmLabel: t('common.delete') },
       done: () => t('ops.action.runDeleted', { run: id }),
     });
     if (r) navigate(opsPath('runs'));

@@ -32,6 +32,8 @@ import { matchesPoCheck, type PoCheckFilter } from '../requisitions/poCheck';
 import { stampedFileName } from '../../utils/csv';
 import { useDownloadTable } from '../../hooks/useDownloadTable';
 import { buildCostExportRows } from '../../utils/costFeedback';
+import { QUOTE_EXCEL_HINTS, buildQuoteExportRows } from '../../utils/quoteExcel';
+import { isQuoteOnly } from '../../utils/requisitionPurpose';
 import { money, sortRequisitions, type Perspective, type RequisitionSortField } from '../requisitions/requisitionList';
 import { ItemDetailHost, type ItemOpen } from '../qcode/ItemDetailHost';
 import { LeaderSessionPanel } from '../progress/LeaderSessionPanel';
@@ -283,6 +285,22 @@ export const RequisitionsView: React.FC = () => {
         actions={
           perspective !== 'LEADER_SESSION' && (
             <div className="flex items-center gap-2">
+              {perspective === 'ALL' && filteredItems.some(isQuoteOnly) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadTable(
+                      stampedFileName('quote_only_rfq', 'xlsx'),
+                      buildQuoteExportRows(filteredItems),
+                      'Quotes',
+                      { columnHints: true, hints: QUOTE_EXCEL_HINTS, textCols: [0, 1] },
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" /> {t('quoteOnly.exportQuotes')}
+                </button>
+              )}
               {perspective === 'APPRAISAL' && (
                 <MenuButton
                   label={t('setup.menu.excel')}
@@ -324,13 +342,13 @@ export const RequisitionsView: React.FC = () => {
           )
         }
         tabs={[
-          { id: 'MY_PROCESS', label: t('requisitions.tabMyProcess', { process: isAnyProcess(engineerProcess) ? t('requisitions.allProcesses') : engineerProcess }), count: processItemsCount, icon: <Workflow className="w-3.5 h-3.5" /> },
+          { id: 'MY_PROCESS', label: t('requisitions.tabMyProcess', { process: isAnyProcess(engineerProcess) ? t('common.all') : engineerProcess }), count: processItemsCount, icon: <Workflow className="w-3.5 h-3.5" /> },
           { id: 'LEC_WORKBENCH', label: t('requisitions.tabPreCheck'), count: openCount, icon: <ShieldCheck className="w-3.5 h-3.5" /> },
           { id: 'APPRAISAL_PREP', label: t('requisitions.tabAppraisalPrep'), count: leaderQueueCount, icon: <ClipboardList className="w-3.5 h-3.5" /> },
           { id: 'LEADER_SESSION', label: t('requisitions.tabLeaderReview'), count: leaderQueueCount, icon: <UserCheck className="w-3.5 h-3.5" /> },
           { id: 'APPRAISAL', label: t('requisitions.tabMonthly'), count: monthlyAppraisalCount, icon: <Calendar className="w-3.5 h-3.5" /> },
           { id: 'PO_REQUEST', label: t('requisitions.tabPoRequest'), count: poRequestCount, icon: <Zap className="w-3.5 h-3.5" /> },
-          { id: 'ALL', label: t('requisitions.tabAll'), count: requisitions.length, icon: <FileText className="w-3.5 h-3.5" /> },
+          { id: 'ALL', label: t('common.all'), count: requisitions.length, icon: <FileText className="w-3.5 h-3.5" /> },
         ]}
       />
       {perspective === 'LEADER_SESSION' && <LeaderSessionPanel />}

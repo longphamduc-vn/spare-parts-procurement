@@ -312,7 +312,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
             </button>
           )}
           <button type="button" onClick={() => removeWithUndo([...selected])} className={selectionButton.danger}>
-            <Trash2 className="w-3.5 h-3.5" /> {t('rules.delete')}
+            <Trash2 className="w-3.5 h-3.5" /> {t('common.delete')}
           </button>
         </SelectionBar>
       )}
@@ -505,7 +505,7 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
                     >
                       {rule.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                     </button>
-                    <button type="button" onClick={() => removeWithUndo([rule.id])} className={buttonClass.ghost} title={t('rules.delete')} aria-label={t('rules.delete')}>
+                    <button type="button" onClick={() => removeWithUndo([rule.id])} className={buttonClass.ghost} title={t('common.delete')} aria-label={t('common.delete')}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>}

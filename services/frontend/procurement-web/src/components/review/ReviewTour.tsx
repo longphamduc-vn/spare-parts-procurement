@@ -88,7 +88,7 @@ export const ReviewTour: React.FC<{ steps: ReviewItem[]; index: number; onIndex:
             type="button"
             onClick={() => onIndex(null)}
             className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400"
-            aria-label={t('reviewWidget.close', 'Close')}
+            aria-label={t('common.close')}
           >
             <X className="w-4 h-4" />
           </button>

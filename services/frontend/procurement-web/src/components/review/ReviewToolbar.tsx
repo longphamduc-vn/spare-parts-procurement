@@ -38,7 +38,7 @@ export const ReviewHeader: React.FC<{ pathname: string; showPins: boolean; onRes
         >
           {showPins ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
         </button>
-        <button type="button" onClick={onClose} className={iconButton} aria-label={t('reviewWidget.close', 'Close')}>
+        <button type="button" onClick={onClose} className={iconButton} aria-label={t('common.close')}>
           <X className="w-4 h-4" />
         </button>
       </div>

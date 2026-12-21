@@ -84,7 +84,7 @@ export const TriggerRunDrawer: React.FC<TriggerRunDrawerProps> = ({ workflow, on
       subtitle={workflow.description ?? undefined}
       footer={
         <div className="flex items-center justify-end gap-2">
-          <button type="button" onClick={onClose} className={buttonClass.secondary}>{t('ops.trigger.close', 'Close')}</button>
+          <button type="button" onClick={onClose} className={buttonClass.secondary}>{t('common.close')}</button>
           <button type="button" onClick={submit} disabled={busy !== null} className={buttonClass.primary}>
             <Play className="w-3.5 h-3.5" />{busy ? t('ops.trigger.starting', 'Starting…') : t('ops.trigger.start', 'Start run')}
           </button>

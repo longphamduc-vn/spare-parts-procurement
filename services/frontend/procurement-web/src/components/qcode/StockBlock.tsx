@@ -6,6 +6,13 @@ import { translator } from '../../i18n/translate';
 
 interface Props {
   status?: ItemStatus | null;
+  fallbackItem?: {
+    onhand_qty?: number | null;
+    allocated_qty?: number | null;
+    available_qty?: number | null;
+    transfer_qty?: number | null;
+    wait_repair_qty?: number | null;
+  };
   teamStock?: TeamStockEntry[];
   lang: UiLang;
   showWhenEmpty?: boolean;
@@ -14,33 +21,34 @@ interface Props {
 const fmtQty = (val: number | null | undefined) =>
   typeof val === 'number' && !Number.isNaN(val) ? val.toLocaleString() : '—';
 
-export const StockBlock: React.FC<Props> = ({ status, teamStock, lang, showWhenEmpty = false }) => {
+export const StockBlock: React.FC<Props> = ({ status, fallbackItem, teamStock, lang, showWhenEmpty = false }) => {
   const rows = teamStock ?? status?.team_stock ?? [];
-  if (!status && rows.length === 0 && !showWhenEmpty) return null;
+  const hasSummary = Boolean(status || fallbackItem);
+  if (!hasSummary && rows.length === 0 && !showWhenEmpty) return null;
   const labels = qcodeStatusLabels(lang);
   const t = translator(lang);
   const stockErr = status?.step_errors?.stock;
 
-  const cells: { label: string; value: number | null | undefined }[] = status
+  const cells: { label: string; value: number | null | undefined }[] = hasSummary
     ? [
-        { label: t('qcodeBlocks.onhand'), value: status.onhand_qty },
-        { label: t('qcodeBlocks.allocated'), value: status.allocated_qty },
-        { label: t('qcodeBlocks.available'), value: status.available_qty },
-        { label: t('qcodeBlocks.transfer'), value: status.stock_transfer_qty },
-        { label: t('qcodeBlocks.repairRequest'), value: status.stock_repair_request_qty },
-        { label: t('qcodeBlocks.waitRepair'), value: status.stock_wait_repair_qty },
+        { label: t('qcodeBlocks.onhand'), value: status ? status.onhand_qty : fallbackItem?.onhand_qty },
+        { label: t('qcodeBlocks.allocated'), value: status ? status.allocated_qty : fallbackItem?.allocated_qty },
+        { label: t('qcodeBlocks.available'), value: status ? status.available_qty : fallbackItem?.available_qty },
+        { label: t('qcodeBlocks.transfer'), value: status ? status.stock_transfer_qty : fallbackItem?.transfer_qty },
+        { label: t('qcodeBlocks.repairRequest'), value: status ? status.stock_repair_request_qty : null },
+        { label: t('qcodeBlocks.waitRepair'), value: status ? status.stock_wait_repair_qty : fallbackItem?.wait_repair_qty },
       ]
     : [];
 
   return (
     <div id="section-stock" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-2">
-      {status && (
+      {hasSummary && (
         <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
               {t('qcodeBlocks.stockSiteWide')}
             </span>
-            {status.stock_checked_at && (
+            {status?.stock_checked_at && (
               <span className="text-[10px] text-slate-500 tabular-nums dark:text-slate-400">
                 {formatSyncTime(status.stock_checked_at)}
               </span>
@@ -70,13 +78,13 @@ export const StockBlock: React.FC<Props> = ({ status, teamStock, lang, showWhenE
         </>
       )}
 
-      <div className={status ? 'pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1.5' : 'space-y-1.5'}>
+      <div className={hasSummary ? 'pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-1.5' : 'space-y-1.5'}>
         <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
           {t('qcodeBlocks.deptStockTitle')}
         </div>
-        <div className="rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-surface/70 dark:bg-slate-900/40 px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           {t('qcodeBlocks.deptStockSource')}
-        </div>
+        </p>
         {rows.length === 0 ? (
           <div className="text-[11px] text-slate-500 italic dark:text-slate-400">
             {t('qcodeBlocks.deptStockEmpty')}

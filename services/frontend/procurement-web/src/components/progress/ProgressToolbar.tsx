@@ -83,7 +83,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filter
         <option value="ORDERED">{t('progress.stateOrdered', 'PO ordered')}</option>
         <option value="DONE">{t('progress.stateDone', 'Received')}</option>
         <option value="REJECTED">{t('progress.stateRejected', 'Rejected / Withdrawn')}</option>
-        <option value="ALL">{t('progress.stateAll', 'All')}</option>
+        <option value="ALL">{t('common.all')}</option>
       </select>
       <select value={filter.reason} onChange={(e) => setFilter({ reason: e.target.value })} className={`${inputClass} !w-32`} aria-label="Demand reason">
         <option value="ALL">{t('progress.allReasons', 'All reasons')}</option>

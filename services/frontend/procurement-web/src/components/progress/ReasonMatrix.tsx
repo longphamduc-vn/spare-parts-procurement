@@ -149,7 +149,7 @@ export const ReasonMatrix: React.FC<{
           <tr>
             <th className="p-0.5 text-left">
               <button type="button" aria-label="All processes and reasons" onClick={() => onPick('ALL', 'ALL')} className={`px-1.5 py-0.5 rounded font-bold ${sel(on('ALL', 'ALL'))}`}>
-                {t('lecOverview.all')}
+                {t('common.all')}
               </button>
             </th>
             {reasonCols.map((c) => (
@@ -208,7 +208,7 @@ export const ReasonMatrix: React.FC<{
               {t('lecOverview.overPurchase')}: {[overAt.p === 'ALL' ? t('lecOverview.allProcesses') : processLabel(overAt.p), overAt.r === 'ALL' ? t('lecOverview.allGroups') : groupName(overAt.r, t)].join(' · ')} ({overList.length})
             </span>
             <button type="button" onClick={() => setOverAt(null)} className="text-slate-500 hover:underline dark:text-slate-400">
-              {t('lecOverview.close')}
+              {t('common.close')}
             </button>
           </div>
           <table className="w-full text-[11px]">
