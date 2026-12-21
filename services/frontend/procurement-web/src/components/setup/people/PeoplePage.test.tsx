@@ -77,10 +77,12 @@ describe('PeoplePage', () => {
 
   it('keeps edits and deletions on screen, then saves them in one batch', async () => {
     render(<PeoplePage />);
-    await within(grid()).findByText('Nguyen Van An');
+    fireEvent.click(await within(grid()).findByText('Nguyen Van An'));
     fireEvent.change(screen.getByLabelText('Role of Nguyen Van An'), { target: { value: 'LEC' } });
     fireEvent.click(screen.getByLabelText('Nguyen Van An is a lead'));
-    fireEvent.click(within(rowOf('Le Thi Cuc')).getByLabelText('Delete Le Thi Cuc'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(grid()).getByText('Le Thi Cuc'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('People saved'));
     expect(saveBatch).toHaveBeenCalledWith('token', [expect.objectContaining({ employee_no: 'EMP-S001', role: 'LEC', is_lead: true, team: 'T1', part: 'P1' })], ['EMP-S002']);
@@ -91,8 +93,9 @@ describe('PeoplePage', () => {
     const { ApiError } = await import('../../../services/procurementApi');
     saveBatch.mockRejectedValueOnce(new ApiError(422, 'PERSONNEL_INVALID', 'refused', false, { errors: [{ key: 'EMP-S001', field: 'role', code: 'X', message: 'Not allowed' }] }));
     render(<PeoplePage />);
-    await within(grid()).findByText('Nguyen Van An');
+    fireEvent.click(await within(grid()).findByText('Nguyen Van An'));
     fireEvent.change(screen.getByLabelText('Role of Nguyen Van An'), { target: { value: 'LEC' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(1\)/ }));
     expect(await screen.findByText(/Not allowed/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Save \(1\)/ })).toBeTruthy();
@@ -112,7 +115,7 @@ describe('PeoplePage', () => {
   it('is read only without personnel.edit: export only, no checkboxes, no save', async () => {
     perms = permissionsFor('VIEWER');
     render(<PeoplePage />);
-    await within(grid()).findByText('Nguyen Van An');
+    fireEvent.click(await within(grid()).findByText('Nguyen Van An'));
     expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /EMS/ })).toBeNull();
     expect(within(grid()).queryByLabelText('Select Nguyen Van An')).toBeNull();

@@ -59,14 +59,16 @@ describe('OrganisationPage', () => {
 
   it('adds a part under a team and saves it in one batch', async () => {
     render(<OrganisationPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add a Part below T1' }));
+    fireEvent.click((await screen.findAllByTitle('T1'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a Part below' }));
     const saveButton = screen.getByRole('button', { name: /Save \(1\)/ }) as HTMLButtonElement;
     expect(saveButton.disabled).toBe(true);
-    expect(screen.getByText('Type the code.')).toBeTruthy();
+    expect(screen.getAllByText('Type the code.').length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByLabelText('Code of the new Part'), { target: { value: 'p9 ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Processes of P9' }));
     fireEvent.click(screen.getByLabelText('Press'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(saveButton);
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith('tok', [expect.objectContaining({ code: 'P9', level: 'PART', parent_code: 'T1', processes: ['PA'] })], []),
@@ -76,9 +78,11 @@ describe('OrganisationPage', () => {
 
   it('marks a node and the nodes below it for deletion, and can keep them', async () => {
     render(<OrganisationPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete D1' }));
+    fireEvent.click((await screen.findAllByTitle('D1'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete with the nodes below' }));
     expect(screen.getByRole('button', { name: /Save \(2\)/ })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Keep it' })[1]);
+    fireEvent.click(screen.getAllByTitle('T1')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(screen.getByRole('button', { name: /Save \(0\)/ })).toBeTruthy();
   });
 
@@ -89,7 +93,8 @@ describe('OrganisationPage', () => {
       }),
     );
     render(<OrganisationPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete T1' }));
+    fireEvent.click((await screen.findAllByTitle('T1'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete with the nodes below' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(1\)/ }));
     expect(await screen.findByText('T1 is used by 2 people.')).toBeTruthy();
     expect(screen.getByText(/Not saved: The organisation is not valid/)).toBeTruthy();
@@ -98,9 +103,9 @@ describe('OrganisationPage', () => {
   it('is read only without the edit rights', async () => {
     perms = permissionsFor('VIEWER');
     render(<OrganisationPage />);
-    await screen.findAllByTitle('T1');
+    fireEvent.click((await screen.findAllByTitle('T1'))[0]);
     expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Delete T1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete with the nodes below' })).toBeNull();
   });
 
   it('adds EMS departments below a team as unsaved nodes', async () => {
@@ -111,7 +116,8 @@ describe('OrganisationPage', () => {
       ],
     });
     render(<OrganisationPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add from EMS below T1' }));
+    fireEvent.click((await screen.findAllByTitle('T1'))[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a Part from EMS' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'five' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /Search EMS/ }));
@@ -119,7 +125,10 @@ describe('OrganisationPage', () => {
     expect((await within(dialog).findByLabelText('Add P5') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add 2' }));
     expect(search).toHaveBeenCalledWith('tok', { department: 'five', departmentCode: '' });
+    fireEvent.click(screen.getAllByTitle('P5')[0]);
     expect((screen.getByLabelText('Code of the new Part') as HTMLInputElement).value).toBe('P5');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getAllByTitle('U5')[0]);
     expect((screen.getByLabelText('Code of the new Unit') as HTMLInputElement).value).toBe('U5');
     expect(screen.getByRole('button', { name: /Save \(2\)/ })).toBeTruthy();
   });

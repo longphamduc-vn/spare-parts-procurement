@@ -7,6 +7,7 @@ import { MenuButton, type MenuItem } from '../../common/MenuButton';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
+import { FilterChips } from '../../common/FilterChips';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
@@ -21,7 +22,7 @@ import { OrgEmsModal } from './OrgEmsModal';
 import { OrgImportModal } from './OrgImportModal';
 import { OrgViewSwitch } from './orgUi';
 import { EXPORT_COLUMNS, exportRows } from './orgDraft';
-import { useOrgEditor, type OrgEditor } from './useOrgEditor';
+import { ORG_CHIPS, useOrgEditor, type OrgChip, type OrgEditor } from './useOrgEditor';
 
 /** Excel: the tree as a file (every column; unsaved changes as shown) and, for editors, the import. */
 const ExcelMenu: React.FC<{ editor: OrgEditor; onImport?: () => void }> = ({ editor, onImport }) => {
@@ -104,7 +105,7 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         ariaLabel={sections?.ariaLabel}
         count={t('setup.org.count', { total })}
         loading={editor.loading}
-        onReset={editor.find || editor.filter.changed ? () => (editor.setFind(''), editor.filter.reset()) : undefined}
+        onReset={editor.find || editor.filter.changed || editor.chip !== 'ALL' ? () => (editor.setFind(''), editor.filter.reset(), editor.setChip('ALL')) : undefined}
         actions={
           <>
             <ExcelMenu editor={editor} onImport={canEdit ? () => setImporting(true) : undefined} />
@@ -119,7 +120,26 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
         <ScopeFilter filter={editor.filter} />
       </Panel>
       <Panel className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FilterChips
+              chips={ORG_CHIPS.map((id: OrgChip) => ({
+                id,
+                label:
+                  id === 'ALL'
+                    ? t('common.all', 'All')
+                    : id === 'INACTIVE'
+                      ? t('setup.org.chip.inactive', 'Inactive')
+                      : id === 'CHANGED'
+                        ? t('setup.org.chip.changed', 'Changed')
+                        : t(`setup.org.level.${id}`),
+                count: editor.counts[id],
+              }))}
+              active={editor.chip}
+              onChange={editor.setChip}
+              ariaLabel={t('setup.filters')}
+            />
+          </div>
           <OrgViewSwitch value={editor.view} onChange={editor.setView} />
         </div>
         {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}

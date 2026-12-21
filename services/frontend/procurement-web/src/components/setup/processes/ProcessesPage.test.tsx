@@ -34,15 +34,21 @@ describe('ProcessesPage', () => {
     render(<ProcessesPage />);
     expect(screen.getByText('1 lines · 0 teams · 2 EM No')).toBeTruthy();
     expect(screen.getByText('VH000001')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Delete Bond' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Delete Pack' }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByText('BOND'));
+    expect((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByText('PACK'));
+    expect((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('keeps edits, a new process and a deletion on screen, then saves them in one batch', async () => {
     render(<ProcessesPage />);
+    fireEvent.click(screen.getByText('PACK'));
     fireEvent.change(screen.getByLabelText('Name of PACK'), { target: { value: 'Packing' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /New process/ }));
     fireEvent.change(screen.getByLabelText('Name of New process'), { target: { value: 'Bond' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
     await waitFor(() =>
       expect(saveBatch).toHaveBeenCalledWith(
@@ -59,7 +65,7 @@ describe('ProcessesPage', () => {
   it('blocks the save while a new process has no name', () => {
     render(<ProcessesPage />);
     fireEvent.click(screen.getByRole('button', { name: /New process/ }));
-    expect(screen.getByText('Type a name.')).toBeTruthy();
+    expect(screen.getAllByText('Type a name.').length).toBeGreaterThan(0);
     expect((screen.getByRole('button', { name: /Save \(1\)/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -67,6 +73,7 @@ describe('ProcessesPage', () => {
     perms = permissionsFor('VIEWER');
     render(<ProcessesPage />);
     expect(screen.queryByRole('button', { name: /New process/ })).toBeNull();
+    fireEvent.click(screen.getByText('BOND'));
     expect((screen.getByLabelText('Name of BOND') as HTMLInputElement).disabled).toBe(true);
   });
 });

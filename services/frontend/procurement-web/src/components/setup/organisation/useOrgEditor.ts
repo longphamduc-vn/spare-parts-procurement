@@ -4,7 +4,7 @@ import { useMasterData } from '../../../context/MasterDataContext';
 import { orgApi, type OrgError } from '../../../services/orgApi';
 import { ApiError } from '../../../services/procurementApi';
 import {
-  changeCount, childLevel, draftFromServer, localErrors, newNode, toBatch, treeLines, withEmsRows, withRemoved, withRestored,
+  changeCount, childLevel, draftFromServer, isChanged, localErrors, newNode, toBatch, treeLines, withEmsRows, withRemoved, withRestored,
   type EmsRow,
   type Draft, type DraftNode,
 } from './orgDraft';
@@ -161,25 +161,55 @@ function useOrgSave({ draft, setDraft, load, blocked }: SaveDeps) {
   return { errors, saveError, saving, save, discard, catalog: master.processes.map((p) => p.code) };
 }
 
+export const ORG_CHIPS = ['ALL', 'PLANT', 'DEPARTMENT', 'TEAM', 'PART', 'UNIT', 'INACTIVE', 'CHANGED'] as const;
+export type OrgChip = (typeof ORG_CHIPS)[number];
+
 /** Settings › Organisation: the tree, the changes kept on screen until saved, and the save. */
 export function useOrgEditor() {
   const { draft, setDraft, loading, loadError, load } = useOrgLoad();
   const { folded, toggle, unfold } = useFolding();
   const [find, setFind] = useState('');
+  const [chip, setChip] = useState<OrgChip>('ALL');
   const filter = useScopeFilter();
   const { scope } = filter;
   const [view, setView] = useViewState<OrgView>('setup:org:view', 'tree');
-  // The table view is the same nodes in tree order, flat: no indent, nothing folded.
-  const lines = useMemo(
+  const matchesChip = useCallback(
+    (node: DraftNode, c: OrgChip) => {
+      if (c === 'ALL') return true;
+      if (c === 'INACTIVE') return !node.isActive;
+      if (c === 'CHANGED') return draft.deleted.has(node.key) || isChanged(draft, node.key);
+      return node.level === c;
+    },
+    [draft],
+  );
+  // Base lines before chip filtering, so chip counts always reflect the current search & scope.
+  const baseLines = useMemo(
     () => (view === 'tree' ? treeLines(draft.nodes, folded, find, scope) : treeLines(draft.nodes, new Set(), find, scope).map((l) => ({ ...l, depth: 0, hasChildren: false }))),
     [draft.nodes, folded, find, scope, view],
   );
+  const counts = useMemo(() => {
+    const out: Record<OrgChip, number> = { ALL: 0, PLANT: 0, DEPARTMENT: 0, TEAM: 0, PART: 0, UNIT: 0, INACTIVE: 0, CHANGED: 0 };
+    const flat = treeLines(draft.nodes, new Set(), find, scope);
+    out.ALL = flat.length;
+    for (const { node } of flat) {
+      out[node.level] += 1;
+      if (!node.isActive) out.INACTIVE += 1;
+      if (draft.deleted.has(node.key) || isChanged(draft, node.key)) out.CHANGED += 1;
+    }
+    return out;
+  }, [draft, find, scope]);
+  const lines = useMemo(() => {
+    if (chip === 'ALL') return baseLines;
+    return treeLines(draft.nodes, new Set(), find, scope)
+      .filter((l) => matchesChip(l.node, chip))
+      .map((l) => ({ ...l, depth: 0, hasChildren: false }));
+  }, [baseLines, chip, draft.nodes, find, scope, matchesChip]);
   const changes = useMemo(() => changeCount(draft), [draft]);
   const problems = useMemo(() => localErrors(draft), [draft]);
   const edits = useDraftEdits(setDraft);
   const adds = useDraftAdds(setDraft, unfold);
   const saving = useOrgSave({ draft, setDraft, load, blocked: problems.size > 0 });
-  return { draft, lines, view, setView, changes, problems, loading, loadError, reload: load, find, setFind, filter, folded, toggle, ...edits, ...adds, ...saving };
+  return { draft, lines, chip, setChip, counts, view, setView, changes, problems, loading, loadError, reload: load, find, setFind, filter, folded, toggle, ...edits, ...adds, ...saving };
 }
 
 export type OrgEditor = ReturnType<typeof useOrgEditor>;

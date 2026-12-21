@@ -58,9 +58,11 @@ describe('ContactsPage editing', () => {
 
   it('keeps edits and deletions until Save, then sends each changed person', async () => {
     render(<ContactsPage />);
-    await within(grid()).findByText('Tran Buyer');
+    fireEvent.click(await within(grid()).findByText('Tran Buyer'));
     fireEvent.change(screen.getByLabelText('CC for Tran Buyer'), { target: { value: 'boss@example.com' } });
-    fireEvent.click(screen.getByLabelText('Delete Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(grid()).getByText('Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Contacts saved'));
     expect(put).toHaveBeenCalledWith('tok', 'EMP-S001', expect.objectContaining({ duties: ['ASSIGN', 'QUOTE'], contact_cc: 'boss@example.com' }));
@@ -71,9 +73,11 @@ describe('ContactsPage editing', () => {
   it('keeps a refused line with its error, the other lines saved', async () => {
     put.mockRejectedValueOnce(new ApiError(422, 'CONTACT_INVALID', 'Bad address', false));
     render(<ContactsPage />);
-    await within(grid()).findByText('Tran Buyer');
+    fireEvent.click(await within(grid()).findByText('Tran Buyer'));
     fireEvent.change(screen.getByLabelText('CC for Tran Buyer'), { target: { value: 'boss@example.com' } });
-    fireEvent.click(screen.getByLabelText('Delete Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(grid()).getByText('Le Cost'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(2\)/ }));
     expect(await screen.findByText(/Bad address/)).toBeTruthy();
     expect(del).toHaveBeenCalled();
@@ -82,8 +86,9 @@ describe('ContactsPage editing', () => {
 
   it('blocks the save of a person left without a task', async () => {
     render(<ContactsPage />);
-    await within(grid()).findByText('Le Cost');
+    fireEvent.click(await within(grid()).findByText('Le Cost'));
     fireEvent.click(screen.getByRole('button', { name: /Remove .*Appraise/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Save \(1\)/ }));
     expect(await screen.findByText(/at least one task/i)).toBeTruthy();
     expect(put).not.toHaveBeenCalled();
@@ -104,7 +109,7 @@ describe('ContactsPage menus and rights', () => {
   it('is read only without the right: no save, no EMS, inputs disabled', async () => {
     canEdit = false;
     render(<ContactsPage />);
-    await within(grid()).findByText('Tran Buyer');
+    fireEvent.click(await within(grid()).findByText('Tran Buyer'));
     expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^\s*EMS\s*$/ })).toBeNull();
     expect((screen.getByLabelText('CC for Tran Buyer') as HTMLInputElement).disabled).toBe(true);
