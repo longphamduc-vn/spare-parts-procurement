@@ -18,7 +18,8 @@ import {
   ShoppingCart,
   Lightbulb,
   Truck,
-  Activity
+  Activity,
+  ListTree
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -82,6 +83,12 @@ export const Sidebar: React.FC = () => {
     badgeColor: 'bg-amber-700 text-white',
     icon: <FileCheck className="w-4 h-4" />,
   };
+  // Every signed-in user reads the EBOM; it lives on the server only.
+  const ebom: NavItem = {
+    id: 'ebom',
+    label: t('nav.ebom'),
+    icon: <ListTree className="w-4 h-4" />,
+  };
   const dashboard: NavItem = {
     id: 'dashboard',
     label: t('nav.dashboard', 'Procurement Dashboard'),
@@ -90,6 +97,7 @@ export const Sidebar: React.FC = () => {
 
   const sourcingItems: NavItem[] = [
     lookup,
+    ...(session ? [ebom] : []),
     ...(can.readReplenishment ? [suggestions] : []),
     ...(can.registerPurchases ? [register] : []),
   ];

@@ -11,6 +11,7 @@ const DashboardView = React.lazy(() => import('../components/views/DashboardView
 const RequisitionsView = React.lazy(() => import('../components/views/RequisitionsView').then((m) => ({ default: m.RequisitionsView })));
 const SetupView = React.lazy(() => import('../components/views/SetupView').then((m) => ({ default: m.SetupView })));
 const OpsView = React.lazy(() => import('../components/views/ops/OpsView').then((m) => ({ default: m.OpsView })));
+const EbomView = React.lazy(() => import('../components/views/EbomView').then((m) => ({ default: m.EbomView })));
 
 /** A saved link to the removed old Settings: the section its tab moved to. */
 const OldSettings: React.FC = () => <Navigate to={setupPathForOldSettings(useParams<{ tab?: string }>().tab)} replace />;
@@ -62,6 +63,8 @@ export const AppRoutes: React.FC = () => (
         <Route path={ROUTES.OPS} element={<Navigate to={`${ROUTES.OPS}/dashboard`} replace />} />
         <Route path={`${ROUTES.OPS}/:tab`} element={<OpsView />} />
         <Route path={`${ROUTES.OPS}/run/:runId`} element={<OpsView />} />
+        <Route path={ROUTES.EBOM} element={<Navigate to={`${ROUTES.EBOM}/register`} replace />} />
+        <Route path={`${ROUTES.EBOM}/:tab`} element={<EbomView />} />
         <Route path="*" element={<Navigate to={ROUTES.QCODE_LOOKUP} replace />} />
       </Routes>
     </Suspense>

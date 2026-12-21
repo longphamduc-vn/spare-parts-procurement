@@ -16,6 +16,8 @@ vi.mock('../../context/LanguageContext', async () => {
 vi.mock('../../context/ProcurementContext', () => ({ useProcurement: () => procurement }));
 vi.mock('../../context/ReplenishmentContext', () => ({ useReplenishment: () => ({ actionableCount: 0, cart: [] }) }));
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => can }));
+let session: object | null = null;
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ session }) }));
 
 import { Sidebar } from './Sidebar';
 
@@ -39,5 +41,16 @@ describe('Sidebar', () => {
     can = permissionsFor('ADMIN');
     render(<Sidebar />);
     expect(screen.getAllByRole('button', { name: /^Settings/ }).map((b) => b.textContent)).toEqual(['Settings']);
+  });
+
+  it('shows the EBOM to signed-in users, whatever their role', () => {
+    can = permissionsFor('VIEWER');
+    render(<Sidebar />);
+    expect(screen.queryByRole('button', { name: 'EBOM' })).toBeNull();
+    cleanup();
+    session = { role: 'VIEWER' };
+    render(<Sidebar />);
+    expect(screen.getByRole('button', { name: 'EBOM' })).toBeTruthy();
+    session = null;
   });
 });
