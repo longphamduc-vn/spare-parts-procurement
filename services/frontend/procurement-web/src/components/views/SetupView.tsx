@@ -113,13 +113,19 @@ const SetupScreen: React.FC = () => {
   return <SetupSectionView section={section} visible={visible} />;
 };
 
+const STANDALONE_SECTIONS = new Set<SetupSection>(['equipment', 'models']);
+
 const SetupSectionView: React.FC<{ section: SetupSection; visible: SetupSection[] }> = ({ section, visible }) => {
   const { t } = useLanguage();
   const counts = useUnsavedCounts();
   const leave = useLeaveGuard(section);
+  // EM No and Models live directly under the Sidebar's Equipment group (routes kept at /setup/* for compatibility).
+  if (section === 'equipment') return <div className="animate-fadeIn"><EquipmentPage /></div>;
+  if (section === 'models') return <div className="animate-fadeIn"><ModelsPage /></div>;
+  const settingsVisible = visible.filter((id) => !STANDALONE_SECTIONS.has(id));
   const group = SECTION_GROUP[section];
   const sections: SectionTabs = {
-    tabs: visible
+    tabs: settingsVisible
       .filter((id) => SECTION_GROUP[id] === group)
       .map((id) => ({ id, label: t(SECTION_LABEL_KEYS[id]), icon: SECTION_ICONS[id], compact: true, trailing: counts[id] ? UNSAVED_DOT : undefined })),
     active: section,
@@ -131,12 +137,10 @@ const SetupSectionView: React.FC<{ section: SetupSection; visible: SetupSection[
   };
   return (
     <div className="animate-fadeIn space-y-2">
-      <GroupChips visible={visible} active={group} onOpen={(next) => void leave(next)} />
+      <GroupChips visible={settingsVisible} active={group} onOpen={(next) => void leave(next)} />
       {section === 'organisation' && <OrganisationPage sections={sections} />}
       {section === 'processes' && <ProcessesPage sections={sections} />}
       {section === 'people' && <PeoplePage sections={sections} />}
-      {section === 'equipment' && <EquipmentPage sections={sections} />}
-      {section === 'models' && <ModelsPage sections={sections} />}
       {section === 'contacts' && <ContactsPage sections={sections} />}
       {section === 'policy' && <PolicyPage sections={sections} />}
       {section === 'ems-sync' && <EmsSyncPage sections={sections} />}

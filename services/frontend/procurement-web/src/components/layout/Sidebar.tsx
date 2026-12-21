@@ -1,10 +1,12 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../../context/AuthContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 
+import { setupPath } from '../../routes/config';
 import { deliveryRisk } from '../../utils/progress';
 import { NavView } from '../../types';
 import { BrandLogo } from './BrandLogo';
@@ -19,7 +21,9 @@ import {
   Lightbulb,
   Truck,
   Activity,
-  ListTree
+  ListTree,
+  Cpu,
+  Boxes
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -34,6 +38,8 @@ export const Sidebar: React.FC = () => {
   } = useProcurement();
 
   const { t } = useLanguage();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { actionableCount, cart } = useReplenishment();
 
   // Count requests needing review or feedback
@@ -49,79 +55,98 @@ export const Sidebar: React.FC = () => {
     (r) => (currentRole !== 'REQUESTOR' || r.requestorEmployeeId === currentUser.employeeId) && deliveryRisk(r) === 'LATE',
   ).length;
 
-  type NavItem = { id: NavView; label: string; badge?: number; badgeColor?: string; icon: React.ReactNode };
-  const lookup: NavItem = {
-    id: 'qcode-lookup',
-    label: t('nav.qcodeLookup', 'Part Lookup'),
-    icon: <Search className="w-4 h-4" />,
+  type NavItem = { id: string; label: string; badge?: number; badgeColor?: string; icon: React.ReactNode; active: boolean; onClick: () => void };
+  const viewItem = (id: NavView, label: string, icon: React.ReactNode, badge?: number, badgeColor?: string): NavItem => ({
+    id,
+    label,
+    icon,
+    badge,
+    badgeColor,
+    active: activeView === id && !isEquipmentRoute,
+    onClick: () => setActiveView(id),
+  });
+  const path = location.pathname.toLowerCase();
+  const isEmNo = path === setupPath('equipment') || path.startsWith(`${setupPath('equipment')}/`);
+  const isModels = path === setupPath('models') || path.startsWith(`${setupPath('models')}/`);
+  const isEquipmentRoute = isEmNo || isModels;
+
+  const lookup = viewItem('qcode-lookup', t('nav.qcodeLookup', 'Part Lookup'), <Search className="w-4 h-4" />);
+  const suggestions = viewItem(
+    'suggestions',
+    t('nav.suggestions', 'Suggestions'),
+    <Lightbulb className="w-4 h-4" />,
+    actionableCount > 0 ? actionableCount : undefined,
+    'bg-rose-600 text-white',
+  );
+  const register = viewItem(
+    'purchase-prep',
+    t('nav.purchasePrep', 'Registration'),
+    <ShoppingCart className="w-4 h-4" />,
+    cart.length > 0 ? cart.length : undefined,
+    'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+  );
+  const progress = viewItem(
+    'progress',
+    t('nav.progress', 'Progress'),
+    <Truck className="w-4 h-4" />,
+    lateCount > 0 ? lateCount : undefined,
+    'bg-rose-600 text-white',
+  );
+  const review = viewItem(
+    'requisitions',
+    t('nav.requisitionsReviewer', 'Review'),
+    <FileCheck className="w-4 h-4" />,
+    pendingReviewCount > 0 ? pendingReviewCount : undefined,
+    'bg-amber-700 text-white',
+  );
+  const emNoItem: NavItem = {
+    id: 'em-no',
+    label: t('nav.emNo', 'EM No'),
+    icon: <Cpu className="w-4 h-4" />,
+    active: isEmNo,
+    onClick: () => navigate(setupPath('equipment')),
   };
-  const suggestions: NavItem = {
-    id: 'suggestions',
-    label: t('nav.suggestions', 'Purchase Suggestions'),
-    badge: actionableCount > 0 ? actionableCount : undefined,
-    badgeColor: 'bg-rose-600 text-white',
-    icon: <Lightbulb className="w-4 h-4" />,
-  };
-  const register: NavItem = {
-    id: 'purchase-prep',
-    label: t('nav.purchasePrep', 'Purchase Registration'),
-    badge: cart.length > 0 ? cart.length : undefined,
-    badgeColor: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-    icon: <ShoppingCart className="w-4 h-4" />,
-  };
-  const progress: NavItem = {
-    id: 'progress',
-    label: t('nav.progress', 'Progress Tracking'),
-    badge: lateCount > 0 ? lateCount : undefined,
-    badgeColor: 'bg-rose-600 text-white',
-    icon: <Truck className="w-4 h-4" />,
-  };
-  const review: NavItem = {
-    id: 'requisitions',
-    label: t('nav.requisitionsReviewer', 'Requisitions'),
-    badge: pendingReviewCount > 0 ? pendingReviewCount : undefined,
-    badgeColor: 'bg-amber-700 text-white',
-    icon: <FileCheck className="w-4 h-4" />,
+  const modelsItem: NavItem = {
+    id: 'models',
+    label: t('nav.models', 'Models'),
+    icon: <Boxes className="w-4 h-4" />,
+    active: isModels,
+    onClick: () => navigate(setupPath('models')),
   };
   // Every signed-in user reads the EBOM; it lives on the server only.
-  const ebom: NavItem = {
-    id: 'ebom',
-    label: t('nav.ebom'),
-    icon: <ListTree className="w-4 h-4" />,
-  };
-  const dashboard: NavItem = {
-    id: 'dashboard',
-    label: t('nav.dashboard', 'Procurement Dashboard'),
-    icon: <LayoutDashboard className="w-4 h-4" />,
-  };
+  const ebom = viewItem('ebom', t('nav.ebom', 'EBOM'), <ListTree className="w-4 h-4" />);
+  const dashboard = viewItem('dashboard', t('nav.dashboard', 'Dashboard'), <LayoutDashboard className="w-4 h-4" />);
 
+  const overviewItems: NavItem[] = can.readRequisitions ? [dashboard] : [];
   const sourcingItems: NavItem[] = [
     lookup,
-    ...(session ? [ebom] : []),
     ...(can.readReplenishment ? [suggestions] : []),
     ...(can.registerPurchases ? [register] : []),
   ];
-  const overviewItems: NavItem[] = can.readRequisitions ? [dashboard] : [];
   // Progress holds the EMS PO lines tab too (ADMIN, LEC).
   const trackingItems: NavItem[] = [
     ...(can.readRequisitions && isReviewerRole ? [review] : []),
     ...(can.readRequisitions || can.readEmsPo ? [progress] : []),
+  ];
+  const canOpenEquipment = can.editEmNo || can.editLines || can.editMasterData;
+  const equipmentItems: NavItem[] = [
+    ...(canOpenEquipment ? [emNoItem, modelsItem] : []),
+    ...(session ? [ebom] : []),
   ];
   // Settings: whoever keeps master data, people, roles or purchasing policy.
   const canOpenSettings = can.editMasterData || can.editEmNo || can.editLines || can.grantRoles || can.editPersonnel ||
     can.editReasons || can.editSg || can.editSourcing;
   const systemItems: NavItem[] = [
     ...(canOpenSettings
-      ? [
-        { id: 'setup' as NavView, label: t('nav.setup', 'Settings'), icon: <Settings className="w-4 h-4" /> },
-      ]
+      ? [viewItem('setup', t('nav.setup', 'Settings'), <Settings className="w-4 h-4" />)]
       : []),
-    ...(can.readOps ? [{ id: 'ops' as NavView, label: t('nav.ops', 'Operations'), icon: <Activity className="w-4 h-4" /> }] : []),
+    ...(can.readOps ? [viewItem('ops', t('nav.ops', 'Operations'), <Activity className="w-4 h-4" />)] : []),
   ];
   const sections: { title: string; items: NavItem[] }[] = [
     { title: t('nav.groupOverview'), items: overviewItems },
     { title: t('nav.groupSourcing'), items: sourcingItems },
     { title: t('nav.groupReview'), items: trackingItems },
+    { title: t('nav.groupEquipment'), items: equipmentItems },
     { title: t('nav.groupSystem'), items: systemItems },
   ].filter((s) => s.items.length > 0);
 
@@ -188,11 +213,11 @@ export const Sidebar: React.FC = () => {
               )}
               <nav className="space-y-1">
                 {section.items.map((item) => {
-                  const isActive = activeView === item.id;
+                  const isActive = item.active;
                   return (
                     <button
                       key={item.id}
-                      onClick={() => setActiveView(item.id)}
+                      onClick={item.onClick}
                       className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all relative ${isActive
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60'

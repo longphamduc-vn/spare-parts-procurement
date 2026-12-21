@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { permissionsFor, type Permissions } from '../../utils/permissions';
 
 let can: Permissions = permissionsFor('ADMIN');
@@ -21,36 +22,38 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ session }) }));
 
 import { Sidebar } from './Sidebar';
 
+const renderSidebar = () => render(<MemoryRouter><Sidebar /></MemoryRouter>);
+
 describe('Sidebar', () => {
   afterEach(() => cleanup());
 
   it('shows Operations to super admins only', () => {
-    render(<Sidebar />);
+    renderSidebar();
     expect(screen.queryByRole('button', { name: 'Operations' })).toBeNull();
     cleanup();
     can = permissionsFor('ADMIN', { 'ops.read': 'ALL', 'users.role.grant': 'ALL' });
-    render(<Sidebar />);
+    renderSidebar();
     expect(screen.getByRole('button', { name: 'Operations' })).toBeTruthy();
   });
 
   it('shows one Settings entry, to those who keep master data, people or policy', () => {
     can = permissionsFor('VIEWER');
-    render(<Sidebar />);
+    renderSidebar();
     expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
     cleanup();
     can = permissionsFor('ADMIN');
-    render(<Sidebar />);
+    renderSidebar();
     expect(screen.getAllByRole('button', { name: /^Settings/ }).map((b) => b.textContent)).toEqual(['Settings']);
   });
 
-  it('shows Equipment parts to signed-in users, whatever their role', () => {
+  it('shows EBOM to signed-in users, whatever their role', () => {
     can = permissionsFor('VIEWER');
-    render(<Sidebar />);
-    expect(screen.queryByRole('button', { name: 'Equipment parts' })).toBeNull();
+    renderSidebar();
+    expect(screen.queryByRole('button', { name: 'EBOM' })).toBeNull();
     cleanup();
     session = { role: 'VIEWER' };
-    render(<Sidebar />);
-    expect(screen.getByRole('button', { name: 'Equipment parts' })).toBeTruthy();
+    renderSidebar();
+    expect(screen.getByRole('button', { name: 'EBOM' })).toBeTruthy();
     session = null;
   });
 });
