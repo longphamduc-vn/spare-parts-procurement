@@ -26,3 +26,4 @@ paths:
   `create_all` has no `role_level` rows, so the login fails on a foreign key.
 - A migration test of a dropped table stops at its revision (`upgrade(url, "0035_contacts")`).
 - A Setup page test mocks `useProcurement` (`currentTeam`, `currentProcess`, `teamsList`): `ScopeFilter` reads it.
+- A failing test in a tree shared with other sessions: run it on a clean worktree of HEAD and of the commit before mine (`git worktree add --detach`, node_modules as a junction) to see whose it is.
