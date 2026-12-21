@@ -1,7 +1,7 @@
 # EBOM registration – design reviews
 
 Status: **design approved** (2026-12-20, review 5). The approved design is `docs/plans/ebom-plan.md`;
-it wins over the review pages here. No code yet: build step 1 starts when the user asks.
+it wins over the review pages here. Build in progress: see `HANDOFF.md` for what is done and what is next.
 
 ## Files
 | File | What |
@@ -13,6 +13,7 @@ it wins over the review pages here. No code yet: build step 1 starts when the us
 | `ebom-db-v5.html` | Review 5, approved: database structure after a self-review of review 4 (section 0 lists the 16 fixes). |
 | `ebom-db-feedback-v5.md` | Not saved: the answers to review 5 were pasted in chat (summarised under "Decided in review 5"). |
 | `ebom-db-v4.html` | Review 4, never reviewed; replaced by review 5. |
+| `HANDOFF.md` | State of the build (steps done, files written, next steps). |
 
 ## How the user answers
 - Each section of the HTML has a comment box; section 13 has the open decisions (agree / disagree /
