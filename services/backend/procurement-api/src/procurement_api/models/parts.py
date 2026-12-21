@@ -16,12 +16,15 @@ DIRECTIONS = ("TWO_WAY", "ONE_WAY")
 
 
 class PartGroup(TimestampMixin, Base):
-    """What a code is, named by the users (Diaphragm Lower, Fiber Sensor)."""
+    """What a code is, named by the users (Diaphragm Lower, Fiber Sensor), in a category."""
 
     __tablename__ = "part_group"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    #: What the group is a kind of (Diaphragm for Lower Diaphragm), set where the EMS catalog group
+    #: is wrong or too wide; empty: the catalog group of its codes.
+    category: Mapped[str] = mapped_column(String(100), default="", server_default="", nullable=False)
     note: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
     updated_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)
 

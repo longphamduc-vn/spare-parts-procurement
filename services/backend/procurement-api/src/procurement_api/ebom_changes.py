@@ -55,7 +55,7 @@ class Spec:
 
 
 SPECS: dict[str, Spec] = {
-    "part_group": Spec(PartGroup, ("id",), ("name", "note"), stamped=True, parent=True),
+    "part_group": Spec(PartGroup, ("id",), ("name", "category", "note"), stamped=True, parent=True),
     "item_part": Spec(ItemPart, ("item",), ("part_group_id",), stamped=True),
     "item_model": Spec(ItemModel, ("item", "model_code")),
     "substitute_group": Spec(SubstituteGroup, ("id",), ("name", "direction", "note", "created_by"),

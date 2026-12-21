@@ -22,13 +22,12 @@ const SAMPLE_RULES = replenishment.rules as ReplenishmentRule[];
 const SAMPLE_GROUPS = replenishment.groups as SubstituteGroup[];
 const SAMPLE_LEAD_TIMES: Record<string, number> = replenishment.leadTimes;
 const SAMPLE_CUSTOM_NAMES: Record<string, string> = replenishment.customNames;
-import { EM_NO_PATTERN, MasterData, indexEmNos, linkIssues, masterIntegrity } from '../../utils/masterData';
+import { EM_NO_PATTERN, MasterData, linkIssues, masterIntegrity } from '../../utils/masterData';
 import { ruleConflicts } from '../../utils/replenishment';
 import { findGroupConflicts } from '../../utils/substitutes';
 import { lookupQCode } from '../../data/nexacroItems';
 
 const master: MasterData = { processes: SAMPLE_PROCESSES, lines: SAMPLE_LINES, teams: SAMPLE_TEAMS, emNos: SAMPLE_EM_NOS };
-const index = indexEmNos(SAMPLE_EM_NOS);
 
 describe('sample data', () => {
   it('has no broken links between processes, lines, teams and EM Nos', () => {
@@ -67,7 +66,7 @@ describe('sample data', () => {
     expect(SAMPLE_RULES.length).toBeGreaterThan(10);
     for (const r of SAMPLE_RULES) {
       expect(lookupQCode(r.itemCode), r.itemCode).not.toBeNull();
-      expect(linkIssues({ team: r.team, processStep: r.processStep, emNo: r.emNo }, master, index), r.id).toEqual([]);
+      expect(linkIssues({ team: r.team, processStep: r.processStep }, master), r.id).toEqual([]);
       expect(ruleConflicts(r, SAMPLE_RULES), r.id).toEqual([]);
     }
     // One code bought by several teams, with pooled minimums.
@@ -81,7 +80,7 @@ describe('sample data', () => {
     expect([...statuses].sort()).toEqual(['APPROVED', 'FEEDBACK_PENDING', 'FULFILLED', 'ORDERED', 'REJECTED', 'SUBMITTED', 'UNDER_REVIEW', 'WITHDRAWN']);
     expect(new Set(SAMPLE_REQUISITIONS.map((r) => r.code)).size).toBe(SAMPLE_REQUISITIONS.length);
     for (const r of SAMPLE_REQUISITIONS) {
-      expect(linkIssues({ team: r.team, processStep: r.processStep, lines: r.machineLines, emNo: r.ebomEmNo }, master, index), r.code).toEqual([]);
+      expect(linkIssues({ team: r.team, processStep: r.processStep, lines: r.machineLines }, master), r.code).toEqual([]);
       expect(r.usageStart && r.usageEnd && r.usageStart <= r.usageEnd).toBe(true);
     }
     expect(SAMPLE_REQUISITIONS.some((r) => r.eta && r.usageStart && r.eta > r.usageStart)).toBe(true);
@@ -94,12 +93,12 @@ describe('sample data', () => {
       expect(r.leaderDecision?.at.slice(0, 7), r.code).toBe(r.createdAt.slice(0, 7));
   });
 
-  it('has hand-written test requisitions on an EM No of their line and process', () => {
+  it('has hand-written test requisitions on their line and process', () => {
     const written = REQUISITIONS.filter((r) => !r.id.startsWith('req-s-'));
     expect(written.length).toBeGreaterThan(0);
     for (const r of written.filter((x) => x.ebomEmNo && x.machineLine)) {
       expect(r.team, r.code).toBeTruthy();
-      expect(linkIssues({ processStep: r.processStep, lines: [r.machineLine!], emNo: r.ebomEmNo }, master, index), r.code).toEqual([]);
+      expect(linkIssues({ processStep: r.processStep, lines: [r.machineLine!] }, master), r.code).toEqual([]);
     }
   });
 

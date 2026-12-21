@@ -48,7 +48,8 @@ export const REVIEW_FIELDS: { id: ReviewField; label: string }[] = [
   { id: 'demandType', label: 'Demand reason' },
   { id: 'processStep', label: 'Process' },
   { id: 'lines', label: 'Lines' },
-  { id: 'emNo', label: 'EM No' },
+  // Id kept from when this was the EM No: stored requests name it.
+  { id: 'emNo', label: 'Machine' },
   { id: 'problemDescription', label: 'Problem description' },
   { id: 'currentSituation', label: 'Line status / buffer' },
   { id: 'usage', label: 'Usage plan' },
@@ -61,7 +62,7 @@ export const FIELD_PROPS: Record<ReviewField, (keyof RequisitionItem)[]> = {
   demandType: ['demandType'],
   processStep: ['processStep'],
   lines: ['machineLines', 'machineLine'],
-  emNo: ['ebomEmNo', 'machineName', 'ebomUnitCode', 'ebomAssemblyCode'],
+  emNo: ['machineName', 'ebomUnitCode', 'ebomAssemblyCode'],
   problemDescription: ['problemDescription'],
   currentSituation: ['currentSituation', 'bufferQuantityOnLine', 'lineRunningStatus'],
   usage: ['usageStart', 'usageEnd'],

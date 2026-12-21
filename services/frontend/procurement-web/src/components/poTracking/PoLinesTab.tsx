@@ -7,6 +7,7 @@ import { PageToolbar } from '../common/PageToolbar';
 import type { SectionTabs } from '../setup/sectionTabs';
 import { FindInput } from '../common/FindInput';
 import { FilterBar } from '../common/FilterBar';
+import { HierarchyStrip, useTableHierarchy, type HierarchyLevelOption } from '../common/HierarchyPopover';
 import { buttonClass, inputClass } from '../common/Drawer';
 import type { EmsPoLine } from '../../services/emsPoApi';
 import { CARD, Message } from '../common/panelUi';
@@ -20,7 +21,15 @@ import { usePoLines, type PoLines } from './usePoLines';
 
 const VIEW_LABEL: Record<PoView, string> = { open: 'Open', action: 'Needs action (rejected)', all: 'All lines', aside: 'Set aside' };
 const SOURCE_LABEL: Record<PoSource, string> = { all: 'Normal and emergency', po: 'Normal PO', emergency: 'Emergency PO' };
-const SECONDARY = `${buttonClass.secondary} whitespace-nowrap`;
+
+export const PO_HIERARCHY_LEVELS = ['budgetDept', 'requestorDept', 'status', 'poNo'] as const;
+export type PoHierarchyLevel = (typeof PO_HIERARCHY_LEVELS)[number];
+const HIERARCHY_OPTIONS: HierarchyLevelOption<PoHierarchyLevel>[] = [
+  { id: 'budgetDept', label: 'Budget team' },
+  { id: 'requestorDept', label: 'Requestor dept' },
+  { id: 'status', label: 'Status' },
+  { id: 'poNo', label: 'PO No' },
+];
 
 /**
  * Progress › EMS PO lines: the WO lines loaded from EMS (Settings › EMS sync), their status and
@@ -35,6 +44,7 @@ export const PoLinesTab: React.FC<{ sections: SectionTabs }> = ({ sections }) =>
   const po = usePoLines();
   const [open, setOpen] = useState<EmsPoLine | null>(null);
   const [importing, setImporting] = useState(false);
+  const hierarchy = useTableHierarchy<PoHierarchyLevel>('poTracking:hierarchy', PO_HIERARCHY_LEVELS, ['budgetDept', 'status'], 'table');
   const changed = (line: EmsPoLine) => {
     po.replaceLine(line);
     setOpen(line);
@@ -52,7 +62,8 @@ export const PoLinesTab: React.FC<{ sections: SectionTabs }> = ({ sections }) =>
       <Filters po={po} />
       {po.error != null && <Message tone="error">{poErrorText(t, po.error)}</Message>}
       <section className={CARD}>
-        {po.page ? <PoLinesTable lines={po.page.lines} onOpen={setOpen} /> : (
+        <HierarchyStrip hierarchy={hierarchy} levels={HIERARCHY_OPTIONS} />
+        {po.page ? <PoLinesTable lines={po.page.lines} onOpen={setOpen} hierarchy={hierarchy} /> : (
           <p className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">{t('poTracking.loading', 'Reading the PO lines…')}</p>
         )}
         {po.page && po.page.total > po.pageSize && <Pager po={po} />}

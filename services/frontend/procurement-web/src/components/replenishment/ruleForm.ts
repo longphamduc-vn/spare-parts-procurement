@@ -18,7 +18,6 @@ export interface RuleForm {
   targetStock: number | '';
   orderQty: number;
   demandType: string;
-  emNo: string;
   modelProduction: string;
   machineName: string;
   ebomUnit: string;
@@ -52,7 +51,6 @@ export function initialRuleForm(
     targetStock: base?.targetStock ?? '',
     orderQty: base?.orderQty ?? defaults.moq,
     demandType: base?.demandType ?? '',
-    emNo: base?.emNo ?? '',
     modelProduction: base?.modelProduction ?? '',
     machineName: base?.machineName ?? '',
     ebomUnit: base?.ebomUnit ?? '',

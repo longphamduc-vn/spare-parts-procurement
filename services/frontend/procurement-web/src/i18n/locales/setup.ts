@@ -18,6 +18,7 @@ export const setup = {
     groups: { label: 'Settings groups', master: 'Master data', purchasing: 'Purchasing', system: 'System' },
     processes: {
       tab: 'Processes',
+      chip: { active: 'Active', inactive: 'Inactive', unused: 'Unused' },
       count: '{{count}} processes',
       countShown: '{{shown}} of {{total}} processes',
       findPlaceholder: 'Code, name, note…',
@@ -91,6 +92,7 @@ export const setup = {
     },
     org: {
       tab: 'Organisation',
+      chip: { inactive: 'Inactive', changed: 'Changed' },
       count: '{{total}} nodes',
       findPlaceholder: 'Code, EMS code, note…',
       empty: 'No organisation yet: add a plant from EMS or import one.',
@@ -294,6 +296,7 @@ export const setup = {
     groups: { label: 'Nhóm cài đặt', master: 'Dữ liệu gốc', purchasing: 'Mua hàng', system: 'Hệ thống' },
     processes: {
       tab: 'Công đoạn',
+      chip: { active: 'Đang dùng', inactive: 'Ngừng dùng', unused: 'Chưa dùng' },
       count: '{{count}} công đoạn',
       countShown: '{{shown}} / {{total}} công đoạn',
       findPlaceholder: 'Mã, tên, ghi chú…',
@@ -367,6 +370,7 @@ export const setup = {
     },
     org: {
       tab: 'Tổ chức',
+      chip: { inactive: 'Ngừng dùng', changed: 'Đã đổi' },
       count: '{{total}} bộ phận',
       findPlaceholder: 'Mã, mã EMS, ghi chú…',
       empty: 'Chưa có tổ chức: thêm Plant từ EMS hoặc import.',

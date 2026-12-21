@@ -8,6 +8,7 @@ import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
 import { FilterChips } from '../../common/FilterChips';
+import { HierarchyToolbar } from '../../common/HierarchyPopover';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { useToast } from '../../common/Toast';
 import { buttonClass } from '../../common/Drawer';
@@ -20,9 +21,8 @@ import { useReportUnsaved } from '../unsavedChanges';
 import { OrgTreeEditor } from './OrgTreeEditor';
 import { OrgEmsModal } from './OrgEmsModal';
 import { OrgImportModal } from './OrgImportModal';
-import { OrgViewSwitch } from './orgUi';
 import { EXPORT_COLUMNS, exportRows } from './orgDraft';
-import { ORG_CHIPS, useOrgEditor, type OrgChip, type OrgEditor } from './useOrgEditor';
+import { ORG_CHIPS, ORG_HIERARCHY_LEVELS, useOrgEditor, type OrgChip, type OrgEditor } from './useOrgEditor';
 
 /** Excel: the tree as a file (every column; unsaved changes as shown) and, for editors, the import. */
 const ExcelMenu: React.FC<{ editor: OrgEditor; onImport?: () => void }> = ({ editor, onImport }) => {
@@ -140,7 +140,14 @@ export const OrganisationPage: React.FC<{ sections?: SectionTabs }> = ({ section
               ariaLabel={t('setup.filters')}
             />
           </div>
-          <OrgViewSwitch value={editor.view} onChange={editor.setView} />
+          <HierarchyToolbar
+            levels={ORG_HIERARCHY_LEVELS.map((id) => ({ id, label: t(`setup.org.level.${id}`) }))}
+            config={editor.hierarchyConfig}
+            onChange={editor.setHierarchyConfig}
+            onReset={editor.resetHierarchy}
+            view={editor.view}
+            onViewChange={editor.setView}
+          />
         </div>
         {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
         {editor.saveError && <ProblemBanner text={t('setup.org.saveFailed', { error: editor.saveError })} />}

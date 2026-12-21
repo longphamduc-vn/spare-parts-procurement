@@ -64,7 +64,7 @@ const ReqDrawer: React.FC<{ data: EbomProcess; target: string; lists: ReqLists; 
     <div className="flex justify-end gap-2">
       {id !== null && <button type="button" onClick={() => onSave({ title: t('ebom.req.deleteTitle', { name: form.name }), changes: { req_type_deletes: [id] } })} className={buttonClass.danger}>{t('common.delete')}</button>}
       <button type="button" onClick={onClose} className={buttonClass.secondary}>{t('common.cancel')}</button>
-      <button type="button" onClick={() => onSave({ title: t('ebom.req.saveTitle', { name: form.name }), changes: { req_types: [toIn()] } })} disabled={!ok} title={ok ? undefined : t('ebom.req.needSource')} className={buttonClass.primary}>{t('ebomParts.groups.next')}</button>
+      <button type="button" onClick={() => onSave({ title: t('ebom.req.saveTitle', { name: form.name }), changes: { req_types: [toIn()] } })} disabled={!ok} title={ok ? undefined : t('ebom.req.needSource')} className={buttonClass.primary}>{t('ebomParts.next')}</button>
     </div>
   );
   return (

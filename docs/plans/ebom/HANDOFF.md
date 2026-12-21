@@ -22,5 +22,5 @@ procurement-api must be restarted to run migration 0048 (ask the user; never res
 
 ## Open
 - Not yet tried against a running procurement-api with migration 0048 (needs the restart).
-- Keep the old Substitute groups tab of Suggestions; removing it needs the user's OK.
+- Substitute groups are edited on Suggestions only (user's decision): the Parts tab has no substitute sub-tab; a group name in Codes in use leads to Suggestions › Substitute groups.
 - Later (plan section 13): Queue, Wrong use, Excel import.

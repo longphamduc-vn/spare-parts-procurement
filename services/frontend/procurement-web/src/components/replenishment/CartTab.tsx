@@ -25,6 +25,7 @@ import { isSsoDataMode } from '../../data/dataMode';
 import { verdictOf } from '../../utils/qcodeVerdict';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { ConfirmSubmitDialog, SubmitBar } from './cart/SubmitBar';
+import { useEbomRegistered } from './useEbomRegistered';
 import type { RequisitionPurpose } from '../../types/requisition';
 
 /** (3) Purchase registration cart: compact rows that expand into the full registration form. */
@@ -32,6 +33,7 @@ export const CartTab: React.FC = () => {
   const { demandReasons, setActiveView, currentRole, currentProcess } = useProcurement();
   const { cart, setCart, removeFromCart, submitCart, openRequisitionScopes, leadTimeFor } = useReplenishment();
   const { linkProblems } = useMasterData();
+  const ebomRegistered = useEbomRegistered();
   const notify = useToast();
   const { t } = useLanguage();
   const ssoMode = isSsoDataMode();
@@ -63,13 +65,14 @@ export const CartTab: React.FC = () => {
           demandReasons,
           leadTimeFor,
           linkProblems,
+          ebomRegistered,
           lookup: lookupQCode,
           allowedProcesses,
         }),
       ),
     );
     return map;
-  }, [cart, openRequisitionScopes, demandReasons, leadTimeFor, linkProblems, allowedProcesses]);
+  }, [cart, openRequisitionScopes, demandReasons, leadTimeFor, linkProblems, ebomRegistered, allowedProcesses]);
 
   const selected = useMemo(() => new Set(cart.map((l) => l.id).filter((id) => !excluded.has(id))), [cart, excluded]);
   const selectedLines = cart.filter((l) => selected.has(l.id));

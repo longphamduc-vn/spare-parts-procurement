@@ -15,11 +15,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from procurement_api import ebom_history, ebom_progress, ebom_read, parts_read
+from procurement_api import code_import, ebom_history, ebom_progress, ebom_read, parts_read
 from procurement_api.api.auth import CurrentUser
 from procurement_api.api.routes.ebom_models import (
     CategoriesOut,
     CategoryOut,
+    CodeImportIn,
     EbomProgressOut,
     HistoryOut,
     ItemsOut,
@@ -48,7 +49,7 @@ MAX_CODES = 500
 MAX_PAGE = 200
 
 
-def _meta(body: ProcessSaveIn | PartsSaveIn, actor: Actor) -> SaveMeta:
+def _meta(body: ProcessSaveIn | PartsSaveIn | CodeImportIn, actor: Actor) -> SaveMeta:
     return SaveMeta(body.reason, body.note.strip(), actor.employee_id or actor.sso_id, body.dry_run)
 
 
@@ -78,6 +79,12 @@ async def save_process_ebom(code: str, body: ProcessSaveIn, actor: CurrentActor,
     return _out(await save_process(db, actor, code, _process_change(body), _meta(body, actor)))
 
 
+@router.post("/processes/{code}/import", response_model=SaveOut, summary="Register codes of a process from a list")
+async def import_process_codes(code: str, body: CodeImportIn, actor: CurrentActor, db: Db) -> SaveOut:
+    lines = [code_import.ImportLine(x.item, x.group, x.category, tuple(x.models)) for x in body.lines]
+    return _out(await code_import.import_codes(db, actor, code, lines, _meta(body, actor)))
+
+
 @router.get("/items", response_model=ItemsOut, summary="Details of codes and of their substitute codes")
 async def read_items(codes: Annotated[list[str], Query(max_length=MAX_CODES)], _user: CurrentUser, db: Db) -> ItemsOut:
     wanted = {c.strip().upper() for c in codes if c.strip()}
@@ -104,7 +111,7 @@ async def read_categories(_user: CurrentUser, db: Db) -> CategoriesOut:
 
 def _parts_change(body: PartsSaveIn) -> PartsChange:
     return PartsChange(
-        part_groups=[PartGroupData(g.id, g.name, g.note, g.updated_at) for g in body.part_groups],
+        part_groups=[PartGroupData(g.id, g.name, g.note, g.updated_at, g.category) for g in body.part_groups],
         part_group_deletes=list(body.part_group_deletes),
         item_parts=[ItemPartData(p.item, p.group, p.updated_at) for p in body.item_parts],
         item_part_deletes=list(body.item_part_deletes),

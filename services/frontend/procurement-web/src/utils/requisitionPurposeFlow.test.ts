@@ -41,7 +41,7 @@ describe('turn a quote into a purchase', () => {
       itemCode: 'QA',
       quantity: 10,
       team: 'T1',
-      fields: { fromQuoteRequisitionId: 'REQ-2026-001', emNo: 'EM-1', usageStart: '2027-01-01', machineLines: ['#201'], demandType: 'PM', processStep: 'PD' },
+      fields: { fromQuoteRequisitionId: 'REQ-2026-001', usageStart: '2027-01-01', machineLines: ['#201'], demandType: 'PM', processStep: 'PD' },
     });
   });
 

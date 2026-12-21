@@ -110,17 +110,12 @@ export interface LinkScope {
   team?: string;
   processStep?: string;
   lines?: readonly string[];
-  emNo?: string;
 }
 
-export type LinkField = 'team' | 'processStep' | 'lines' | 'emNo';
+export type LinkField = 'team' | 'processStep' | 'lines';
 
 /** Ways a purchase line disagrees with the master data, with the field to fix. */
-export function linkProblems(
-  scope: LinkScope,
-  master: MasterData,
-  emIndex: ReadonlyMap<string, EmNoRecord>,
-): { field: LinkField; message: string }[] {
+export function linkProblems(scope: LinkScope, master: MasterData): { field: LinkField; message: string }[] {
   const out: { field: LinkField; message: string }[] = [];
   const team = scope.team ? master.teams.find((t) => t.id === scope.team) : undefined;
   if (scope.team && !team) out.push({ field: 'team', message: `Team ${scope.team} is not in Settings` });
@@ -145,22 +140,12 @@ export function linkProblems(
     if (team && team.assignedLines.length && !team.assignedLines.includes(lineId)) out.push({ field: 'lines', message: `${lineId} is not a line of ${team.name}` });
     if (process && !line.processes.includes(process)) out.push({ field: 'lines', message: `${lineId} does not run ${process}` });
   }
-  const emNo = scope.emNo ? normalizeEmNo(scope.emNo) : '';
-  if (emNo) {
-    const rec = emIndex.get(emNo);
-    if (!rec) {
-      out.push({ field: 'emNo', message: `EM No ${emNo} is not in the EM No master` });
-    } else {
-      if (process && rec.process !== process) out.push({ field: 'emNo', message: `EM No ${emNo} is on ${rec.process}, not ${process}` });
-      if (scope.lines?.length && !scope.lines.includes(rec.line)) out.push({ field: 'emNo', message: `EM No ${emNo} is on ${rec.line}, not a selected line` });
-    }
-  }
   return out;
 }
 
 /** Messages of linkProblems. */
-export function linkIssues(scope: LinkScope, master: MasterData, emIndex: ReadonlyMap<string, EmNoRecord>): string[] {
-  return linkProblems(scope, master, emIndex).map((p) => p.message);
+export function linkIssues(scope: LinkScope, master: MasterData): string[] {
+  return linkProblems(scope, master).map((p) => p.message);
 }
 
 export interface MasterUsage {

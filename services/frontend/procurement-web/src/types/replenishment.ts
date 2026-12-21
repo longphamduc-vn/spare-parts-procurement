@@ -47,10 +47,9 @@ export interface ReplenishmentRule {
   /** Default quantity to order when the rule fires. */
   orderQty: number;
   demandType?: DemandType;
-  emNo?: string;
   /** Production model (from line models or entered on the rule). */
   modelProduction?: string;
-  /** Equipment hierarchy (from EM No master or entered on the rule). */
+  /** Equipment hierarchy (from the EM No master or entered on the rule). */
   machineName?: string;
   ebomUnit?: string;
   ebomAssembly?: string;
@@ -113,7 +112,6 @@ export interface PrepLineFields {
   machineName?: string;
   ebomUnit?: string;
   ebomAssembly?: string;
-  emNo?: string;
   // Why: purchase reason and justification (utils/purchaseReasons.ts)
   purchaseReason?: string;
   /** Why the part is bought new: WHY_NEW_OPTIONS codes. */

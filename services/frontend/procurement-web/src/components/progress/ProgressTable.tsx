@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChipStrip } from '../common/FilterBar';
+import { GenericGroupRow, type useTableHierarchy } from '../common/HierarchyPopover';
 import { AlertTriangle, ChevronDown, ChevronRight, Clock } from 'lucide-react';
 import { Badge } from '../common/Badge';
 import { OverdueBadge } from '../requisitions/RequisitionBadges';
@@ -13,6 +14,7 @@ import { isOpenForReview, reviewPosition } from '../../utils/review';
 import { StageIcon, type EmsState } from './StageIcon';
 import { PoStatusBadge } from './PoLinkSection';
 import { poErrorText } from '../poTracking/poErrors';
+import type { ProgressReqHierarchyLevel } from '../views/ProgressView';
 
 const money = (v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 const td = 'py-2.5 px-3';
@@ -251,6 +253,22 @@ const ProgressHead: React.FC = () => {
   );
 };
 
+function levelValue(r: RequisitionItem, lvl: ProgressReqHierarchyLevel): string {
+  if (lvl === 'team') return r.department || '';
+  if (lvl === 'process') return r.processStep || '';
+  if (lvl === 'status') return r.status || '';
+  return r.requestorName ?? r.requestedBy ?? '';
+}
+
+const levelLabel = (lvl: ProgressReqHierarchyLevel) =>
+  lvl === 'team' ? 'Team' : lvl === 'process' ? 'Process' : lvl === 'status' ? 'Status' : 'Requestor';
+
+const EmptyRow: React.FC<{ text: string }> = ({ text }) => (
+  <tr>
+    <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">{text}</td>
+  </tr>
+);
+
 /** Requisitions with their stages, usage plan, ETD/ETA and EMS status; batches can be folded. */
 export const ProgressTable: React.FC<{
   groups: ProgressGroup[];
@@ -260,18 +278,19 @@ export const ProgressTable: React.FC<{
   overdue: ReadonlyMap<string, OverdueAlert>;
   openId: string | null;
   onOpen: (r: RequisitionItem) => void;
+  hierarchy?: ReturnType<typeof useTableHierarchy<ProgressReqHierarchyLevel>>;
   /** The quick filter chips, in a strip at the top of the card. */
   chips?: React.ReactNode;
-}> = ({ groups, grouped, empty, ems, overdue, openId, onOpen, chips }) => {
+}> = ({ groups, grouped, empty, ems, overdue, openId, onOpen, hierarchy, chips }) => {
   const { t } = useLanguage();
   const [collapsedBatches, setCollapsedBatches] = useState<Set<string>>(new Set());
   const toggleBatch = (key: string) =>
     setCollapsedBatches((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (!next.delete(key)) next.add(key);
       return next;
     });
+  const flatItems = !grouped && hierarchy ? hierarchy.buildItems(groups.flatMap((g) => g.items), levelValue) : null;
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-hidden">
       {chips && <ChipStrip>{chips}</ChipStrip>}
@@ -279,23 +298,32 @@ export const ProgressTable: React.FC<{
         <table className="w-full min-w-[1050px] text-xs">
           <ProgressHead />
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {empty && (
-              <tr>
-                <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
-                  {t('progress.emptyState', 'No requisitions match the filters.')}
-                </td>
-              </tr>
-            )}
-            {groups.map((g) => {
-              const collapsed = grouped && collapsedBatches.has(g.key);
-              return (
-                <React.Fragment key={g.key}>
-                  {grouped && <BatchRow g={g} collapsed={collapsed} onToggle={() => toggleBatch(g.key)} />}
-                  {!collapsed &&
-                    g.items.map((r) => <ProgressRow key={r.id} r={r} e={ems[r.id]} open={openId === r.id} overdue={overdue.get(r.id)} onOpen={() => onOpen(r)} />)}
-                </React.Fragment>
-              );
-            })}
+            {empty && <EmptyRow text={t('progress.emptyState', 'No requisitions match the filters.')} />}
+            {flatItems
+              ? flatItems.map((item) =>
+                  item.kind === 'group' ? (
+                    <GenericGroupRow
+                      key={item.node.key}
+                      node={item.node}
+                      collapsed={item.collapsed}
+                      colSpan={8}
+                      labelOf={levelLabel}
+                      onToggle={hierarchy!.toggleGroup}
+                    />
+                  ) : (
+                    <ProgressRow key={item.row.id} r={item.row} e={ems[item.row.id]} open={openId === item.row.id} overdue={overdue.get(item.row.id)} onOpen={() => onOpen(item.row)} />
+                  ),
+                )
+              : groups.map((g) => {
+                  const collapsed = grouped && collapsedBatches.has(g.key);
+                  return (
+                    <React.Fragment key={g.key}>
+                      {grouped && <BatchRow g={g} collapsed={collapsed} onToggle={() => toggleBatch(g.key)} />}
+                      {!collapsed &&
+                        g.items.map((r) => <ProgressRow key={r.id} r={r} e={ems[r.id]} open={openId === r.id} overdue={overdue.get(r.id)} onOpen={() => onOpen(r)} />)}
+                    </React.Fragment>
+                  );
+                })}
           </tbody>
         </table>
       </div>

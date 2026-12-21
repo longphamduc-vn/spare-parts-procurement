@@ -70,7 +70,6 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
       targetStock: form.minOn && form.targetStock !== '' ? form.targetStock : undefined,
       orderQty: form.orderQty,
       demandType: form.demandType || undefined,
-      emNo: form.emNo.trim() || undefined,
       modelProduction: form.modelProduction.trim() || undefined,
       machineName: form.machineName.trim() || undefined,
       ebomUnit: form.ebomUnit.trim() || undefined,

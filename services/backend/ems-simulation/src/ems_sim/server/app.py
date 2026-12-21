@@ -16,6 +16,7 @@ from ems_sim.database.connection import close_db, get_session_factory, init_db
 from ems_sim.database.repository import SimulationRepository
 from ems_sim.engine.simulation_engine import SimulationEngine
 from ems_sim.fdm.routes import fdm_router
+from ems_sim.llm.routes import llm_router
 from ems_sim.logger.execution_logger import ExecutionLogger
 from ems_sim.mail.routes import mail_router
 from ems_sim.registry.api_registry import ApiRegistry
@@ -156,6 +157,7 @@ def create_app() -> FastAPI:
     app.include_router(demo_router)
     app.include_router(fdm_router)
     app.include_router(mail_router)
+    app.include_router(llm_router)
 
     # Mount universal Nexacro dispatcher last
     app.include_router(nexacro_router)

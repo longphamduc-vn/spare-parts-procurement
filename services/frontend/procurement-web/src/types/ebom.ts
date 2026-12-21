@@ -127,6 +127,8 @@ export interface PartsData {
 export interface PartGroup {
   id: number;
   name: string;
+  /** What the group is a kind of; empty: the EMS catalog group of its codes. */
+  category: string;
   note: string;
   codes: { item: string; updated_at: string }[];
   targets: number;
@@ -273,6 +275,7 @@ export interface ProcessChanges {
 export interface PartGroupIn {
   id: number | null;
   name: string;
+  category?: string;
   note: string;
   updated_at: string | null;
 }
@@ -295,6 +298,14 @@ export interface RowChoice {
   target_code: string;
   item: string;
   action: 'MOVE_TO_PRIMARY' | 'KEEP';
+}
+
+/** A line of a code list of a process: its part group (with that group's category) and models. */
+export interface CodeImportLine {
+  item: string;
+  group: string;
+  category: string;
+  models: string[];
 }
 
 export interface PartsChanges {

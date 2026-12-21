@@ -85,7 +85,7 @@ describe('SetupView', () => {
     renderAt('/setup/organisation');
     expect(screen.getByText('organisation page')).toBeTruthy();
     const tabs = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(tabs.textContent).toBe('OrganisationPeopleProcessesEM NoModels');
+    expect(tabs.textContent).toBe('OrganisationPeopleProcesses');
     expect(screen.getByRole('button', { name: 'Organisation' }).getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByRole('button', { name: 'People' }));
@@ -93,9 +93,11 @@ describe('SetupView', () => {
     expect(screen.getByTestId('path').textContent).toBe('/setup/people');
     expect(screen.getByRole('button', { name: 'People' }).getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'EM No' }));
+    // EM No and Models open from the Sidebar's Equipment group: their own page, no settings tabs.
+    cleanup();
+    renderAt('/setup/equipment');
     expect(screen.getByText('equipment page')).toBeTruthy();
-    expect(screen.getByTestId('path').textContent).toBe('/setup/equipment');
+    expect(screen.queryByRole('navigation', { name: 'Settings sections' })).toBeNull();
   });
 
   it('opens a section by its URL', () => {

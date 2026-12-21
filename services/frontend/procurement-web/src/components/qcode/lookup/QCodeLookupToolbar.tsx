@@ -6,6 +6,7 @@ import { qcodeStatusLabels } from '../../../utils/qcodeStatusLabels';
 import { refreshPhaseLabel, refreshProgressPct } from '../../../services/qcodeSource';
 import type { useQCodeEmsData } from '../../../hooks/useQCodeEmsData';
 import { buttonClass } from '../../common/Drawer';
+import { formatAuditDateTime } from '../../../utils/replenishmentGrouping';
 
 /** What the toolbar reads of the EMS data: the refresh runs and their progress. */
 type EmsRefresh = Pick<ReturnType<typeof useQCodeEmsData>, 'refreshJob' | 'refreshStarting' | 'detailRun'>;
@@ -46,14 +47,16 @@ export const QCodeLookupToolbar: React.FC<{
   loading: boolean;
   onReset?: () => void;
   ems?: EmsRefresh;
+  lastSynced?: string | null;
   /** Rows the refresh acts on when some are selected (0: the page). */
   selectedCount: number;
   refreshDisabled: boolean;
   onRefresh: () => void;
   onExport: () => void;
-}> = ({ shown, total, loading, onReset, ems, selectedCount, refreshDisabled, onRefresh, onExport }) => {
+}> = ({ shown, total, loading, onReset, ems, lastSynced, selectedCount, refreshDisabled, onRefresh, onExport }) => {
   const { t } = useLanguage();
   const job = ems?.refreshJob;
+  const syncedText = lastSynced ? formatAuditDateTime(lastSynced) : '';
   return (
     <PageToolbar
       tabs={[{ id: 'list', label: t('qcode.codeList'), icon: <ListChecks className="w-4 h-4" /> }]}
@@ -64,6 +67,11 @@ export const QCodeLookupToolbar: React.FC<{
       progress={job?.running ? refreshProgressPct(job) : undefined}
       actions={
         <>
+          {ems && syncedText && syncedText !== '—' && (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap mr-1" title={`Last synced from EMS: ${syncedText}`}>
+              Last synced {syncedText}
+            </span>
+          )}
           <button
             type="button"
             data-tour="qcode-export-csv"

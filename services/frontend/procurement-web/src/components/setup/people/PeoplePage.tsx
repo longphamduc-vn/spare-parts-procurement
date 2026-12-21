@@ -15,6 +15,7 @@ import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import { FindInput } from '../../common/FindInput';
 import { FilterChips } from '../../common/FilterChips';
+import { HierarchyToolbar, useTableHierarchy, type HierarchyLevelOption } from '../../common/HierarchyPopover';
 import { SelectionBar, selectionButton } from '../../common/SelectionBar';
 import { ReadOnlyNotice } from '../../common/Tabs';
 import { buttonClass } from '../../common/Drawer';
@@ -26,7 +27,7 @@ import { useReportUnsaved } from '../unsavedChanges';
 import { lineAsPerson, nodeText, type OrgIndex } from './peopleDraft';
 import { PEOPLE_CHIPS, peopleCsvRows, sourceLabel, type PeopleCsvLabels } from './peopleModel';
 import { mergeSheetOptionsFromColumns } from '../../common/ImportDialog';
-import { PEOPLE_IMPORT_COLUMNS, PEOPLE_IMPORT_KEYS, PEOPLE_TEMPLATE, peopleTemplateFile } from './peopleImportFormat';
+import { PEOPLE_IMPORT_COLUMNS, PEOPLE_IMPORT_KEYS, peopleTemplateFile } from './peopleImportFormat';
 import { PeopleEmsModal } from './PeopleEmsModal';
 import { PeopleGrid } from './PeopleGrid';
 import { dutyLabel } from './peopleCells';
@@ -115,13 +116,33 @@ const PeopleActions: React.FC<ToolbarProps> = ({ editor, canEdit, onExport, onDi
   );
 };
 
-/** Chips by role, "No process" and "No team" over the people. */
-const PeopleChips: React.FC<{ editor: PeopleEditor }> = ({ editor }) => {
+export const PEOPLE_HIERARCHY_LEVELS = ['team', 'part', 'role', 'process'] as const;
+export type PeopleHierarchyLevel = (typeof PEOPLE_HIERARCHY_LEVELS)[number];
+
+/** Chips by role, "No process" and "No team" over the people, plus optional Hierarchy + Table | Tree. */
+const PeopleChips: React.FC<{
+  editor: PeopleEditor;
+  hierarchy: ReturnType<typeof useTableHierarchy<PeopleHierarchyLevel>>;
+}> = ({ editor, hierarchy }) => {
   const { t } = useLanguage();
   const label = (id: (typeof PEOPLE_CHIPS)[number]) => (isRole(id) ? t(`setup.people.chip.${id}`, personnelRoleLabel(id)) : isFunction(id) ? t(`setup.people.duty.${id}`) : t(`setup.people.chip.${id}`));
+  const levels: HierarchyLevelOption<PeopleHierarchyLevel>[] = [
+    { id: 'team', label: t('setup.people.edit.col.place', 'Team'), hidden: Boolean(editor.filter.scope.team) },
+    { id: 'part', label: 'Part' },
+    { id: 'role', label: t('setup.people.col.role', 'Role') },
+    { id: 'process', label: t('setup.people.col.processes', 'Process'), hidden: Boolean(editor.filter.scope.process) },
+  ];
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
       <FilterChips chips={PEOPLE_CHIPS.map((id) => ({ id, label: label(id), count: editor.counts[id] }))} active={editor.chip} onChange={editor.setChip} ariaLabel={t('setup.filters')} />
+      <HierarchyToolbar
+        levels={levels}
+        config={hierarchy.config}
+        onChange={hierarchy.setConfig}
+        onReset={hierarchy.resetConfig}
+        view={hierarchy.view}
+        onViewChange={hierarchy.setView}
+      />
     </div>
   );
 };
@@ -146,6 +167,15 @@ const Selected: React.FC<{ editor: PeopleEditor; onExport: () => void }> = ({ ed
   );
 };
 
+/** Tree grouping of the people; a level the scope filter already fixes is left out. */
+function usePeopleHierarchy(scope: { team: string; process: string }) {
+  const hiddenLevels: PeopleHierarchyLevel[] = [
+    ...(scope.team ? (['team'] as const) : []),
+    ...(scope.process ? (['process'] as const) : []),
+  ];
+  return useTableHierarchy<PeopleHierarchyLevel>('setup:people:hierarchy', PEOPLE_HIERARCHY_LEVELS, ['team', 'part'], 'table', hiddenLevels);
+}
+
 /**
  * Settings › People: one row per person, team, part, role, processes, active and notes edited in
  * place. Changes (people added from EMS and deletions too) stay on screen until Save sends them
@@ -156,6 +186,7 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
   const can = usePermissions();
   const editor = usePeopleEditor();
   useReportUnsaved(sections?.active, editor.changes);
+  const hierarchy = usePeopleHierarchy(editor.filter.scope);
   const [dialog, setDialog] = useState<'ems' | 'import' | null>(null);
   const download = useDownloadTable();
   const canEdit = can.editPersonnel;
@@ -187,10 +218,10 @@ export const PeoplePage: React.FC<{ sections?: SectionTabs }> = ({ sections }) =
         <ScopeFilter filter={editor.filter} />
       </Panel>
       <Panel className="overflow-hidden">
-        <PeopleChips editor={editor} />
+        <PeopleChips editor={editor} hierarchy={hierarchy} />
         {editor.loadError && <ProblemBanner text={t('setup.loadFailed', { error: editor.loadError })} onRetry={() => void editor.reload()} />}
         {editor.saveError && <ProblemBanner text={t('setup.people.edit.saveFailed', { error: editor.saveError })} />}
-        <PeopleGrid editor={editor} canEdit={canEdit} emptyText={editor.total ? t('setup.people.noMatch') : t('setup.people.empty')} />
+        <PeopleGrid editor={editor} canEdit={canEdit} hierarchy={hierarchy} emptyText={editor.total ? t('setup.people.noMatch') : t('setup.people.empty')} />
       </Panel>
       {canEdit && selected.size > 0 && <Selected editor={editor} onExport={() => exportRows(shown.filter((p) => selected.has(p.id)))} />}
       {dialog === 'ems' && <PeopleEmsModal org={editor.org} onAdd={editor.addFromEms} onClose={() => setDialog(null)} />}

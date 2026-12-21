@@ -50,6 +50,7 @@ class PartMember:
 class PartGroupView:
     id: int
     name: str
+    category: str
     note: str
     codes: list[PartMember]
     #: Rows, in every process, holding one of its codes.
@@ -145,5 +146,5 @@ async def part_groups(db: AsyncSession) -> list[PartGroupView]:
     types = {gid: n for gid, n in await db.execute(select(EbomReqPartGroup.part_group_id, func.count())
                                                    .group_by(EbomReqPartGroup.part_group_id))}
     groups = await db.scalars(select(PartGroup).order_by(func.lower(PartGroup.name)))
-    return [PartGroupView(g.id, g.name, g.note, members.get(g.id, []), counted.get(g.id, 0), types.get(g.id, 0),
-                          g.updated_at, g.updated_by) for g in groups]
+    return [PartGroupView(g.id, g.name, g.category, g.note, members.get(g.id, []), counted.get(g.id, 0),
+                          types.get(g.id, 0), g.updated_at, g.updated_by) for g in groups]

@@ -43,7 +43,7 @@ export const StageTimeline: React.FC<{ req: RequisitionItem; stages: Stage[]; on
       <div className="flex items-center justify-between mb-1.5">
         <h4 className={labelClass}>{t('progress.timelineTitle', 'Progress')}</h4>
         <button type="button" onClick={onDetails} className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-          {req.processStep ?? '—'} · {lines.length ? lines.join(', ') : '—'} · {req.ebomEmNo ?? 'No EM No'} →
+          {req.processStep ?? '—'} · {lines.length ? lines.join(', ') : '—'} · {req.machineName ?? '—'} →
         </button>
       </div>
       <ol className="grid grid-cols-2 sm:grid-cols-5 gap-1.5" aria-label="Delivery timeline">
@@ -154,7 +154,8 @@ export const RequisitionDetailsTab: React.FC<{ req: RequisitionItem }> = ({ req 
           Machine › Unit › Assembly: <b>{dash(req.machineName)}</b> › {dash(req.ebomUnitCode)} › {dash(req.ebomAssemblyCode)}
         </div>
         <div>
-          EM No: <b className="font-mono">{dash(req.ebomEmNo)}</b>
+          {/* Older requisitions still carry an EM No; new ones take none. */}
+          {req.ebomEmNo && <>EM No: <b className="font-mono">{req.ebomEmNo}</b></>}
           {req.ebomLifespan && <span className="text-slate-500 dark:text-slate-400"> · Lifespan {req.ebomLifespan}</span>}
         </div>
       </Card>

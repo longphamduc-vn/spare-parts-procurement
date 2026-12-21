@@ -6,6 +6,7 @@ import { EmptyState } from '../../common/EmptyState';
 import { ChipStrip, FilterBar } from '../../common/FilterBar';
 import { FilterChips } from '../../common/FilterChips';
 import { FindInput } from '../../common/FindInput';
+import { GenericGroupRow, HierarchyControl, useTableHierarchy, type HierarchyLevelOption, type TableHierarchy } from '../../common/HierarchyPopover';
 import { inputClass } from '../../common/Drawer';
 import { Panel } from '../../common/Panel';
 import { ProcessPicker } from '../../setup/ProcessPicker';
@@ -95,6 +96,66 @@ function useCodeFilters(codes: readonly PartCode[], names: ReadonlyMap<string, s
   return { find, setFind, chip, setChip, counts, rows };
 }
 
+const CODE_HIERARCHY_LEVELS = ['category', 'partGroup', 'substituteGroup', 'process'] as const;
+type CodeHierarchyLevel = (typeof CODE_HIERARCHY_LEVELS)[number];
+
+/** Tree grouping of the codes; the process level is left out while one process is picked. */
+function useCodeHierarchy(process: string) {
+  const { t } = useLanguage();
+  const hierarchy = useTableHierarchy<CodeHierarchyLevel>('ebom:codes:hierarchy', CODE_HIERARCHY_LEVELS, ['category', 'partGroup'], 'table', process ? ['process'] : []);
+  const options: HierarchyLevelOption<CodeHierarchyLevel>[] = [
+    { id: 'category', label: t('ebomParts.codes.col.category', 'Category') },
+    { id: 'partGroup', label: t('ebomParts.codes.col.group', 'Part group') },
+    { id: 'substituteGroup', label: t('ebomParts.codes.col.substitute', 'Substitute group') },
+    { id: 'process', label: 'Process', hidden: Boolean(process) },
+  ];
+  return { hierarchy, options };
+}
+
+/** The code rows, under their group rows when the tree view is on. */
+const CodeRows: React.FC<{
+  rows: readonly PartCode[];
+  hierarchy: TableHierarchy<CodeHierarchyLevel>;
+  options: readonly HierarchyLevelOption<CodeHierarchyLevel>[];
+  names: ReadonlyMap<string, string>;
+  groupsById: ReadonlyMap<string, string>;
+  draft: CodesDraft;
+  ctx: RowCtx;
+}> = ({ rows, hierarchy, options, names, groupsById, draft, ctx }) => {
+  const levelLabel = (lvl: CodeHierarchyLevel) => options.find((o) => o.id === lvl)?.label ?? lvl;
+  const items = hierarchy.buildItems(rows, (c, lvl) => {
+    if (lvl === 'category') return c.catalog_group || '';
+    if (lvl === 'partGroup') return names.get(c.item) ?? '';
+    if (lvl === 'substituteGroup') return c.substitute_group_id ? (groupsById.get(c.substitute_group_id) ?? c.substitute_group_id) : '';
+    return c.processes.join(', ');
+  });
+  return (
+    <>
+      {items.map((item) =>
+        item.kind === 'group' ? (
+          <GenericGroupRow
+            key={item.node.key}
+            node={item.node}
+            collapsed={item.collapsed}
+            colSpan={COLUMNS.length}
+            labelOf={levelLabel}
+            onToggle={hierarchy.toggleGroup}
+          />
+        ) : (
+          <CodeRow
+            key={item.row.item}
+            code={item.row}
+            group={names.get(item.row.item) ?? ''}
+            models={draft.models.get(item.row.item) ?? item.row.models}
+            changed={draft.groups.has(item.row.item) || draft.models.has(item.row.item)}
+            ctx={ctx}
+          />
+        ),
+      )}
+    </>
+  );
+};
+
 /** Every code of the process (process codes and rows), with its part group and models edited in place. */
 export const CodesPanel: React.FC<CodesPanelProps> = ({ process, onProcess, state, draft, onDraft, canEdit, canEditSubstitutes, onSubstitute }) => {
   const { t } = useLanguage();
@@ -104,6 +165,7 @@ export const CodesPanel: React.FC<CodesPanelProps> = ({ process, onProcess, stat
   const filters = useCodeFilters(codes, names);
   const [hint, setHint] = useState('');
   const groupsById = new Map((state.parts?.substitute_groups ?? []).map((g) => [g.id, g.name]));
+  const { hierarchy, options: hierarchyOptions } = useCodeHierarchy(process);
   const ctx: RowCtx = {
     canEdit, canEditSubstitutes, onSubstitute,
     modelChoices: (state.parts?.models ?? []).map((m) => m.model_code),
@@ -121,6 +183,7 @@ export const CodesPanel: React.FC<CodesPanelProps> = ({ process, onProcess, stat
       <Panel className="overflow-hidden">
         <ChipStrip>
           <FilterChips chips={CODE_CHIPS.map((id) => ({ id, label: t(`ebomParts.codes.chip.${id}`), count: filters.counts[id] }))} active={filters.chip} onChange={filters.setChip} ariaLabel={t('setup.filters')} />
+          <HierarchyControl hierarchy={hierarchy} levels={hierarchyOptions} />
         </ChipStrip>
         <datalist id={LIST_ID}>{(state.groups ?? []).map((g) => <option key={g.id} value={g.name} />)}</datalist>
         <div className="overflow-x-auto">
@@ -128,10 +191,7 @@ export const CodesPanel: React.FC<CodesPanelProps> = ({ process, onProcess, stat
             <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomParts.codes.col.${key}`)}</th>)}</tr></thead>
             <tbody className={TBODY}>
               {filters.rows.length === 0 && <EmptyState icon={PackageSearch} colSpan={COLUMNS.length}>{empty}</EmptyState>}
-              {filters.rows.map((c) => (
-                <CodeRow key={c.item} code={c} group={names.get(c.item) ?? ''} models={draft.models.get(c.item) ?? c.models}
-                  changed={draft.groups.has(c.item) || draft.models.has(c.item)} ctx={ctx} />
-              ))}
+              <CodeRows rows={filters.rows} hierarchy={hierarchy} options={hierarchyOptions} names={names} groupsById={groupsById} draft={draft} ctx={ctx} />
             </tbody>
           </table>
         </div>

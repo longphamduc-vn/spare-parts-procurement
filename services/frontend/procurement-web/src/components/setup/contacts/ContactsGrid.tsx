@@ -170,7 +170,7 @@ export const ContactsGrid: React.FC<{ editor: ContactsEditor; canEdit: boolean; 
                           ))}
                         </div>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500 dark:text-slate-400">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-slate-700 dark:text-slate-200 truncate" title={mail || undefined}>{mail || '—'}</td>

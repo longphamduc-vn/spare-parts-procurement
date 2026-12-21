@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { AlarmClock, SkipForward } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
-import { useMasterData } from '../../context/MasterDataContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
   buildHierarchyTree,
@@ -93,7 +92,6 @@ export const SuggestionsTable: React.FC<{
   const { t } = useLanguage();
   const can = usePermissions();
   const { ruleById, teamName, leadTimeFor, openReqsByCode, rulesByCode, groupByCode, cartCountByCode, customNames } = useReplenishment();
-  const { emIndex, lines } = useMasterData();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.s.ruleId));
 
@@ -109,8 +107,6 @@ export const SuggestionsTable: React.FC<{
     if (!grouped || (levels && levels.length === 0)) return rows.map((row) => ({ kind: 'row' as const, row }));
     const ctx = {
       teamName,
-      emIndex,
-      lines,
       anyProcessLabel: t('suggestions.anyProcess'),
       unassignedLabel: '—',
     };
@@ -121,7 +117,7 @@ export const SuggestionsTable: React.FC<{
       levels,
     );
     return flattenHierarchy(tree, collapsed);
-  }, [grouped, levels, rows, ruleById, teamName, emIndex, lines, t, collapsed]);
+  }, [grouped, levels, rows, ruleById, teamName, t, collapsed]);
 
   return (
     <div className="overflow-x-auto">

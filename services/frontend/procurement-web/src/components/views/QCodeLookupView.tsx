@@ -121,6 +121,16 @@ export const QCodeLookupView: React.FC = () => {
     addGroupToSearch: addCodesToSearch,
   };
 
+  const lastSynced = useMemo(() => {
+    let latest: string | null = null;
+    for (const item of pageItems) {
+      const st = statusByCode[item.item_code];
+      const ts = st?.checked_at || st?.detail_checked_at || st?.stock_checked_at || st?.price_checked_at;
+      if (ts && (!latest || ts > latest)) latest = ts;
+    }
+    return latest;
+  }, [pageItems, statusByCode]);
+
   return (
     <DrawingCompareProvider>
       <div className="space-y-4 w-full max-w-full overflow-hidden">
@@ -130,6 +140,7 @@ export const QCodeLookupView: React.FC = () => {
           loading={emsData.apiLoading}
           onReset={results.isFilterActive ? results.resetFilters : undefined}
           ems={ssoMode ? emsData : undefined}
+          lastSynced={lastSynced}
           selectedCount={selected.size}
           refreshDisabled={selected.size === 0 && pageItems.length === 0}
           onRefresh={() => void emsData.refreshDetails(selected.size > 0 ? [...selected] : pageItems.map((i) => i.item_code))}

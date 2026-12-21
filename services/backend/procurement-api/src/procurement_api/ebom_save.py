@@ -246,7 +246,7 @@ def _check_families(state: _State, change: ProcessChange, problems: Problems) ->
         families.setdefault(family, item)
 
 
-async def _status_warnings(db: AsyncSession, codes: set[str]) -> list[Values]:
+async def status_warnings(db: AsyncSession, codes: set[str]) -> list[Values]:
     if not codes:
         return []
     stmt = select(ItemStatus).where(ItemStatus.item.in_(sorted(codes)))
@@ -260,7 +260,7 @@ async def _status_warnings(db: AsyncSession, codes: set[str]) -> list[Values]:
 
 
 async def _warnings(db: AsyncSession, state: _State, change: ProcessChange) -> list[Values]:
-    out = await _status_warnings(db, {r.item for r in change.rows} | {i.item for i in change.items})
+    out = await status_warnings(db, {r.item for r in change.rows} | {i.item for i in change.items})
     rows = [RowRef(t, i) for t, i in set(state.rows) - set(change.row_deletes)] + \
         [RowRef(r.target_code, r.item) for r in change.rows if (r.target_code, r.item) not in state.rows]
     touched = [RowRef(r.target_code, r.item) for r in change.rows]

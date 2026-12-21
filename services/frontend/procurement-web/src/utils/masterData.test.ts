@@ -78,22 +78,17 @@ describe('linked options', () => {
 
 describe('linkIssues', () => {
   it('accepts a purchase line that follows the links', () => {
-    expect(linkIssues({ team: 'A', processStep: 'PA', lines: ['#201'], emNo: 'fabmtl21101101' }, master, index)).toEqual([]);
+    expect(linkIssues({ team: 'A', processStep: 'PA', lines: ['#201'] }, master)).toEqual([]);
   });
 
   it('reports every broken link', () => {
-    const issues = linkIssues({ team: 'A', processStep: 'PE', lines: ['#202', '#999'], emNo: 'FABMTL21101101' }, master, index);
+    const issues = linkIssues({ team: 'A', processStep: 'PE', lines: ['#202', '#999'] }, master);
     expect(issues).toEqual([
       'Team A does not handle PE',
       '#202 is not a line of Team A',
       '#999 is not in Settings',
-      'EM No FABMTL21101101 is on PA, not PE',
-      'EM No FABMTL21101101 is on #201, not a selected line',
     ]);
-    expect(linkIssues({ processStep: 'OLD', emNo: 'NOPE' }, master, index)).toEqual([
-      'Process OLD is inactive',
-      'EM No NOPE is not in the EM No master',
-    ]);
+    expect(linkIssues({ processStep: 'OLD' }, master)).toEqual(['Process OLD is inactive']);
   });
 });
 
@@ -201,7 +196,7 @@ describe('any process and equipment', () => {
   it('matches every line and EM No of the team for "any process"', () => {
     expect(teamLines(master, 'A', ANY_PROCESS).map((l) => l.id)).toEqual(['#201']);
     expect(emNoOptions(master.emNos, { process: ANY_PROCESS })).toHaveLength(3);
-    expect(linkProblems({ team: 'A', processStep: ANY_PROCESS, lines: ['#201'], emNo: 'FABMTL21101102' }, master, index)).toEqual([]);
+    expect(linkProblems({ team: 'A', processStep: ANY_PROCESS, lines: ['#201'] }, master)).toEqual([]);
   });
 
   it('narrows machine > unit > assembly and records the first machine, first selected line first', () => {

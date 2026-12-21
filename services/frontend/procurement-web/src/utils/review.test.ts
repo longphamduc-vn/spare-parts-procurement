@@ -57,11 +57,11 @@ describe('the full review: LEC -> leader -> requestor confirms -> cost team -> L
   });
 
   it('loops back when the leader asks for changes: requestor corrects, LEC checks and reports again', () => {
-    let r = ok(applyReview(req({ status: 'UNDER_REVIEW', reviewStage: 'LEADER' }), 'LEADER_DECISION', { outcome: 'CHANGES', onBehalfOf: 'Leader', note: 'Use EM No of head 2', fields: ['emNo'] }, lec, env()));
+    let r = ok(applyReview(req({ status: 'UNDER_REVIEW', reviewStage: 'LEADER' }), 'LEADER_DECISION', { outcome: 'CHANGES', onBehalfOf: 'Leader', note: 'Use the machine of head 2', fields: ['emNo'] }, lec, env()));
     expect(r).toMatchObject({ status: 'FEEDBACK_PENDING', reviewStage: 'LEADER', infoRequestedFields: ['emNo'] });
     expect(reviewPosition(r)).toBe('Waiting for requestor (leader review)');
-    expect(last(r.feedbacks)).toMatchObject({ actionTaken: 'REQUEST_INFO', message: 'Leader asks for changes: Use EM No of head 2' });
-    r = ok(applyReview(r, 'RESUBMIT', { changes: { ebomEmNo: 'F1POL20101 0102' } }, engineer, env()));
+    expect(last(r.feedbacks)).toMatchObject({ actionTaken: 'REQUEST_INFO', message: 'Leader asks for changes: Use the machine of head 2' });
+    r = ok(applyReview(r, 'RESUBMIT', { changes: { machineName: 'HEAD-2' } }, engineer, env()));
     expect(r).toMatchObject({ status: 'UNDER_REVIEW', reviewStage: 'LEADER', revision: 2 });
     expect(allowedActions(r, lec)).toContain('LEADER_DECISION');
   });
@@ -144,9 +144,9 @@ describe('rules', () => {
   });
 
   it('runs validation before a resubmission', () => {
-    const asked = ok(applyReview(req(), 'REQUEST_INFO', { note: 'Check EM No', fields: [] }, lec, env()));
-    const r = applyReview(asked, 'RESUBMIT', { changes: { ebomEmNo: 'BAD' } }, engineer, env(T0, { validate: () => ['EM No must be 14 letters or digits'] }));
-    expect(r).toEqual({ ok: false, error: 'Fix before resubmitting: EM No must be 14 letters or digits' });
+    const asked = ok(applyReview(req(), 'REQUEST_INFO', { note: 'Check the machine', fields: [] }, lec, env()));
+    const r = applyReview(asked, 'RESUBMIT', { changes: { machineName: 'BAD' } }, engineer, env(T0, { validate: () => ['Machine is not in the EM No master'] }));
+    expect(r).toEqual({ ok: false, error: 'Fix before resubmitting: Machine is not in the EM No master' });
   });
 
   it('checks the approval limit at the final LEC confirmation', () => {

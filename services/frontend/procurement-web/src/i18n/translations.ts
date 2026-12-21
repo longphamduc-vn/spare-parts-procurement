@@ -19,6 +19,7 @@ import { groups } from './locales/groups';
 import { importer } from './locales/importer';
 import { ruleImport } from './locales/ruleImport';
 import { substituteImport } from './locales/substituteImport';
+import { assistant } from './locales/assistant';
 import { rules } from './locales/rules';
 import { quoteOnly } from './locales/quoteOnly';
 import { purchasePrep } from './locales/purchasePrep';
@@ -72,6 +73,7 @@ export const translations = {
     importer: importer.en,
     ruleImport: ruleImport.en,
     substituteImport: substituteImport.en,
+    assistant: assistant.en,
     rules: rules.en,
     quoteOnly: quoteOnly.en,
     purchasePrep: purchasePrep.en,
@@ -124,6 +126,7 @@ export const translations = {
     importer: importer.vi,
     ruleImport: ruleImport.vi,
     substituteImport: substituteImport.vi,
+    assistant: assistant.vi,
     rules: rules.vi,
     quoteOnly: quoteOnly.vi,
     purchasePrep: purchasePrep.vi,

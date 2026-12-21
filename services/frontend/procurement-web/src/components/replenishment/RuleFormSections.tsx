@@ -7,7 +7,7 @@ import { useMasterData } from '../../context/MasterDataContext';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { lookupQCode } from '../../data/nexacroItems';
 import { mergeCustomName, type evaluateRule } from '../../utils/replenishment';
-import { equipmentOptions, normalizeEmNo } from '../../utils/masterData';
+import { equipmentOptions } from '../../utils/masterData';
 import type { MinStockMode, ReplenishmentRule } from '../../types/replenishment';
 import type { RuleForm, SetRuleForm } from './ruleForm';
 
@@ -214,30 +214,13 @@ export const RuleDetailsSection: React.FC<{
   /** Set for a single code: warns when the quantity is not a multiple of it. */
   moq: number | null;
 }> = ({ form, set, owners, moq }) => {
-  const { demandReasons, emNoList } = useProcurement();
-  const { emIndex, emNoOptions, lines } = useMasterData();
+  const { demandReasons } = useProcurement();
+  const { emNoOptions, lines } = useMasterData();
   const { t } = useLanguage();
 
   const records = emNoOptions({ process: form.processStep });
   const eqOpts = equipmentOptions(records, { machine: form.machineName || undefined, unit: form.ebomUnit || undefined });
   const modelOptions = [...new Set(lines.flatMap((l) => l.models ?? []))].sort((a, b) => a.localeCompare(b));
-
-  const onEmNoChange = (raw: string) => {
-    const val = raw.toUpperCase();
-    const rec = val.trim() ? emIndex.get(normalizeEmNo(val)) : undefined;
-    if (rec) {
-      const lineCfg = lines.find((l) => l.id === rec.line || l.id.endsWith(rec.line));
-      set({
-        emNo: val,
-        machineName: rec.machine || form.machineName,
-        ebomUnit: rec.unit || form.ebomUnit,
-        ebomAssembly: rec.assembly || form.ebomAssembly,
-        modelProduction: form.modelProduction || lineCfg?.models?.join(', ') || '',
-      });
-    } else {
-      set({ emNo: val });
-    }
-  };
 
   return (
     <section className="grid grid-cols-2 gap-3">
@@ -253,22 +236,6 @@ export const RuleDetailsSection: React.FC<{
             </option>
           ))}
         </select>
-      </Field>
-      <Field label="Machine / EM No">
-        <input
-          list="rule-em-no-list"
-          value={form.emNo}
-          onChange={(e) => onEmNoChange(e.target.value)}
-          placeholder="Optional"
-          className={`${inputClass} font-mono`}
-        />
-        <datalist id="rule-em-no-list">
-          {emNoList.slice(0, 500).map((r) => (
-            <option key={r.id} value={r.emNo}>
-              {r.machine} · {r.line}
-            </option>
-          ))}
-        </datalist>
       </Field>
       <Field label={t('suggestions.hierarchy.modelProduction')}>
         <input

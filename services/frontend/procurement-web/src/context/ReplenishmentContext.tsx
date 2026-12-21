@@ -356,7 +356,6 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
           demandType,
           purchaseReason,
           priority: e.fields?.priority ?? purchaseReasonOf(purchaseReason)?.priority ?? reason?.priority,
-          emNo: e.fields?.emNo ?? rule?.emNo,
           addedBy: currentUser.employeeId,
           addedAt: now,
         });
@@ -462,7 +461,6 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             machineLines: lines.length ? lines : undefined,
             ebomUnitCode: line.ebomUnit,
             ebomAssemblyCode: line.ebomAssembly,
-            ebomEmNo: line.emNo,
             targetDeliveryDate: line.neededBy,
             problemDescription: line.problemDescription,
             currentSituation: line.currentSituation,

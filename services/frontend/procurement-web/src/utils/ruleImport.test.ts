@@ -71,6 +71,17 @@ describe('previewRuleImport', () => {
     expect(p.rows[0].rule).toMatchObject({ team: 'TEAM_2', processStep: 'PE', demandType: undefined });
   });
 
+  it('takes no EM No: an old file\'s column is ignored, an updated rule drops its old one, export leaves it out', () => {
+    // A rule stored before EM No was dropped may still carry one.
+    const old = { id: 'rB', itemCode: 'B', team: 'TEAM_2', processStep: 'PE', emNo: 'MCH0000001', orderQty: 1, ownerId: 'EMP-1', ownerName: 'x', createdAt: '2026-01-01', updatedAt: '' };
+    const existing: ReplenishmentRule[] = [old];
+    const p = preview(['A\t\t\t\t3\t\t1\tMCH0000009\t\t\t\t', 'B\t\t\t\t3\t\t1\tMCH0000009\t\t\t\t'], ctx({ existingRules: existing }));
+    expect(p.rows.map((r) => r.status)).toEqual(['NEW', 'UPDATE']);
+    expect(p.rows.every((r) => r.rule && !('emNo' in r.rule))).toBe(true);
+    expect(RULE_TEMPLATE_LAYOUT.map((c) => c.title)).not.toContain('EM No');
+    expect(exportRulesTable(existing)[0]).not.toContain('EM No');
+  });
+
   it('reports row errors without stopping the other rows', () => {
     const p = preview([
       'NOPE\t\t\t\t5\t\t\t\t\t\t\t\t',

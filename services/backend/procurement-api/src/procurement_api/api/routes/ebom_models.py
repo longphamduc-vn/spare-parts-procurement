@@ -150,6 +150,7 @@ class PartMemberOut(_Out):
 class PartGroupOut(_Out):
     id: int
     name: str
+    category: str
     note: str
     codes: list[PartMemberOut]
     targets: int
@@ -298,6 +299,7 @@ class PartGroupIn(BaseModel):
     #: null: a new group.
     id: int | None = None
     name: str = Field(..., max_length=100)
+    category: str = Field("", max_length=100)
     note: str = Field("", max_length=NOTE)
     updated_at: str | None = None
 
@@ -351,6 +353,19 @@ class PartsSaveIn(_Save):
     substitute_groups: list[SubstituteGroupIn] = Field(default_factory=list, max_length=MAX_ITEMS)
     substitute_group_deletes: list[GroupDeleteIn] = Field(default_factory=list, max_length=MAX_ITEMS)
     row_choices: list[RowChoiceIn] = Field(default_factory=list, max_length=MAX_ITEMS)
+
+
+class ImportLineIn(BaseModel):
+    item: str = Field(..., max_length=CODE)
+    #: Part group name; empty: the code's part group is left as it is.
+    group: str = Field("", max_length=100)
+    #: Category of the part group; empty: as stored, else the EMS catalog group of its first code.
+    category: str = Field("", max_length=100)
+    models: list[str] = Field(default_factory=list, max_length=50)
+
+
+class CodeImportIn(_Save):
+    lines: list[ImportLineIn] = Field(..., min_length=1, max_length=MAX_ITEMS)
 
 
 class UndoIn(BaseModel):

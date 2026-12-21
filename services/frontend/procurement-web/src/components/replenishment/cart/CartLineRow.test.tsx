@@ -22,7 +22,7 @@ const check: LineCheck = {
   level: 'BLOCK',
   issues: [
     { level: 'BLOCK', field: 'demandType', message: 'Demand type is required', key: 'purchasePrep.issue.reasonRequired' },
-    { level: 'BLOCK', field: 'emNo', message: 'EM No is required', key: 'purchasePrep.issue.emNoRequired' },
+    { level: 'BLOCK', field: 'lines', message: 'Select at least one line', key: 'purchasePrep.issue.linesRequired' },
     { level: 'WARN', field: 'item', message: 'No price: LEC requests a quotation before the monthly appraisal', key: 'purchasePrep.issue.noPrice' },
   ],
 };

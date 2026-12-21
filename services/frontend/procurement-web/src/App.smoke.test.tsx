@@ -6,6 +6,19 @@ import { NEXACRO_ITEMS_DB } from './data/nexacroItems';
 import replenishmentFixture from './test/fixtures/replenishment.json';
 
 /** The sidebar entry with this label (the same words may appear elsewhere on the page). */
+/** The rules list starts from the header's team and process: show every rule. */
+async function showAllRules(): Promise<void> {
+  fireEvent.click(await screen.findByRole('tab', { name: /Rules/ }));
+  fireEvent.change(await screen.findByLabelText('Filter by team'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Filter by process'), { target: { value: '' } });
+}
+
+/** The Import item of the Spreadsheet menu. */
+async function openImport(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Spreadsheet' }, { timeout: 5000 }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Import' }));
+}
+
 function nav(label: string): Promise<HTMLElement> {
   return waitFor(() => {
     const hit = screen.getAllByRole('navigation').flatMap((n) => within(n).queryAllByText(label, { exact: true }));
@@ -122,13 +135,13 @@ describe('purchase registration flow', () => {
     fireEvent.change(screen.getByLabelText('Bulk usage end'), { target: { value: '2027-03-31' } });
     // The remaining registration fields, in bulk too.
     fireEvent.click(screen.getByText(/More fields/));
-    // Process, line and EM No come from Settings; the EM No is on #201 / PA in the master.
+    // Process, line and machine come from Settings; machine CLEAN is on #201 / PA in the master.
     expect(screen.queryByRole('button', { name: 'PE', pressed: false })).toBeNull();
     expect(screen.getByRole('button', { name: 'Any process', pressed: false })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'PA', pressed: false }));
     fireEvent.click(screen.getByRole('button', { name: '#201', pressed: false }));
-    fireEvent.change(screen.getByLabelText('EM No (14 chars) *'), { target: { value: 'fabmtl21101101' } });
-    expect(screen.getByText((_, el) => el?.textContent === '#201 · PA · CLEAN › LOADING › BUFFER STAGE 1-1')).toBeTruthy();
+    expect(screen.queryByLabelText(/EM No/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Machine'), { target: { value: 'CLEAN' } });
     fireEvent.change(screen.getByLabelText('Bulk problem description'), { target: { value: 'Vacuum leak on bonding head' } });
     fireEvent.change(screen.getByLabelText('Bulk line status'), { target: { value: 'Line running, 2 EA buffer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
@@ -136,8 +149,8 @@ describe('purchase registration flow', () => {
       const cart = JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]');
       expect(
         cart.every(
-          (l: { demandType?: string; purchaseReason?: string; usageStart?: string; emNo?: string; machineLines?: string[]; processStep?: string }) =>
-            l.demandType === 'MP' && l.purchaseReason === 'DEGRADED' && l.usageStart === '2027-03-01' && l.emNo === 'FABMTL21101101' &&
+          (l: { demandType?: string; purchaseReason?: string; usageStart?: string; machineName?: string; machineLines?: string[]; processStep?: string }) =>
+            l.demandType === 'MP' && l.purchaseReason === 'DEGRADED' && l.usageStart === '2027-03-01' && l.machineName === 'CLEAN' &&
             l.processStep === 'PA' && l.machineLines?.includes('#201'),
         ),
       ).toBe(true);
@@ -157,11 +170,11 @@ describe('purchase registration flow', () => {
     // The same code can be bought again by another team for another process.
     fireEvent.click(screen.getByLabelText('Duplicate QCAD08935'));
     await waitFor(() => expect(JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]')).toHaveLength(3));
-    expect(screen.getAllByText('Another line in prep has the same team, process and EM No').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Another line in prep has the same code, team and process').length).toBeGreaterThan(0);
     // A line's team is the requestor's own team (no per-line team): the copy is removed again.
     fireEvent.click(screen.getAllByLabelText('Remove QCAD08935')[1]);
     await waitFor(() => expect(JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]')).toHaveLength(2));
-    expect(screen.queryByText('Another line in prep has the same team, process and EM No')).toBeNull();
+    expect(screen.queryByText('Another line in prep has the same code, team and process')).toBeNull();
 
     // Submit both lines and confirm.
     const create = screen.getByRole('button', { name: /^Create \d+ requisition/ });
@@ -202,7 +215,7 @@ describe('purchase registration flow', () => {
     localStorage.setItem('ops_procurement_replenishment_rules_v2', JSON.stringify(replenishmentFixture.rules));
     render(<App />);
     fireEvent.click(await nav('Suggestions'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Rules/ }));
+    await showAllRules();
     fireEvent.click(await screen.findByLabelText(/^Select QDAC77617 /, {}, { timeout: 5000 }));
     let bar = screen.getByRole('toolbar', { name: '1 selected' });
     expect(within(bar).getByRole('button', { name: /Pause/ })).toBeTruthy();
@@ -223,7 +236,7 @@ describe('purchase registration flow', () => {
     render(<App />);
     fireEvent.click(await nav('Suggestions'));
     fireEvent.click(await screen.findByRole('tab', { name: /Rules/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /^Import$/ }, { timeout: 5000 }));
+    await openImport();
     // Older files use the column keys; the template now has readable titles. Both import.
     const text = screen.getByLabelText('Pasted table');
     fireEvent.change(text, { target: { value: 'qcode\tteam\tProcess\tMin stock\tlead_time_days\nQCAC06726\tTEAM_2\tPA\t10\t21\nNOPE\tTEAM_2\tPA\t5\t' } });
@@ -242,7 +255,9 @@ describe('purchase registration flow', () => {
     // LEC: rules are read-only, substitute groups are editable.
     fireEvent.change(screen.getByDisplayValue('Engineer'), { target: { value: 'LEC' } });
     await screen.findByText(/Rules are maintained by engineers/);
-    expect(screen.queryByRole('button', { name: /^Import$/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Spreadsheet' }));
+    expect(screen.queryByRole('menuitem', { name: 'Import' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Spreadsheet' }));
     expect(screen.queryByTitle('Purchase prep')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: /Substitute groups/ }));
     expect(await screen.findByRole('button', { name: /New group/ })).toBeTruthy();
@@ -250,7 +265,7 @@ describe('purchase registration flow', () => {
     // LEC imports a list of interchangeable codes: one row per group.
     const grouped = new Set(replenishmentFixture.groups.flatMap((g) => g.codes));
     const [a, b] = Object.keys(NEXACRO_ITEMS_DB).filter((c) => !grouped.has(c));
-    fireEvent.click(screen.getByRole('button', { name: /^Import$/ }));
+    await openImport();
     fireEvent.change(screen.getByLabelText('Pasted table'), { target: { value: `${a}\t${b}\n${a}\tNOPE` } });
     fireEvent.click(screen.getByText('Check rows'));
     expect(screen.getByText('Groups that can be imported: 1 of 2')).toBeTruthy();
@@ -275,7 +290,7 @@ describe('purchase registration flow', () => {
     fireEvent.click(await nav('Registration'));
     expect(await screen.findByLabelText('Quantity for QCAD08935', {}, { timeout: 5000 })).toBeTruthy();
     fireEvent.click(await nav('Suggestions'));
-    fireEvent.click(await screen.findByRole('tab', { name: /Rules/ }));
+    await showAllRules();
     expect(await screen.findByLabelText(/Select QCAC06726/)).toBeTruthy();
   }, 20000);
 
@@ -296,7 +311,7 @@ describe('purchase registration flow', () => {
     const drawer = await screen.findByRole('dialog');
     expect(within(drawer).getAllByText(code).length).toBeGreaterThan(0);
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(await screen.findByRole('tab', { name: /Rules/ }));
+    await showAllRules();
     expect((await screen.findAllByLabelText(/^Select Q/)).length).toBeGreaterThan(10);
     // A rule's row opens the same item detail as Part lookup and Suggestions.
     const ruleRow = screen.getAllByLabelText(/^Details of Q/)[0];

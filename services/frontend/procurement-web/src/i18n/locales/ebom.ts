@@ -178,6 +178,8 @@ export const ebom = {
       PRIMARY_NOT_MEMBER: '{{key}}: the primary code is not in the group.',
       SUBSTITUTE_CODE_TAKEN: '{{key}}: the code is in another substitute group.',
       SUBSTITUTE_MERGE_NEEDED: '{{key}}: the codes are in several groups; merge them first.',
+      CATEGORY_CONFLICT: '{{key}}: its part group is given two categories.',
+      ALREADY_COVERED: '{{key}}: a substitute of it is already a code of the process; it is not added again.',
       MODEL_ON_NO_LINE: 'Models planned on no line: {{key}}',
     },
     error: {
@@ -376,6 +378,8 @@ export const ebom = {
       PRIMARY_NOT_MEMBER: '{{key}}: mã chính không thuộc nhóm.',
       SUBSTITUTE_CODE_TAKEN: '{{key}}: mã đã thuộc nhóm thay thế khác.',
       SUBSTITUTE_MERGE_NEEDED: '{{key}}: các mã thuộc nhiều nhóm; gộp nhóm trước.',
+      CATEGORY_CONFLICT: '{{key}}: nhóm phụ tùng của mã có hai category.',
+      ALREADY_COVERED: '{{key}}: mã thay thế của nó đã là mã của công đoạn; không thêm lại.',
       MODEL_ON_NO_LINE: 'Model không có kế hoạch trên line nào: {{key}}',
     },
     error: {

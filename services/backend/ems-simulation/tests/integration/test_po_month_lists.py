@@ -73,7 +73,8 @@ async def test_a_month_holds_every_case_of_the_tracking(client: AsyncClient) -> 
 
 async def test_no_date_lies_after_today(client: AsyncClient) -> None:
     rows = await _prv_detail(client, "20261201", "20261231")
-    for r in rows:
+    # Only the generated lines follow the pinned day; PRVs created in the database carry the real clock.
+    for r in (r for r in rows if r["workOrder"].startswith("WO-S")):
         for col in ("requestDate", "poDate", "receivingDate"):
             assert r[col][:8] <= TODAY.strftime("%Y%m%d")
 

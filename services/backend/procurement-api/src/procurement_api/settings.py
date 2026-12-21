@@ -10,8 +10,9 @@ import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TypeVar
+from urllib.parse import urlsplit
 
-from ems_auth.config import EmsAuthConfig, simulator_hosts
+from ems_auth.config import SIMULATOR_HOSTS, EmsAuthConfig, simulator_hosts
 
 _TRUE = {"1", "true", "yes", "on"}
 N = TypeVar("N", int, float)
@@ -92,6 +93,19 @@ class OpsflowSettings:
 
 
 @dataclass(frozen=True)
+class LlmSettings:
+    """The company LLM chat service (procurement_api.llm_chat). Empty url: the assistant is off."""
+
+    url: str = ""
+    model: str = ""
+    timeout_seconds: float = 60.0
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.url and self.model)
+
+
+@dataclass(frozen=True)
 class Settings:
     env: str = "development"
     database_url: str = "sqlite+aiosqlite:///procurement.db"
@@ -101,6 +115,7 @@ class Settings:
     api_keys: dict[str, ApiConsumer] = field(default_factory=dict)
     auth: AuthSettings = field(default_factory=AuthSettings)
     opsflow: OpsflowSettings = field(default_factory=OpsflowSettings)
+    llm: LlmSettings = field(default_factory=LlmSettings)
     # Login names (ds_UserInfo.ssoId, lower case) that are always ADMIN and may grant ADMIN.
     super_admins: tuple[str, ...] = ()
     # Role of a user nobody has granted a role to.
@@ -206,6 +221,18 @@ def _default_role() -> str:
     return default_role
 
 
+def _load_llm(env: str) -> LlmSettings:
+    url = (_env("PROCUREMENT_API_LLM_URL", "") or "").strip()
+    if env == "production" and (urlsplit(url).hostname or "").lower() in SIMULATOR_HOSTS:
+        raise ValueError("PROCUREMENT_API_LLM_URL points at ems-simulation, which is refused with "
+                         "PROCUREMENT_API_ENV=production (the company LLM service only).")
+    return LlmSettings(
+        url=url,
+        model=(_env("PROCUREMENT_API_LLM_MODEL", "") or "").strip(),
+        timeout_seconds=max(_number("PROCUREMENT_API_LLM_TIMEOUT", LlmSettings.timeout_seconds), 1.0),
+    )
+
+
 def load_settings() -> Settings:
     """Build settings from the current environment (no caching)."""
     env = (_env("PROCUREMENT_API_ENV", "development") or "development").lower()
@@ -257,6 +284,7 @@ def load_settings() -> Settings:
         mail_domains=tuple(d.lower().lstrip("@") for d in _env_list("MAIL_ALLOWED_DOMAINS")),
         api_keys=keys,
         auth=auth,
+        llm=_load_llm(env),
         opsflow=OpsflowSettings(
             url=(_env("PROCUREMENT_API_OPSFLOW_URL", OpsflowSettings.url)
                  or OpsflowSettings.url).rstrip("/"),

@@ -2,6 +2,7 @@ export const nav = {
   en: {
     ops: 'Operations',
     collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
     groupOverview: 'Overview',
     groupSystem: 'System',
     groupReview: 'Tracking',
@@ -23,6 +24,7 @@ export const nav = {
   vi: {
     ops: 'Vận hành',
     collapseSidebar: 'Thu gọn thanh bên',
+    expandSidebar: 'Mở rộng thanh bên',
     groupOverview: 'Tổng quan',
     groupSystem: 'Hệ thống',
     groupReview: 'Theo dõi',

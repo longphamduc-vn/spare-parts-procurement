@@ -2405,6 +2405,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ebom/processes/{code}/import:
+    post:
+      tags:
+      - EBOM
+      summary: Register codes of a process from a list
+      operationId: import_process_codes_api_v1_ebom_processes__code__import_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeImportIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaveOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/ebom/items:
     get:
       tags:
@@ -2932,6 +2966,48 @@ paths:
                 $ref: '#/components/schemas/ContactsRefreshOut'
         '403':
           description: CONTACT_FORBIDDEN
+      security:
+      - HTTPBearer: []
+  /api/v1/assistant/status:
+    get:
+      tags:
+      - Assistant
+      summary: Whether the assistant is set up
+      operationId: assistant_status_api_v1_assistant_status_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatusOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/assistant/chat:
+    post:
+      tags:
+      - Assistant
+      summary: Ask the company LLM one question
+      operationId: assistant_chat_api_v1_assistant_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
   /api/v1/ops/health:
@@ -3637,6 +3713,19 @@ components:
       required:
       - decision
       title: ApprovalDecision
+    AssistantStatusOut:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+        model:
+          type: string
+          title: Model
+      type: object
+      required:
+      - enabled
+      - model
+      title: AssistantStatusOut
     AuthConfig:
       properties:
         mode:
@@ -4034,6 +4123,52 @@ components:
       - old_value
       - new_value
       title: ChangeOut
+    ChatIn:
+      properties:
+        message:
+          type: string
+          maxLength: 8000
+          minLength: 1
+          title: Message
+      type: object
+      required:
+      - message
+      title: ChatIn
+    ChatOut:
+      properties:
+        answer:
+          type: string
+          title: Answer
+        model:
+          type: string
+          title: Model
+        input_tokens:
+          type: integer
+          title: Input Tokens
+        input_total_tokens:
+          type: integer
+          title: Input Total Tokens
+        output_tokens:
+          type: integer
+          title: Output Tokens
+        response_seconds:
+          type: number
+          title: Response Seconds
+        links:
+          items:
+            type: string
+          type: array
+          title: Links
+      type: object
+      required:
+      - answer
+      - model
+      - input_tokens
+      - input_total_tokens
+      - output_tokens
+      - response_seconds
+      - links
+      title: ChatOut
     CheckOut:
       properties:
         items:
@@ -4051,6 +4186,39 @@ components:
       - items
       - not_found
       title: CheckOut
+    CodeImportIn:
+      properties:
+        reason:
+          type: string
+          enum:
+          - INITIAL
+          - IMPROVEMENT
+          - MODEL_CHANGE
+          - REPLACEMENT
+          - CORRECTION
+          - REMOVED
+          title: Reason
+        note:
+          type: string
+          maxLength: 1000
+          title: Note
+          default: ''
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+        lines:
+          items:
+            $ref: '#/components/schemas/ImportLineIn'
+          type: array
+          maxItems: 5000
+          minItems: 1
+          title: Lines
+      type: object
+      required:
+      - reason
+      - lines
+      title: CodeImportIn
     CodeIn:
       properties:
         item:
@@ -5395,6 +5563,32 @@ components:
       required:
       - ignored
       title: IgnoreIn
+    ImportLineIn:
+      properties:
+        item:
+          type: string
+          maxLength: 50
+          title: Item
+        group:
+          type: string
+          maxLength: 100
+          title: Group
+          default: ''
+        category:
+          type: string
+          maxLength: 100
+          title: Category
+          default: ''
+        models:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          title: Models
+      type: object
+      required:
+      - item
+      title: ImportLineIn
     InputParam:
       properties:
         type:
@@ -6574,6 +6768,11 @@ components:
           type: string
           maxLength: 100
           title: Name
+        category:
+          type: string
+          maxLength: 100
+          title: Category
+          default: ''
         note:
           type: string
           maxLength: 1000
@@ -6596,6 +6795,9 @@ components:
         name:
           type: string
           title: Name
+        category:
+          type: string
+          title: Category
         note:
           type: string
           title: Note
@@ -6621,6 +6823,7 @@ components:
       required:
       - id
       - name
+      - category
       - note
       - codes
       - targets

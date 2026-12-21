@@ -154,9 +154,8 @@ export const CartLineRow: React.FC<{
           <div className="font-semibold truncate">
             {line.processStep ? processChipLabel(line.processStep, t) : '—'} · {lines.length ? (lines.length > 2 ? t('purchasePrep.lineCount', { count: lines.length }) : lines.join(', ')) : t('purchasePrep.noLine')}
           </div>
-          <div className="font-mono text-[10px] text-slate-500 truncate dark:text-slate-400" title={line.machineName}>
-            {line.emNo || t('purchasePrep.noEmNo')}
-            {line.machineName && ` · ${line.machineName}`}
+          <div className="text-[10px] text-slate-500 truncate dark:text-slate-400" title={line.machineName}>
+            {line.machineName ? [line.machineName, line.ebomUnit, line.ebomAssembly].filter(Boolean).join(' › ') : t('purchasePrep.noMachine')}
           </div>
         </td>
         <td className={td}>

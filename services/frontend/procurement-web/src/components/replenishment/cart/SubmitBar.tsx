@@ -61,7 +61,7 @@ const ConfirmLines: React.FC<{ submittable: PurchasePrepItem[] }> = ({ submittab
               {l.quantity} {item?.uom}
             </span>
             <span className="font-semibold">{l.demandType}</span>
-            <span className="font-mono truncate">{l.emNo}</span>
+            <span className="truncate" title={l.machineName}>{l.machineName}</span>
             <span className="text-right font-mono">${((item?.unit_price_sp ?? 0) * l.quantity).toFixed(2)}</span>
           </li>
         );

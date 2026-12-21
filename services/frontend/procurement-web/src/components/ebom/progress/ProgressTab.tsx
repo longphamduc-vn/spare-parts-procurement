@@ -9,6 +9,7 @@ import { inputClass } from '../../common/Drawer';
 import { EmptyState } from '../../common/EmptyState';
 import { FilterBar } from '../../common/FilterBar';
 import { FindInput } from '../../common/FindInput';
+import { GenericGroupRow, HierarchyStrip, useTableHierarchy, type HierarchyLevelOption, type TableHierarchy } from '../../common/HierarchyPopover';
 import { PageToolbar } from '../../common/PageToolbar';
 import { Panel } from '../../common/Panel';
 import type { SectionTabs } from '../../setup/sectionTabs';
@@ -86,6 +87,40 @@ const Footer: React.FC<{ data: ProgressData }> = ({ data }) => {
   return <p className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 font-semibold">{t('ebomProgress.codes', { n: data.codes, open: data.codes_not_placed })}</p>;
 };
 
+const PROGRESS_HIERARCHY_LEVELS = ['line', 'machine', 'unit'] as const;
+type ProgressHierarchyLevel = (typeof PROGRESS_HIERARCHY_LEVELS)[number];
+const HIERARCHY_OPTIONS: HierarchyLevelOption<ProgressHierarchyLevel>[] = [
+  { id: 'line', label: 'Line' },
+  { id: 'machine', label: 'Machine' },
+  { id: 'unit', label: 'Unit' },
+];
+const levelLabel = (lvl: ProgressHierarchyLevel) => HIERARCHY_OPTIONS.find((o) => o.id === lvl)?.label ?? lvl;
+function levelValue(l: ProgressLine, lvl: ProgressHierarchyLevel): string {
+  if (lvl === 'line') return l.line_id || '';
+  if (lvl === 'machine') return l.machine || '';
+  return l.unit || '';
+}
+
+/** The rows, under their group rows when the tree view is on. */
+const ProgressRows: React.FC<{ rows: ProgressLine[]; hierarchy: TableHierarchy<ProgressHierarchyLevel>; onOpen: (l: ProgressLine) => void }> = ({ rows, hierarchy, onOpen }) => (
+  <>
+    {hierarchy.buildItems(rows, levelValue).map((item) =>
+      item.kind === 'group' ? (
+        <GenericGroupRow
+          key={item.node.key}
+          node={item.node}
+          collapsed={item.collapsed}
+          colSpan={COLUMNS.length}
+          labelOf={levelLabel}
+          onToggle={hierarchy.toggleGroup}
+        />
+      ) : (
+        <Row key={item.row.code} line={item.row} onOpen={onOpen} />
+      ),
+    )}
+  </>
+);
+
 /** EBOM › Progress: per machine (or unit), how far the registration got. A click opens Register on it. */
 export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onProcess: (code: string) => void }> = ({ sections, process, onProcess }) => {
   const { t } = useLanguage();
@@ -104,6 +139,8 @@ export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onP
     }
     return true;
   });
+  const hierarchy = useTableHierarchy<ProgressHierarchyLevel>('ebom:progress:hierarchy', PROGRESS_HIERARCHY_LEVELS, ['line', 'machine'], 'table', line ? ['line'] : []);
+  const hierarchyOptions = HIERARCHY_OPTIONS.map((o) => (o.id === 'line' ? { ...o, hidden: Boolean(line) } : o));
   const open = (l: ProgressLine) => navigate(ebomPath('register', { process, target: l.code }));
   const empty = all.loading ? t('common.loading') : t('ebomProgress.empty');
   return (
@@ -112,12 +149,13 @@ export const ProgressTab: React.FC<{ sections: SectionTabs; process: string; onP
       <Filters search={search} onSearch={setSearch} process={process} onProcess={onProcess} level={level} onLevel={setLevel} line={line} onLine={setLine} lines={lines} />
       {all.error && <p role="alert" className="text-rose-600 dark:text-rose-400">{t('ebom.loadFailed', { error: all.error })}</p>}
       <Panel className="overflow-hidden">
+        <HierarchyStrip hierarchy={hierarchy} levels={hierarchyOptions} />
         <div className="overflow-x-auto">
           <table className={`${TABLE} min-w-[1000px]`} aria-label={t('ebom.tab.progress')}>
             <thead className={THEAD}><tr>{COLUMNS.map(([key, width]) => <th key={key} className={`${TH} ${width}`}>{t(`ebomProgress.col.${key}`)}</th>)}</tr></thead>
             <tbody className={TBODY}>
               {rows.length === 0 && <EmptyState icon={Gauge} colSpan={COLUMNS.length}>{empty}</EmptyState>}
-              {rows.map((l) => <Row key={l.code} line={l} onOpen={open} />)}
+              <ProgressRows rows={rows} hierarchy={hierarchy} onOpen={open} />
             </tbody>
           </table>
         </div>

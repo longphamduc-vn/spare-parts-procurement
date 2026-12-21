@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, LayoutGrid, Rows3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { qcodeStatusLabels } from '../../../utils/qcodeStatusLabels';
 import { PAGE_SIZES } from '../../../services/catalogSearch';
@@ -70,26 +70,6 @@ export function QCodeTableHead<F extends string>({
 
 /** Columns of the Part lookup table (for an empty-state row's colSpan). */
 export const QCODE_COLUMNS = 9;
-
-/** Table or large images. */
-export const ViewTypeToggle: React.FC<{ value: 'table' | 'images'; onChange: (v: 'table' | 'images') => void }> = ({ value, onChange }) => {
-  const { t } = useLanguage();
-  return (
-    <span className="ml-auto inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5" role="group" aria-label={t('qcode.grid.viewType', 'View')}>
-      {([['table', Rows3, t('qcode.grid.viewTable', 'Table')], ['images', LayoutGrid, t('qcode.grid.viewImages', 'Large images')]] as const).map(([id, Icon, label]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={value === id}
-          onClick={() => onChange(id)}
-          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold ${value === id ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
-        >
-          <Icon className="w-3.5 h-3.5" /> {label}
-        </button>
-      ))}
-    </span>
-  );
-};
 
 /** Page navigation under the results: rows shown, previous / next, jump to a page, page size. */
 export const Pager: React.FC<{

@@ -98,9 +98,10 @@ export const CodeCell: React.FC<{
   );
 };
 
-/** Custom name (bold) over the EMS description, with the rename button on hover. */
+/** Custom name (bold) over the EMS description, with Maker · Model · Category sub-line and rename button on hover. */
 export const DescriptionCell: React.FC<{ item: NexacroItemInfo; customName?: string; onEditName: () => void }> = ({ item, customName, onEditName }) => {
   const { t } = useLanguage();
+  const meta = [item.maker, item.model, item.catalog_group].filter(Boolean).join(' · ');
   return (
     <td className={td}>
       <div className="flex items-start gap-1 group/name">
@@ -113,6 +114,11 @@ export const DescriptionCell: React.FC<{ item: NexacroItemInfo; customName?: str
           <div className={`line-clamp-2 ${customName ? 'text-slate-500 dark:text-slate-400' : 'text-slate-700 dark:text-slate-300'}`} title={item.description}>
             {item.description}
           </div>
+          {meta && (
+            <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 truncate" title={meta}>
+              {meta}
+            </div>
+          )}
         </div>
         <button
           type="button"

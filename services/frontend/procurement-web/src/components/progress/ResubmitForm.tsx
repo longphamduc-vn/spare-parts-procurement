@@ -4,7 +4,7 @@ import { useProcurement } from '../../context/ProcurementContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { buttonClass, inputClass, labelClass } from '../common/Drawer';
-import { EmNoPicker, FieldIssues, LinePicker, ProcessPicker } from '../replenishment/CartLineDetail';
+import { EquipmentPicker, FieldIssues, LinePicker, ProcessPicker } from '../replenishment/CartLineDetail';
 import { lookupQCode } from '../../data/nexacroItems';
 import type { RequisitionItem, ReviewField } from '../../types/requisition';
 import type { LineIssue } from '../../utils/purchasePrep';
@@ -67,21 +67,14 @@ const PickedFields: React.FC<{ req: RequisitionItem; merged: RequisitionItem; ed
       )}
       {editable.includes('emNo') && (
         <div>
-          <EmNoPicker
+          <EquipmentPicker
             idPrefix="rv"
-            emNo={merged.ebomEmNo}
             process={merged.processStep}
             lines={lines}
-            invalid={of('emNo').some((i) => i.level === 'BLOCK')}
-            onChange={(p) =>
-              set({
-                ebomEmNo: p.emNo,
-                machineName: p.machineName,
-                ebomUnitCode: p.ebomUnit,
-                ebomAssemblyCode: p.ebomAssembly,
-                ...(p.processStep && editable.includes('processStep') ? { processStep: p.processStep } : {}),
-              })
-            }
+            machine={merged.machineName}
+            unit={merged.ebomUnitCode}
+            assembly={merged.ebomAssemblyCode}
+            onChange={(p) => set({ machineName: p.machineName, ebomUnitCode: p.ebomUnit, ebomAssemblyCode: p.ebomAssembly })}
           />
           <FieldIssues issues={of('emNo')} />
         </div>

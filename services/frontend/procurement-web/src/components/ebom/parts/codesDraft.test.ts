@@ -4,7 +4,7 @@ import { info } from '../register/testData';
 import { EMPTY_CODES_DRAFT, codesChanges, draftCount, matchesChip, modelsOnNoLine, setGroup, setModels } from './codesDraft';
 
 const code = (item: string, extra: Partial<PartCode> = {}): PartCode => ({ ...info(item), targets: 0, processes: [], process_code: false, part_updated_at: null, ...extra });
-const group: PartGroup = { id: 7, name: 'Belts', note: '', codes: [], targets: 0, required_types: 0, updated_at: '', updated_by: '' };
+const group: PartGroup = { id: 7, name: 'Belts', category: '', note: '', codes: [], targets: 0, required_types: 0, updated_at: '', updated_by: '' };
 
 describe('codesDraft', () => {
   it('forgets a group or models set back to what is stored (names case-blind)', () => {

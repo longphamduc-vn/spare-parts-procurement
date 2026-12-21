@@ -140,6 +140,16 @@ describe('substitute list import (LEC)', () => {
     expect(out[1].targetId).toBe('g1');
   });
 
+  it('reads the template: a primary code and its substitutes per row, no group name', () => {
+    const rows = [['Primary Q-Code', 'Substitute Q-Codes', 'Direction', 'Note'], ['d', 'E; F', 'ONE_WAY', 'new'], ['C', 'B', '', ''], ['', '', '', '']];
+    const out = previewSubstituteImport(rows, { lookup, groups });
+    expect(out.map((g) => [g.line, g.name, g.status, g.codes, g.primaryCode, g.direction])).toEqual([
+      [2, 'LEC-D', 'NEW', ['D', 'E', 'F'], 'D', 'ONE_WAY'],
+      [3, 'G1', 'UPDATE', ['A', 'B', 'C'], 'C', 'TWO_WAY'],
+    ]);
+    expect(previewSubstituteImport([rows[0], ['A', '', '', '']], { lookup, groups: [] })[0].errors).toContain('A group needs at least two codes');
+  });
+
   it('reads one row per code with a group column, primary and direction', () => {
     const rows = [
       ['substitute_group', 'item_code', 'primary', 'direction'],
@@ -167,17 +177,17 @@ describe('substitute list import (LEC)', () => {
 });
 
 describe('exportGroupsTable', () => {
-  it('writes one row per code in the import template and reads back as the same groups', () => {
-    const group: SubstituteGroup = { id: 'g1', name: 'HOSE', direction: 'ONE_WAY', primaryCode: 'QB', codes: ['QA', 'QB'], note: 'QA ok', createdBy: 'x', updatedAt: '' };
+  it('writes one row per group in the import template and reads back into the same group', () => {
+    const group: SubstituteGroup = { id: 'g1', name: 'HOSE', direction: 'ONE_WAY', primaryCode: 'QB', codes: ['QA', 'QB', 'QC'], note: 'QA ok', createdBy: 'x', updatedAt: '' };
     const table = exportGroupsTable([group]);
     expect(table).toEqual([
-      ['Group', 'Q-Code', 'Primary', 'Direction', 'Note'],
-      ['HOSE', 'QA', '', 'ONE_WAY', 'QA ok'],
-      ['HOSE', 'QB', 'Y', '', ''],
+      ['Primary Q-Code', 'Substitute Q-Codes', 'Direction', 'Note'],
+      ['QB', 'QA, QC', 'ONE_WAY', 'QA ok'],
     ]);
-    const known = (code: string) => (['QA', 'QB'].includes(code) ? item(code) : null);
-    const [read] = previewSubstituteImport(table, { lookup: known, groups: [] });
-    expect(read.lines).toEqual([2, 3]);
-    expect([read.name, read.codes, read.primaryCode, read.direction]).toEqual(['HOSE', ['QA', 'QB'], 'QB', 'ONE_WAY']);
+    const known = (code: string) => (['QA', 'QB', 'QC'].includes(code) ? item(code) : null);
+    const [fresh] = previewSubstituteImport(table, { lookup: known, groups: [] });
+    expect([fresh.line, fresh.name, fresh.codes, fresh.primaryCode, fresh.direction, fresh.note, fresh.status]).toEqual([2, 'LEC-QB', ['QB', 'QA', 'QC'], 'QB', 'ONE_WAY', 'QA ok', 'NEW']);
+    const [again] = previewSubstituteImport(table, { lookup: known, groups: [group] });
+    expect([again.name, again.status, again.targetId]).toEqual(['HOSE', 'UPDATE', 'g1']);
   });
 });

@@ -22,6 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from procurement_api import __version__, call_log
 from procurement_api.api.routes import (
     app_config,
+    assistant,
     auth,
     auth_windows,
     common_items,
@@ -259,6 +260,7 @@ def create_app(
     app.include_router(common_items.router)
     app.include_router(app_config.router)
     app.include_router(contacts.router)
+    app.include_router(assistant.router)
     app.include_router(ops.router)
     app.include_router(ops_actions.router)
     app.include_router(ops_data.router)

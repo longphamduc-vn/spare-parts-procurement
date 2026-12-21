@@ -9,7 +9,7 @@ import { SubstitutePicker } from '../qcode/SubstitutePicker';
 import { InterlockBadges, describeRule } from '../qcode/ItemBadges';
 import { upStatusLabel } from '../../utils/qcodeStatusLabels';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
-import { EquipmentChoice, equipmentOptions, isAnyProcess, matchingEquipment, normalizeEmNo } from '../../utils/masterData';
+import { EquipmentChoice, equipmentOptions, isAnyProcess, matchingEquipment } from '../../utils/masterData';
 import type { Priority } from '../../types/requisition';
 import type { LineRunningStatus, PurchasePrepItem } from '../../types/replenishment';
 import { evaluateMathExpression } from '../../utils/mathEvaluator';
@@ -93,12 +93,12 @@ export const ProcessPicker: React.FC<{
   );
 };
 
-type EquipmentPatch = { emNo?: string; machineName?: string; ebomUnit?: string; ebomAssembly?: string };
+type EquipmentPatch = { machineName?: string; ebomUnit?: string; ebomAssembly?: string };
 
 /**
  * Machine › Unit › Assembly from the EM No master, narrowed to the process and lines.
  * A part is often used on many machines and the requisition cannot list them all, so
- * the line records the first matching machine (first selected line first) and its EM No.
+ * the line records the first matching machine (first selected line first).
  */
 export const EquipmentPicker: React.FC<{
   idPrefix: string;
@@ -115,13 +115,13 @@ export const EquipmentPicker: React.FC<{
   const opts = equipmentOptions(records, { machine, unit });
   const matches = matchingEquipment(records, { machine, unit, assembly }, lines);
 
-  // The line always records one EM No and its own machine / unit / assembly: the first match.
+  // The line records one machine / unit / assembly: the first match.
   const pick = (next: EquipmentChoice) => {
     const first = matchingEquipment(records, next, lines)[0];
     onChange(
       first
-        ? { emNo: first.emNo, machineName: first.machine, ebomUnit: first.unit || undefined, ebomAssembly: first.assembly || undefined }
-        : { emNo: undefined, machineName: next.machine, ebomUnit: next.unit, ebomAssembly: next.assembly },
+        ? { machineName: first.machine, ebomUnit: first.unit || undefined, ebomAssembly: first.assembly || undefined }
+        : { machineName: next.machine, ebomUnit: next.unit, ebomAssembly: next.assembly },
     );
   };
   const withValue = (list: string[], v?: string) => (v && !list.includes(v) ? [...list, v] : list);
@@ -160,78 +160,11 @@ export const EquipmentPicker: React.FC<{
       </div>
       {matches.length > 1 && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          {t('purchasePrep.onMachines', { count: matches.length, lines: usedLines.join(', '), emNo: matches[0].emNo, line: matches[0].line })}
+          {t('purchasePrep.onMachines', { count: matches.length, lines: usedLines.join(', '), line: matches[0].line })}
         </p>
       )}
       {machine && matches.length === 0 && records.length > 0 && (
         <p className="text-[11px] text-amber-700 dark:text-amber-400">{t('purchasePrep.machineNotOnLines', { machine })}</p>
-      )}
-    </div>
-  );
-};
-
-/**
- * EM No from the EM No master (Settings), narrowed to the chosen process and lines.
- * An EM No is only an equipment number; machine / unit / assembly are shown from the master.
- */
-export const EmNoPicker: React.FC<{
-  idPrefix: string;
-  emNo?: string;
-  process?: string;
-  lines: readonly string[];
-  onChange: (patch: { emNo?: string; machineName?: string; ebomUnit?: string; ebomAssembly?: string; processStep?: string; machineLines?: string[] }) => void;
-  invalid?: boolean;
-}> = ({ idPrefix, emNo, process, lines, onChange, invalid }) => {
-  const { emNoOptions, emIndex } = useMasterData();
-  const { t } = useLanguage();
-  const options = useMemo(() => emNoOptions({ process, lines }), [emNoOptions, process, lines]);
-  const rec = emNo ? emIndex.get(normalizeEmNo(emNo)) : undefined;
-
-  const pick = (raw: string) => {
-    const value = raw.toUpperCase().trim();
-    const match = value ? emIndex.get(value) : undefined;
-    if (!match) {
-      onChange({ emNo: value || undefined, machineName: undefined, ebomUnit: undefined, ebomAssembly: undefined });
-      return;
-    }
-    onChange({
-      emNo: match.emNo,
-      machineName: match.machine,
-      ebomUnit: match.unit || undefined,
-      ebomAssembly: match.assembly || undefined,
-      // Fill process and line from the EM No when they are still empty.
-      ...(process ? {} : { processStep: match.process }),
-      ...(lines.length ? {} : { machineLines: [match.line] }),
-    });
-  };
-
-  return (
-    <div className="space-y-1">
-      <label className={labelClass} htmlFor={`${idPrefix}-emno`}>{t('purchasePrep.field.emNo')}</label>
-      <input
-        id={`${idPrefix}-emno`}
-        list={`${idPrefix}-emno-list`}
-        value={emNo ?? ''}
-        onChange={(e) => pick(e.target.value)}
-        placeholder={options.length ? t('purchasePrep.emNoOptions', { count: options.length }) : t('purchasePrep.emNoNone')}
-        aria-invalid={invalid || undefined}
-        className={`${inputClass} font-mono${invalid ? ' border-rose-500 dark:border-rose-500 ring-1 ring-rose-400' : ''}`}
-      />
-      <datalist id={`${idPrefix}-emno-list`}>
-        {options.slice(0, 500).map((r) => (
-          <option key={r.id} value={r.emNo}>
-            {r.line} · {r.process} · {r.machine} · {r.unit} · {r.assembly}
-          </option>
-        ))}
-      </datalist>
-      {rec ? (
-        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-          {rec.line} · {rec.process} · <b className="text-slate-700 dark:text-slate-200">{rec.machine}</b>
-          {rec.unit && ` › ${rec.unit}`}
-          {rec.assembly && ` › ${rec.assembly}`}
-        </div>
-      ) : (
-        emNo && !invalid && <div className="text-[11px] text-amber-700 dark:text-amber-400">{t('purchasePrep.emNoNotInMaster')}</div>
       )}
     </div>
   );
@@ -287,7 +220,6 @@ export const FIELD_ANCHOR: Record<PrepField, string> = {
   urgent: 'urgent-reason',
   processStep: 'process',
   lines: 'lines',
-  emNo: 'emno',
   problemDescription: 'problem',
   currentSituation: 'situation',
   usage: 'ustart',
@@ -419,10 +351,6 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
           assembly={line.ebomAssembly}
           onChange={onChange}
         />
-        <div>
-          <EmNoPicker idPrefix={id} emNo={line.emNo} process={line.processStep} lines={lines} onChange={onChange} invalid={invalid('emNo')} />
-          <FieldIssues issues={of('emNo')} />
-        </div>
       </Section>
 
       {/* C. Reason and schedule */}

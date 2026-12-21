@@ -25,7 +25,7 @@ const reasons = [
 const line = (o: Partial<PurchasePrepItem> = {}): PurchasePrepItem => ({
   id: 'l1', itemCode: 'A', team: 'TEAM_2', quantity: 5, source: 'MANUAL', addedBy: 'EMP-1', addedAt: '', demandType: 'MP',
   usageStart: '2027-01-10', usageEnd: '2027-01-20',
-  processStep: 'PE', machineLines: ['Line #204'], emNo: 'FABMTL21EC0101',
+  processStep: 'PE', machineLines: ['Line #204'],
   problemDescription: 'Vacuum leak on head 1', currentSituation: 'Line running, 2 EA buffer',
   purchaseReason: 'DEGRADED', whyNew: ['NO_STOCK'], ...o,
 });
@@ -36,11 +36,12 @@ describe('checkLine', () => {
     const lookupIn = (lang: 'en' | 'vi', key: string) =>
       key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], translations[lang]);
     const bad = line({
-      quantity: 3.5, urgent: true, demandType: 'XX', purchaseReason: 'XX', processStep: undefined, machineLines: [], emNo: 'SHORT',
+      quantity: 3.5, urgent: true, demandType: 'XX', purchaseReason: 'XX', processStep: undefined, machineLines: [],
       problemDescription: 'x', currentSituation: '', bufferQuantityOnLine: -1, usageStart: '2026-11-01', usageEnd: '2026-10-01',
       neededBy: '2026-11-01', spq: -1, substituteType: 'CUSTOM',
     });
     const issues = [
+      ...checkLine(line(), item(), { ...ctx, ebomRegistered: () => false }).issues,
       ...checkLine(bad, item({ interlock_stop_po: true, unit_price_status_code: 'UP004', transfer_qty: 2, min_order_qty: 4 }), ctx).issues,
       ...checkLine(line({ quantity: 6, spq: 4 }), item({ min_order_qty: 4 }), ctx).issues,
       ...checkLine(line(), null, ctx).issues,
@@ -86,7 +87,7 @@ describe('checkLine', () => {
 
   it('ties each issue to its field and checks formats, dates and packaging', () => {
     const r = checkLine(
-      line({ quantity: 7.5, emNo: 'SHORT', problemDescription: 'leak', usageStart: '2026-11-01', neededBy: '2026-11-20', spq: -1 }),
+      line({ quantity: 7.5, problemDescription: 'leak', usageStart: '2026-11-01', neededBy: '2026-11-20', spq: -1 }),
       item({ min_order_qty: 1 }),
       ctx,
     );
@@ -94,7 +95,6 @@ describe('checkLine', () => {
     expect(blocks).toEqual([
       ['quantity', 'Quantity must be a whole number'],
       ['problemDescription', 'Describe the problem in at least 10 characters'],
-      ['emNo', 'EM No must be 14 letters or digits'],
       ['usage', 'Usage start is in the past'],
       ['neededBy', 'Needed-by date is in the past'],
       ['spq', 'SPQ cannot be negative'],
@@ -119,12 +119,11 @@ describe('checkLine', () => {
     expect(checkLine(line({ substituteType: 'CUSTOM', substituteCode: 'QCAC06726', substituteReason: 'Same spec' }), item(), { ...ctx, lookup }).level).toBe('OK');
   });
 
-  it('requires the full registration fields: process, lines, EM No, problem and line status', () => {
-    const empty = line({ processStep: undefined, machineLines: [], emNo: '', problemDescription: ' ', currentSituation: undefined });
+  it('requires the full registration fields: process, lines, problem and line status', () => {
+    const empty = line({ processStep: undefined, machineLines: [], problemDescription: ' ', currentSituation: undefined });
     expect(checkLine(empty, item(), ctx).issues.map((i) => i.message)).toEqual([
       'Process is required',
       'Select at least one line',
-      'EM No is required',
       'Problem description is required',
       'Line status / buffer stock is required',
     ]);
@@ -135,8 +134,17 @@ describe('checkLine', () => {
     expect(checkLine(line(), item(), otherTeam).level).toBe('OK');
     const twin = line({ id: 'l2' });
     expect(checkLine(line(), item(), { ...ctx, cartLines: [line(), twin] }).issues[0].message).toMatch(/Another line in prep/);
-    const otherEm = line({ id: 'l3', emNo: 'FABMTL21EC0102' });
-    expect(checkLine(line(), item(), { ...ctx, cartLines: [line(), otherEm] }).level).toBe('OK');
+    const otherProcess = line({ id: 'l3', processStep: 'PA' });
+    expect(checkLine(line(), item(), { ...ctx, cartLines: [line(), otherProcess] }).level).toBe('OK');
+  });
+
+  it('only warns when the code is not registered in the equipment parts of the process', () => {
+    const notIn = checkLine(line(), item(), { ...ctx, ebomRegistered: () => false });
+    expect(notIn).toMatchObject({ level: 'WARN', issues: [{ field: 'item', key: 'purchasePrep.issue.notInEbom', vars: { process: 'PE' } }] });
+    expect(checkLine(line(), item(), { ...ctx, ebomRegistered: () => true }).level).toBe('OK');
+    // Unknown (not loaded yet) and "any process" are not checked.
+    expect(checkLine(line(), item(), { ...ctx, ebomRegistered: () => undefined }).level).toBe('OK');
+    expect(checkLine(line({ processStep: ANY_PROCESS }), item(), { ...ctx, ebomRegistered: () => false }).issues.map((i) => i.key)).not.toContain('purchasePrep.issue.notInEbom');
   });
 
   it('reads the single line stored by older carts', () => {
@@ -153,12 +161,12 @@ describe('checkLine', () => {
 });
 
 describe('applyBulkFields', () => {
-  const lines = [line({ id: 'a', itemCode: 'A', emNo: 'OLD' }), line({ id: 'b', itemCode: 'B', emNo: 'KEEP' })];
+  const lines = [line({ id: 'a', itemCode: 'A', machineName: 'OLD' }), line({ id: 'b', itemCode: 'B', machineName: 'KEEP' })];
 
   it('writes only non-empty fields to selected lines, treating empty lists as unchanged', () => {
-    const out = applyBulkFields(lines, new Set(['a']), { emNo: 'NEW', machineLines: [], problemDescription: '' }, reasons);
-    expect(out[0]).toMatchObject({ emNo: 'NEW', machineLines: ['Line #204'], problemDescription: 'Vacuum leak on head 1' });
-    expect(out[1].emNo).toBe('KEEP');
+    const out = applyBulkFields(lines, new Set(['a']), { machineName: 'NEW', machineLines: [], problemDescription: '' }, reasons);
+    expect(out[0]).toMatchObject({ machineName: 'NEW', machineLines: ['Line #204'], problemDescription: 'Vacuum leak on head 1' });
+    expect(out[1].machineName).toBe('KEEP');
     expect(applyBulkFields(lines, new Set(['a']), { machineLines: ['Line #601'] }, reasons)[0].machineLines).toEqual(['Line #601']);
   });
 

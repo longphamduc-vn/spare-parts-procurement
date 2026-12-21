@@ -4,10 +4,12 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { personnelRoleLabel } from '../../../utils/permissions';
 import { EmptyState } from '../../common/EmptyState';
 import { Drawer, buttonClass, labelClass } from '../../common/Drawer';
+import { GenericGroupRow, type useTableHierarchy } from '../../common/HierarchyPopover';
 import { useProcessName } from '../processNames';
 import { nodeText, type PersonLine, type PersonValues } from './peopleDraft';
 import { DutiesCell, InfoCell, NotesCell, PlaceCell, ProcessesCell, RoleCell, dutyLabel } from './peopleCells';
 import type { PeopleEditor } from './usePeopleEditor';
+import type { PeopleHierarchyLevel } from './PeoplePage';
 
 const COLUMNS = 8;
 
@@ -94,13 +96,29 @@ const PersonDrawer: React.FC<{ line: PersonLine; editor: PeopleEditor; canEdit: 
 };
 
 /** Clean read-only people table; click any row to edit details in a right-hand Drawer. */
-export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; emptyText: string }> = ({ editor, canEdit, emptyText }) => {
+export const PeopleGrid: React.FC<{
+  editor: PeopleEditor;
+  canEdit: boolean;
+  emptyText: string;
+  hierarchy?: ReturnType<typeof useTableHierarchy<PeopleHierarchyLevel>>;
+}> = ({ editor, canEdit, emptyText, hierarchy }) => {
   const { t } = useLanguage();
   const nameOf = useProcessName();
   const { rows, selection } = editor;
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openLine = openKey ? rows.find((l) => l.key === openKey) ?? null : null;
   const allSelected = rows.length > 0 && rows.every((l) => selection.selected.has(l.key));
+  const items = hierarchy
+    ? hierarchy.buildItems(rows, (line, level) => {
+        if (level === 'team') return line.values.team ? nodeText(editor.org, line.values.team) : '';
+        if (level === 'part') return line.values.part ? nodeText(editor.org, line.values.part) : '';
+        if (level === 'role') return t(`setup.people.role.${line.values.role}`, personnelRoleLabel(line.values.role));
+        return line.values.process ? nameOf(line.values.process) : '';
+      })
+    : rows.map((row) => ({ kind: 'row' as const, row }));
+  const colSpan = canEdit ? COLUMNS : COLUMNS - 1;
+  const levelLabel = (lvl: PeopleHierarchyLevel) =>
+    lvl === 'team' ? 'Team' : lvl === 'part' ? 'Part' : lvl === 'role' ? 'Role' : 'Process';
 
   return (
     <>
@@ -123,9 +141,22 @@ export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; empt
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {rows.length === 0 ? (
-              <EmptyState icon={Users} colSpan={canEdit ? COLUMNS : COLUMNS - 1}>{emptyText}</EmptyState>
+              <EmptyState icon={Users} colSpan={colSpan}>{emptyText}</EmptyState>
             ) : (
-              rows.map((line) => {
+              items.map((item) => {
+                if (item.kind === 'group') {
+                  return (
+                    <GenericGroupRow
+                      key={item.node.key}
+                      node={item.node}
+                      collapsed={item.collapsed}
+                      colSpan={colSpan}
+                      labelOf={levelLabel}
+                      onToggle={hierarchy!.toggleGroup}
+                    />
+                  );
+                }
+                const line = item.row;
                 const p = line.person;
                 const error = editor.errors.get(line.key);
                 const teamLabel = line.values.team ? nodeText(editor.org, line.values.team) : '';
@@ -184,7 +215,7 @@ export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; empt
                           ))}
                         </div>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500 dark:text-slate-400">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3">
@@ -193,7 +224,7 @@ export const PeopleGrid: React.FC<{ editor: PeopleEditor; canEdit: boolean; empt
                           {line.values.duties.length} task{line.values.duties.length > 1 ? 's' : ''}
                         </span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500 dark:text-slate-400">—</span>
                       )}
                     </td>
                     <td className="py-2.5 pl-3 pr-4">

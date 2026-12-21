@@ -24,7 +24,6 @@ export const RULE_TEMPLATE_COLUMNS = [
   'min_mode',
   'order_qty',
   'model_production',
-  'em_no',
   'owner_id',
   'substitute_group',
   'group_primary',
@@ -51,7 +50,6 @@ const HEADER_ALIASES: Record<string, RuleColumn> = {
   order_qty: 'order_qty', qty: 'order_qty', quantity: 'order_qty',
   model_production: 'model_production', model: 'model_production', production_model: 'model_production',
   description: 'description', machine: 'machine',
-  em_no: 'em_no', emno: 'em_no',
   owner_id: 'owner_id', owner: 'owner_id',
   substitute_group: 'substitute_group', group: 'substitute_group',
   group_primary: 'group_primary', primary: 'group_primary',
@@ -312,7 +310,6 @@ export function previewRuleImport(rawTable: string[][], ctx: ImportContext): Imp
         targetStock,
         orderQty,
         demandType: existing?.demandType,
-        emNo: get('em_no') || undefined,
         modelProduction: get('model_production') || undefined,
         ownerId,
         ownerName,
@@ -448,7 +445,6 @@ export const RULE_TEMPLATE_LAYOUT: readonly { key: RuleColumn; title: string; re
   { key: 'last_ordered', title: 'Last ordered' },
   { key: 'remind_days', title: 'Remind days' },
   { key: 'order_qty', title: 'Order qty' },
-  { key: 'em_no', title: 'EM No' },
   { key: 'owner_id', title: 'Owner ID' },
   { key: 'note', title: 'Note' },
   { key: 'custom_name', title: 'Name' },
@@ -481,7 +477,6 @@ export function exportRulesTable(
       case 'model_production': return r.modelProduction;
       case 'description': return info(r).description;
       case 'machine': return info(r).machine;
-      case 'em_no': return r.emNo;
       case 'owner_id': return r.ownerId;
       case 'note': return r.note;
       case 'custom_name': return customNameFor(r.itemCode);

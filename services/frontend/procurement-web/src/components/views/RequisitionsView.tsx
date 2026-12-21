@@ -19,6 +19,7 @@ import { useStoredItemStatus } from '../../hooks/useStoredItemStatus';
 import { useRequisitionFilters } from '../../hooks/useRequisitionFilters';
 import { useReviewBatch } from '../../hooks/useReviewBatch';
 import { Tabs } from '../common/Tabs';
+import { HierarchyToolbar, useTableHierarchy, type HierarchyLevelOption } from '../common/HierarchyPopover';
 import { useToast } from '../common/Toast';
 import { nextSort, type SortState } from '../common/SortHeader';
 import { RequisitionDrawer, type DrawerTab } from '../requisitions/RequisitionDrawer';
@@ -138,6 +139,18 @@ export const RequisitionsView: React.FC = () => {
   // Sorting by a column title; the LEC groups by code keep their own order.
   const [sort, setSort] = useViewState<SortState<RequisitionSortField>>('review:sort', { field: null, direction: 'asc' });
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const hierarchy = useTableHierarchy<'team' | 'process' | 'status' | 'requestor'>(
+    'requisitions:hierarchy',
+    ['team', 'process', 'status', 'requestor'],
+    ['team', 'process'],
+    'table',
+  );
+  const hierarchyOptions: HierarchyLevelOption<'team' | 'process' | 'status' | 'requestor'>[] = [
+    { id: 'team', label: 'Team' },
+    { id: 'process', label: 'Process' },
+    { id: 'status', label: 'Status' },
+    { id: 'requestor', label: 'Requestor' },
+  ];
   const toggleSection = (key: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -155,7 +168,31 @@ export const RequisitionsView: React.FC = () => {
     items.reduce((sum, r) => sum + (r.estimatedPrice > 0 ? r.estimatedPrice * (r.approvedQuantity ?? r.quantity) : 0), 0);
   // A code with one requisition has no header. Requests go out by list mail from the batch bar.
   const tableEntries: TableEntry[] =
-    f.groupBy === 'TEAM_PROCESS'
+    !groupIssue && hierarchy.isTree
+      ? (() => {
+          const items = hierarchy.buildItems(shownItems, (r, lvl) => {
+            if (lvl === 'team') return r.department?.trim() || '—';
+            if (lvl === 'process') return r.processStep?.trim() || '—';
+            if (lvl === 'status') return r.status || '—';
+            return r.requestorName ?? r.requestedBy ?? '—';
+          });
+          return items.map((item): TableEntry => {
+            if (item.kind === 'group') {
+              const segLabel = item.node.segments.map((s) => s.label).join(' › ');
+              return {
+                kind: 'section',
+                key: item.node.key,
+                label: segLabel,
+                count: item.node.count,
+                amount: 0,
+                level: item.node.depth === 0 ? 0 : 1,
+                expanded: !item.collapsed,
+              };
+            }
+            return { kind: 'req', req: item.row };
+          });
+        })()
+      : f.groupBy === 'TEAM_PROCESS'
       ? (() => {
           const teams = new Map<string, RequisitionItem[]>();
           for (const r of shownItems) {
@@ -364,31 +401,43 @@ export const RequisitionsView: React.FC = () => {
               openId={selectedReqId}
               overdue={overdue}
               chips={
-                perspective === 'PO_REQUEST' ? (
-                  <ScopeChips
-                    f={f}
-                    onClear={clearSelection}
-                    poExtra={{
-                      active:
-                        poCheckFilter === 'DISUSE' || poCheckFilter === 'TRANSFER' || poCheckFilter === 'PO_OPT' || poCheckFilter === 'UNCHECKED'
-                          ? poCheckFilter
-                          : 'NONE',
-                      counts: {
-                        DISUSE: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'DISUSE')).length,
-                        TRANSFER: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'TRANSFER')).length,
-                        PO_OPT: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'PO_OPT')).length,
-                        UNCHECKED: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'UNCHECKED')).length,
-                      },
-                      onChange: (id) => setPoCheckFilter(id === 'NONE' ? 'ALL' : id),
-                    }}
-                  />
-                ) : (
-                  <ScopeChips f={f} onClear={clearSelection} />
-                )
+                <>
+                  {perspective === 'PO_REQUEST' ? (
+                    <ScopeChips
+                      f={f}
+                      onClear={clearSelection}
+                      poExtra={{
+                        active:
+                          poCheckFilter === 'DISUSE' || poCheckFilter === 'TRANSFER' || poCheckFilter === 'PO_OPT' || poCheckFilter === 'UNCHECKED'
+                            ? poCheckFilter
+                            : 'NONE',
+                        counts: {
+                          DISUSE: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'DISUSE')).length,
+                          TRANSFER: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'TRANSFER')).length,
+                          PO_OPT: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'PO_OPT')).length,
+                          UNCHECKED: scopedItems.filter((r) => matchesPoCheck(r, statusByCode[(r.itemCode ?? '').trim().toUpperCase()], 'UNCHECKED')).length,
+                        },
+                        onChange: (id) => setPoCheckFilter(id === 'NONE' ? 'ALL' : id),
+                      }}
+                    />
+                  ) : (
+                    <ScopeChips f={f} onClear={clearSelection} />
+                  )}
+                  {!groupIssue && (
+                    <HierarchyToolbar
+                      levels={hierarchyOptions}
+                      config={hierarchy.config}
+                      onChange={hierarchy.setConfig}
+                      onReset={hierarchy.resetConfig}
+                      view={hierarchy.view}
+                      onViewChange={hierarchy.setView}
+                    />
+                  )}
+                </>
               }
               stopReasonOf={stopReasonOf}
               hideTeam={f.groupBy === 'TEAM' || f.groupBy === 'TEAM_PROCESS'}
-              onToggleSection={toggleSection}
+              onToggleSection={hierarchy.isTree && !groupIssue ? hierarchy.toggleGroup : toggleSection}
               onOpen={(req) => {
                 setSelectedReqId(selectedReqId === req.id ? null : req.id);
                 setDrawerTab('REVIEW');

@@ -96,7 +96,9 @@ const EmsOverview: React.FC<{ item: NexacroItemInfo; status: ItemStatus; anchor:
         </ul>
       )}
       <StopPoBlock status={status} item={item} lang={language} onStatusUpdated={onStatusUpdated} />
-      <PriceBlock status={status} lang={language} />
+      <div {...anchor('price')}>
+        <PriceBlock status={status} lang={language} />
+      </div>
       <div {...anchor('stock')}>
         <StockBlock status={status} teamStock={status.team_stock ?? item.team_stock} lang={language} />
       </div>
@@ -155,7 +157,7 @@ const LocalOverview: React.FC<{ item: NexacroItemInfo; anchor: Anchor }> = ({ it
   const leadTime = item.lead_time_days ?? leadTimeFor(item.item_code);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-      <Stat label={labels.refPriceHeader}>
+      <Stat label={labels.refPriceHeader} {...anchor('price')}>
         <span className="font-mono font-bold" title={labels.refPriceTooltip}>
           ${item.unit_price_sp.toFixed(2)}
         </span>{' '}

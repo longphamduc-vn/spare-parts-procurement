@@ -6,9 +6,9 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import type { Priority } from '../../../types/requisition';
 import type { PrepLineFields } from '../../../types/replenishment';
-import { purchaseReasonOf } from '../../../utils/purchaseReasons';
-import { EmNoPicker, EquipmentPicker, LinePicker, PRIORITIES, ProcessPicker, chip } from '../CartLineDetail';
+import { EquipmentPicker, LinePicker, PRIORITIES, ProcessPicker, chip } from '../CartLineDetail';
 import { PurchaseReasonOptions } from '../PurchaseReasonFields';
+import { purchaseReasonOf } from '../../../utils/purchaseReasons';
 
 export const EMPTY_BULK: PrepLineFields = {
   demandType: '',
@@ -22,7 +22,6 @@ export const EMPTY_BULK: PrepLineFields = {
   machineName: undefined,
   ebomUnit: undefined,
   ebomAssembly: undefined,
-  emNo: '',
   problemDescription: '',
   currentSituation: '',
   lineRunningStatus: undefined,
@@ -192,13 +191,6 @@ export const BulkApplyPanel: React.FC<{
               machine={bulk.machineName}
               unit={bulk.ebomUnit}
               assembly={bulk.ebomAssembly}
-              onChange={(patch) => setBulk((b) => ({ ...b, ...patch }))}
-            />
-            <EmNoPicker
-              idPrefix="bulk"
-              emNo={bulk.emNo}
-              process={bulk.processStep}
-              lines={bulk.machineLines ?? []}
               onChange={(patch) => setBulk((b) => ({ ...b, ...patch }))}
             />
           </div>

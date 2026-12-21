@@ -4,7 +4,7 @@ import type { UserRole } from '../types/navigation';
 import type { PrepLineFields, PurchasePrepItem } from '../types/replenishment';
 import { PurchaseScope, roundToMoq, sameScope } from './replenishment';
 import { checkUsagePlan } from './progress';
-import { ANY_PROCESS, EM_NO_PATTERN, isAnyProcess, normalizeEmNo } from './masterData';
+import { ANY_PROCESS, isAnyProcess } from './masterData';
 import { upStatusLabel } from './qcodeStatusLabels';
 import { hasPrice } from './qcodeVerdict';
 import { justificationIssues, purchaseReasonOf } from './purchaseReasons';
@@ -23,7 +23,6 @@ export type PrepField =
   | 'urgent'
   | 'processStep'
   | 'lines'
-  | 'emNo'
   | 'problemDescription'
   | 'currentSituation'
   | 'usage'
@@ -58,8 +57,13 @@ export interface CheckContext {
   demandReasons: readonly DemandReasonConfig[];
   leadTimeFor?: (code: string) => number | undefined;
   today?: Date;
-  /** Disagreements with Settings (team -> process -> lines -> EM No); they block the line. */
-  linkProblems?: (scope: { team?: string; processStep?: string; lines?: readonly string[]; emNo?: string }) => { field: PrepField; message: string }[];
+  /** Disagreements with Settings (team -> process -> lines); they block the line. */
+  linkProblems?: (scope: { team?: string; processStep?: string; lines?: readonly string[] }) => { field: PrepField; message: string }[];
+  /**
+   * Whether the code, or a substitute of it, is registered in the process's equipment parts (EBOM);
+   * undefined while unknown. An unregistered code only warns.
+   */
+  ebomRegistered?: (code: string, process: string) => boolean | undefined;
   /** Catalog lookup, to check substitute codes. */
   lookup?: (code: string) => NexacroItemInfo | null;
   /** Processes the requestor may register for (own process + ANY); undefined = no limit (admin). */
@@ -143,7 +147,6 @@ export function lineFromRequisition(r: RequisitionItem): PurchasePrepItem {
     processStep: r.processStep,
     machineLines: r.machineLines?.length ? r.machineLines : r.machineLine ? [r.machineLine] : [],
     machineName: r.machineName,
-    emNo: r.ebomEmNo,
     problemDescription: r.problemDescription,
     currentSituation: r.currentSituation,
     lineRunningStatus: r.lineRunningStatus,
@@ -170,7 +173,6 @@ export const MIN_PROBLEM_LENGTH = 10;
 export const REQUIRED_FIELDS: { field: PrepField; check: (l: PurchasePrepItem) => boolean; message: string; key: string }[] = [
   { field: 'processStep', check: (l) => Boolean(l.processStep), message: 'Process is required', key: 'purchasePrep.issue.processRequired' },
   { field: 'lines', check: (l) => linesOf(l).length > 0, message: 'Select at least one line', key: 'purchasePrep.issue.linesRequired' },
-  { field: 'emNo', check: (l) => Boolean(l.emNo?.trim()), message: 'EM No is required', key: 'purchasePrep.issue.emNoRequired' },
   { field: 'problemDescription', check: (l) => Boolean(l.problemDescription?.trim()), message: 'Problem description is required', key: 'purchasePrep.issue.problemRequired' },
   { field: 'currentSituation', check: (l) => Boolean(l.currentSituation?.trim()), message: 'Line status / buffer stock is required', key: 'purchasePrep.issue.situationRequired' },
 ];
@@ -215,7 +217,6 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
   }
   const problem = line.problemDescription?.trim() ?? '';
   if (problem && problem.length < MIN_PROBLEM_LENGTH) block('problemDescription', `Describe the problem in at least ${MIN_PROBLEM_LENGTH} characters`, 'purchasePrep.issue.problemShort', { count: MIN_PROBLEM_LENGTH });
-  if (line.emNo?.trim() && !EM_NO_PATTERN.test(normalizeEmNo(line.emNo))) block('emNo', 'EM No must be 14 letters or digits', 'purchasePrep.issue.emNoFormat');
   if (line.bufferQuantityOnLine !== undefined && line.bufferQuantityOnLine < 0) block('currentSituation', 'Buffer on line cannot be negative', 'purchasePrep.issue.bufferNegative');
 
   if (line.processStep && ctx.allowedProcesses && !ctx.allowedProcesses.includes(line.processStep)) {
@@ -228,9 +229,13 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
     );
   }
 
-  // Team -> process -> lines -> EM No must follow Settings.
-  for (const p of ctx.linkProblems?.({ team: line.team, processStep: line.processStep, lines: linesOf(line), emNo: line.emNo }) ?? []) {
+  // Team -> process -> lines must follow Settings.
+  for (const p of ctx.linkProblems?.({ team: line.team, processStep: line.processStep, lines: linesOf(line) }) ?? []) {
     block(p.field, p.message);
+  }
+  const process = line.processStep && !isAnyProcess(line.processStep) ? line.processStep : '';
+  if (process && ctx.ebomRegistered?.(item.item_code, process) === false) {
+    warn('item', [`Not registered in the equipment parts (EBOM) of ${process}: register it there first`, 'purchasePrep.issue.notInEbom', { process }]);
   }
 
   // Dates
@@ -273,10 +278,8 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
   const scope: PurchaseScope = { itemCode: item.item_code, team: line.team, processStep: line.processStep };
   const sameTeamReq = ctx.openRequisitions.find((r) => sameScope(r, scope));
   if (sameTeamReq) warn(undefined, [`Same team already has open ${sameTeamReq.code}`, 'purchasePrep.issue.openSameTeam', { code: sameTeamReq.code }]);
-  const twin = ctx.cartLines?.find(
-    (l) => l.id !== line.id && sameScope({ itemCode: l.itemCode, team: l.team, processStep: l.processStep }, scope) && (l.emNo ?? '') === (line.emNo ?? ''),
-  );
-  if (twin) warn('emNo', ['Another line in prep has the same team, process and EM No', 'purchasePrep.issue.twin']);
+  const twin = ctx.cartLines?.find((l) => l.id !== line.id && sameScope({ itemCode: l.itemCode, team: l.team, processStep: l.processStep }, scope));
+  if (twin) warn(undefined, ['Another line in prep has the same code, team and process', 'purchasePrep.issue.twin']);
   if (needsQuote(item)) {
     // A code with no EMS price status has no name to show: no empty brackets.
     const status = upStatusLabel(item.unit_price_status_code);

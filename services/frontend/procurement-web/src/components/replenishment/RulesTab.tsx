@@ -72,7 +72,7 @@ const StockBar: React.FC<{ available: number; min: number }> = ({ available, min
 /** `actionsSlot`: where the screen's tab line takes this tab's actions (else they sit above the card). */
 export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actionsSlot }) => {
   const { currentUser, teamsList, currentTeam } = useProcurement();
-  const { processes, emIndex, lines } = useMasterData();
+  const { processes } = useMasterData();
   const canEdit = usePermissions().editRules;
   const { rules, groupByCode, customNames, setRulesPaused, removeRules, upsertRules, leadTimeFor, teamName } = useReplenishment();
   const notify = useToast();
@@ -119,10 +119,10 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
   const now = useMemo(() => new Date(), []);
 
   const hierarchyCtx = useMemo(
-    () => ({ teamName, emIndex, lines, anyProcessLabel: t('rules.anyProcess'), unassignedLabel: '—' }),
-    [teamName, emIndex, lines, t],
+    () => ({ teamName, anyProcessLabel: t('rules.anyProcess'), unassignedLabel: '—' }),
+    [teamName, t],
   );
-  // Model production and machine of each rule (from the rule or its EM No), for the filters.
+  // Model production and machine of each rule (from the rule), for the filters.
   const placeById = useMemo(() => {
     const out = new Map<string, { models: string[]; machine: string }>();
     rules.forEach((r) => {
@@ -132,7 +132,6 @@ export const RulesTab: React.FC<{ actionsSlot?: HTMLElement | null }> = ({ actio
     return out;
   }, [rules, hierarchyCtx]);
   const uniqueSorted = (values: Iterable<string>) => [...new Set(values)].filter((v) => v && v !== '—').sort();
-  const processOptions = useMemo(() => uniqueSorted(rules.map((r) => r.processStep ?? '')), [rules]);
   const modelOptions = useMemo(() => uniqueSorted([...placeById.values()].flatMap((p) => p.models)), [placeById]);
   const machineOptions = useMemo(() => uniqueSorted([...placeById.values()].map((p) => p.machine)), [placeById]);
 

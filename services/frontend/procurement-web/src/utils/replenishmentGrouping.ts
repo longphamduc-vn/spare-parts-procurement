@@ -1,7 +1,4 @@
-import type { EmNoRecord } from '../types/equipment';
-import type { LineConfig } from '../types/masterData';
 import type { ReplenishmentRule } from '../types/replenishment';
-import { normalizeEmNo } from './masterData';
 
 export type HierarchyLevel = 'team' | 'process' | 'modelProduction' | 'machine' | 'unit' | 'assembly';
 
@@ -55,8 +52,6 @@ export function effectiveHierarchyLevels(
 
 export interface HierarchyLookupContext {
   teamName: (id: string) => string;
-  emIndex: ReadonlyMap<string, EmNoRecord>;
-  lines: readonly LineConfig[];
   anyProcessLabel: string;
   unassignedLabel: string;
 }
@@ -70,19 +65,10 @@ export function resolveRuleHierarchy(
   const teamId = rule?.team ?? fallback.team;
   const team = ctx.teamName(teamId) || teamId || ctx.unassignedLabel;
   const process = (rule?.processStep ?? fallback.processStep) || ctx.anyProcessLabel;
-  const emRec = rule?.emNo ? ctx.emIndex.get(normalizeEmNo(rule.emNo)) : undefined;
-
-  let modelProduction = rule?.modelProduction?.trim() || '';
-  if (!modelProduction && emRec?.line) {
-    const lineCfg = ctx.lines.find((l) => l.id === emRec.line || l.id.endsWith(emRec.line));
-    if (lineCfg?.models?.length) {
-      modelProduction = lineCfg.models.join(', ');
-    }
-  }
-
-  const machine = rule?.machineName?.trim() || emRec?.machine || ctx.unassignedLabel;
-  const unit = rule?.ebomUnit?.trim() || emRec?.unit || ctx.unassignedLabel;
-  const assembly = rule?.ebomAssembly?.trim() || emRec?.assembly || ctx.unassignedLabel;
+  const modelProduction = rule?.modelProduction?.trim() || '';
+  const machine = rule?.machineName?.trim() || ctx.unassignedLabel;
+  const unit = rule?.ebomUnit?.trim() || ctx.unassignedLabel;
+  const assembly = rule?.ebomAssembly?.trim() || ctx.unassignedLabel;
 
   return [
     team,

@@ -259,7 +259,7 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
                       </td>
                     )}
                     <td className="py-2.5 px-3">
-                      {processes.length ? <ProcessTags codes={processes} max={4} /> : <span className="text-slate-400">—</span>}
+                      {processes.length ? <ProcessTags codes={processes} max={4} /> : <span className="text-slate-500 dark:text-slate-400">—</span>}
                     </td>
                     <td className="py-2.5 px-3 font-mono whitespace-nowrap">
                       {ownBudget ? (
@@ -267,7 +267,7 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
                       ) : inheritedBudget ? (
                         <span className="text-slate-500 dark:text-slate-400" title={t('setup.org.budgetInherited', { code: inheritedBudget })}>↳ {inheritedBudget}</span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-500 dark:text-slate-400">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">{node.emsCode || '—'}</td>

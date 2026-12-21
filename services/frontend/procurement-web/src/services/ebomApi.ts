@@ -1,6 +1,6 @@
 /** EBOM registration on procurement-api (/api/v1/ebom; docs/plans/ebom-plan.md, section 7). */
 import type {
-  EbomCategory, EbomItemInfo, EbomProblem, EbomProcess, HistoryFilter, HistoryPage, PartGroup, PartsChanges, PartsData,
+  CodeImportLine, EbomCategory, EbomItemInfo, EbomProblem, EbomProcess, HistoryFilter, HistoryPage, PartGroup, PartsChanges, PartsData,
   ProcessChanges, ProgressData, ProgressLevel, SaveMeta, SaveResult,
 } from '../types/ebom';
 import { itemsApi } from './itemsApi';
@@ -26,6 +26,9 @@ export const ebomApi = {
   /** Codes, rows and required types of one process, in one save. */
   saveProcess: (token: string, code: string, changes: Partial<ProcessChanges>, meta: SaveMeta) =>
     request<SaveResult>(`${BASE}/processes/${enc(code)}/save`, { method: 'POST', token, body: { ...changes, ...meta } }),
+  /** Codes of a process from a list: codes, part groups, categories and models, in one save. */
+  importCodes: (token: string, code: string, lines: readonly CodeImportLine[], meta: SaveMeta) =>
+    request<SaveResult>(`${BASE}/processes/${enc(code)}/import`, { method: 'POST', token, body: { lines, ...meta } }),
   items: (token: string, codes: readonly string[]) =>
     request<{ items: EbomItemInfo[] }>(`${BASE}/items?${codes.map((c) => `codes=${enc(c)}`).join('&')}`, { token }),
   /** Codes in use (of a process, else of every process), substitute groups and models. */

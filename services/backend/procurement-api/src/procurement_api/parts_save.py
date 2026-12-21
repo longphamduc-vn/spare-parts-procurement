@@ -55,6 +55,7 @@ class PartGroupData:
     name: str
     note: str = ""
     updated_at: str | None = None
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -121,8 +122,11 @@ def _group_changes(parts: _Parts, change: PartsChange, problems: Problems) -> li
             problems.add(name, "name", "DUPLICATE_NAME", f"There is already a part group {name}.")
             continue
         parts.names[name.lower()] = gid
-        old = None if stored is None else {"name": stored.name, "note": stored.note}
-        if old != (new := {"name": name, "note": d.note.strip()}):
+        if len(category := d.category.strip()) > NAME_MAX:
+            problems.add(name, "category", "INVALID", f"A category has at most {NAME_MAX} characters.")
+            continue
+        old = None if stored is None else {"name": stored.name, "category": stored.category, "note": stored.note}
+        if old != (new := {"name": name, "category": category, "note": d.note.strip()}):
             out.append(Change("part_group", {"id": gid}, old, new))
     return out
 
@@ -165,7 +169,8 @@ def _check_group_deletes(parts: _Parts, change: PartsChange, problems: Problems,
             what = f"{len(kept)} codes" if kept else "required types"
             problems.add(stored.name, None, "IN_USE", f"Part group {stored.name} is used by {what}: move those first.")
             continue
-        out.append(Change("part_group", {"id": gid}, {"name": stored.name, "note": stored.note}, None))
+        out.append(Change("part_group", {"id": gid},
+                          {"name": stored.name, "category": stored.category, "note": stored.note}, None))
     return out
 
 
@@ -209,7 +214,7 @@ async def _substitute_changes(db: AsyncSession, actor: Actor, change: PartsChang
     return changes + moved
 
 
-async def _effects(db: AsyncSession, changes: list[Change]) -> Effects:
+async def parts_effects(db: AsyncSession, changes: list[Change]) -> Effects:
     """The processes using the codes changed, and how many targets hold them."""
     codes = sorted({c.item for c in changes if c.item})
     if not codes:
@@ -220,20 +225,25 @@ async def _effects(db: AsyncSession, changes: list[Change]) -> Effects:
     return Effects(targets=len({(p, t) for p, t in rows}), processes=sorted(processes))
 
 
-async def save_parts(db: AsyncSession, actor: Actor, change: PartsChange, meta: SaveMeta) -> SaveResult:
+async def parts_changes(db: AsyncSession, actor: Actor, change: PartsChange, problems: Problems) -> list[Change]:
+    """The changes of a parts save, its problems added to ``problems`` (permissions checked)."""
     if change.shared():
         check_can(actor, PARTS_EDIT)
     if change.substitutes():
         check_can(actor, SUBSTITUTE_EDIT)
-    problems = Problems()
     parts = await _load_parts(db, change)
     used = set(await db.scalars(select(EbomReqPartGroup.part_group_id)))
-    changes = [*_group_changes(parts, change, problems), *_item_part_changes(parts, change, problems),
-               *_check_group_deletes(parts, change, problems, used),
-               *await _model_changes(db, change, parts.known, problems),
-               *await _substitute_changes(db, actor, change, problems)]
+    return [*_group_changes(parts, change, problems), *_item_part_changes(parts, change, problems),
+            *_check_group_deletes(parts, change, problems, used),
+            *await _model_changes(db, change, parts.known, problems),
+            *await _substitute_changes(db, actor, change, problems)]
+
+
+async def save_parts(db: AsyncSession, actor: Actor, change: PartsChange, meta: SaveMeta) -> SaveResult:
+    problems = Problems()
+    changes = await parts_changes(db, actor, change, problems)
     problems.raise_if_any("parts data")
-    effects = await _effects(db, changes)
+    effects = await parts_effects(db, changes)
     if meta.dry_run or not changes:
         return SaveResult(None, len(changes), [], effects)
     return SaveResult(await commit_changes(db, changes, meta), len(changes), [], effects)

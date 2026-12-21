@@ -206,32 +206,135 @@ export interface SubstituteImportGroup {
 const GROUP_COLUMNS = ['substitute_group', 'group', 'group_name'];
 const CODE_COLUMNS = ['item_code', 'qcode', 'q_code', 'code', 'item'];
 const PRIMARY_COLUMNS = ['primary', 'group_primary'];
+/** The template's columns: the code bought, and the codes that may replace it. */
+const PRIMARY_CODE_COLUMNS = ['primary_q_code', 'primary_qcode', 'primary_code'];
+const SUBSTITUTE_COLUMNS = ['substitute_q_codes', 'substitute_qcodes', 'substitute_codes', 'substitutes', 'substitute_q_code'];
 const header = (cell: string) => cell.trim().toLowerCase().replace(/[\s-]+/g, '_');
 const isYes = (v: string | undefined) => /^(y|yes|1|true|x)$/i.test(v?.trim() ?? '');
+const normalize = (c: string) => c.trim().toUpperCase();
+const splitCodes = (cell: string | undefined) => (cell ?? '').split(/[,;\s]+/).map(normalize).filter(Boolean);
 
-/** Template of the long layout: one row per code, rows with the same group form one group. */
+/**
+ * Template: one row per group, no group name to type. The primary code is the one bought; the
+ * substitute cell holds the other codes, separated by commas. A new group is named after its
+ * primary code; codes already in a group extend it.
+ */
 export const SUBSTITUTE_TEMPLATE: string[][] = [
-  ['Group', 'Q-Code', 'Primary', 'Direction', 'Note'],
-  ['AIR-HOSE-6MM', 'QCAB07457', 'Y', 'TWO_WAY', 'Same fit, approved by QA'],
-  ['AIR-HOSE-6MM', 'QDAB76216', '', '', ''],
+  ['Primary Q-Code', 'Substitute Q-Codes', 'Direction', 'Note'],
+  ['QCAB07457', 'QDAB76216, QDAB76217', 'TWO_WAY', 'Same fit, approved by QA'],
+  ['QCAC06726', 'QCAC06729', 'ONE_WAY', ''],
 ];
 
-/** The groups as template rows (one row per code, header first), so an export imports back. */
+/** The groups as template rows (one row per group, header first), so an export imports back. */
 export function exportGroupsTable(groups: readonly SubstituteGroup[]): string[][] {
-  const rows = [SUBSTITUTE_TEMPLATE[0]];
-  for (const g of groups) {
-    g.codes.forEach((code, i) =>
-      rows.push([g.name, code, code === g.primaryCode ? 'Y' : '', i === 0 ? g.direction : '', i === 0 ? (g.note ?? '') : '']),
-    );
+  return [SUBSTITUTE_TEMPLATE[0], ...groups.map((g) => [
+    g.primaryCode, g.codes.filter((c) => c !== g.primaryCode).join(', '), g.direction, g.note ?? '',
+  ])];
+}
+
+interface ImportDraft {
+  line: number;
+  lines: number[];
+  name: string;
+  codes: string[];
+  primary?: string;
+  firstCode?: string;
+  direction?: string;
+  note?: string;
+}
+
+/** Template layout: one row per group, its primary code and the codes that replace it. */
+function readPrimaryRows(rows: readonly (readonly string[])[], head: readonly string[]): ImportDraft[] {
+  const primaryCol = head.findIndex((h) => PRIMARY_CODE_COLUMNS.includes(h));
+  const subsCol = head.findIndex((h) => SUBSTITUTE_COLUMNS.includes(h));
+  const directionCol = head.indexOf('direction');
+  const noteCol = head.indexOf('note');
+  const out: ImportDraft[] = [];
+  rows.slice(1).forEach((row, i) => {
+    const primary = normalize(row[primaryCol] ?? '');
+    const codes = [...new Set([...(primary ? [primary] : []), ...splitCodes(subsCol >= 0 ? row[subsCol] : '')])];
+    if (!codes.length) return;
+    out.push({
+      line: i + 2, lines: [i + 2], name: '', codes, primary: primary || undefined, firstCode: codes[0],
+      direction: directionCol >= 0 ? row[directionCol]?.trim().toUpperCase() || undefined : undefined,
+      note: noteCol >= 0 ? row[noteCol]?.trim() || undefined : undefined,
+    });
+  });
+  return out;
+}
+
+/** Older layout: a group column, one row per code, with primary (Y), direction and note. */
+function readGroupRows(rows: readonly (readonly string[])[], head: readonly string[], groupCol: number): ImportDraft[] {
+  const codeCol = head.findIndex((h) => CODE_COLUMNS.includes(h));
+  const primaryCol = head.findIndex((h) => PRIMARY_COLUMNS.includes(h));
+  const directionCol = head.indexOf('direction');
+  const noteCol = head.indexOf('note');
+  const byName = new Map<string, ImportDraft>();
+  const out: ImportDraft[] = [];
+  rows.slice(1).forEach((row, i) => {
+    const name = row[groupCol]?.trim() ?? '';
+    const code = codeCol >= 0 ? normalize(row[codeCol] ?? '') : '';
+    if (!name && !code) return;
+    let d = byName.get(name.toLowerCase());
+    if (!d) {
+      d = { line: i + 2, lines: [], name, codes: [] };
+      byName.set(name.toLowerCase(), d);
+      out.push(d);
+    }
+    d.lines.push(i + 2);
+    if (code && !d.codes.includes(code)) d.codes.push(code);
+    if (code && primaryCol >= 0 && isYes(row[primaryCol])) d.primary = code;
+    if (directionCol >= 0 && row[directionCol]?.trim()) d.direction = row[directionCol].trim().toUpperCase();
+    if (noteCol >= 0 && row[noteCol]?.trim()) d.note = row[noteCol].trim();
+  });
+  return out;
+}
+
+/** Pasted layout: one row per group, every cell a code, the first the primary of a new group. */
+function readCodeRows(rows: readonly (readonly string[])[], head: readonly string[], lookup: (code: string) => unknown): ImportDraft[] {
+  // Skip a header row such as "code 1, code 2".
+  const start = rows[0]?.every((c) => !c.trim() || !lookup(normalize(c))) && rows[0]?.some((c) => /code/i.test(c)) ? 1 : 0;
+  // The error file (Download rows with errors) adds a messages column: not codes.
+  const errorsCol = start ? head.indexOf(ERRORS_COLUMN) : -1;
+  const out: ImportDraft[] = [];
+  rows.slice(start).forEach((row, i) => {
+    const codes = [...new Set(row.filter((_, j) => j !== errorsCol).map(normalize).filter(Boolean))];
+    if (codes.length) out.push({ line: i + 1 + start, lines: [i + 1 + start], name: '', codes, firstCode: codes[0] });
+  });
+  return out;
+}
+
+/** The existing group a draft extends (same name, else the one group holding its codes), and its errors. */
+function checkDraft(d: ImportDraft, ctx: { lookup: (code: string) => unknown; groups: readonly SubstituteGroup[] },
+  seen: { byCode: Map<string, number>; targets: Map<string, number>; existing: ReadonlyMap<string, SubstituteGroup> }): { target?: SubstituteGroup; errors: string[] } {
+  const errors: string[] = [];
+  const named = d.name ? ctx.groups.find((g) => g.name.toLowerCase() === d.name.toLowerCase()) : undefined;
+  const touched = [...new Set(d.codes.map((c) => seen.existing.get(c)).filter((g): g is SubstituteGroup => Boolean(g)))];
+  const target = named ?? (touched.length === 1 ? touched[0] : undefined);
+  if (target) {
+    const earlier = seen.targets.get(target.id);
+    if (earlier !== undefined) errors.push(`Group "${target.name}" is already extended on line ${earlier}`);
+    else seen.targets.set(target.id, d.line);
   }
-  return rows;
+  for (const g of touched) {
+    if (g.id !== target?.id) errors.push(`${d.codes.filter((c) => seen.existing.get(c)?.id === g.id).join(', ')} already in group "${g.name}"`);
+  }
+  const unknown = d.codes.filter((c) => !ctx.lookup(c));
+  if (unknown.length) errors.push(`Not in catalog: ${unknown.join(', ')}`);
+  for (const c of d.codes) {
+    const other = seen.byCode.get(c);
+    if (other !== undefined) errors.push(`${c} is also in the group on line ${other}`);
+    else seen.byCode.set(c, d.line);
+  }
+  return { target, errors };
 }
 
 /**
- * Read a list of interchangeable Q-Codes (LEC import). Two layouts are accepted:
- * - long: a header with a group column (substitute_group / group), one row per code, with
- *   optional primary (Y), direction (TWO_WAY / ONE_WAY) and note columns;
- * - wide: no header, one row per group, every cell a code; the first code is the primary of a new group.
+ * Read a list of interchangeable Q-Codes (LEC import). Three layouts are accepted:
+ * - the template: a primary code column and a substitute codes column, one row per group;
+ * - a group column (older files and exports), one row per code, with optional primary (Y),
+ *   direction (TWO_WAY / ONE_WAY) and note columns;
+ * - no header, one row per group, every cell a code; the first code is the primary of a new group.
  * A group that shares its name, or any of its codes, with an existing group extends that
  * group (codes are added). Codes may only be in one group.
  */
@@ -240,68 +343,13 @@ export function previewSubstituteImport(
   // Only whether a code is known matters here (the EBOM screen knows codes, not their EMS rows).
   ctx: { lookup: (code: string) => unknown; groups: readonly SubstituteGroup[] },
 ): SubstituteImportGroup[] {
-  const normalize = (c: string) => c.trim().toUpperCase();
   const head = (rows[0] ?? []).map(header);
   const groupCol = head.findIndex((h) => GROUP_COLUMNS.includes(h));
-  const drafts: { line: number; lines: number[]; name: string; codes: string[]; primary?: string; firstCode?: string; direction?: string; note?: string }[] = [];
-
-  if (groupCol >= 0) {
-    const codeCol = head.findIndex((h) => CODE_COLUMNS.includes(h));
-    const primaryCol = head.findIndex((h) => PRIMARY_COLUMNS.includes(h));
-    const directionCol = head.indexOf('direction');
-    const noteCol = head.indexOf('note');
-    const byName = new Map<string, (typeof drafts)[number]>();
-    rows.slice(1).forEach((row, i) => {
-      const name = row[groupCol]?.trim() ?? '';
-      const code = codeCol >= 0 ? normalize(row[codeCol] ?? '') : '';
-      if (!name && !code) return;
-      const key = name.toLowerCase();
-      let d = byName.get(key);
-      if (!d) {
-        d = { line: i + 2, lines: [], name, codes: [] };
-        byName.set(key, d);
-        drafts.push(d);
-      }
-      d.lines.push(i + 2);
-      if (code && !d.codes.includes(code)) d.codes.push(code);
-      if (code && primaryCol >= 0 && isYes(row[primaryCol])) d.primary = code;
-      if (directionCol >= 0 && row[directionCol]?.trim()) d.direction = row[directionCol].trim().toUpperCase();
-      if (noteCol >= 0 && row[noteCol]?.trim()) d.note = row[noteCol].trim();
-    });
-  } else {
-    // Skip a header row such as "code 1, code 2" in the wide layout.
-    const start = rows[0]?.every((c) => !c.trim() || !ctx.lookup(normalize(c))) && rows[0]?.some((c) => /code/i.test(c)) ? 1 : 0;
-    // The error file (Download rows with errors) adds a messages column: not codes.
-    const errorsCol = start ? head.indexOf(ERRORS_COLUMN) : -1;
-    rows.slice(start).forEach((row, i) => {
-      const codes = [...new Set(row.filter((_, j) => j !== errorsCol).map(normalize).filter(Boolean))];
-      if (codes.length) drafts.push({ line: i + 1 + start, lines: [i + 1 + start], name: '', codes, firstCode: codes[0] });
-    });
-  }
-
-  const existingByCode = indexGroups(ctx.groups);
-  const seenInFile = new Map<string, number>();
-  const targetLine = new Map<string, number>();
+  const byPrimary = groupCol < 0 && head.some((h) => PRIMARY_CODE_COLUMNS.includes(h));
+  const drafts = groupCol >= 0 ? readGroupRows(rows, head, groupCol) : byPrimary ? readPrimaryRows(rows, head) : readCodeRows(rows, head, ctx.lookup);
+  const seen = { byCode: new Map<string, number>(), targets: new Map<string, number>(), existing: indexGroups(ctx.groups) };
   return drafts.map((d) => {
-    const errors: string[] = [];
-    const named = d.name ? ctx.groups.find((g) => g.name.toLowerCase() === d.name.toLowerCase()) : undefined;
-    const touched = [...new Set(d.codes.map((c) => existingByCode.get(c)).filter((g): g is SubstituteGroup => Boolean(g)))];
-    const target = named ?? (touched.length === 1 ? touched[0] : undefined);
-    if (target) {
-      const earlier = targetLine.get(target.id);
-      if (earlier !== undefined) errors.push(`Group "${target.name}" is already extended on line ${earlier}`);
-      else targetLine.set(target.id, d.line);
-    }
-    for (const g of touched) {
-      if (g.id !== target?.id) errors.push(`${d.codes.filter((c) => existingByCode.get(c)?.id === g.id).join(', ')} already in group "${g.name}"`);
-    }
-    const unknown = d.codes.filter((c) => !ctx.lookup(c));
-    if (unknown.length) errors.push(`Not in catalog: ${unknown.join(', ')}`);
-    for (const c of d.codes) {
-      const other = seenInFile.get(c);
-      if (other !== undefined) errors.push(`${c} is also in the group on line ${other}`);
-      else seenInFile.set(c, d.line);
-    }
+    const { target, errors } = checkDraft(d, ctx, seen);
     if (!d.name && groupCol >= 0) errors.push('Group name is empty');
     const codes = target ? [...new Set([...target.codes, ...d.codes])] : d.codes;
     if (codes.length < 2) errors.push('A group needs at least two codes');

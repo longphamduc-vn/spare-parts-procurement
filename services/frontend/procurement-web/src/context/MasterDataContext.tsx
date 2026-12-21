@@ -327,8 +327,8 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       teamProcesses: (teamId) => processesOfTeam(master, teamId),
       teamLines: (teamId, process) => linesOfTeam(master, teamId, process),
       emNoOptions: (filter) => filterEmNos(emNoList, filter),
-      linkIssues: (scope) => checkLinks(scope, master, emIndex),
-      linkProblems: (scope) => findLinkProblems(scope, master, emIndex),
+      linkIssues: (scope) => checkLinks(scope, master),
+      linkProblems: (scope) => findLinkProblems(scope, master),
     }),
     [sync, reload, removeTeam, saveBatch, departments, parts, units, master, processes, lines, upsertProcess, removeProcess, upsertTeam, saveEmNos, removeEmNos, emIndex, usage, integrity, emNoList],
   );

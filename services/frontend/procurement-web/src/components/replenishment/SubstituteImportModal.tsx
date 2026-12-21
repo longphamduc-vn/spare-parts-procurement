@@ -73,7 +73,7 @@ export const SubstituteImportModal: React.FC<{ onClose: () => void }> = ({ onClo
           <p>{t('substituteImport.noteMerge')}</p>
         </>
       }
-      placeholder={'QCAB07457\tQDAB76216\nQCAC06726\tQCAC06729\tQCAC06722'}
+      placeholder={'Primary Q-Code\tSubstitute Q-Codes\nQCAB07457\tQDAB76216, QDAB76217\nQCAC06726\tQCAC06729'}
       text={text}
       onText={setText}
       preview={<SubstituteImportPreview preview={preview} checkError={check.error} />}
