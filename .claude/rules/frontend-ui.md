@@ -123,3 +123,5 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
   asking: list what would go, even when its old backend is gone (rebuild it on the new one).
 - Small UI consistency work: agree one reference screen with the user first, then one agent and
   targeted checks (three parallel agents and a standard changed twice cost far too many tokens).
+- A new default for a stored record (cart line, draft) also fills the records already saved, when
+  their field is empty: set only at creation, the user's open cart still showed blank dates.
