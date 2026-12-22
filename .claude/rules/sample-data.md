@@ -54,6 +54,9 @@ paths:
 - The monthly PO lists (buy_review, prv_detail, emergency_po, issue_history) answer generated lines
   (`po_sample`, `WO-S…`, last 12 months from today) beside the captured rows of those dates: a test
   that counts captured rows filters `WO-S` out, and fixes today (`po_lists._today`).
+- A feature that reads the login (position, team, lead, plant) is checked with a login user who
+  is also in the employee directory: the seed SSO users (`ops_user`…) are not, so People-based
+  scoping looks empty in the simulation and differs from real EMS.
 - Verify a simulated system with the real client code end to end (e.g. `opsflow.fdm.FdmClient`
   through the simulated SSO), not only with requests shaped by hand: the client's steps are the contract.
 
