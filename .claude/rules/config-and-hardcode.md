@@ -26,6 +26,8 @@ paths:
 - A new env variable is added to `.env.example` (and `.env.real.example` when the real setup
   needs it) with a one-line comment, in the same commit. A value the user asks to change goes in
   every env file they run with, `.env.real` included, even when it would inherit it from `.env`.
+- Before changing what an env variable may hold, grep its readers in every service: ops-workflow read
+  `PROCUREMENT_API_AUTH_MODE` as a fallback, and "sso,windows" stopped every EMS workflow.
 - There is no data profile: behaviour comes only from env variables (`EMS_SIM_ENABLED`, the EMS/SSO
   URLs, `OPS_DB_NAME_SUFFIX`). Never add a real/sample switch back; "simulated" is derived from the
   URLs (`ems_auth.config.simulator_hosts`). A database is bound to the EMS it first ran with
