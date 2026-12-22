@@ -179,3 +179,19 @@ export function checkUsagePlan(
   }
   return issues;
 }
+
+/**
+ * Dates a new cart line starts with, so a buyer only adjusts them: needed by the earliest arrival
+ * (today + lead time), used from that day for one month. No lead time, no guess.
+ */
+export function leadTimeDates(
+  leadTimeDays: number | undefined,
+  today = new Date(),
+): { neededBy: string; usageStart: string; usageEnd: string } | Record<string, never> {
+  if (leadTimeDays === undefined || leadTimeDays < 0) return {};
+  const arrival = new Date(today.getTime() + leadTimeDays * 86400000);
+  const end = new Date(arrival);
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { neededBy: iso(arrival), usageStart: iso(arrival), usageEnd: iso(end) };
+}

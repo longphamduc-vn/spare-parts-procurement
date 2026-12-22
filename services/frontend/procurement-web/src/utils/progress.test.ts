@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../types/requisition';
 import type { RequisitionPo } from '../services/emsPoApi';
 import { poLine } from '../test/poLine';
-import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, progressStatusInfo } from './progress';
+import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, leadTimeDates, progressStatusInfo } from './progress';
 import { permissionsFor } from './permissions';
 
 const TODAY = new Date('2026-11-23T00:00:00Z');
@@ -97,6 +97,11 @@ describe('usage plan and delivery risk', () => {
       { level: 'WARN', message: 'Lead time 14d: earliest arrival 2026-12-07' },
     ]);
     expect(checkUsagePlan('2026-12-20', '2026-12-30', 14, TODAY)).toEqual([]);
+  });
+
+  it('starts a line needed at the earliest arrival and used for one month after it', () => {
+    expect(leadTimeDates(14, TODAY)).toEqual({ neededBy: '2026-12-07', usageStart: '2026-12-07', usageEnd: '2027-01-07' });
+    expect(leadTimeDates(undefined, TODAY)).toEqual({});
   });
 });
 
