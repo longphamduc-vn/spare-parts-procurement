@@ -195,3 +195,11 @@ export function leadTimeDates(
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   return { neededBy: iso(arrival), usageStart: iso(arrival), usageEnd: iso(end) };
 }
+
+type DatedLine = { itemCode: string; neededBy?: string; usageStart?: string; usageEnd?: string };
+
+/** Lines with no date at all (added before prefilling, or from an entry without dates) get the lead-time dates. */
+export function withLeadTimeDates<T extends DatedLine>(lines: T[], leadTimeFor: (code: string) => number | undefined, today = new Date()): T[] {
+  const blank = (l: T) => !l.neededBy && !l.usageStart && !l.usageEnd && leadTimeFor(l.itemCode) !== undefined;
+  return lines.some(blank) ? lines.map((l) => (blank(l) ? { ...l, ...leadTimeDates(leadTimeFor(l.itemCode), today) } : l)) : lines;
+}

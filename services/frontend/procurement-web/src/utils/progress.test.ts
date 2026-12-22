@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../types/requisition';
 import type { RequisitionPo } from '../services/emsPoApi';
 import { poLine } from '../test/poLine';
-import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, leadTimeDates, progressStatusInfo } from './progress';
+import { checkUsagePlan, deliveryRisk, deriveStages, effectiveUsagePlan, leadTimeDates, progressStatusInfo, withLeadTimeDates } from './progress';
 import { permissionsFor } from './permissions';
 
 const TODAY = new Date('2026-11-23T00:00:00Z');
@@ -102,6 +102,13 @@ describe('usage plan and delivery risk', () => {
   it('starts a line needed at the earliest arrival and used for one month after it', () => {
     expect(leadTimeDates(14, TODAY)).toEqual({ neededBy: '2026-12-07', usageStart: '2026-12-07', usageEnd: '2027-01-07' });
     expect(leadTimeDates(undefined, TODAY)).toEqual({});
+  });
+
+  it('fills only lines with no date and a known lead time', () => {
+    const lines: { itemCode: string; neededBy?: string; usageEnd?: string }[] = [{ itemCode: 'A' }, { itemCode: 'A', usageEnd: '2027-02-01' }, { itemCode: 'B' }];
+    const filled = withLeadTimeDates(lines, (c) => (c === 'A' ? 14 : undefined), TODAY);
+    expect(filled.map((l) => l.neededBy)).toEqual(['2026-12-07', undefined, undefined]);
+    expect(withLeadTimeDates(lines, () => undefined, TODAY)).toBe(lines);
   });
 });
 

@@ -22,7 +22,7 @@ import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
 import { isQuoteOnly } from '../utils/requisitionPurpose';
 import { REASON_FOR_SOURCE, purchaseReasonOf } from '../utils/purchaseReasons';
-import { leadTimeDates } from '../utils/progress';
+import { leadTimeDates, withLeadTimeDates } from '../utils/progress';
 
 /** Requisitions in these states no longer count as "open". */
 const CLOSED_STATUSES: readonly RequisitionStatus[] = ['REJECTED', 'FULFILLED', 'WITHDRAWN', 'QUOTED'];
@@ -319,6 +319,11 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [setRules],
   );
+
+  // The buyer adjusts the dates; a line with none starts from its lead time.
+  useEffect(() => {
+    if (withLeadTimeDates(cart, leadTimeFor) !== cart) setCartState((prev) => withLeadTimeDates(prev, leadTimeFor));
+  }, [cart, leadTimeFor, setCartState]);
 
   const addToCart = useCallback(
     (entries: CartEntry[]) => {
