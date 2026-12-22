@@ -28,9 +28,10 @@ describe('close as quoted', () => {
     expect(quoteCloseBlock(req())).toBeNull();
   });
 
-  it('is only for approved quote-only requisitions', () => {
+  it('is only for open quote-only requisitions (submitted up to approved: Option B)', () => {
     expect(quoteCloseBlock(req({ purpose: 'PURCHASE' }))).toBe('notQuoteOnly');
-    expect(quoteCloseBlock(req({ status: 'UNDER_REVIEW' }))).toBe('notApproved');
+    expect(quoteCloseBlock(req({ status: 'DRAFT' }))).toBe('notApproved');
+    expect(quoteCloseBlock(req({ status: 'UNDER_REVIEW', registeredUnitPrice: 18 }))).toBeNull();
   });
 });
 
