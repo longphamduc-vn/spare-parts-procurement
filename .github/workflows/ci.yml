@@ -112,8 +112,8 @@ jobs:
             sleep 2
           done
           curl -sf -H 'X-API-Key: test_api_key' http://localhost:8000/api/v1/workflows > /dev/null
-          curl -sf http://localhost:5173/ems/health > /dev/null
-          curl -sf http://localhost:5173/ > /dev/null
+          curl -sf http://localhost:8443/ems/health > /dev/null
+          curl -sf http://localhost:8443/ > /dev/null
           curl -sf -H 'X-API-Key: procurement_dev_key' http://localhost:8100/api/v1/me > /dev/null
           RUN=$(curl -sf -X POST -H 'X-API-Key: test_api_key' -H 'Content-Type: application/json' \
             -d '{"inputs":{}}' "http://localhost:8000/api/v1/workflows/spare-parts-replenishment-check/runs?wait=60")

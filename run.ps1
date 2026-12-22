@@ -399,7 +399,10 @@ function Invoke-Start {
     $emsPort = if ($env:EMS_SIM_PORT) { $env:EMS_SIM_PORT } else { "9000" }
     $enginePort = if ($env:OPSFLOW_PORT) { $env:OPSFLOW_PORT } else { "8000" }
     $procApiPort = if ($env:PROCUREMENT_API_PORT) { $env:PROCUREMENT_API_PORT } else { "8100" }
-    $procPort = if ($env:PROCUREMENT_WEB_PORT) { $env:PROCUREMENT_WEB_PORT } else { "5173" }
+    $procPort = if ($env:PROCUREMENT_WEB_PORT) { $env:PROCUREMENT_WEB_PORT } else { "8443" }
+    # Address users open procurement-web with (PROCUREMENT_WEB_HOST, e.g. this PC's IP)
+    $procHost = if ($env:PROCUREMENT_WEB_HOST) { $env:PROCUREMENT_WEB_HOST } else { "localhost" }
+    $procUrl = "http://${procHost}:$procPort"
 
     # Service paths
     $emsDir = Join-Path $ScriptDir "services\backend\ems-simulation"
@@ -620,7 +623,7 @@ function Invoke-Start {
         Write-Host "================================================================" -ForegroundColor Green
         Write-Host "         ALL 4 SERVICES HAVE STARTED SUCCESSFULLY!              " -ForegroundColor Green
         Write-Host "================================================================" -ForegroundColor Green
-        Write-Host "  * Procurement Web UI : http://localhost:$procPort" -ForegroundColor Cyan
+        Write-Host "  * Procurement Web UI : $procUrl" -ForegroundColor Cyan
         Write-Host "  * Opsflow Core Engine: http://localhost:$enginePort" -ForegroundColor Cyan
         Write-Host "    -> API Docs (Swagger): http://localhost:$enginePort/api/v1/docs" -ForegroundColor DarkCyan
         Write-Host "  * Procurement API    : http://localhost:$procApiPort" -ForegroundColor Cyan
@@ -641,7 +644,7 @@ function Invoke-Start {
         Write-Host ""
 
         # Open the browser (START_BROWSER: procurement-web | none) unless -NoBrowser
-        if (-not $NoBrowser -and $browserApp -ne "none") { Start-Process "http://localhost:$procPort" }
+        if (-not $NoBrowser -and $browserApp -ne "none") { Start-Process $procUrl }
 
         # Keep process running until stop signal is received
         while ($true) {

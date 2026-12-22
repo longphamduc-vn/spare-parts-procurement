@@ -89,7 +89,7 @@ Nhấp đúp chuột vào file **`setup.bat`** (hoặc mở PowerShell chạy `.
 
 #### Bước 2: Khởi động toàn bộ 4 dịch vụ (Run)
 Nhấp đúp chuột vào file **`start.bat`** (hoặc mở PowerShell chạy `.\start.ps1`):
-* Tự động kiểm tra giải phóng cổng xung đột (9000, 8000, 8100, 5173).
+* Tự động kiểm tra giải phóng cổng xung đột (9000, 8000, 8100, 8443).
 * Khởi chạy song song cả 4 dịch vụ trong nền.
 * Tự động kiểm tra trạng thái sức khỏe (Health Check).
 * Tự động mở trình duyệt Web Portal.
@@ -132,7 +132,7 @@ docker compose up --build
 
 | Dịch vụ | Loại | Cổng mặc định | URL Truy cập |
 |---|---|---|---|
-| **Procurement Web UI** | Frontend UI | `5173` | [http://localhost:5173](http://localhost:5173) |
+| **Procurement Web UI** | Frontend UI | `8443` | `http://<PROCUREMENT_WEB_HOST>:8443` (vd. [http://192.168.1.4:8443](http://192.168.1.4:8443)) |
 | **Opsflow Core Engine API** | Backend API | `8000` | [http://localhost:8000](http://localhost:8000) (Docs: `/api/v1/docs`) |
 | **Procurement API** | Backend API | `8100` | [http://localhost:8100](http://localhost:8100) (Docs: `/api/v1/docs`) |
 | **EMS Simulation Mock Server**| Backend Sim | `9000` | [http://localhost:9000](http://localhost:9000) (Health: `/health`) |
@@ -177,6 +177,6 @@ curl http://localhost:8000/ready
 curl -H 'X-API-Key: test_api_key' http://localhost:8000/api/v1/workflows
 
 # Access Web Interfaces:
-# - Procurement Web:    http://localhost:5173
+# - Procurement Web:    http://<PROCUREMENT_WEB_HOST>:8443
 # - EMS Simulator:      http://localhost:9000
 ```

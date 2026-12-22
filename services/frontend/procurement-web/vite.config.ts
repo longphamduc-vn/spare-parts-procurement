@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
-      port: parseInt(env.PROCUREMENT_WEB_PORT || '5173', 10),
+      port: parseInt(env.PROCUREMENT_WEB_PORT || '8443', 10),
       host: true,
       proxy: {
         // procurement-api (login, later business data), same path as the nginx proxy in Docker

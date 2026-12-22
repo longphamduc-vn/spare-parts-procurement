@@ -112,7 +112,7 @@ services:
       procurement-api:
         condition: service_healthy
     ports:
-      - "${PROCUREMENT_WEB_PORT:-5173}:80"
+      - "${PROCUREMENT_WEB_PORT:-8443}:80"
 
 volumes:
   opsflow-data:

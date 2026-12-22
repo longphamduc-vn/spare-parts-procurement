@@ -206,7 +206,9 @@ do_start() {
   EMS_PORT="${EMS_SIM_PORT:-9000}"
   ENGINE_PORT="${OPSFLOW_PORT:-8000}"
   PROCAPI_PORT="${PROCUREMENT_API_PORT:-8100}"
-  PROCUREMENT_PORT="${PROCUREMENT_WEB_PORT:-5173}"
+  PROCUREMENT_PORT="${PROCUREMENT_WEB_PORT:-8443}"
+  # Address users open procurement-web with (PROCUREMENT_WEB_HOST, e.g. this PC's IP)
+  PROCUREMENT_URL="http://${PROCUREMENT_WEB_HOST:-localhost}:${PROCUREMENT_PORT}"
 
   EMS_VENV="$SCRIPT_DIR/services/backend/ems-simulation/.venv"
   ENGINE_VENV="$SCRIPT_DIR/services/backend/ops-workflow/.venv"
@@ -352,7 +354,7 @@ do_start() {
   echo "--------------------------------------------------------"
   echo -e "${GREEN}${BOLD} All 4 Services Are Up and Running!${NC}"
   echo "--------------------------------------------------------"
-  echo -e "  ${BOLD}Procurement Web (UI):${NC}  ${CYAN}http://localhost:${PROCUREMENT_PORT}${NC}"
+  echo -e "  ${BOLD}Procurement Web (UI):${NC}  ${CYAN}${PROCUREMENT_URL}${NC}"
   echo -e "  ${BOLD}Opsflow Core API:${NC}      ${CYAN}http://localhost:${ENGINE_PORT}${NC}  (Docs: ${CYAN}http://localhost:${ENGINE_PORT}/api/v1/docs${NC})"
   echo -e "  ${BOLD}Procurement API:${NC}       ${CYAN}http://localhost:${PROCAPI_PORT}${NC}  (Docs: ${CYAN}http://localhost:${PROCAPI_PORT}/api/v1/docs${NC})"
   if [[ -n "$EMS_PID" ]]; then
