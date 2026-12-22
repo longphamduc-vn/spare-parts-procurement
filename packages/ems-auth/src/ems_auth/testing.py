@@ -11,9 +11,10 @@ from requests.adapters import BaseAdapter
 from ems_auth.config import EmsAuthConfig
 from ems_auth.ems import EmsUser
 
-# (status, body, cookies to set on the session)
+# (status, body, cookies to set on the session); a redirect status takes the target URL as body.
 Answer = tuple[int, str, dict[str, str]]
 Route = Callable[[requests.PreparedRequest], Answer]
+REDIRECT_STATUSES = (301, 302, 303, 307)
 
 EDMS = "http://edms.test"
 SSO = "http://im.test"
@@ -59,6 +60,8 @@ class FakeAdapter(BaseAdapter):
         resp.encoding = "utf-8"
         resp.url = request.url or ""
         resp.request = request
+        if status in REDIRECT_STATUSES:
+            resp.headers["Location"] = body
         return resp
 
     def close(self) -> None:
@@ -74,6 +77,10 @@ def fake_session(routes: dict[str, Route]) -> requests.Session:
 
 def answer(status: int = 200, body: str = "", cookies: dict[str, str] | None = None) -> Route:
     return lambda _req: (status, body, cookies or {})
+
+
+def redirect(url: str, cookies: dict[str, str] | None = None) -> Route:
+    return answer(302, url, cookies)
 
 
 USER_INFO_XML = """<?xml version="1.0" encoding="UTF-8"?>

@@ -266,9 +266,16 @@ class SsoClient:
                       url=_strip_query(resp.url), cookie_names=self._cookie_names(session))
         )
         if not ok:
+            # The exchange follows its redirect: a failing start page must not look like an SSO error.
+            detail = (
+                f"The token exchange redirected to {_strip_query(resp.url)}, "
+                f"which answered HTTP {resp.status_code}: check that page's path."
+                if resp.history
+                else f"SSO server answered HTTP {resp.status_code} to the token exchange."
+            )
             raise LoginError(
                 "SSO_EXCHANGE_FAILED",
-                f"SSO server answered HTTP {resp.status_code} to the token exchange.",
+                detail,
                 status_code=502,
                 step="exchange_token",
             )

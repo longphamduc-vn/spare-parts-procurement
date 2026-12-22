@@ -16,6 +16,7 @@ from ems_auth.testing import (
     Route,
     answer,
     fake_session,
+    redirect,
 )
 
 LOGIN_URL = f"{EMS}/ems/common/login/login.do"
@@ -154,6 +155,18 @@ def test_exchange_rejected() -> None:
     with pytest.raises(LoginError) as err:
         client(sso_routes(**{f"{SSO}/sso/exchange": answer(500)})).login()
     assert err.value.code == "SSO_EXCHANGE_FAILED"
+    assert "to the token exchange" in err.value.detail
+
+
+def test_exchange_names_the_missing_page_it_redirected_to() -> None:
+    routes = sso_routes(**{
+        f"{SSO}/sso/exchange": redirect(f"{EDMS}/wrong/path", {"PD-ID": "pd-secret"}),
+        f"{EDMS}/wrong/path": answer(404),
+    })
+    with pytest.raises(LoginError) as err:
+        client(routes).login()
+    assert err.value.code == "SSO_EXCHANGE_FAILED"
+    assert f"redirected to {EDMS}/wrong/path, which answered HTTP 404" in err.value.detail
 
 
 def test_unconfigured_source_and_diagnostic_hides_secrets() -> None:
