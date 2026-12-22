@@ -80,8 +80,9 @@ red, off-palette colours and coloured shadows; a count may only go down.
   text truncated with a `title`, actions on one line; short column titles (`L/T`, `Stock`). Check a
   screenshot at 1440 px (sidebar open) and 1920 px: stacked chips and 4-line rows were judged cluttered.
 - Tab-line controls come from the kit, never a new button per feature: Excel template, import and
-  export in the `Spreadsheet` `MenuButton` (Rules), table or grouped view in `OrgViewSwitch` (Suggestions):
-  a "Group by day" and an "Import Excel" button beside them read as a third structure.
+  export in the `Spreadsheet` `MenuButton` (Rules); grouping as a tree with `useTableHierarchy` +
+  `HierarchyControl` (Hierarchy menu + Table/Tree) and `GenericGroupRow` (PO lines, Progress): a
+  "Group by day" button, then a bare Table/Tree switch without the Hierarchy menu, were both refused.
 - Several values picked in a table cell (processes): a drop-down of ticks reading the picked names
   when closed (`setup/ProcessPicker.tsx`), never a row of toggle chips: chips made rows 3-4 lines tall.
 - Actions on selected rows live only in the floating `SelectionBar` (`common/SelectionBar.tsx`),
