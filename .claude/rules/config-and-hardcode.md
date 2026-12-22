@@ -24,7 +24,8 @@ paths:
 - No default master id for state (a stored team `'TEAM_2'`, process `'PE'`): start empty and resolve
   from Settings and the user's position (`utils/currentScope.ts`); a built-in id breaks every other site.
 - A new env variable is added to `.env.example` (and `.env.real.example` when the real setup
-  needs it) with a one-line comment, in the same commit.
+  needs it) with a one-line comment, in the same commit. A value the user asks to change goes in
+  every env file they run with, `.env.real` included, even when it would inherit it from `.env`.
 - There is no data profile: behaviour comes only from env variables (`EMS_SIM_ENABLED`, the EMS/SSO
   URLs, `OPS_DB_NAME_SUFFIX`). Never add a real/sample switch back; "simulated" is derived from the
   URLs (`ems_auth.config.simulator_hosts`). A database is bound to the EMS it first ran with
