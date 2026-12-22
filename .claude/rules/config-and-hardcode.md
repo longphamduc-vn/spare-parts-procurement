@@ -37,3 +37,5 @@ paths:
 - Users open the web from other PCs: what belongs to the user's PC (the SSO agent, local files) is
   never read by a service: a service-side agent call logged everyone in as the server's user. The
   real SSO token only exchanges from the PC that got it (403 from the server), so test on a client PC.
+- Never list values that come from config (reason codes, levels) inside a label or title: the list
+  changed on the server and the title kept naming codes that no longer existed.
