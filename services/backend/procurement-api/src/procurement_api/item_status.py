@@ -1090,6 +1090,46 @@ class DailyRefreshInfo:
 # ---------------------------------------------------------------------------
 
 
+async def search_stock_items(
+    db: AsyncSession,
+    directory: OpsflowDirectory,
+    *,
+    category_code: str = "",
+    category_desc: str = "",
+    model: str = "",
+    stock_only: bool = False,
+) -> list[Item]:
+    """Query EMS stock status by category and/or model, upsert items and stock snapshot."""
+    clean_cat = category_code.strip().upper()
+    clean_desc = category_desc.strip()
+    clean_model = model.strip()
+    if len(clean_cat) < 4 and len(clean_model) < 2:
+        raise AppError(
+            "Provide a category code (at least 4 characters) or a model (at least 2 characters).",
+            code="SEARCH_CRITERIA_REQUIRED",
+            status_code=422,
+        )
+    raw_rows = await directory.search_stock_items(
+        category_code=clean_cat,
+        category_desc=clean_desc,
+        model=clean_model,
+        stock_only=stock_only,
+    )
+    now = _utcnow()
+    items_by_code: dict[str, Item] = {}
+    for raw in raw_rows:
+        item = await _upsert_item_from_stock_status(db, raw, now)
+        if item is None:
+            continue
+        if clean_cat and not item.category_code:
+            item.category_code = clean_cat[:50]
+        st = await _get_or_create_status(db, item.item)
+        _apply_catalog(db, st, raw, now=now, reason="manual")
+        items_by_code[item.item] = item
+    await db.commit()
+    return [items_by_code[k] for k in sorted(items_by_code)]
+
+
 async def get_statuses_by_codes(db: AsyncSession, codes: list[str]) -> dict[str, ItemStatus]:
     if not codes:
         return {}

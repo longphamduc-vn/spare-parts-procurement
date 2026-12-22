@@ -33,6 +33,8 @@ ITEM_CATEGORIES_WORKFLOW = "item-category-list"
 ITEM_CATEGORIES_DATASET = "ems_item_categories"
 ITEM_CATEGORY_ITEMS_WORKFLOW = "item-category-items"
 ITEM_CATEGORY_ITEMS_DATASET = "ems_category_items"
+ITEM_STOCK_SEARCH_WORKFLOW = "item-stock-search"
+ITEM_STOCK_SEARCH_DATASET = "ems_stock_search"
 ITEM_INTERLOCKS_WORKFLOW = "item-interlocks"
 ITEM_INTERLOCKS_DATASET = "ems_item_interlocks"
 ITEM_DETAIL_WORKFLOW = "item-detail"
@@ -277,6 +279,32 @@ class OpsflowDirectory:
             ITEM_CATEGORY_ITEMS_WORKFLOW,
             {"category_code": category_code},
             ITEM_CATEGORY_ITEMS_DATASET,
+            poll_seconds=poll_seconds,
+            max_seconds=max_seconds,
+        )
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    async def search_stock_items(
+        self,
+        *,
+        category_code: str = "",
+        category_desc: str = "",
+        model: str = "",
+        stock_only: bool = False,
+        poll_seconds: float = LONG_RUN_POLL_SECONDS,
+        max_seconds: float = LONG_RUN_MAX_SECONDS,
+    ) -> list[dict[str, Any]]:
+        """Run item-stock-search by category and/or maker part model."""
+        inputs = {
+            "category_code": category_code.strip(),
+            "category_desc": category_desc.strip(),
+            "model": model.strip(),
+            "stock_flag": "Y" if stock_only else "",
+        }
+        rows = await self._run_long(
+            ITEM_STOCK_SEARCH_WORKFLOW,
+            inputs,
+            ITEM_STOCK_SEARCH_DATASET,
             poll_seconds=poll_seconds,
             max_seconds=max_seconds,
         )

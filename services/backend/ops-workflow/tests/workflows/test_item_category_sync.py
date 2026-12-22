@@ -154,3 +154,52 @@ async def test_category_items_requires_four_chars(login: FakeLogin, code: str) -
     status, _ = await run(CATEGORY_ITEMS, {"category_code": code})
     assert status == "failed"
     assert route.called is False and login.calls == 0
+
+
+STOCK_SEARCH = Path("workflows/item-stock-search.yml")
+
+
+@respx.mock
+async def test_stock_search_by_category_and_model(login: FakeLogin) -> None:
+    bodies: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content.decode("utf-8"))
+        xml = serialize_xml(
+            parameters={"errorCode": "1", "errorMsg": ""},
+            datasets={"ds_result": ITEM_ROWS[:1]},
+        )
+        return httpx.Response(200, text=xml, headers={"Content-Type": "application/xml"})
+
+    respx.post(STOCK_URL).mock(side_effect=answer)
+
+    status, ctx = await run(
+        STOCK_SEARCH,
+        {"category_code": "QCAC1306", "category_desc": "Q4.Diaphragm", "stock_flag": "Y"},
+    )
+    assert status == "success", ctx.step_outputs
+    ds_search = bodies[0].split('id="ds_search"')[1].split("</Dataset>")[0]
+    assert col(ds_search, "itemCond") == "N"
+    assert col(ds_search, "itemCategory") == "QCAC1306"
+    assert col(ds_search, "itemCategoryDesc") == "Q4.Diaphragm"
+    assert col(ds_search, "stockFlag") == "Y"
+    assert col(ds_search, "optimizeFlag") == "Y"
+    assert col(ds_search, "optimizedApplyDate") == "20210316"
+    assert ctx.step_outputs["items"][0]["item"] == "QITEM0001"
+    assert ctx.step_outputs["items"][0]["stock_onhand_qty"] == "5"
+
+    status2, _ = await run(STOCK_SEARCH, {"model": "DDP-222414"})
+    assert status2 == "success"
+    ds_search2 = bodies[1].split('id="ds_search"')[1].split("</Dataset>")[0]
+    assert col(ds_search2, "itemCond") == "N"
+    assert col(ds_search2, "model") == "DDP-222414"
+    assert col(ds_search2, "itemCategory") == ""
+    assert col(ds_search2, "stockFlag") == ""
+
+
+@respx.mock
+async def test_stock_search_requires_criteria(login: FakeLogin) -> None:
+    route = respx.post(STOCK_URL)
+    status, _ = await run(STOCK_SEARCH, {"category_code": "", "model": "a"})
+    assert status == "failed"
+    assert route.called is False and login.calls == 0

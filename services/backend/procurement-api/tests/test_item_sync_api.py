@@ -373,3 +373,60 @@ async def test_run_long_cancels_run_on_timeout() -> None:
         await directory.fetch_category_items("QCAT01", poll_seconds=0.0, max_seconds=0.0)
     assert exc_info.value.code == "DIRECTORY_SEARCH_TIMEOUT"
     assert cancel_paths == ["/api/v1/runs/run_slow/cancel"]
+
+
+def test_stock_search_endpoint(settings: Settings, migrated: str) -> None:
+    sent_inputs: list[dict[str, Any]] = []
+    stock_rows = [
+        {
+            "item": "QDIAPH01",
+            "item_desc": "Diaphragm A",
+            "catalog_group": "Q4.Diaphragm",
+            "maker": "ACME",
+            "model": "DDP-222414",
+            "inventory_item_id": "501",
+            "stock_onhand_qty": "7",
+            "stock_allocated_qty": "2",
+            "stock_available_qty": "5",
+            "ref_price": "120",
+            "uom": "EA",
+        }
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/api/v1/workflows/item-stock-search/runs":
+            sent_inputs.append(json.loads(request.content)["inputs"])
+            return httpx.Response(200, json={"run_id": "rs1", "status": "success"})
+        if path == "/api/v1/runs/rs1/result":
+            return httpx.Response(200, json={"ems_stock_search": stock_rows})
+        return httpx.Response(404)
+
+    class _Handler(MockOpsflow):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            return handler(request)
+
+    with make_client(settings, _Handler()) as c:
+        alice = login(c, "alice01")
+        bad = c.post("/api/v1/items/stock-search", json={"category_code": "", "model": "a"}, headers=alice)
+        assert bad.status_code == 422
+        assert bad.json()["code"] == "SEARCH_CRITERIA_REQUIRED"
+
+        res = c.post(
+            "/api/v1/items/stock-search",
+            json={"category_code": "qcac1306", "category_desc": "Q4.Diaphragm", "stock_only": True},
+            headers=alice,
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["total"] == 1
+        assert body["items"][0]["item"] == "QDIAPH01"
+        assert body["items"][0]["model"] == "DDP-222414"
+        assert body["items"][0]["status"]["onhand_qty"] == 7.0
+        assert body["items"][0]["status"]["available_qty"] == 5.0
+        assert sent_inputs[0] == {
+            "category_code": "QCAC1306",
+            "category_desc": "Q4.Diaphragm",
+            "model": "",
+            "stock_flag": "Y",
+        }

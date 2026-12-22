@@ -281,6 +281,18 @@ class CheckOut(BaseModel):
     not_found: list[str]
 
 
+class StockSearchIn(BaseModel):
+    category_code: str = Field(default="", max_length=50)
+    category_desc: str = Field(default="", max_length=200)
+    model: str = Field(default="", max_length=200)
+    stock_only: bool = False
+
+
+class StockSearchOut(BaseModel):
+    items: list[ItemOut]
+    total: int
+
+
 class RefreshIn(BaseModel):
     codes: list[str] = Field(min_length=1, max_length=status_svc.MAX_MANUAL_REFRESH * 2)
 
@@ -482,6 +494,38 @@ async def check_items(request: Request, body: LookupIn, db: Db, _: CurrentUser) 
     return CheckOut(
         items=[_out(r, statuses.get(r.item), team_stocks.get(r.item)) for r in found.items],
         not_found=found.not_found,
+    )
+
+
+@router.post(
+    "/stock-search",
+    summary="Search EMS stock status by category or model",
+    response_model=StockSearchOut,
+    responses={
+        422: {"description": "SEARCH_CRITERIA_REQUIRED"},
+        502: {"description": "EMS or ops-workflow error"},
+        503: {"description": "OPSFLOW_UNAVAILABLE"},
+        504: {"description": "DIRECTORY_SEARCH_TIMEOUT"},
+    },
+)
+async def stock_search_items(
+    request: Request, body: StockSearchIn, db: Db, _: CurrentUser
+) -> StockSearchOut:
+    """Fetch matching items from EMS stock status (catalog and/or model) and store them."""
+    found = await status_svc.search_stock_items(
+        db,
+        request.app.state.directory,
+        category_code=body.category_code,
+        category_desc=body.category_desc,
+        model=body.model,
+        stock_only=body.stock_only,
+    )
+    codes = [r.item for r in found]
+    statuses = await status_svc.get_statuses_by_codes(db, codes)
+    team_stocks = await status_svc.get_team_stock_by_codes(db, codes)
+    return StockSearchOut(
+        items=[_out(r, statuses.get(r.item), team_stocks.get(r.item)) for r in found],
+        total=len(found),
     )
 
 

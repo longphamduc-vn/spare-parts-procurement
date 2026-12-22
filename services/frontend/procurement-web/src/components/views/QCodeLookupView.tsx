@@ -9,7 +9,8 @@ import { useToast } from '../common/Toast';
 import { isSsoDataMode } from '../../data/dataMode';
 import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { NexacroItemInfo, lookupQCode } from '../../data/nexacroItems';
-import { itemsApi } from '../../services/itemsApi';
+import { itemsApi, type CatalogItem, type ItemStatus } from '../../services/itemsApi';
+import { toItemInfo } from '../../services/qcodeSource';
 import { qcodeStatusLabels } from '../../utils/qcodeStatusLabels';
 import { CustomNameModal } from '../qcode/ItemModals';
 import { ImagePreviewModal } from '../qcode/ImagePreviewModal';
@@ -50,6 +51,7 @@ export const QCodeLookupView: React.FC = () => {
   const [ruleTarget, setRuleTarget] = useState<{ codes?: string[]; ruleIds?: string[] } | null>(null);
   const [previewItem, setPreviewItem] = useState<NexacroItemInfo | null>(null);
   const [nameItem, setNameItem] = useState<NexacroItemInfo | null>(null);
+  const [stockItems, setStockItems] = useState<NexacroItemInfo[] | null>(null);
 
   // SSO mode: the codes read from procurement-api / EMS, their status, and the refresh runs.
   const emsData = useQCodeEmsData(parsedCodes, (mapped) =>
@@ -58,6 +60,7 @@ export const QCodeLookupView: React.FC = () => {
   const { apiItems, apiUnknown, statusByCode, setStatusByCode, refreshJob, refreshStarting } = emsData;
 
   const { baseItems, unknownCodes } = useMemo(() => {
+    if (stockItems !== null) return { baseItems: stockItems, unknownCodes: [] };
     if (ssoMode) return { baseItems: apiItems, unknownCodes: apiUnknown };
     const found: NexacroItemInfo[] = [];
     const unknown: string[] = [];
@@ -67,9 +70,22 @@ export const QCodeLookupView: React.FC = () => {
       else unknown.push(c);
     }
     return { baseItems: found, unknownCodes: unknown };
-  }, [ssoMode, apiItems, apiUnknown, parsedCodes]);
+  }, [ssoMode, stockItems, apiItems, apiUnknown, parsedCodes]);
 
   const results = useQCodeResults(baseItems, parsedCodes, statusByCode, ssoMode);
+
+  const handleStockResults = (items: CatalogItem[]) => {
+    const mapped = items.map((it) => toItemInfo(it));
+    const nextStatuses: Record<string, ItemStatus> = {};
+    items.forEach((it) => {
+      if (it.status) nextStatuses[it.item] = it.status;
+    });
+    if (Object.keys(nextStatuses).length > 0) {
+      setStatusByCode((prev) => ({ ...prev, ...nextStatuses }));
+    }
+    setStockItems(mapped);
+    results.setPage(0);
+  };
   const { result, verdictFor, displayedItems, pageItems } = results;
   const selection = useQCodeSelection(pageItems, displayedItems);
   const { selected } = selection;
@@ -160,9 +176,11 @@ export const QCodeLookupView: React.FC = () => {
         <QCodeSearchBox
           list={list}
           onSearch={() => {
+            setStockItems(null);
             list.submit(list.draftCodes);
             results.setPage(0);
           }}
+          onStockResults={handleStockResults}
           unknownCodes={unknownCodes}
           unknownLabel={ssoMode ? statusLabels.notInEms : t('qcode.notInCatalog')}
           keyword={results.filters.keyword}

@@ -1,0 +1,130 @@
+version: "1.0"
+name: item-stock-search
+description: >-
+  Search spare parts stock status in EMS (spare_parts.stock_status.search) by item category
+  (catalog) and/or maker part model, with optional in-stock filter (stockFlag="Y"). Publishes the
+  latest result as a snapshot to ems_stock_search. At least a category_code (4+ chars) or a model
+  (2+ chars) is required so the whole item list is never queried unconditionally.
+
+connectors:
+  ems:
+    type: nexacro
+    base_url: "${EMS_BASE_URL:-http://127.0.0.1:9000}"
+    format: xml
+    follow_redirects: true
+    auth:
+      type: ems
+    allowed_services:
+      - spare_parts.stock_status.search
+    limits:
+      max_concurrent: 1
+      min_interval: 500ms
+
+trigger:
+  type: manual
+
+inputs:
+  category_code:
+    type: string
+    default: ""
+    description: EMS item category code (e.g. QCAC1306)
+  category_desc:
+    type: string
+    default: ""
+    description: EMS item category description (e.g. Q4.Diaphragm)
+  model:
+    type: string
+    default: ""
+    description: Maker part model (e.g. DDP-222414)
+  stock_flag:
+    type: string
+    default: ""
+    description: '"Y" to return only items with stock; "" for all matching items'
+  language:
+    type: string
+    default: "EN"
+
+defaults:
+  timeout: 300s
+  retry:
+    max_attempts: 2
+    backoff: exponential
+    delay: 2s
+    on: [timeout, network]
+
+steps:
+  - id: check_criteria
+    type: assert
+    with:
+      that: "len(inputs.category_code.strip()) >= 4 or len(inputs.model.strip()) >= 2"
+      message: "Provide a category_code (at least 4 characters) or a model (at least 2 characters)."
+
+  # ds_search matching RetStockStatusList.lgdn: itemCond=N, optimizeFlag=Y, optimizedApplyDate=20210316,
+  # empty ds_ItemInfo.
+  - id: search
+    type: call
+    needs: [check_criteria]
+    with:
+      connector: ems
+      operation: spare_parts.stock_status.search
+      params:
+        _ems_userId: "@session.user_id"
+        _ems_organizationId: "@session.organization_id"
+        _ems_language: "${inputs.language}"
+      in_datasets:
+        ds_search:
+          - organizationId: "@session.organization_id"
+            commonFlag: ""
+            periodicFlag: ""
+            commonItemUser: ""
+            overstockFlag: ""
+            itemCond: "N"
+            model: "${inputs.model}"
+            userLogicFlag: ""
+            itemCategory: "${inputs.category_code}"
+            itemCategoryDesc: "${inputs.category_desc}"
+            stockFlag: "${inputs.stock_flag}"
+            publicFlag: ""
+            optimizeFlag: "Y"
+            optimizedApplyDate: "20210316"
+        ds_ItemInfo:
+          columns: [item, itemDesc, inventoryItemId, remark]
+          rows: []
+      out_datasets: [ds_result]
+    outputs:
+      rows: "$.ds_result"
+
+  - id: items
+    type: transform
+    needs: [search]
+    with:
+      input: "${steps.search.outputs.rows}"
+      expression: |
+        [?itemName].{
+          item: itemName,
+          item_desc: itemDescription,
+          catalog_group: catalogGroupName,
+          maker: maker,
+          model: model,
+          inventory_item_id: inventoryItemId,
+          fdm_url: fdmUrl,
+          uom: uomCode,
+          buy_item_type: itemTypeName,
+          red_flag: redFlag,
+          ref_price: unitPriceNew,
+          ref_price_repair: unitPriceReb,
+          ref_price_reuse: unitPriceUnl,
+          stock_onhand_qty: onhandQuantity,
+          stock_allocated_qty: allocatedQuantity,
+          stock_available_qty: availableQuantity,
+          stock_transfer_qty: availableTransferQtyAll,
+          stock_repair_request_qty: repairRequestQty,
+          stock_wait_repair_qty: waitRepairQty
+        }
+      distinct: true
+
+publish:
+  dataset: ems_stock_search
+  source: "${steps.items.outputs}"
+  mode: snapshot
+  event: ems_stock_search.fetched

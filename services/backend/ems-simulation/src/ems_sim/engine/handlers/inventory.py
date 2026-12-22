@@ -35,6 +35,11 @@ async def search_stock_status(
     if category and not codes:
         groups = _category_groups(category)
         facts = [f for f in facts if f.catalog_group in groups]
+    model = (search_row.get("model") or "").strip("% ").lower()
+    if model and not codes:
+        facts = [f for f in facts if model in (f.item.model or "").lower()]
+    if (search_row.get("stockFlag") or "").strip().upper() == "Y" and not codes:
+        facts = [f for f in facts if f.onhand > 0]
     cols = fixture_cols("spare_parts.stock_status.search", "ds_result")
     return _answer({"ds_result": (cols, [f.stock_row(cols) for f in facts])})
 

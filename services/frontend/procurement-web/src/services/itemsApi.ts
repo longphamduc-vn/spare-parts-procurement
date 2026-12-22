@@ -137,6 +137,18 @@ export interface ItemCheckResult {
   not_found: string[];
 }
 
+export interface StockSearchParams {
+  category_code?: string;
+  category_desc?: string;
+  model?: string;
+  stock_only?: boolean;
+}
+
+export interface StockSearchResult {
+  items: CatalogItem[];
+  total: number;
+}
+
 export interface ItemStatusRefreshJob {
   job_id: string;
   running: boolean;
@@ -246,6 +258,9 @@ export const itemsApi = {
     request<ItemLookupResult>('/api/v1/items/lookup', { method: 'POST', token, body: { codes } }),
   check: (token: string, codes: string[]) =>
     request<ItemCheckResult>('/api/v1/items/check', { method: 'POST', token, body: { codes } }),
+  /** Search EMS stock status by catalog category and/or maker part model. */
+  stockSearch: (token: string, params: StockSearchParams) =>
+    request<StockSearchResult>('/api/v1/items/stock-search', { method: 'POST', token, body: params }),
   /** Purchaser assignment from EMS (item-popup), at most 50 codes per call. */
   buyers: (token: string, codes: string[]) =>
     request<ItemBuyer[]>('/api/v1/items/buyers', { method: 'POST', token, body: { codes } }),
