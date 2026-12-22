@@ -28,3 +28,24 @@ export function sortCart(lines: readonly PurchasePrepItem[], sort: SortState<Car
     return sign * va.localeCompare(vb);
   });
 }
+
+/** The local day a line was added, YYYY-MM-DD; empty when not known (older sample lines). */
+export function dayAdded(addedAt: string): string {
+  const d = new Date(addedAt);
+  if (!addedAt || Number.isNaN(d.getTime())) return '';
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** Tree levels of Registration (labels `hierarchy.level.<id>`); the default tree is by day added. */
+export const CART_HIERARCHY_LEVELS = ['dayAdded', 'team', 'process', 'demandType', 'machine'] as const;
+export type CartHierarchyLevel = (typeof CART_HIERARCHY_LEVELS)[number];
+
+/** A line's value at a tree level; empty goes to the "—" group. */
+export function cartLevelValue(l: PurchasePrepItem, level: CartHierarchyLevel, teamName: (id: string) => string): string {
+  if (level === 'dayAdded') return dayAdded(l.addedAt);
+  if (level === 'team') return teamName(l.team);
+  if (level === 'process') return l.processStep ?? '';
+  if (level === 'demandType') return l.demandType ?? '';
+  return l.machineName ?? '';
+}

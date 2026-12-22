@@ -1,4 +1,5 @@
 import { hasPrice } from './qcodeVerdict';
+import type { QuoteSpec } from '../types/requisition';
 import { fillHtml, htmlToText, itemsTable, mailDocument, textToHtml } from './mailHtml';
 /**
  * Who LEC asks before the monthly appraisal, and the mails it sends them:
@@ -32,11 +33,23 @@ export type SourcingContacts = Record<ContactRole, SourcingContact[]>;
  */
 export type MailKind = 'ACTIVE_CODE' | 'QUOTE' | 'ASSIGN' | 'ACTIVE_PRICE';
 
+// Table columns in mail order. The quote columns keep the headers of the purchasers' own form.
 export const ITEM_COLUMN_DEFS = [
   { id: 'no', label: 'No' },
+  { id: 'requestDate', label: 'Request date' },
   { id: 'code', label: 'Code' },
   { id: 'description', label: 'Description' },
+  { id: 'maker', label: 'MAKER' },
   { id: 'makerModel', label: 'Maker / model' },
+  { id: 'requestor', label: 'Requestor' },
+  { id: 'chemical', label: 'Chemical (Y/N)' },
+  { id: 'specOrder', label: 'Standard item/ or Special spec order from Equipment maker ?' },
+  { id: 'equipmentName', label: 'Equipment Name' },
+  { id: 'process', label: 'Group of Equip/ Process' },
+  { id: 'equipmentMaker', label: 'Equipment Maker' },
+  { id: 'viDescription', label: 'Tên hàng tiếng Việt\nCông dụng\nChất liệu\nThông số kỹ thuật' },
+  { id: 'location', label: 'Location (factory,floor,line)' },
+  { id: 'drawingSubmitter', label: 'The person who submitted the drawings' },
   { id: 'stopReason', label: 'Stop reason' },
   { id: 'qty', label: 'Quantity' },
   { id: 'neededBy', label: 'Needed by' },
@@ -47,7 +60,10 @@ export type ItemColumnId = (typeof ITEM_COLUMN_DEFS)[number]['id'];
 export const DEFAULT_ITEM_COLUMNS: Record<MailKind, ItemColumnId[]> = {
   ACTIVE_CODE: ['no', 'code', 'description', 'makerModel', 'stopReason', 'qty', 'neededBy', 'reqs'],
   ASSIGN: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
-  QUOTE: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
+  QUOTE: [
+    'requestDate', 'code', 'description', 'maker', 'requestor', 'chemical', 'specOrder', 'equipmentName', 'process',
+    'equipmentMaker', 'viDescription', 'location', 'drawingSubmitter',
+  ],
   ACTIVE_PRICE: ['no', 'code', 'description', 'makerModel', 'qty', 'neededBy', 'reqs'],
 };
 
@@ -60,6 +76,12 @@ export interface MailTemplate {
 
 export const CONTACTS_KEY = 'ops_procurement_sourcing_contacts';
 export const TEMPLATES_KEY = 'ops_procurement_mail_templates';
+
+/** A kind's template as it is sent: the stored one, its columns the kind's default when none are saved. */
+export function templateFor(templates: Partial<Record<MailKind, MailTemplate>>, kind: MailKind): MailTemplate {
+  const tpl = templates[kind] ?? DEFAULT_TEMPLATES[kind];
+  return tpl.columns?.length ? tpl : { ...tpl, columns: DEFAULT_ITEM_COLUMNS[kind] };
+}
 
 export const EMPTY_CONTACTS: SourcingContacts = { MASTER_CODE: [], PURCHASER: [] };
 
@@ -137,6 +159,9 @@ export interface MailRequisition {
   demandType?: string;
   targetDeliveryDate?: string;
   usageStart?: string;
+  createdAt?: string;
+  machineName?: string;
+  quoteSpec?: QuoteSpec;
 }
 
 const joinUnique = (values: (string | undefined)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))].join(', ');
@@ -172,6 +197,42 @@ export function itemRow(g: MailGroup, i: number): string[] {
   ];
 }
 
+const SPEC_ORDER_TEXT: Record<NonNullable<QuoteSpec['specOrder']>, string> = {
+  STANDARD: 'Standard item',
+  SPECIAL: 'Special spec order from Equipment maker',
+};
+
+type QuoteColumnId = Exclude<ItemColumnId, 'no' | 'code' | 'description' | 'makerModel' | 'stopReason' | 'qty' | 'neededBy' | 'reqs'>;
+
+/** A quote column of one code: what its requisitions say, each value once. */
+function quoteCell(col: QuoteColumnId, g: MailGroup): string {
+  const specs = g.reqs.map((r) => r.quoteSpec ?? {});
+  switch (col) {
+    case 'requestDate':
+      return earliest(g.reqs.map((r) => r.createdAt?.slice(0, 10))) ?? '';
+    case 'maker':
+      return g.item?.maker ?? '';
+    case 'requestor':
+      return joinUnique(g.reqs.map((r) => r.requestorName));
+    case 'chemical':
+      return joinUnique(specs.map((s) => s.chemical));
+    case 'specOrder':
+      return joinUnique(specs.map((s) => s.specOrder && SPEC_ORDER_TEXT[s.specOrder]));
+    case 'equipmentName':
+      return joinUnique(g.reqs.map((r) => r.machineName));
+    case 'process':
+      return joinUnique(g.reqs.map((r) => r.processStep));
+    case 'equipmentMaker':
+      return joinUnique(specs.map((s) => s.equipmentMaker));
+    case 'viDescription':
+      return [...new Set(specs.map((s) => s.viDescription?.trim()).filter(Boolean))].join('\n\n');
+    case 'location':
+      return joinUnique(specs.map((s) => s.location));
+    case 'drawingSubmitter':
+      return joinUnique(specs.map((s) => s.drawingSubmitter));
+  }
+}
+
 function cellOf(col: ItemColumnId, g: MailGroup, i: number): string {
   const qty = g.reqs.reduce((n, r) => n + (r.approvedQuantity ?? r.quantity), 0);
   const who = joinUnique(g.reqs.map((r) => r.requestorName));
@@ -192,6 +253,8 @@ function cellOf(col: ItemColumnId, g: MailGroup, i: number): string {
       return earliest(g.reqs.map((r) => r.targetDeliveryDate)) ?? '';
     case 'reqs':
       return `${g.reqs.map((r) => r.code).join(', ')}${who ? ` (${who})` : ''}`;
+    default:
+      return quoteCell(col, g);
   }
 }
 

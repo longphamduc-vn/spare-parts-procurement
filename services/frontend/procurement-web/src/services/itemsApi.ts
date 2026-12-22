@@ -289,6 +289,12 @@ export const itemsApi = {
       token,
       body: { hidden },
     }),
+  reorderDrawings: (token: string, code: string, imageIds: number[]) =>
+    request<QcodeDrawings>(`/api/v1/items/${encodeURIComponent(code)}/drawings/order`, {
+      method: 'PUT',
+      token,
+      body: { image_ids: imageIds },
+    }),
   /** Thumbnail paths of the codes whose drawings are already kept (FDM is not asked). */
   drawingThumbs: (token: string, codes: string[]) =>
     request<{ thumbs: Record<string, string> }>('/api/v1/drawings/thumbs', { method: 'POST', token, body: { codes } }),

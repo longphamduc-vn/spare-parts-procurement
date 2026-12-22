@@ -16,6 +16,23 @@ export interface AssistantAnswer {
   links: string[];
 }
 
+/** What the assistant is told about a part to quote. */
+export interface QuoteDescriptionAsk {
+  item_code: string;
+  description: string;
+  maker?: string;
+  model?: string;
+  machine?: string;
+  process?: string;
+}
+
+/** Vietnamese name, use, material and specs; found only when the service gave sources. */
+export interface QuoteDescriptionAnswer {
+  text: string;
+  found: boolean;
+  links: string[];
+}
+
 /** Error codes of /assistant/chat that have their own text (`assistant.error.<code>`). */
 export const ASSISTANT_ERROR_CODES = [
   'LLM_NOT_CONFIGURED',
@@ -39,4 +56,7 @@ export const assistantApi = {
   /** One question to the company LLM, asked by procurement-api for the signed-in user. */
   chat: (token: string, message: string, signal?: AbortSignal) =>
     request<AssistantAnswer>('/api/v1/assistant/chat', { method: 'POST', token, body: { message }, signal }),
+  /** The Vietnamese description of a part to quote: looked up by model, else drafted. */
+  quoteDescription: (token: string, ask: QuoteDescriptionAsk, signal?: AbortSignal) =>
+    request<QuoteDescriptionAnswer>('/api/v1/assistant/quote-description', { method: 'POST', token, body: ask, signal }),
 };

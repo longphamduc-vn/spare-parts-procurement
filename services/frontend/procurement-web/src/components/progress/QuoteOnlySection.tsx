@@ -19,6 +19,18 @@ const QuoteFacts: React.FC<{ req: RequisitionItem; price: number | undefined }> 
       <dd className="font-mono">
         {req.quantity} {req.unit}
       </dd>
+      {req.quotePurpose && (
+        <>
+          <dt className="text-slate-500 dark:text-slate-400">{t('quoteOnly.purposeLabel')}</dt>
+          <dd>{t(`quoteOnly.purpose.${req.quotePurpose}`)}</dd>
+        </>
+      )}
+      {req.quoteDueDate && (
+        <>
+          <dt className="text-slate-500 dark:text-slate-400">{t('quoteOnly.dueDate')}</dt>
+          <dd className="font-mono">{req.quoteDueDate}</dd>
+        </>
+      )}
       <dt className="text-slate-500 dark:text-slate-400">{t('quoteOnly.price')}</dt>
       <dd className="font-mono">{price === undefined ? '—' : money(price)}</dd>
       {req.quotedAt && (

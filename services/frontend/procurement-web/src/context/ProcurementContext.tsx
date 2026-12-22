@@ -31,7 +31,7 @@ import { RequisitionSync, errorText } from '../services/requisitionSync';
 import { useEmNoRecords } from '../hooks/useEmNoRecords';
 import { usePersonnelStore } from '../hooks/usePersonnelStore';
 import { useProcurementSettings } from '../hooks/useProcurementSettings';
-import { useCurrentPersona } from '../hooks/useCurrentPersona';
+import { useCurrentPersona, type ActingRequestor } from '../hooks/useCurrentPersona';
 import { useBatchActions } from '../hooks/useBatchActions';
 import { useStableActions } from '../hooks/useStableActions';
 
@@ -39,6 +39,8 @@ import { useStableActions } from '../hooks/useStableActions';
 interface ProcurementData {
   activeView: NavView;
   currentRole: UserRole;
+  /** The requestor an admin tests as (registers for); null: none. */
+  actingAs: ActingRequestor | null;
   currentProcess: ProcessType;
   currentTeam: TeamType;
   currentUser: UserProfile;
@@ -69,6 +71,7 @@ interface ProcurementData {
 interface ProcurementActions {
   setActiveView: (view: NavView) => void;
   setCurrentRole: (role: UserRole) => void;
+  actAsRequestor: (person: ActingRequestor | null) => void;
   setCurrentProcess: (process: ProcessType) => void;
   setCurrentTeam: (team: TeamType) => void;
   setCurrentUser: React.Dispatch<React.SetStateAction<UserProfile>>;
@@ -154,11 +157,12 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const currentTeamName = teamsList.find((tm) => tm.id === currentTeam)?.name ?? '';
   const currentTeamInfo = useMemo(() => ({ id: currentTeam, name: currentTeamName }), [currentTeam, currentTeamName]);
-  const { currentRole, setCurrentRole, currentUser, setCurrentUser } = useCurrentPersona(session, lecReviewers, activeLecReviewerId, currentTeamInfo);
+  const { currentRole, setCurrentRole, currentUser, setCurrentUser, actingAs, actAsRequestor } = useCurrentPersona(session, lecReviewers, activeLecReviewerId, currentTeamInfo);
 
   // The current team is always one Settings has (a stored id may be gone after an org change) or,
   // for an admin, "all teams"; signed in as a non-admin it is the user's own position team.
-  const positionTeam = session?.position?.team_id;
+  // Testing as a requestor, the position is theirs.
+  const positionTeam = actingAs?.team || session?.position?.team_id;
   const mode = scopeMode(session?.role, currentRole);
   useEffect(() => {
     const next = resolveCurrentTeam(teamsList, currentTeam, positionTeam, mode);
@@ -438,15 +442,15 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const data = useMemo<ProcurementData>(() => ({
     activeView, currentRole, currentProcess, currentTeam, currentUser, isSidebarCollapsed,
     requisitions, requisitionsError, leadWide, personnelList, personnelSource, personnelError,
-    emNoList, demandReasons, teamsList, lecReviewers, activeLecReviewerId, policySettings,
+    emNoList, demandReasons, teamsList, lecReviewers, activeLecReviewerId, policySettings, actingAs,
   }), [
     activeView, currentRole, currentProcess, currentTeam, currentUser, isSidebarCollapsed,
     requisitions, requisitionsError, leadWide, personnelList, personnelSource, personnelError,
-    emNoList, demandReasons, teamsList, lecReviewers, activeLecReviewerId, policySettings
+    emNoList, demandReasons, teamsList, lecReviewers, activeLecReviewerId, policySettings, actingAs,
   ]);
 
   const actions = useStableActions<ProcurementActions>({
-    setActiveView, setCurrentRole, setCurrentProcess, setCurrentTeam, setCurrentUser,
+    setActiveView, setCurrentRole, actAsRequestor, setCurrentProcess, setCurrentTeam, setCurrentUser,
     setIsSidebarCollapsed, reloadRequisitions, setLeadWide, addRequisition, updateStatus,
     addFeedback, reviewRequisition, recordLeaderSession, deleteRequisition, updateRequisition,
     reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, importPersonnelFromExcel,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../types';
-import { closeAsQuoted, linkedTo, matchesPurpose, purchaseEntryFrom, quoteCloseBlock, quotedPriceOf, type PurposeStep } from './requisitionPurpose';
+import { closeAsQuoted, linkedTo, matchesPurpose, purchaseEntryFrom, quoteCloseBlock, quoteOnlyFields, quotedPriceOf, type PurposeStep } from './requisitionPurpose';
 
 const req = (o: Partial<RequisitionItem> = {}): RequisitionItem => ({
   id: 'r1', code: 'REQ-2026-001', itemCode: 'QA', title: 'Sensor', category: '', quantity: 10, unit: 'EA', estimatedPrice: 20, currency: 'USD',
@@ -44,6 +44,18 @@ describe('turn a quote into a purchase', () => {
       team: 'T1',
       fields: { fromQuoteRequisitionId: 'REQ-2026-001', usageStart: '2027-01-01', machineLines: ['#201'], demandType: 'PM', processStep: 'PD' },
     });
+  });
+
+  it('makes a purchase line priced at the quote', () => {
+    expect(purchaseEntryFrom(req({ status: 'QUOTED', quotedUnitPrice: 12 })).fields).toMatchObject({ purpose: 'PURCHASE', quotedUnitPrice: 12 });
+  });
+
+  it('puts only the quote fields on a quote requisition', () => {
+    const fields = quoteOnlyFields({ quotePurpose: 'COMPARE', quoteDueDate: '2027-01-05' });
+    expect(fields).toMatchObject({ purpose: 'QUOTE_ONLY', quotePurpose: 'COMPARE', quoteDueDate: '2027-01-05' });
+    for (const key of ['demandType', 'purchaseReason', 'usageStart', 'usageEnd', 'urgent', 'substituteCode'] as const) {
+      expect(key in fields && fields[key] === undefined, key).toBe(true);
+    }
   });
 
   it('links both requisitions with an event on each', () => {

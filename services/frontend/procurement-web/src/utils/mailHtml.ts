@@ -77,7 +77,7 @@ export function signatureHtml(person: PersonSignature, company: CompanySignature
 export function itemsTable(rows: readonly string[][], header: readonly string[]): string {
   const noWrap = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) || /^\d+$/.test(v.trim()) || /^[A-Z]{2}-[A-Z0-9-]+$/i.test(v.trim());
   const cell = (tag: 'th' | 'td', v: string, wrap = true) =>
-    `<${tag} style="border: 1px solid rgb(200, 200, 200); padding: 2px 6px;${wrap ? '' : ' white-space: nowrap;'} ${MAIL_FONT}">${escapeHtml(v)}</${tag}>`;
+    `<${tag} style="border: 1px solid rgb(200, 200, 200); padding: 2px 6px;${wrap ? '' : ' white-space: nowrap;'} ${MAIL_FONT}">${escapeHtml(v).replace(/\n/g, '<br>')}</${tag}>`;
   return `<table style="border-collapse: collapse;"><thead><tr>${header.map((h) => cell('th', h, h.length > 10)).join('')}</tr></thead><tbody>${rows
     .map((r) => `<tr>${r.map((v) => cell('td', v, !noWrap(v))).join('')}</tr>`)
     .join('')}</tbody></table>`;

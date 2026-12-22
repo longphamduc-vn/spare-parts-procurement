@@ -6,7 +6,7 @@
  * - Purchase prep (per purchase): the cart of lines staged before submission.
  * - Requisitions (tracking): created from the cart, see requisition.ts.
  */
-import type { DemandType, Priority } from './requisition';
+import type { DemandType, Priority, QuotePurpose, QuoteSpec, RequisitionPurpose } from './requisition';
 import type { ProcessType } from './equipment';
 
 /**
@@ -97,6 +97,12 @@ export type SubstituteType = 'CI' | 'EOL' | 'DUP' | 'GROUP' | 'CUSTOM';
  * write any of them to several lines at once.
  */
 export interface PrepLineFields {
+  /** Buy it, or only ask for a price (missing: buy). Each purpose has its own fields and checks. */
+  purpose?: RequisitionPurpose;
+  /** Quote only: why the price is asked for and the day it is needed by. */
+  quotePurpose?: QuotePurpose;
+  quoteDueDate?: string;
+  quoteSpec?: QuoteSpec;
   // Reason
   demandType?: DemandType;
   priority?: Priority;
@@ -112,6 +118,8 @@ export interface PrepLineFields {
   machineName?: string;
   ebomUnit?: string;
   ebomAssembly?: string;
+  /** The EM No of the machine, unit and assembly picked (the first match on the lines). */
+  emNo?: string;
   // Why: purchase reason and justification (utils/purchaseReasons.ts)
   purchaseReason?: string;
   /** Why the part is bought new: WHY_NEW_OPTIONS codes. */
@@ -129,8 +137,9 @@ export interface PrepLineFields {
   // How much
   quantityFormula?: string;
   spq?: number;
-  /** The quote-only requisition (its code) this purchase is made from. */
+  /** The quote-only requisition (its code) this purchase is made from, and the unit price it was quoted. */
   fromQuoteRequisitionId?: string;
+  quotedUnitPrice?: number;
   // Substitute and naming
   substituteType?: SubstituteType;
   substituteCode?: string;

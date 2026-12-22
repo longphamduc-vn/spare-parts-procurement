@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
-import { Columns2, ImageOff, Loader2, Maximize2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Columns2, ImageDown, ImageOff, Loader2, Maximize2, Square } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { itemsApi, type DrawingImage } from '../../services/itemsApi';
 import { apiUrl } from '../../services/procurementApi';
-import type { VerdictResult } from '../../utils/qcodeVerdict';
+import { hasPrice, type VerdictResult } from '../../utils/qcodeVerdict';
+import { buttonClass } from '../common/Drawer';
 import { MAX_COMPARE, useDrawingCompare } from './drawingCompare';
 import { shortName } from './ImagePreviewModal';
 import { VerdictBadge } from './VerdictBadge';
+
+const BATCH_CONCURRENCY = 3;
 
 /** Full-size path of a stored drawing from its thumbnail path. */
 export function fullUrlOf(thumbUrl: string): string {
@@ -39,12 +42,71 @@ interface Props {
 /** The Q-code list as large pictures: one card per code with its drawing and what matters to buy it. */
 export const QCodeImageGrid: React.FC<Props> = (props) => {
   const { t } = useLanguage();
+  const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
+  const cancelRef = useRef(false);
+  const missingCodes = props.token
+    ? props.items.map((i) => i.item_code).filter((c) => !props.thumbs[c])
+    : [];
+
+  const loadMissing = async () => {
+    if (!props.token || missingCodes.length === 0) return;
+    cancelRef.current = false;
+    const queue = [...missingCodes];
+    let done = 0;
+    const total = queue.length;
+    setBatch({ done: 0, total });
+    const worker = async () => {
+      while (queue.length > 0 && !cancelRef.current) {
+        const code = queue.shift()!;
+        try {
+          const first = (await itemsApi.drawings(props.token!, code)).images.find((i) => !i.hidden);
+          if (first) props.onThumb(code, first.thumb_url);
+        } catch {
+          // Skip individual FDM errors so the remaining batch continues.
+        } finally {
+          done += 1;
+          setBatch({ done, total });
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(BATCH_CONCURRENCY, total) }, () => worker()));
+    setBatch(null);
+  };
+
   if (props.items.length === 0) {
     return <p className="py-14 text-center text-xs text-slate-500 dark:text-slate-400">{t('qcode.grid.empty', 'No Q-code matches the search and filters.')}</p>;
   }
   return (
-    <div className="grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-      {props.items.map((item) => <Card key={item.item_code} item={item} {...props} />)}
+    <div className="space-y-2 p-3">
+      {props.token && (missingCodes.length > 0 || batch) && (
+        <div className="flex items-center justify-end gap-2 text-xs">
+          {batch ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t('qcode.grid.loadingProgress', { done: batch.done, total: batch.total })}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  cancelRef.current = true;
+                }}
+                className={buttonClass.secondary}
+              >
+                <Square className="h-3 w-3" /> {t('qcode.grid.stopLoading')}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => void loadMissing()} className={buttonClass.secondary}>
+              <ImageDown className="h-3.5 w-3.5" />
+              {t('qcode.grid.loadMissing', { n: missingCodes.length })}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {props.items.map((item) => <Card key={item.item_code} item={item} {...props} />)}
+      </div>
     </div>
   );
 };
@@ -81,13 +143,13 @@ const Card: React.FC<Props & { item: NexacroItemInfo }> = ({
     }
   };
 
-  const price = item.unit_price_po ?? item.unit_price_sp;
+  const validPrice = hasPrice(item.unit_price_status_code) ? (item.unit_price_po ?? item.unit_price_sp) : 0;
   return (
     <article className={`flex flex-col rounded-xl border bg-surface dark:bg-slate-900 shadow-sm overflow-hidden ${selected.has(code) ? 'border-blue-600 ring-2 ring-blue-600/20' : 'border-slate-200 dark:border-slate-800'}`}>
       <div className="group relative h-56 bg-white dark:bg-white border-b border-slate-200 dark:border-slate-800">
         {thumb ? (
           <button type="button" onClick={() => onPreview(item)} className="h-full w-full p-2" aria-label={t('qcode.showDrawingOf', { code })}>
-            <img src={apiUrl(fullUrlOf(thumb))} alt={`Drawing ${code}`} loading="lazy" className="h-full w-full object-contain"
+            <img src={apiUrl(thumb)} alt={`Drawing ${code}`} loading="lazy" className="h-full w-full object-contain"
               onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
           </button>
         ) : (
@@ -141,7 +203,7 @@ const Card: React.FC<Props & { item: NexacroItemInfo }> = ({
         <dl className="mt-auto grid grid-cols-3 gap-2 text-[11px]">
           <div>
             <dt className="text-slate-500 dark:text-slate-400">{t('qcode.preview.price', 'Unit price (SP)')}</dt>
-            <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100">{price > 0 ? `${price.toFixed(2)} USD` : '—'}</dd>
+            <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100">{validPrice > 0 ? `${validPrice.toFixed(2)} USD` : '—'}</dd>
           </div>
           <div>
             <dt className="text-slate-500 dark:text-slate-400">{t('qcode.preview.available', 'Available stock')}</dt>

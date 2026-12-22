@@ -27,7 +27,8 @@ const line = (o: Partial<PurchasePrepItem> = {}): PurchasePrepItem => ({
   usageStart: '2027-01-10', usageEnd: '2027-01-20',
   processStep: 'PE', machineLines: ['Line #204'],
   problemDescription: 'Vacuum leak on head 1', currentSituation: 'Line running, 2 EA buffer',
-  purchaseReason: 'DEGRADED', whyNew: ['NO_STOCK'], ...o,
+  purchaseReason: 'DEGRADED', whyNew: ['NO_STOCK'],
+  quoteSpec: { chemical: 'N', specOrder: 'STANDARD', viDescription: 'Tên hàng tiếng Việt: Con lăn' }, ...o,
 });
 const ctx = { openRequisitions: [], demandReasons: reasons, today: new Date('2026-11-23T00:00:00Z') };
 
@@ -48,6 +49,8 @@ describe('checkLine', () => {
       ...checkLine(line({ purchaseReason: undefined }), item(), ctx).issues,
       ...checkLine(line({ purchaseReason: 'BREAKDOWN', whyNew: undefined }), item(), ctx).issues,
       ...checkLine(line({ purchaseReason: 'PM_USAGE' }), item(), ctx).issues,
+      ...checkLine(line({ purpose: 'QUOTE_ONLY', quoteDueDate: '2026-11-01', quantity: 3 }), item({ interlock_disuse: true }), ctx).issues,
+      ...checkLine(line({ purpose: 'QUOTE_ONLY' }), item(), ctx).issues,
     ];
     expect(issues.length).toBeGreaterThan(15);
     for (const i of issues) {
@@ -147,6 +150,12 @@ describe('checkLine', () => {
     expect(checkLine(line({ processStep: ANY_PROCESS }), item(), { ...ctx, ebomRegistered: () => false }).issues.map((i) => i.key)).not.toContain('purchasePrep.issue.notInEbom');
   });
 
+  it('asks a purchase of a code without a price for what the purchaser quotes from', () => {
+    const blocks = (l: PurchasePrepItem, i: NexacroItemInfo) => checkLine(l, i, ctx).issues.filter((x) => x.level === 'BLOCK').map((x) => x.field);
+    expect(blocks(line({ quoteSpec: undefined }), item({ unit_price_status_code: 'UP004' }))).toEqual(['chemical', 'specOrder', 'viDescription']);
+    expect(blocks(line({ quoteSpec: undefined }), item())).toEqual([]);
+  });
+
   it('reads the single line stored by older carts', () => {
     expect(checkLine(line({ machineLines: undefined, machineLine: 'Line #201' }), item(), ctx).level).toBe('OK');
   });
@@ -157,6 +166,38 @@ describe('checkLine', () => {
     expect(r.level).toBe('WARN');
     expect(r.issues[0]).toMatchObject({ fixQty: 10 });
     expect(r.issues.map((i) => i.message).join('|')).toMatch(/REQ-2026-001.*Complete RFQ.*WH2 has 3/);
+  });
+});
+
+describe('quote line', () => {
+  const quote = (o: Partial<PurchasePrepItem> = {}) =>
+    line({
+      purpose: 'QUOTE_ONLY', quotePurpose: 'BUDGET', quoteDueDate: '2026-12-15',
+      quoteSpec: { chemical: 'N', specOrder: 'STANDARD', viDescription: 'Tên hàng tiếng Việt: Con lăn' },
+      demandType: undefined, purchaseReason: undefined, whyNew: undefined, usageStart: undefined, usageEnd: undefined,
+      processStep: undefined, machineLines: [], problemDescription: undefined, currentSituation: undefined, ...o,
+    });
+  const fields = (l: PurchasePrepItem, i = item({ unit_price_status_code: 'UP004' })) => checkLine(l, i, ctx).issues.map((x) => `${x.level} ${x.field}`);
+
+  it('needs no reason, usage plan or place of use: only why and by when', () => {
+    expect(checkLine(quote(), item({ unit_price_status_code: 'UP004' }), ctx)).toEqual({ level: 'OK', issues: [] });
+    expect(fields(quote({ quotePurpose: undefined, quoteDueDate: undefined }))).toEqual(['BLOCK quotePurpose', 'BLOCK quoteDueDate']);
+    expect(fields(quote({ quoteDueDate: '2026-11-01' }))).toEqual(['BLOCK quoteDueDate']);
+  });
+
+  it('needs what the purchaser quotes from: chemical, standard or special, the Vietnamese description', () => {
+    expect(fields(quote({ quoteSpec: { viDescription: '  ', drawingSubmitter: 'Employee 001' } }))).toEqual([
+      'BLOCK chemical', 'BLOCK specOrder', 'BLOCK viDescription',
+    ]);
+  });
+
+  it('only warns for MOQ, disuse and a code that already has a price', () => {
+    expect(checkLine(quote({ quantity: 3 }), item({ interlock_disuse: true }), ctx).issues.map((x) => x.level)).toEqual(['WARN', 'WARN', 'WARN']);
+  });
+
+  it('still checks a process that is given against the requestor\'s right', () => {
+    expect(fields(quote({ processStep: 'PE' }))).toEqual([]);
+    expect(checkLine(quote({ processStep: 'PE' }), item({ unit_price_status_code: 'UP004' }), { ...ctx, allowedProcesses: [ANY_PROCESS] }).level).toBe('BLOCK');
   });
 });
 

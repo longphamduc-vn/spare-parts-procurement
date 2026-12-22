@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
@@ -34,7 +34,10 @@ export const ImagePreviewModal: React.FC<{
   onClose: () => void;
   /** Omit to show the picture only (e.g. in the leader review). */
   onProceedRegistration?: (item: NexacroItemInfo) => void;
-}> = ({ item, customName, verdict, onClose, onProceedRegistration }) => {
+  /** Optional position in the list to browse previous / next items without closing the modal. */
+  position?: { index: number; total: number };
+  onStep?: (delta: -1 | 1) => void;
+}> = ({ item, customName, verdict, onClose, onProceedRegistration, position, onStep }) => {
   const { t, language } = useLanguage();
   const { getToken } = useAuth();
 
@@ -52,11 +55,10 @@ export const ImagePreviewModal: React.FC<{
         <span className="inline-flex flex-wrap items-baseline gap-x-2">
           <span className="font-mono">{item.item_code}</span>
           <span className="truncate">{customName || shortName(item.description)}</span>
-          {verdict && <VerdictBadge result={verdict} lang={language} showReasons={false} />}
         </span>
       }
       subtitle={subtitle || undefined}
-      bodyClassName="p-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_17rem]"
+      bodyClassName="p-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_19rem]"
       footer={
         <div className="flex flex-wrap items-center gap-2 w-full">
           {item.fdm_url && (
@@ -66,6 +68,33 @@ export const ImagePreviewModal: React.FC<{
             </a>
           )}
           <div className="ml-auto flex items-center gap-2">
+            {position && onStep && position.total > 1 && (
+              <span className="inline-flex items-center gap-1 mr-1">
+                <button
+                  type="button"
+                  onClick={() => onStep(-1)}
+                  disabled={position.index <= 0}
+                  aria-label={t('qcode.grid.prevItem', 'Previous item')}
+                  title={t('qcode.grid.prevItem', 'Previous item')}
+                  className={`${buttonClass.secondary} !px-2`}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400 px-1">
+                  {position.index + 1}/{position.total}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onStep(1)}
+                  disabled={position.index >= position.total - 1}
+                  aria-label={t('qcode.grid.nextItem', 'Next item')}
+                  title={t('qcode.grid.nextItem', 'Next item')}
+                  className={`${buttonClass.secondary} !px-2`}
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
             <button type="button" onClick={onClose} className={buttonClass.secondary}>{t('common.close', 'Close')}</button>
             {onProceedRegistration && (
               <button

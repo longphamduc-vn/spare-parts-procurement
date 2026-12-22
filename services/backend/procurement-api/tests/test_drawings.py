@@ -55,7 +55,9 @@ def test_scraped_once_converted_to_webp_and_deduplicated(migrated: str, tmp_path
 
             assert await drawings.images_of(db, "QCNONE", fdm, store) == []
             await drawings.images_of(db, "QCNONE", fdm, store)
-            assert fake.searches == 3  # nothing found: tried again next time
+            assert fake.searches == 2  # negative cache skips repeat FDM lookup
+            await drawings.images_of(db, "QCNONE", fdm, store, force=True)
+            assert fake.searches == 3  # force=True bypasses negative cache
 
             # A page of the lookup: the first stored thumbnail of each code, FDM not asked.
             thumbs = await drawings.stored_thumbs(db, ["qcab73694", "QCNONE", "QCOTHER", " "])

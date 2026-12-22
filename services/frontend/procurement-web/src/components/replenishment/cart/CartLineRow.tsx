@@ -11,6 +11,8 @@ import type { PurchasePrepItem } from '../../../types/replenishment';
 import { type LineCheck, linesOf } from '../../../utils/purchasePrep';
 import { CartLineDetail, processChipLabel, useIssueText } from '../CartLineDetail';
 import { useProcessName } from '../../setup/processNames';
+import { QUOTE_PURPOSES } from '../../../utils/requisitionPurpose';
+import type { QuotePurpose } from '../../../types/requisition';
 
 /** Number of columns of the list (the expanded form spans them all). */
 export const CART_COLUMNS = 10;
@@ -48,6 +50,92 @@ export const ChecksCell: React.FC<{ check: LineCheck }> = ({ check }) => {
   );
 };
 
+/** Demand type and usage plan of a purchase line. */
+const PurchaseCells: React.FC<{ line: PurchasePrepItem; set: (patch: Partial<PurchasePrepItem>) => void }> = ({ line, set }) => {
+  const { demandReasons } = useProcurement();
+  const { t } = useLanguage();
+  return (
+    <>
+      <td className={td} onClick={stop}>
+        <select
+          value={line.demandType ?? ''}
+          onChange={(e) => {
+            const reason = demandReasons.find((r) => r.code === e.target.value);
+            set({ demandType: e.target.value || undefined, priority: reason?.priority ?? line.priority });
+          }}
+          className={`${cellInput} !w-28`}
+          aria-label={t('purchasePrep.reasonFor', { code: line.itemCode })}
+        >
+          <option value="">{t('purchasePrep.choose')}</option>
+          {demandReasons.map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.code}
+            </option>
+          ))}
+        </select>
+        {line.priority && (
+          <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400">{line.priority}</div>
+        )}
+      </td>
+      <td className={td} onClick={stop}>
+        <div className="flex items-center gap-1">
+          <input
+            type="date"
+            value={line.usageStart ?? ''}
+            onChange={(e) => set({ usageStart: e.target.value || undefined })}
+            className={`${cellInput} !w-[132px] font-mono tabular-nums`}
+            aria-label={t('purchasePrep.usageStartFor', { code: line.itemCode })}
+          />
+          <span className="text-slate-500 dark:text-slate-400">–</span>
+          <input
+            type="date"
+            value={line.usageEnd ?? ''}
+            min={line.usageStart}
+            onChange={(e) => set({ usageEnd: e.target.value || undefined })}
+            className={`${cellInput} !w-[132px] font-mono tabular-nums`}
+            aria-label={t('purchasePrep.usageEndFor', { code: line.itemCode })}
+          />
+        </div>
+      </td>
+    </>
+  );
+};
+
+/** A quote line: a grey "Quote" chip with why the price is asked for, and the day it is needed by. */
+const QuoteCells: React.FC<{ line: PurchasePrepItem; set: (patch: Partial<PurchasePrepItem>) => void }> = ({ line, set }) => {
+  const { t } = useLanguage();
+  return (
+    <>
+      <td className={td} onClick={stop}>
+        <span className="inline-block mb-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          {t('quoteOnly.chip')}
+        </span>
+        <select
+          value={line.quotePurpose ?? ''}
+          onChange={(e) => set({ quotePurpose: (e.target.value || undefined) as QuotePurpose | undefined })}
+          className={`${cellInput} !w-28`}
+          aria-label={t('quoteOnly.purposeLabel')}
+        >
+          <option value="">{t('quoteOnly.choose')}</option>
+          {QUOTE_PURPOSES.map((p) => (
+            <option key={p} value={p}>{t(`quoteOnly.purpose.${p}`)}</option>
+          ))}
+        </select>
+      </td>
+      <td className={td} onClick={stop}>
+        <input
+          type="date"
+          value={line.quoteDueDate ?? ''}
+          onChange={(e) => set({ quoteDueDate: e.target.value || undefined })}
+          className={`${cellInput} !w-[132px] font-mono tabular-nums`}
+          aria-label={t('quoteOnly.dueDate')}
+          title={t('quoteOnly.dueDate')}
+        />
+      </td>
+    </>
+  );
+};
+
 /** One line of the purchase registration list: a compact row that expands into the full form. */
 export const CartLineRow: React.FC<{
   line: PurchasePrepItem;
@@ -62,7 +150,6 @@ export const CartLineRow: React.FC<{
   onOpenItem: (open: ItemOpen) => void;
   allowedProcesses: string[] | undefined;
 }> = ({ line, item, check, isSel, isOpen, onToggleSelect, onToggleOpen, onRemove, onOpenItem, allowedProcesses }) => {
-  const { demandReasons } = useProcurement();
   const { t } = useLanguage();
   const text = useIssueText();
   const { updateCartLine, customNames, leadTimeFor, duplicateCartLine } = useReplenishment();
@@ -113,47 +200,7 @@ export const CartLineRow: React.FC<{
             {item && `$${(item.unit_price_sp * line.quantity).toFixed(2)} · `}LT {leadTime !== undefined ? `${leadTime}d` : '—'}
           </div>
         </td>
-        <td className={td} onClick={stop}>
-          <select
-            value={line.demandType ?? ''}
-            onChange={(e) => {
-              const reason = demandReasons.find((r) => r.code === e.target.value);
-              set({ demandType: e.target.value || undefined, priority: reason?.priority ?? line.priority });
-            }}
-            className={`${cellInput} !w-28`}
-            aria-label={t('purchasePrep.reasonFor', { code: line.itemCode })}
-          >
-            <option value="">{t('purchasePrep.choose')}</option>
-            {demandReasons.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.code}
-              </option>
-            ))}
-          </select>
-          {line.priority && (
-            <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400">{line.priority}</div>
-          )}
-        </td>
-        <td className={td} onClick={stop}>
-          <div className="flex items-center gap-1">
-            <input
-              type="date"
-              value={line.usageStart ?? ''}
-              onChange={(e) => set({ usageStart: e.target.value || undefined })}
-              className={`${cellInput} !w-[132px] font-mono tabular-nums`}
-              aria-label={t('purchasePrep.usageStartFor', { code: line.itemCode })}
-            />
-            <span className="text-slate-500 dark:text-slate-400">–</span>
-            <input
-              type="date"
-              value={line.usageEnd ?? ''}
-              min={line.usageStart}
-              onChange={(e) => set({ usageEnd: e.target.value || undefined })}
-              className={`${cellInput} !w-[132px] font-mono tabular-nums`}
-              aria-label={t('purchasePrep.usageEndFor', { code: line.itemCode })}
-            />
-          </div>
-        </td>
+        {line.purpose === 'QUOTE_ONLY' ? <QuoteCells line={line} set={set} /> : <PurchaseCells line={line} set={set} />}
         <td className={td}>
           <div className="font-semibold truncate" title={line.processStep ? processName(line.processStep) : undefined}>
             {line.processStep ? processName(line.processStep) || processChipLabel(line.processStep, t) : '—'} · {lines.length ? (lines.length > 2 ? t('purchasePrep.lineCount', { count: lines.length }) : lines.join(', ')) : t('purchasePrep.noLine')}

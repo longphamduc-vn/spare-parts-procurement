@@ -1005,6 +1005,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/items/{qcode}/drawings/order:
+    put:
+      tags:
+      - Drawings
+      summary: Reorder drawings of a Q-code
+      operationId: reorder_drawings_api_v1_items__qcode__drawings_order_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: qcode
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: ^[A-Za-z0-9_-]+$
+          title: Qcode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QcodeDrawings'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/drawings/thumbs:
     post:
       tags:
@@ -1026,6 +1063,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ThumbsOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/drawings/export-xlsx:
+    post:
+      tags:
+      - Drawings
+      summary: Export rows with embedded stored thumbnails
+      operationId: export_drawings_xlsx_api_v1_drawings_export_xlsx_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportImagesIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
         '422':
           description: Validation Error
           content:
@@ -1234,6 +1297,37 @@ paths:
                 $ref: '#/components/schemas/CheckOut'
         '422':
           description: INVALID_ITEM_CODE, TOO_MANY_CODES
+      security:
+      - HTTPBearer: []
+  /api/v1/items/stock-search:
+    post:
+      tags:
+      - Items
+      summary: Search EMS stock status by category or model
+      description: Fetch matching items from EMS stock status (catalog and/or model)
+        and store them.
+      operationId: stock_search_items_api_v1_items_stock_search_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockSearchIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSearchOut'
+        '422':
+          description: SEARCH_CRITERIA_REQUIRED
+        '502':
+          description: EMS or ops-workflow error
+        '503':
+          description: OPSFLOW_UNAVAILABLE
+        '504':
+          description: DIRECTORY_SEARCH_TIMEOUT
       security:
       - HTTPBearer: []
   /api/v1/items/categories:
@@ -3003,6 +3097,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChatOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /api/v1/assistant/quote-description:
+    post:
+      tags:
+      - Assistant
+      summary: Vietnamese name, use, material and specifications of a part to quote
+      operationId: assistant_quote_description_api_v1_assistant_quote_description_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteDescriptionIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteDescriptionOut'
         '422':
           description: Validation Error
           content:
@@ -5425,6 +5546,40 @@ components:
       required:
       - em_no
       title: EquipmentIn
+    ExportImagesIn:
+      properties:
+        headers:
+          items:
+            type: string
+          type: array
+          maxItems: 40
+          minItems: 1
+          title: Headers
+        rows:
+          items:
+            items:
+              type: string
+            type: array
+          type: array
+          maxItems: 500
+          title: Rows
+        codes:
+          items:
+            type: string
+          type: array
+          maxItems: 500
+          title: Codes
+        sheet_name:
+          type: string
+          maxLength: 31
+          title: Sheet Name
+          default: Q-Codes
+      type: object
+      required:
+      - headers
+      - rows
+      - codes
+      title: ExportImagesIn
     FunctionOut:
       properties:
         code:
@@ -7753,6 +7908,62 @@ components:
       - qcode
       - images
       title: QcodeDrawings
+    QuoteDescriptionIn:
+      properties:
+        item_code:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Item Code
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 1
+          title: Description
+        maker:
+          type: string
+          maxLength: 200
+          title: Maker
+          default: ''
+        model:
+          type: string
+          maxLength: 200
+          title: Model
+          default: ''
+        machine:
+          type: string
+          maxLength: 200
+          title: Machine
+          default: ''
+        process:
+          type: string
+          maxLength: 50
+          title: Process
+          default: ''
+      type: object
+      required:
+      - item_code
+      - description
+      title: QuoteDescriptionIn
+    QuoteDescriptionOut:
+      properties:
+        text:
+          type: string
+          title: Text
+        found:
+          type: boolean
+          title: Found
+        links:
+          items:
+            type: string
+          type: array
+          title: Links
+      type: object
+      required:
+      - text
+      - found
+      - links
+      title: QuoteDescriptionOut
     RefreshIn:
       properties:
         codes:
@@ -7848,6 +8059,19 @@ components:
       required:
       - status
       title: ReloadOut
+    ReorderIn:
+      properties:
+        image_ids:
+          items:
+            type: integer
+          type: array
+          maxItems: 200
+          minItems: 1
+          title: Image Ids
+      type: object
+      required:
+      - image_ids
+      title: ReorderIn
     ReplayIn:
       properties:
         resume_from_failed:
@@ -8768,6 +8992,44 @@ components:
       - attempt
       - latency_ms
       title: StepRun
+    StockSearchIn:
+      properties:
+        category_code:
+          type: string
+          maxLength: 50
+          title: Category Code
+          default: ''
+        category_desc:
+          type: string
+          maxLength: 200
+          title: Category Desc
+          default: ''
+        model:
+          type: string
+          maxLength: 200
+          title: Model
+          default: ''
+        stock_only:
+          type: boolean
+          title: Stock Only
+          default: false
+      type: object
+      title: StockSearchIn
+    StockSearchOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ItemOut'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - items
+      - total
+      title: StockSearchOut
     SubstituteGroupFullOut:
       properties:
         id:

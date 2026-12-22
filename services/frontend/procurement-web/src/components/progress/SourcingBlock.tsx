@@ -10,6 +10,7 @@ import type { ReviewPayload } from '../../utils/review';
 import {
   DEFAULT_TEMPLATES,
   TEMPLATES_KEY,
+  templateFor,
   contactsFor,
   emsFindings,
   type MailKind,
@@ -71,7 +72,7 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
 
   // Signed in the mail goes through the company webmail; the request is recorded once it went.
   const send = async (kind: MailKind, to: SourcingContact, record: () => void) => {
-    const tpl = templates[kind] ?? DEFAULT_TEMPLATES[kind];
+    const tpl = templateFor(templates, kind);
     const group = { itemCode: req.itemCode ?? req.code, title: req.customName || req.title, unit: req.unit, reqs: [req], item };
     setSendError('');
     if (!mailer.canSend) return record();

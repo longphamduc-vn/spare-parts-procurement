@@ -7,6 +7,7 @@ import { useReplenishment } from '../../context/ReplenishmentContext';
 import { useMasterData } from '../../context/MasterDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { OverdueAlerts } from './OverdueAlerts';
+import { ActAsRequestor } from './ActAsRequestor';
 import { ANY_PROCESS, isAnyProcess, processLabel } from '../../utils/masterData';
 import { ROLE_ORDER, roleLabel } from '../../utils/permissions';
 import { ANY_TEAM, resolveCurrentProcess, scopeMode } from '../../utils/currentScope';
@@ -38,6 +39,7 @@ export const Header: React.FC = () => {
     setActiveView,
     leadWide,
     setLeadWide,
+    actingAs,
   } = useProcurement();
   const { cart } = useReplenishment();
 
@@ -60,7 +62,8 @@ export const Header: React.FC = () => {
   const canPickAll = mode === 'pickAll';
   if (canPickAll) processes.unshift({ code: ANY_PROCESS, label: t('header.allProcesses') });
   const activeCodes = processes.filter((p) => !isAnyProcess(p.code)).map((p) => p.code).join(',');
-  const positionProcess = session?.position?.process;
+  // Testing as a requestor, the position is theirs.
+  const positionProcess = actingAs?.process || session?.position?.process;
   useEffect(() => {
     const next = resolveCurrentProcess(activeCodes ? activeCodes.split(',') : [], currentProcess, positionProcess, mode);
     if (next !== currentProcess) setCurrentProcess(next as ProcessType);
@@ -254,13 +257,16 @@ export const Header: React.FC = () => {
                   </option>
                 ))}
               </select>
-              {session && currentRole !== session.role && (
+              {session && currentRole !== session.role && !actingAs && (
                 <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 text-[10px] font-bold" title={t('header.viewOnlyTip')}>
                   {t('header.viewOnly')}
                 </span>
               )}
             </div>
           )}
+
+          {/* Admin test: register as a requestor of People */}
+          {session && canSwitchRole && <ActAsRequestor />}
 
           {/* 4. Signed-in / Persona User */}
           {session ? (

@@ -7,7 +7,7 @@ import { itemsVersion as currentItemsVersion, lookupQCode, subscribeItems } from
 import { ItemLoader, codesInUse } from '../services/itemRegistry';
 import { itemsApi } from '../services/itemsApi';
 import type { ProcessType } from '../types/equipment';
-import type { Priority, RequisitionItem, RequisitionPurpose, RequisitionStatus } from '../types/requisition';
+import type { Priority, RequisitionItem, RequisitionStatus } from '../types/requisition';
 import type {
   PrepLineFields,
   PrepSource,
@@ -20,7 +20,8 @@ import { SuggestionContext, buildSuggestions, mergeCustomName, periodicSchedule 
 import { withKnownTeam } from '../utils/currentScope';
 import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
-import { isQuoteOnly } from '../utils/requisitionPurpose';
+import { isQuoteOnly, quoteOnlyFields } from '../utils/requisitionPurpose';
+import { quoteSpecFor } from '../utils/quoteSpec';
 import { REASON_FOR_SOURCE, purchaseReasonOf } from '../utils/purchaseReasons';
 import { leadTimeDates, withLeadTimeDates } from '../utils/progress';
 
@@ -92,8 +93,8 @@ interface ReplenishmentActions {
   updateCartLine: (id: string, patch: Partial<PurchasePrepItem>) => void;
   setCart: (lines: PurchasePrepItem[]) => void;
   removeFromCart: (ids: string[]) => void;
-  /** QUOTE_ONLY: the lines ask for a price only (docs/plans/quote-only-requisition-plan.md). */
-  submitCart: (ids: string[], purpose?: RequisitionPurpose) => SubmitResult;
+  /** Each line becomes a requisition of its own purpose (purchase, or quote only). */
+  submitCart: (ids: string[]) => SubmitResult;
 }
 
 type ReplenishmentContextType = ReplenishmentData & ReplenishmentActions;
@@ -107,7 +108,7 @@ export function newId(prefix: string) {
 }
 
 export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { requisitions, addRequisition, currentUser, demandReasons, currentProcess, currentTeam, teamsList } = useProcurement();
+  const { requisitions, addRequisition, currentUser, demandReasons, currentProcess, currentTeam, teamsList, emNoList } = useProcurement();
   const {
     customNames, setCustomNames, leadTimes, setLeadTimesState, rules, setRules, groups, setGroups,
     cart, setCartState, snoozedUntil, setSnoozedUntil, replenishmentError, setReplenishmentError,
@@ -352,7 +353,8 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
           lineRunningStatus: 'NORMAL',
           ...leadTimeDates(leadTimeFor(e.itemCode)),
           ...(replaces ? { substituteType: 'GROUP' as const, substituteCode: replaces, substituteReason: `Suggested instead of ${replaces}` } : {}),
-          ...e.fields,
+          // Fields left undefined keep the defaults above (lead-time dates, process).
+          ...Object.fromEntries(Object.entries(e.fields ?? {}).filter(([, v]) => v !== undefined)),
           id,
           itemCode: e.itemCode,
           team: e.team ?? rule?.team ?? currentTeam,
@@ -403,8 +405,7 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const submitCart = useCallback(
-    (ids: string[], purpose: RequisitionPurpose = 'PURCHASE'): SubmitResult => {
-      const quoteOnly = purpose === 'QUOTE_ONLY';
+    (ids: string[]): SubmitResult => {
       const chosen = new Set(ids);
       const batchId = `BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       const nowIso = new Date().toISOString();
@@ -416,6 +417,9 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
         const item = lookupQCode(line.itemCode);
         if (!item) continue;
         const rule = line.ruleId ? ruleById.get(line.ruleId) : undefined;
+        // Each line is bought or only priced; a quote line carries its own fields only.
+        const quoteOnly = line.purpose === 'QUOTE_ONLY';
+        const em = line.emNo ? emNoList.find((e) => e.emNo === line.emNo) : undefined;
         const reason = demandReasons.find((r) => r.code === line.demandType);
         const priority: Priority = line.priority ?? reason?.priority ?? 'MEDIUM';
         const customName = customNames[line.itemCode];
@@ -439,17 +443,18 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             category: item.catalog_group || 'Spare Parts',
             quantity: line.quantity,
             unit: item.uom || 'EA',
-            estimatedPrice: item.unit_price_sp,
+            estimatedPrice: line.quotedUnitPrice ?? item.unit_price_sp,
             currency: 'USD',
             status: 'SUBMITTED',
-            purpose,
-            fromQuoteRequisitionId: quoteOnly ? undefined : line.fromQuoteRequisitionId,
+            purpose: 'PURCHASE',
+            fromQuoteRequisitionId: line.fromQuoteRequisitionId,
             priority,
             urgencyLevel: priority,
             urgent: line.urgent || undefined,
-            // Stop PO matters only for a PO, which a quote-only requisition never gets.
-            activeCode: item.interlock_stop_po && !quoteOnly ? { status: 'NEEDED' } : undefined,
+            activeCode: item.interlock_stop_po ? { status: 'NEEDED' } : undefined,
             quote: needsQuote(item) ? { status: 'NEEDED' } : undefined,
+            // LEC's quote mail lists what the purchaser quotes from.
+            quoteSpec: needsQuote(item) ? quoteSpecFor(line.quoteSpec, em) : undefined,
             urgentReason: line.urgent ? line.urgentReason?.trim() : undefined,
             demandType: line.demandType,
             purchaseReason: line.purchaseReason,
@@ -468,6 +473,7 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             machineLines: lines.length ? lines : undefined,
             ebomUnitCode: line.ebomUnit,
             ebomAssemblyCode: line.ebomAssembly,
+            ebomEmNo: line.emNo,
             targetDeliveryDate: line.neededBy,
             problemDescription: line.problemDescription,
             currentSituation: line.currentSituation,
@@ -484,8 +490,10 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
             substituteCode: line.substituteCode ?? line.ruleCode,
             substituteReason: line.substituteReason,
             customNameReason: line.customNameReason,
-            notes: `${noteParts.join(' ')} ${line.problemDescription ?? ''}`.trim(),
+            notes: `${noteParts.join(' ')} ${quoteOnly ? '' : line.problemDescription ?? ''}`.trim(),
             batchId,
+            // Stop PO matters only for a PO, which a quote-only requisition never gets.
+            ...(quoteOnly ? quoteOnlyFields(line, em) : {}),
           }),
         );
         if (rule?.periodic && !quoteOnly) orderedRuleIds.add(rule.id);
@@ -501,7 +509,7 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
       setCartState((prev) => prev.filter((l) => !chosen.has(l.id)));
       return { batchId, codes: created };
     },
-    [cart, ruleById, demandReasons, customNames, addRequisition, currentUser, teamName, setRules, setCartState],
+    [cart, ruleById, demandReasons, customNames, addRequisition, currentUser, teamName, setRules, setCartState, emNoList],
   );
 
   const data = useMemo<ReplenishmentData>(() => ({

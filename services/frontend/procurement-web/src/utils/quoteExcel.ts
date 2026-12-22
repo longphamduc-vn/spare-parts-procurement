@@ -12,6 +12,8 @@ export const QUOTE_EXCEL_HEADERS = [
   'Quoted Unit Price',
   'Currency',
   'Note',
+  'Quote Purpose',
+  'Price Needed By',
 ] as const;
 
 export const QUOTE_EXCEL_HINTS: Record<number, string> = {
@@ -25,6 +27,8 @@ export const QUOTE_EXCEL_HINTS: Record<number, string> = {
   7: 'Editable: quoted unit price (> 0).',
   8: 'Optional currency (default USD).',
   9: 'Optional note from purchaser.',
+  10: 'Read-only (why the price is asked for).',
+  11: 'Read-only (the day the price is needed by).',
 };
 
 /** Export quote-only requisitions in standard Title Case .xlsx layout. */
@@ -40,6 +44,8 @@ export function buildQuoteExportRows(requisitions: readonly RequisitionItem[]): 
     quotedPriceOf(r) !== undefined ? String(quotedPriceOf(r)) : '',
     r.currency || 'USD',
     '',
+    r.quotePurpose ?? '',
+    r.quoteDueDate ?? '',
   ]);
   return [[...QUOTE_EXCEL_HEADERS], ...rows];
 }

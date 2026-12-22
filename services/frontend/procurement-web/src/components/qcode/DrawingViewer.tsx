@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Columns2, Download, Eye, EyeOff, ImageOff, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Columns2, Crop, Download, Expand, Eye, EyeOff, ImageOff, ImagePlus, Loader2, Minimize2, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -7,6 +7,7 @@ import { itemsApi, type DrawingImage } from '../../services/itemsApi';
 import { ApiError, apiUrl } from '../../services/procurementApi';
 import { useConfirm } from '../common/Confirm';
 import { useDrawings } from './DrawingsBlock';
+import { DrawingCropModal } from './DrawingCropModal';
 import { MAX_COMPARE, useDrawingCompare } from './drawingCompare';
 import { TOOL_BUTTON, ZoomControls, ZoomPane, readBase64 } from './drawingPane';
 
@@ -45,6 +46,9 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
   const { images, error, setImages } = useDrawings(code, token);
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
+  const [rotation, setRotation] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [cropping, setCropping] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -59,18 +63,26 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
   const canUpload = Boolean(token) && perms.uploadDrawings;
 
   useEffect(() => setIndex(0), [code]);
-  useEffect(() => setZoom(null), [code, index]);
+  useEffect(() => {
+    setZoom(null);
+    setRotation(0);
+  }, [code, index]);
 
   const go = useCallback((step: number) => count > 1 && setIndex((i) => (i + step + count) % count), [count]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'Escape' && fullscreen && !cropping) {
+        e.stopPropagation();
+        setFullscreen(false);
+        return;
+      }
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key === 'ArrowRight') go(1);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [go, fullscreen, cropping]);
 
   const upload = useCallback(
     async (files: File[]) => {
@@ -131,6 +143,25 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
       setImages((list) => list.map((i) => (i.id === saved.id ? saved : i)));
     });
 
+  const moveImage = (fromIdx: number, delta: -1 | 1) =>
+    change(async () => {
+      if (!token || !images) return;
+      const toIdx = fromIdx + delta;
+      if (toIdx < 0 || toIdx >= visible.length) return;
+      const fromItem = visible[fromIdx];
+      const toItem = visible[toIdx];
+      if (fromItem.id === undefined || toItem.id === undefined) return;
+      const fullOrder = images.map((i) => i.id).filter((id): id is number => id !== undefined);
+      const a = fullOrder.indexOf(fromItem.id);
+      const b = fullOrder.indexOf(toItem.id);
+      if (a < 0 || b < 0) return;
+      const nextIds = [...fullOrder];
+      [nextIds[a], nextIds[b]] = [nextIds[b], nextIds[a]];
+      const res = await itemsApi.reorderDrawings(token, code, nextIds);
+      setImages(() => res.images);
+      setIndex(toIdx);
+    });
+
   const remove = async (img: DrawingImage) => {
     const ok = await confirm({
       title: t('drawings.removeTitle', 'Remove this picture?'),
@@ -155,7 +186,8 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
           e.target.value = '';
         }} />
       <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+        title={t('drawings.dropHint', 'Drop a picture here, paste it (Ctrl+V) or add a file.')}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap">
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
         {t('drawings.add', 'Add picture')}
       </button>
@@ -221,7 +253,7 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
   return (
     <div className="space-y-2" aria-label={t('drawings.title', 'Drawings')}>
       <div {...dropProps} className={`relative rounded-xl border ${dragging ? 'border-blue-600 ring-2 ring-blue-600/30' : 'border-slate-200 dark:border-slate-700'} overflow-hidden`}>
-        <ZoomPane image={cur} zoom={zoom} className={`w-full h-[26rem] ${cur.hidden ? 'opacity-40' : ''}`} />
+        <ZoomPane image={cur} zoom={zoom} rotation={rotation} onZoomChange={setZoom} className={`w-full h-[55vh] min-h-[26rem] max-h-[36rem] ${cur.hidden ? 'opacity-40' : ''}`} />
         <span className="absolute left-2 top-2 flex gap-1">
           {cur.source === 'upload' ? (
             <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-semibold text-white"
@@ -241,7 +273,16 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
       </div>
 
       <div className="flex flex-wrap items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
-        <ZoomControls zoom={zoom} onZoom={setZoom} />
+        <ZoomControls zoom={zoom} onZoom={setZoom} onRotate={() => setRotation((r) => (r + 90) % 360)} />
+        <button
+          type="button"
+          className={TOOL_BUTTON}
+          onClick={() => setFullscreen(true)}
+          aria-label={t('drawings.fullscreen', 'Fullscreen')}
+          title={t('drawings.fullscreen', 'Fullscreen')}
+        >
+          <Expand className="w-4 h-4" />
+        </button>
         <span className="mx-1.5 h-4 w-px bg-slate-200 dark:bg-slate-700" />
         <button type="button" className={TOOL_BUTTON} onClick={() => go(-1)} disabled={count < 2} aria-label={t('drawings.previous', 'Previous drawing')}><ChevronLeft className="w-4 h-4" /></button>
         <span className="font-mono tabular-nums">
@@ -273,6 +314,17 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
           <a href={apiUrl(cur.url)} download={`${cur.drawing_no}.webp`} className={`${TOOL_BUTTON} inline-flex items-center gap-1 font-semibold`}>
             <Download className="w-4 h-4" /> {t('drawings.download', 'Download')}
           </a>
+          {canUpload && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setCropping(true)}
+              className={`${TOOL_BUTTON} inline-flex items-center gap-1 font-semibold whitespace-nowrap`}
+              title={t('drawings.cropTitle', 'Crop as new picture')}
+            >
+              <Crop className="w-4 h-4" /> {t('drawings.crop', 'Crop')}
+            </button>
+          )}
           {addButton}
         </span>
       </div>
@@ -282,19 +334,44 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
         <div className="flex items-center gap-2">
           <div className="flex flex-1 gap-2 overflow-x-auto pb-1">
             {visible.map((img, i) => (
-              <button
-                key={`${img.sha256}-${img.id ?? i}`}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-label={t('drawings.show', 'Show drawing {{no}}', { no: img.drawing_no })}
-                aria-pressed={img === cur}
-                className={`relative shrink-0 w-24 rounded-lg overflow-hidden border bg-white dark:bg-white ${img === cur ? 'border-blue-600 ring-2 ring-blue-600/30' : 'border-slate-200 dark:border-slate-700'} ${img.hidden ? 'opacity-40' : ''}`}
-              >
-                <img src={apiUrl(img.thumb_url)} alt="" className="w-full h-14 object-contain" />
-                <div className="text-[10px] font-mono text-slate-600 truncate px-1">{img.drawing_no}</div>
-                {img.source === 'upload' && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-violet-600" />}
-                {compare?.isPicked(code, img) && <Columns2 className="absolute left-1 top-1 h-3.5 w-3.5 text-blue-600" />}
-              </button>
+              <div key={`${img.sha256}-${img.id ?? i}`} className="relative shrink-0 w-24">
+                <button
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={t('drawings.show', 'Show drawing {{no}}', { no: img.drawing_no })}
+                  aria-pressed={img === cur}
+                  className={`relative w-full rounded-lg overflow-hidden border bg-white dark:bg-white ${img === cur ? 'border-blue-600 ring-2 ring-blue-600/30' : 'border-slate-200 dark:border-slate-700'} ${img.hidden ? 'opacity-40' : ''}`}
+                >
+                  <img src={apiUrl(img.thumb_url)} alt="" className="w-full h-14 object-contain" />
+                  <div className="text-[10px] font-mono text-slate-600 truncate px-1">{img.drawing_no}</div>
+                  {img.source === 'upload' && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-violet-600" />}
+                  {compare?.isPicked(code, img) && <Columns2 className="absolute left-1 top-1 h-3.5 w-3.5 text-blue-600" />}
+                </button>
+                {canUpload && count > 1 && img === cur && img.id !== undefined && (
+                  <div className="mt-1 flex items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      disabled={busy || i === 0}
+                      onClick={() => void moveImage(i, -1)}
+                      aria-label={t('drawings.moveLeft', 'Move picture left')}
+                      title={t('drawings.moveLeft', 'Move picture left')}
+                      className="rounded border border-slate-200 dark:border-slate-700 p-0.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"
+                    >
+                      <ChevronLeft className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || i === count - 1}
+                      onClick={() => void moveImage(i, 1)}
+                      aria-label={t('drawings.moveRight', 'Move picture right')}
+                      title={t('drawings.moveRight', 'Move picture right')}
+                      className="rounded border border-slate-200 dark:border-slate-700 p-0.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"
+                    >
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
           {hiddenCount > 0 && perms.manageDrawings && (
@@ -304,6 +381,56 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
             </label>
           )}
         </div>
+      )}
+      {fullscreen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={cur.drawing_no}
+          className="fixed inset-0 z-[70] flex flex-col bg-slate-950/95 p-3 gap-2"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-200 px-1">
+            <span className="font-mono font-bold truncate">{code} · {cur.drawing_no}</span>
+            <div className="flex items-center gap-1">
+              <ZoomControls zoom={zoom} onZoom={setZoom} onRotate={() => setRotation((r) => (r + 90) % 360)} />
+              <span className="mx-1.5 h-4 w-px bg-slate-700" />
+              <button type="button" className={`${TOOL_BUTTON} !text-slate-200 hover:!bg-slate-800`} onClick={() => go(-1)} disabled={count < 2} aria-label={t('drawings.previous', 'Previous drawing')}>
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="font-mono tabular-nums">
+                {t('drawings.position', '{{n}} / {{total}}', { n: String(Math.min(index, count - 1) + 1), total: String(count) })}
+              </span>
+              <button type="button" className={`${TOOL_BUTTON} !text-slate-200 hover:!bg-slate-800`} onClick={() => go(1)} disabled={count < 2} aria-label={t('drawings.next', 'Next drawing')}>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullscreen(false)}
+                aria-label={t('drawings.exitFullscreen', 'Exit fullscreen')}
+                title={t('drawings.exitFullscreen', 'Exit fullscreen')}
+                className="ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold whitespace-nowrap"
+              >
+                <Minimize2 className="w-3.5 h-3.5" /> {t('drawings.exitFullscreen', 'Exit fullscreen')}
+              </button>
+            </div>
+          </div>
+          <ZoomPane
+            image={cur}
+            zoom={zoom}
+            rotation={rotation}
+            onZoomChange={setZoom}
+            className="flex-1 w-full rounded-xl"
+          />
+        </div>
+      )}
+      {cropping && cur && (
+        <DrawingCropModal
+          image={cur}
+          onSave={async (file) => {
+            await upload([file]);
+          }}
+          onClose={() => setCropping(false)}
+        />
       )}
     </div>
   );

@@ -15,6 +15,24 @@ export type RequisitionStatus =
 
 /** Purchase (default) or only a price for now (docs/plans/quote-only-requisition-plan.md). */
 export type RequisitionPurpose = 'PURCHASE' | 'QUOTE_ONLY';
+/** Why a price is asked for (quote-only requisitions). */
+export type QuotePurpose = 'BUDGET' | 'NEW_MODEL' | 'COMPARE' | 'PRICE_UPDATE' | 'OTHER';
+
+/** What the purchaser needs to quote a part: the columns of the quote mail the requestor fills. */
+export interface QuoteSpec {
+  chemical?: 'Y' | 'N';
+  /** A standard item, or a special spec ordered from the equipment maker. */
+  specOrder?: 'STANDARD' | 'SPECIAL';
+  /** Vietnamese name, use, material and specifications, one per line. */
+  viDescription?: string;
+  /** Set by the assistant: FOUND rests on the sources in viLinks, DRAFT is to be checked. */
+  viSource?: 'FOUND' | 'DRAFT';
+  viLinks?: string[];
+  /** Typed over the EM No's maker and location; empty: the EM No's values. */
+  equipmentMaker?: string;
+  location?: string;
+  drawingSubmitter?: string;
+}
 
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
@@ -288,6 +306,10 @@ export interface RequisitionItem {
 
   /** Missing on older requisitions: a purchase. */
   purpose?: RequisitionPurpose;
+  /** Quote only: why the price is asked for, and the day it is needed by (YYYY-MM-DD). */
+  quotePurpose?: QuotePurpose;
+  quoteDueDate?: string;
+  quoteSpec?: QuoteSpec;
   /** Quote only, closed as quoted: when, and the unit price it ended with. */
   quotedAt?: string;
   quotedUnitPrice?: number;

@@ -148,6 +148,18 @@ def purpose_of(doc: dict[str, Any]) -> str:
 
 
 _QUOTE_CLOSABLE_STATUSES = frozenset({"SUBMITTED", "UNDER_REVIEW", "FEEDBACK_PENDING", "PENDING", "APPROVED"})
+_QUOTE_PURPOSES = frozenset({"BUDGET", "NEW_MODEL", "COMPARE", "PRICE_UPDATE", "OTHER"})
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _check_quote_request(old_status: str, doc: dict[str, Any]) -> None:
+    """A quote-only requisition leaving draft says why the price is asked for and by when.
+    Older ones, submitted before these fields, are not checked again."""
+    if _text(doc, "status") == "DRAFT" or old_status not in ("", "DRAFT"):
+        return
+    if _text(doc, "quotePurpose") not in _QUOTE_PURPOSES or not _ISO_DAY.match(_text(doc, "quoteDueDate")):
+        raise _invalid("A quote-only requisition needs why the price is asked for and the day it is needed by.",
+                       code="REQUISITION_QUOTE_FIELDS")
 
 
 def _check_purpose(actor: Actor, old: dict[str, Any] | None, doc: dict[str, Any]) -> None:
@@ -169,6 +181,8 @@ def _check_purpose(actor: Actor, old: dict[str, Any] | None, doc: dict[str, Any]
                            code="REQUISITION_INVALID_STATUS")
         if not actor.manages:
             raise ForbiddenError("Only an LEC closes a requisition as quoted.", code="REQUISITION_FORBIDDEN")
+    if purpose == "QUOTE_ONLY":
+        _check_quote_request(old_status, doc)
 
 
 def _event_row(requisition_id: str, event: dict[str, Any], actor: Actor) -> RequisitionEvent:

@@ -11,6 +11,7 @@ import { codeGroups, type CodeGroup, type CodeIssue } from '../../utils/lecCheck
 import {
   DEFAULT_TEMPLATES,
   TEMPLATES_KEY,
+  templateFor,
   contactNamed,
   listMail,
   planMails,
@@ -159,7 +160,7 @@ export const RequestListDialog: React.FC<{
     if (sending) return;
     setSending(m.to.employeeId);
     setSendError(({ [m.to.employeeId]: _, ...rest }) => rest);
-    const error = await send(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName);
+    const error = await send(templateFor(templates, mode), m.groups, m.to, lecName);
     setSending(null);
     if (error) setSendError((prev) => ({ ...prev, [m.to.employeeId]: error }));
     else recordAsked(m);
@@ -218,7 +219,7 @@ export const RequestListDialog: React.FC<{
             </ul>
             {previewId === m.to.employeeId && (
               <div className="pt-2">
-                <MailPreview mail={listMail(templates[mode] ?? DEFAULT_TEMPLATES[mode], m.groups, m.to, lecName, signature.html)} />
+                <MailPreview mail={listMail(templateFor(templates, mode), m.groups, m.to, lecName, signature.html)} />
               </div>
             )}
           </div>

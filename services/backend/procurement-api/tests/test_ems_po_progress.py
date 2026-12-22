@@ -32,7 +32,8 @@ def test_requisitions_get_their_line_share_and_suggestions(settings: Settings, m
             requisition("REQ-B", "QTEST0001", "2026-01-02T09:00:00Z", emsWoNo="WO-1", usageStart="2026-01-20"),
             requisition("REQ-C", "QTEST0002", "2026-01-01T08:00:00Z"),
             requisition("REQ-D", "QTEST0002", "2026-01-10T08:00:00Z"),
-            requisition("REQ-Q", "QTEST0002", "2026-01-01T08:00:00Z", purpose="QUOTE_ONLY"),
+            requisition("REQ-Q", "QTEST0002", "2026-01-01T08:00:00Z", purpose="QUOTE_ONLY",
+                        quotePurpose="BUDGET", quoteDueDate="2026-02-01"),
         ]
         assert c.post("/api/v1/requisitions", json={"requisitions": docs}, headers=alice).status_code == 201
         # Reading the requisition is enough: Alice has no right on the PO tracking screen.

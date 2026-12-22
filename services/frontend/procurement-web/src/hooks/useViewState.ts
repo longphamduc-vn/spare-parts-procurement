@@ -45,6 +45,11 @@ export function useViewState<T>(
   return [value, setValue];
 }
 
+/** Preset a view's state before it opens (another screen sends the user to a given tab). */
+export function setViewState<T>(key: string, value: T): void {
+  store.set(key, value);
+}
+
 /** True when the view already has saved state (it was opened before in this session). */
 export function hasViewState(key: string): boolean {
   return store.has(key);

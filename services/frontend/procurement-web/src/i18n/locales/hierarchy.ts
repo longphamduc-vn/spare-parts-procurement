@@ -12,6 +12,8 @@ export const hierarchy = {
     level: {
       budgetDept: 'Budget team',
       category: 'Category',
+      dayAdded: 'Day added',
+      demandType: 'Demand type',
       line: 'Line',
       machine: 'Machine',
       maker: 'Maker',
@@ -39,6 +41,8 @@ export const hierarchy = {
     level: {
       budgetDept: 'Team ngân sách',
       category: 'Danh mục',
+      dayAdded: 'Ngày thêm',
+      demandType: 'Loại nhu cầu',
       line: 'Line',
       machine: 'Máy',
       maker: 'Maker',

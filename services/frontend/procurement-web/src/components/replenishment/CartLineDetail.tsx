@@ -13,8 +13,10 @@ import { EquipmentChoice, equipmentOptions, isAnyProcess, matchingEquipment } fr
 import type { Priority } from '../../types/requisition';
 import type { LineRunningStatus, PurchasePrepItem } from '../../types/replenishment';
 import { evaluateMathExpression } from '../../utils/mathEvaluator';
-import { LineIssue, PrepField, linesOf } from '../../utils/purchasePrep';
+import { LineIssue, PrepField, linesOf, needsQuote } from '../../utils/purchasePrep';
 import { PurchaseReasonPicker, WhyNewAndReference } from './PurchaseReasonFields';
+import { LineKindSwitch, QuoteRequestFields } from './cart/QuoteFields';
+import { QuoteSpecFields } from './cart/QuoteSpecFields';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -93,7 +95,7 @@ export const ProcessPicker: React.FC<{
   );
 };
 
-type EquipmentPatch = { machineName?: string; ebomUnit?: string; ebomAssembly?: string };
+type EquipmentPatch = { machineName?: string; ebomUnit?: string; ebomAssembly?: string; emNo?: string };
 
 /**
  * Machine › Unit › Assembly from the EM No master, narrowed to the process and lines.
@@ -120,8 +122,8 @@ export const EquipmentPicker: React.FC<{
     const first = matchingEquipment(records, next, lines)[0];
     onChange(
       first
-        ? { machineName: first.machine, ebomUnit: first.unit || undefined, ebomAssembly: first.assembly || undefined }
-        : { machineName: next.machine, ebomUnit: next.unit, ebomAssembly: next.assembly },
+        ? { machineName: first.machine, ebomUnit: first.unit || undefined, ebomAssembly: first.assembly || undefined, emNo: first.emNo }
+        : { machineName: next.machine, ebomUnit: next.unit, ebomAssembly: next.assembly, emNo: undefined },
     );
   };
   const withValue = (list: string[], v?: string) => (v && !list.includes(v) ? [...list, v] : list);
@@ -226,6 +228,11 @@ export const FIELD_ANCHOR: Record<PrepField, string> = {
   neededBy: 'needed',
   spq: 'spq',
   substitute: 'subtype',
+  quotePurpose: 'qpurpose',
+  quoteDueDate: 'qdue',
+  chemical: 'qchem',
+  specOrder: 'qspec',
+  viDescription: 'qvi',
 };
 
 /** Move focus to the field of an issue on an expanded cart line. */
@@ -276,6 +283,8 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
   const leadTime = leadTimeFor(line.itemCode);
   const openReqs = openReqsByCode.get(line.itemCode) ?? [];
   const lines = linesOf(line);
+  // A quote line asks for a price only: its own section replaces reason, schedule and substitutes.
+  const quote = line.purpose === 'QUOTE_ONLY';
   const of = (f: PrepField) => issues.filter((i) => i.field === f);
   const invalid = (f: PrepField) => of(f).some((i) => i.level === 'BLOCK');
   const err = (f: PrepField) => (invalid(f) ? ' border-rose-500 dark:border-rose-500 ring-1 ring-rose-400' : '');
@@ -285,6 +294,10 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
 
   return (
     <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs bg-slate-50/80 dark:bg-slate-950/60">
+      <div className="lg:col-span-3 flex items-center gap-2">
+        <span className={labelClass}>{t('quoteOnly.kind')}</span>
+        <LineKindSwitch value={line.purpose} onChange={(purpose) => onChange({ purpose })} />
+      </div>
       {/* A. Part information */}
       <Section title={t('purchasePrep.section.part')} icon={<Package className="w-3.5 h-3.5 text-blue-500" />}>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
@@ -334,7 +347,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
           <FieldIssues issues={of('processStep')} />
         </div>
         <div id={`${id}-lines`} tabIndex={-1} aria-invalid={invalid('lines')} className="outline-none">
-          <span className={labelClass}>{t('purchasePrep.field.lines')} *</span>
+          <span className={labelClass}>{t('purchasePrep.field.lines')}{quote ? '' : ' *'}</span>
           <LinePicker
             options={teamLines(line.team, line.processStep).map((l) => l.id)}
             value={lines}
@@ -353,8 +366,22 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
         />
       </Section>
 
+      {quote && (
+        <Section title={t('quoteOnly.section')} icon={<FileText className="w-3.5 h-3.5 text-rose-500" />}>
+          <QuoteRequestFields idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
+          <QuoteSpecFields idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
+        </Section>
+      )}
+
+      {!quote && needsQuote(item) && (
+        <Section title={t('quoteOnly.spec.section')} icon={<FileText className="w-3.5 h-3.5 text-rose-500" />}>
+          <p className="text-slate-500 dark:text-slate-400">{t('quoteOnly.spec.noPriceHint')}</p>
+          <QuoteSpecFields idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
+        </Section>
+      )}
+
       {/* C. Reason and schedule */}
-      <Section title={t('purchasePrep.section.schedule')} icon={<FileText className="w-3.5 h-3.5 text-rose-500" />}>
+      {!quote && <Section title={t('purchasePrep.section.schedule')} icon={<FileText className="w-3.5 h-3.5 text-rose-500" />}>
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className={labelClass} htmlFor={`${id}-reason`}>{t('purchasePrep.field.demandReason')} *</label>
@@ -417,10 +444,10 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
             <FieldIssues issues={of('neededBy')} />
           </div>
         </div>
-      </Section>
+      </Section>}
 
       {/* D. Problem and line situation */}
-      <Section title={t('purchaseReason.section')} icon={<Wrench className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />} className="lg:col-span-1">
+      {!quote && <Section title={t('purchaseReason.section')} icon={<Wrench className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />} className="lg:col-span-1">
         <PurchaseReasonPicker idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
         <div>
           <label className={labelClass} htmlFor={`${id}-problem`}>{t('purchaseReason.field.need')} *</label>
@@ -456,7 +483,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
           </div>
         </div>
         <WhyNewAndReference idPrefix={id} line={line} onChange={onChange} issuesOf={of} />
-      </Section>
+      </Section>}
 
       {/* E. Quantity */}
       <Section title={t('purchasePrep.section.quantity')} icon={<Calculator className="w-3.5 h-3.5 text-blue-500" />}>
@@ -484,7 +511,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className={labelClass} htmlFor={`${id}-qty`}>{t('purchasePrep.field.qty')}</label>
+            <label className={labelClass} htmlFor={`${id}-qty`}>{t(quote ? 'quoteOnly.expectedQty' : 'purchasePrep.field.qty')}</label>
             <input id={`${id}-qty`} aria-invalid={invalid('quantity') || undefined} type="number" min={1} value={line.quantity} onChange={(e) => onChange({ quantity: Number(e.target.value) })} className={`${inputClass}${err('quantity')} font-mono`} />
             <FieldIssues issues={of('quantity')} />
           </div>
@@ -514,7 +541,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
       </Section>
 
       {/* F. Substitutes: only the codes that can be bought instead (names are set in Q-Code lookup) */}
-      <Section title={t('purchasePrep.section.substitutes')} icon={<Replace className="w-3.5 h-3.5 text-violet-500" />}>
+      {!quote && <Section title={t('purchasePrep.section.substitutes')} icon={<Replace className="w-3.5 h-3.5 text-violet-500" />}>
         <SubstitutePicker
           idPrefix={id}
           suggestionsOnly
@@ -534,7 +561,7 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
           onRevert={() => onChange({ itemCode: line.substituteCode!, substituteCode: undefined, substituteType: undefined, substituteReason: undefined })}
         />
         <FieldIssues issues={of('substitute')} />
-      </Section>
+      </Section>}
     </div>
   );
 };

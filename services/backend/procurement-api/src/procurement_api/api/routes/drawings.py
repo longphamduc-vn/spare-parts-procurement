@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -74,8 +74,9 @@ class QcodeDrawings(BaseModel):
 async def qcode_drawings(
     request: Request, db: Db, _: CurrentUser,
     qcode: QcodePath,
+    force: bool = Query(default=False, description="Bypass negative cache and retry FDM"),
 ) -> QcodeDrawings:
-    rows = await svc.images_of(db, qcode, request.app.state.fdm, request.app.state.drawing_store)
+    rows = await svc.images_of(db, qcode, request.app.state.fdm, request.app.state.drawing_store, force=force)
     return QcodeDrawings(qcode=qcode.upper(), images=[_image_out(r) for r in rows])
 
 
@@ -119,6 +120,17 @@ async def hide_drawing(db: Db, _: Manager, qcode: QcodePath, image_id: int, body
     return _image_out(await svc.set_hidden(db, qcode, image_id, body.hidden))
 
 
+class ReorderIn(BaseModel):
+    image_ids: list[int] = Field(min_length=1, max_length=200)
+
+
+@router.put("/items/{qcode}/drawings/order", summary="Reorder drawings of a Q-code",
+            response_model=QcodeDrawings)
+async def reorder_drawings(db: Db, _: Uploader, qcode: QcodePath, body: ReorderIn) -> QcodeDrawings:
+    rows = await svc.reorder(db, qcode, body.image_ids)
+    return QcodeDrawings(qcode=qcode.upper(), images=[_image_out(r) for r in rows])
+
+
 class ThumbsIn(BaseModel):
     codes: list[str] = Field(max_length=500)
 
@@ -133,6 +145,36 @@ async def drawing_thumbs(db: Db, _: CurrentUser, body: ThumbsIn) -> ThumbsOut:
     """For a list (e.g. a page of the Q-code lookup): only images already kept, FDM is not asked."""
     found = await svc.stored_thumbs(db, body.codes)
     return ThumbsOut(thumbs={c: f"/api/v1/drawings/{sha}.webp?size=thumb" for c, sha in found.items()})
+
+
+class ExportImagesIn(BaseModel):
+    headers: list[str] = Field(min_length=1, max_length=40)
+    rows: list[list[str]] = Field(max_length=500)
+    codes: list[str] = Field(max_length=500)
+    sheet_name: str = Field(default="Q-Codes", max_length=31)
+
+
+@router.post("/drawings/export-xlsx", summary="Export rows with embedded stored thumbnails")
+async def export_drawings_xlsx(request: Request, db: Db, _: CurrentUser, body: ExportImagesIn) -> Response:
+    from procurement_api.drawings_export import build_xlsx_with_images
+
+    found = await svc.stored_thumbs(db, body.codes)
+    store = request.app.state.drawing_store
+    paths: list[str | None] = []
+    for code in body.codes:
+        sha = found.get(code.strip().upper())
+        if not sha:
+            paths.append(None)
+            continue
+        full_p = store.path(sha, thumb=False)
+        p = full_p if full_p.is_file() else store.path(sha, thumb=True)
+        paths.append(str(p) if p.is_file() else None)
+    data = build_xlsx_with_images(body.headers, body.rows, paths, body.sheet_name)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="qcode_export_with_images.xlsx"'},
+    )
 
 
 @router.get("/drawings/{sha256}.webp", summary="Drawing image file", response_class=FileResponse,

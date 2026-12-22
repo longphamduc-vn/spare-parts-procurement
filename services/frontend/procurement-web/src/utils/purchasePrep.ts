@@ -28,7 +28,12 @@ export type PrepField =
   | 'usage'
   | 'neededBy'
   | 'spq'
-  | 'substitute';
+  | 'substitute'
+  | 'quotePurpose'
+  | 'quoteDueDate'
+  | 'chemical'
+  | 'specOrder'
+  | 'viDescription';
 
 export interface LineIssue {
   level: Exclude<CheckLevel, 'OK'>;
@@ -139,6 +144,9 @@ export function lineFromRequisition(r: RequisitionItem): PurchasePrepItem {
     source: 'MANUAL',
     addedBy: r.requestorEmployeeId ?? '',
     addedAt: r.createdAt,
+    purpose: r.purpose,
+    quotePurpose: r.quotePurpose,
+    quoteDueDate: r.quoteDueDate,
     demandType: r.demandType,
     purchaseReason: r.purchaseReason,
     whyNew: r.whyNew,
@@ -184,11 +192,73 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 export const needsQuote = (item: NexacroItemInfo): boolean =>
   !hasPrice(item.unit_price_status_code) || !(item.unit_price_sp > 0);
 
-export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, ctx: CheckContext): LineCheck {
+type IssueText = [message: string, key?: string, vars?: LineIssue['vars']];
+
+const levelOf = (issues: readonly LineIssue[]): CheckLevel =>
+  issues.some((i) => i.level === 'BLOCK') ? 'BLOCK' : issues.length ? 'WARN' : 'OK';
+
+type Block = (field: PrepField | undefined, ...text: IssueText) => void;
+
+/** The requestor's process right, then team -> process -> lines as Settings links them. */
+/**
+ * What the purchaser quotes from (the quote mail's columns), on every line LEC asks a price for:
+ * quote lines and purchases of a code without a price. The drawings' sender is optional.
+ */
+function quoteSpecIssues(line: PurchasePrepItem, block: Block): void {
+  const spec = line.quoteSpec ?? {};
+  if (!spec.chemical) block('chemical', 'Say whether the part is a chemical', 'quoteOnly.issue.chemicalRequired');
+  if (!spec.specOrder) block('specOrder', 'Say whether it is a standard item or a special spec', 'quoteOnly.issue.specOrderRequired');
+  if (!spec.viDescription?.trim()) block('viDescription', 'The Vietnamese name, use, material and specifications are required', 'quoteOnly.issue.viRequired');
+}
+
+function scopeIssues(line: PurchasePrepItem, ctx: CheckContext, block: Block): void {
+  if (line.processStep && ctx.allowedProcesses && !ctx.allowedProcesses.includes(line.processStep)) {
+    const own = ctx.allowedProcesses.filter((p) => !isAnyProcess(p));
+    block(
+      'processStep',
+      `You can only request for ${own.length ? `${own.join(', ')} or ` : ''}any process`,
+      own.length ? 'purchasePrep.issue.processOwnOrAny' : 'purchasePrep.issue.processAnyOnly',
+      { processes: own.join(', ') },
+    );
+  }
+  for (const p of ctx.linkProblems?.({ team: line.team, processStep: line.processStep, lines: linesOf(line) }) ?? []) {
+    block(p.field, p.message);
+  }
+}
+
+/**
+ * A line that only asks for a price: nothing is bought, so no reason, usage plan, urgency or
+ * substitute; it needs why the price is asked for and by when. MOQ only warns.
+ */
+export function checkQuoteLine(line: PurchasePrepItem, item: NexacroItemInfo | null, ctx: CheckContext): LineCheck {
   const issues: LineIssue[] = [];
-  type Text = [message: string, key?: string, vars?: LineIssue['vars']];
-  const block = (field: PrepField | undefined, ...[message, key, vars]: Text) => issues.push({ level: 'BLOCK', field, message, key, vars });
-  const warn = (field: PrepField | undefined, [message, key, vars]: Text, fixQty?: number) =>
+  const block = (field: PrepField | undefined, ...[message, key, vars]: IssueText) => issues.push({ level: 'BLOCK', field, message, key, vars });
+  const warn = (field: PrepField | undefined, [message, key, vars]: IssueText, fixQty?: number) => issues.push({ level: 'WARN', field, message, key, vars, fixQty });
+  if (!item) {
+    block('item', 'Q-Code not found in the catalog', 'purchasePrep.issue.notInCatalog');
+    return { level: 'BLOCK', issues };
+  }
+  if (item.interlock_disuse) warn('item', ['Disuse / EOL: the code may no longer be sold', 'quoteOnly.issue.disuse']);
+  if (!(line.quantity > 0)) block('quantity', 'Quantity must be greater than 0', 'purchasePrep.issue.qtyPositive');
+  else if (!Number.isInteger(line.quantity)) block('quantity', 'Quantity must be a whole number', 'purchasePrep.issue.qtyWhole');
+  if (!line.quotePurpose) block('quotePurpose', 'Say why the price is asked for', 'quoteOnly.issue.purposeRequired');
+  const today = isoDay(ctx.today ?? new Date());
+  if (!line.quoteDueDate) block('quoteDueDate', 'The day the price is needed by is required', 'quoteOnly.issue.dueRequired');
+  else if (line.quoteDueDate < today) block('quoteDueDate', 'The day the price is needed by is in the past', 'quoteOnly.issue.duePast');
+  quoteSpecIssues(line, block);
+  // Where it is used is optional on a quote line; what is given still follows Settings.
+  scopeIssues(line, ctx, block);
+  const moq = item.min_order_qty || 1;
+  if (line.quantity > 0 && line.quantity % moq !== 0) warn('quantity', [`Not a multiple of MOQ ${moq}`, 'purchasePrep.issue.moqMultiple', { moq }], roundToMoq(line.quantity, moq));
+  if (!needsQuote(item)) warn('item', ['The code already has a price in EMS: a new quote is asked anyway', 'quoteOnly.issue.hasPrice']);
+  return { level: levelOf(issues), issues };
+}
+
+export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, ctx: CheckContext): LineCheck {
+  if (line.purpose === 'QUOTE_ONLY') return checkQuoteLine(line, item, ctx);
+  const issues: LineIssue[] = [];
+  const block = (field: PrepField | undefined, ...[message, key, vars]: IssueText) => issues.push({ level: 'BLOCK', field, message, key, vars });
+  const warn = (field: PrepField | undefined, [message, key, vars]: IssueText, fixQty?: number) =>
     issues.push({ level: 'WARN', field, message, key, vars, fixQty });
   if (!item) {
     block('item', 'Q-Code not found in the catalog', 'purchasePrep.issue.notInCatalog');
@@ -219,20 +289,7 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
   if (problem && problem.length < MIN_PROBLEM_LENGTH) block('problemDescription', `Describe the problem in at least ${MIN_PROBLEM_LENGTH} characters`, 'purchasePrep.issue.problemShort', { count: MIN_PROBLEM_LENGTH });
   if (line.bufferQuantityOnLine !== undefined && line.bufferQuantityOnLine < 0) block('currentSituation', 'Buffer on line cannot be negative', 'purchasePrep.issue.bufferNegative');
 
-  if (line.processStep && ctx.allowedProcesses && !ctx.allowedProcesses.includes(line.processStep)) {
-    const own = ctx.allowedProcesses.filter((p) => !isAnyProcess(p));
-    block(
-      'processStep',
-      `You can only request for ${own.length ? `${own.join(', ')} or ` : ''}any process`,
-      own.length ? 'purchasePrep.issue.processOwnOrAny' : 'purchasePrep.issue.processAnyOnly',
-      { processes: own.join(', ') },
-    );
-  }
-
-  // Team -> process -> lines must follow Settings.
-  for (const p of ctx.linkProblems?.({ team: line.team, processStep: line.processStep, lines: linesOf(line) }) ?? []) {
-    block(p.field, p.message);
-  }
+  scopeIssues(line, ctx, block);
   const process = line.processStep && !isAnyProcess(line.processStep) ? line.processStep : '';
   if (process && ctx.ebomRegistered?.(item.item_code, process) === false) {
     warn('item', [`Not registered in the equipment parts (EBOM) of ${process}: register it there first`, 'purchasePrep.issue.notInEbom', { process }]);
@@ -288,11 +345,11 @@ export function checkLine(line: PurchasePrepItem, item: NexacroItemInfo | null, 
       status ? 'purchasePrep.issue.noPriceStatus' : 'purchasePrep.issue.noPrice',
       { status },
     ]);
+    quoteSpecIssues(line, block);
   }
   if (item.transfer_qty > 0) warn('item', [`WH2 has ${item.transfer_qty} ${item.uom} to transfer`, 'purchasePrep.issue.wh2', { qty: item.transfer_qty, uom: item.uom }]);
 
-  const level: CheckLevel = issues.some((i) => i.level === 'BLOCK') ? 'BLOCK' : issues.length ? 'WARN' : 'OK';
-  return { level, issues };
+  return { level: levelOf(issues), issues };
 }
 
 /**

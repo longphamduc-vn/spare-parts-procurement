@@ -2,7 +2,7 @@
 
 from procurement_api.db import Base
 from procurement_api.models.app_config import AppConfig
-from procurement_api.models.drawing import DrawingImage
+from procurement_api.models.drawing import DrawingImage, DrawingMiss
 from procurement_api.models.ebom import (
     EbomChange,
     EbomProcessItem,
@@ -60,6 +60,7 @@ __all__ = [
     "ContactDuty",
     "ContactFunction",
     "DrawingImage",
+    "DrawingMiss",
     "EbomChange",
     "EbomProcessItem",
     "EbomReqCategory",

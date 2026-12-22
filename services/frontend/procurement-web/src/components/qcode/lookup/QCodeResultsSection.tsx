@@ -56,6 +56,7 @@ const QCodeRow: React.FC<{ item: NexacroItemInfo; ctx: RowContext }> = ({ item, 
       <CodeCell
         item={item}
         hasDrawing={Boolean(thumbs[code] || item.image_url || item.fdm_url)}
+        thumbUrl={thumbs[code] ? apiUrl(thumbs[code]) : undefined}
         onPreview={() => actions.preview(thumbs[code] ? { ...item, image_url: apiUrl(thumbs[code]) } : item)}
       />
       <DescriptionCell item={item} customName={customNames[code]} onEditName={() => actions.editName(item)} />

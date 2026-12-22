@@ -22,6 +22,7 @@ import { substituteImport } from './locales/substituteImport';
 import { assistant } from './locales/assistant';
 import { rules } from './locales/rules';
 import { quoteOnly } from './locales/quoteOnly';
+import { cartImport } from './locales/cartImport';
 import { purchasePrep } from './locales/purchasePrep';
 import { purchaseReason } from './locales/purchaseReason';
 import { reviewPanel } from './locales/reviewPanel';
@@ -77,6 +78,7 @@ export const translations = {
     assistant: assistant.en,
     rules: rules.en,
     quoteOnly: quoteOnly.en,
+    cartImport: cartImport.en,
     purchasePrep: purchasePrep.en,
     purchaseReason: purchaseReason.en,
     reviewPanel: reviewPanel.en,
@@ -131,6 +133,7 @@ export const translations = {
     assistant: assistant.vi,
     rules: rules.vi,
     quoteOnly: quoteOnly.vi,
+    cartImport: cartImport.vi,
     purchasePrep: purchasePrep.vi,
     purchaseReason: purchaseReason.vi,
     reviewPanel: reviewPanel.vi,

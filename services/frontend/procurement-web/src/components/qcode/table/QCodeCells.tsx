@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Edit3, Image as ImageIcon, Repeat, ShoppingCart } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../../data/nexacroItems';
@@ -8,6 +8,7 @@ import { formatSyncTime } from '../../../utils/itemSync';
 import { qcodeStatusLabels, upStatusLabel } from '../../../utils/qcodeStatusLabels';
 import type { VerdictReason, VerdictResult } from '../../../utils/qcodeVerdict';
 import { displayPrice } from '../../../utils/displayPrice';
+import { copyText } from '../../../utils/clipboard';
 import { VerdictBadge } from '../VerdictBadge';
 import { PriceText } from '../PriceText';
 import { StatusBadges, type DetailTarget } from '../ItemBadges';
@@ -49,16 +50,47 @@ export const CodeCell: React.FC<{
   item: NexacroItemInfo;
   /** Show the drawing button (a drawing is known for the code). */
   hasDrawing: boolean;
+  /** Stored local thumbnail URL for hover preview (never triggers FDM). */
+  thumbUrl?: string;
   onPreview: () => void;
   children?: React.ReactNode;
-}> = ({ item, hasDrawing, onPreview, children }) => {
+}> = ({ item, hasDrawing, thumbUrl, onPreview, children }) => {
   const { t } = useLanguage();
   const code = item.item_code;
   const [copied, setCopied] = useState(false);
+  const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const clearHover = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoverPos(null);
+  };
+
+  useEffect(() => () => {
+    if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+  }, []);
+
+  const scheduleHover = (el: HTMLElement) => {
+    if (!thumbUrl) return;
+    if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+    const rect = el.getBoundingClientRect();
+    hoverTimerRef.current = window.setTimeout(() => {
+      const top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 230));
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - 260));
+      setHoverPos({ top, left });
+      hoverTimerRef.current = null;
+    }, 200);
+  };
+
   const copy = () => {
-    navigator.clipboard?.writeText(code);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    void copyText(code).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
   };
   return (
     <td className={td}>
@@ -80,8 +112,12 @@ export const CodeCell: React.FC<{
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              clearHover();
               onPreview();
             }}
+            onMouseEnter={(e) => scheduleHover(e.currentTarget)}
+            onMouseLeave={clearHover}
+            onBlur={clearHover}
             className="text-slate-500 hover:text-blue-600 dark:text-slate-400"
             title={t('qcode.showDrawing')}
             aria-label={t('qcode.showDrawingOf', { code })}
@@ -90,6 +126,16 @@ export const CodeCell: React.FC<{
           </button>
         )}
       </div>
+      {hoverPos && thumbUrl && (
+        <div
+          className="fixed z-50 pointer-events-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-1.5 w-[240px]"
+          style={{ top: hoverPos.top, left: hoverPos.left }}
+          aria-hidden="true"
+        >
+          <img src={thumbUrl} alt={code} className="w-full h-[170px] object-contain rounded bg-slate-50 dark:bg-slate-800" />
+          <div className="mt-1 px-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">{code}</div>
+        </div>
+      )}
       <div className="text-[10px] font-mono text-slate-500 truncate max-w-[140px] dark:text-slate-400" title={`Model ${item.model}`}>
         {item.model || '—'}
       </div>

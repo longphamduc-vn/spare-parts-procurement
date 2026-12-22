@@ -10,7 +10,9 @@ Two Qcodes sharing a drawing share the files. Only the description lives in the 
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Integer, String, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from procurement_api.db import Base, TimestampMixin
@@ -33,4 +35,15 @@ class DrawingImage(TimestampMixin, Base):
     source: Mapped[str] = mapped_column(String(10), default="fdm", server_default="fdm", nullable=False)
     #: Not shown: an FDM image a user hid (it stays, so it can be shown again).
     hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    #: Display order in the thumbnail strip (and which image is shown first as the thumbnail).
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     uploaded_by: Mapped[str] = mapped_column(String(100), default="", server_default="", nullable=False)
+
+
+class DrawingMiss(Base):
+    """Negative cache: Q-codes where FDM returned no usable drawings."""
+
+    __tablename__ = "drawing_miss"
+
+    qcode: Mapped[str] = mapped_column(String(50), primary_key=True)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -4,7 +4,8 @@
 * A Qcode without images: ops-workflow lists its non-CAD drawings (``/api/v1/fdm/drawings``) and
   hands each file (``/api/v1/fdm/drawings/file``); each is converted to WebP (full: longest side
   1600 px, quality 80; thumbnail: 240 px, quality 70) and stored. The original is not kept.
-* Nothing found or every fetch failed: nothing is stored, the next request tries again.
+* Nothing found or every fetch failed: cached briefly in ``drawing_miss`` (``EMPTY_CACHE_HOURS``) so
+  opening the same code does not spam FDM; pass ``force=True`` to retry immediately.
 * Users add pictures of their own (``add_upload``, same conversion), may remove an upload
   (``remove_upload``: the uploader, or ``drawings.manage``) and hide or show any image
   (``set_hidden``, ``drawings.manage``): hiding an FDM image is how an upload replaces it.
@@ -21,6 +22,7 @@ import hashlib
 import io
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -31,7 +33,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.errors import AppError, ForbiddenError, NotFoundError
-from procurement_api.models import DrawingImage
+from procurement_api.models import DrawingImage, DrawingMiss
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,8 @@ FULL_SIZE, FULL_QUALITY = 1600, 80
 THUMB_SIZE, THUMB_QUALITY = 240, 70
 #: Largest file a user may upload.
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+#: Hours to wait before re-checking FDM for a Q-code that had no usable drawings.
+EMPTY_CACHE_HOURS = 24
 # Large scans: refuse decompression bombs above this many pixels.
 if TYPE_CHECKING:
     from PIL import Image
@@ -198,9 +202,32 @@ class OpsflowFdm:
 _locks: dict[str, asyncio.Lock] = {}
 
 
+async def _is_recently_empty(db: AsyncSession, qcode: str) -> bool:
+    miss = await db.get(DrawingMiss, qcode)
+    if miss is None:
+        return False
+    checked = miss.checked_at if miss.checked_at.tzinfo is not None else miss.checked_at.replace(tzinfo=UTC)
+    return (datetime.now(UTC) - checked) < timedelta(hours=EMPTY_CACHE_HOURS)
+
+
+async def _set_miss(db: AsyncSession, qcode: str) -> None:
+    now = datetime.now(UTC)
+    miss = await db.get(DrawingMiss, qcode)
+    if miss is None:
+        db.add(DrawingMiss(qcode=qcode, checked_at=now))
+    else:
+        miss.checked_at = now
+
+
+async def _clear_miss(db: AsyncSession, qcode: str) -> None:
+    miss = await db.get(DrawingMiss, qcode)
+    if miss is not None:
+        await db.delete(miss)
+
+
 async def images_of(db: AsyncSession, qcode: str, fdm: OpsflowFdm,
-                    store: DrawingStore) -> list[DrawingImage]:
-    """The stored images of a Qcode, scraping FDM the first time."""
+                    store: DrawingStore, *, force: bool = False) -> list[DrawingImage]:
+    """The stored images of a Qcode, scraping FDM the first time (with negative cache for misses)."""
     qcode = qcode.strip().upper()
 
     async def stored() -> list[DrawingImage]:
@@ -212,10 +239,14 @@ async def images_of(db: AsyncSession, qcode: str, fdm: OpsflowFdm,
     found = await stored()
     if scraped(found):
         return found
+    if not force and await _is_recently_empty(db, qcode):
+        return found
     lock = _locks.setdefault(qcode, asyncio.Lock())
     async with lock:
         found = await stored()  # another request may have scraped it meanwhile
         if scraped(found):
+            return found
+        if not force and await _is_recently_empty(db, qcode):
             return found
         try:
             listed = await fdm.drawings(qcode)
@@ -225,10 +256,16 @@ async def images_of(db: AsyncSession, qcode: str, fdm: OpsflowFdm,
                 _locks.pop(qcode, None)
                 return found
             raise
+        added = 0
         for d in listed:
             image = await _fetch_drawing(qcode, d, fdm, store)
             if image is not None:
                 db.add(image)
+                added += 1
+        if added == 0:
+            await _set_miss(db, qcode)
+        else:
+            await _clear_miss(db, qcode)
         try:
             await db.commit()
         except IntegrityError:
@@ -255,7 +292,7 @@ async def _fetch_drawing(qcode: str, d: dict[str, Any], fdm: OpsflowFdm, store: 
 async def _stored(db: AsyncSession, qcode: str) -> list[DrawingImage]:
     uploads_first = case((DrawingImage.source == "upload", 0), else_=1)
     rows = await db.scalars(select(DrawingImage).where(DrawingImage.qcode == qcode)
-                            .order_by(uploads_first, DrawingImage.drawing_no, DrawingImage.id))
+                            .order_by(DrawingImage.sort_order, uploads_first, DrawingImage.drawing_no, DrawingImage.id))
     return list(rows)
 
 
@@ -316,6 +353,27 @@ async def set_hidden(db: AsyncSession, qcode: str, image_id: int, hidden: bool) 
     return row
 
 
+async def reorder(db: AsyncSession, qcode: str, image_ids: list[int]) -> list[DrawingImage]:
+    """Save a custom thumbnail order for a Qcode; omitted images keep their relative order at the end."""
+    qcode = qcode.strip().upper()
+    rows = await _stored(db, qcode)
+    by_id = {r.id: r for r in rows}
+    seen: set[int] = set()
+    ordered: list[DrawingImage] = []
+    for image_id in image_ids:
+        row = by_id.get(image_id)
+        if row is not None and image_id not in seen:
+            ordered.append(row)
+            seen.add(image_id)
+    for row in rows:
+        if row.id not in seen:
+            ordered.append(row)
+    for idx, row in enumerate(ordered):
+        row.sort_order = idx
+    await db.commit()
+    return await _stored(db, qcode)
+
+
 async def stored_thumbs(db: AsyncSession, qcodes: list[str]) -> dict[str, str]:
     """SHA-256 of the first stored image of each Qcode that has one (no FDM call)."""
     codes = sorted({c.strip().upper() for c in qcodes if c.strip()})
@@ -324,6 +382,7 @@ async def stored_thumbs(db: AsyncSession, qcodes: list[str]) -> dict[str, str]:
     rows = await db.execute(select(DrawingImage.qcode, DrawingImage.sha256)
                             .where(DrawingImage.qcode.in_(codes), DrawingImage.hidden.is_(False))
                             .order_by(DrawingImage.qcode,
+                                      DrawingImage.sort_order,
                                       case((DrawingImage.source == "upload", 0), else_=1),
                                       DrawingImage.drawing_no, DrawingImage.id))
     out: dict[str, str] = {}

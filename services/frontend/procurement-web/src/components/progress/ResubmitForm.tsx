@@ -74,7 +74,7 @@ const PickedFields: React.FC<{ req: RequisitionItem; merged: RequisitionItem; ed
             machine={merged.machineName}
             unit={merged.ebomUnitCode}
             assembly={merged.ebomAssemblyCode}
-            onChange={(p) => set({ machineName: p.machineName, ebomUnitCode: p.ebomUnit, ebomAssemblyCode: p.ebomAssembly })}
+            onChange={(p) => set({ machineName: p.machineName, ebomUnitCode: p.ebomUnit, ebomAssemblyCode: p.ebomAssembly, ebomEmNo: p.emNo })}
           />
           <FieldIssues issues={of('emNo')} />
         </div>

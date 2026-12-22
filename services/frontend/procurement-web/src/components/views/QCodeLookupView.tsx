@@ -9,6 +9,7 @@ import { useToast } from '../common/Toast';
 import { isSsoDataMode } from '../../data/dataMode';
 import { SelectionBar, selectionButton } from '../common/SelectionBar';
 import { NexacroItemInfo, lookupQCode } from '../../data/nexacroItems';
+import { apiUrl } from '../../services/procurementApi';
 import { itemsApi, type CatalogItem, type ItemStatus } from '../../services/itemsApi';
 import { toItemInfo } from '../../services/qcodeSource';
 import { qcodeStatusLabels } from '../../utils/qcodeStatusLabels';
@@ -26,6 +27,8 @@ import { useCodeList, useDrawingThumbs, useQCodeResults, useQCodeSelection } fro
 import { qcodeCsvRows } from '../qcode/lookup/qcodeExport';
 import { QCodeSearchBox } from '../qcode/lookup/QCodeSearchBox';
 import { QCodeLookupToolbar } from '../qcode/lookup/QCodeLookupToolbar';
+import { setViewState } from '../../hooks/useViewState';
+import { CART_KIND_VIEW } from '../../utils/requisitionPurpose';
 import { QCodeResultsSection, type QCodeRowActions } from '../qcode/lookup/QCodeResultsSection';
 
 export const QCodeLookupView: React.FC = () => {
@@ -51,6 +54,7 @@ export const QCodeLookupView: React.FC = () => {
   const [ruleTarget, setRuleTarget] = useState<{ codes?: string[]; ruleIds?: string[] } | null>(null);
   const [previewItem, setPreviewItem] = useState<NexacroItemInfo | null>(null);
   const [nameItem, setNameItem] = useState<NexacroItemInfo | null>(null);
+  const [exportingImages, setExportingImages] = useState(false);
   const [stockItems, setStockItems] = useState<NexacroItemInfo[] | null>(null);
 
   // SSO mode: the codes read from procurement-api / EMS, their status, and the refresh runs.
@@ -118,17 +122,24 @@ export const QCodeLookupView: React.FC = () => {
     // Watching the code is a background nicety: the line is already in prep, so a failure is not shown.
     if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
     notify(`${added.length} purchase line${added.length > 1 ? 's' : ''} added to prep${skipped.length ? ` (${skipped.length} skipped)` : ''}`, {
-      action: { label: 'Open', onClick: () => setActiveView('purchase-prep') },
+      action: {
+        label: 'Open',
+        onClick: () => {
+          setViewState(CART_KIND_VIEW, 'PURCHASE');
+          setActiveView('purchase-prep');
+        },
+      },
     });
   };
 
   const addCodesToQuote = (codes: string[]) => {
-    const { added, skipped } = addToCart(codes.map((itemCode) => ({ itemCode })));
+    const { added, skipped } = addToCart(codes.map((itemCode) => ({ itemCode, fields: { purpose: 'QUOTE_ONLY' as const } })));
     if (added.length > 0) {
       const token = ssoMode ? getToken() : null;
       if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
       notify(`${added.length} line${added.length > 1 ? 's' : ''} added for quote${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
     }
+    setViewState(CART_KIND_VIEW, 'QUOTE_ONLY');
     setActiveView('purchase-prep');
   };
 
@@ -136,6 +147,40 @@ export const QCodeLookupView: React.FC = () => {
     const table = qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode });
     const hints = Object.fromEntries((table[0] ?? []).map((h, i) => [i, `Item field: ${h} (read-only).`]));
     download(stampedFileName('qcode_export', 'xlsx'), table, 'Q-Codes', { columnHints: true, hints, textCols: [0] });
+  };
+
+  const exportWithImages = async (items: NexacroItemInfo[]) => {
+    const token = ssoMode ? getToken() : null;
+    if (!token || items.length === 0) return;
+    setExportingImages(true);
+    try {
+      const table = qcodeCsvRows(items, { language, verdictFor, customNames, openReqsByCode, rulesByCode, groupByCode });
+      const headers = (table[0] ?? []).map(String);
+      const rows = table.slice(1).map((r) => r.map((c) => String(c ?? '')));
+      const resp = await fetch(apiUrl('/api/v1/drawings/export-xlsx'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          headers,
+          rows,
+          codes: items.map((i) => i.item_code),
+          sheet_name: 'Q-Codes',
+        }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = stampedFileName('qcode_export_images', 'xlsx');
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      notify(t('qcode.grid.exportFailed', { reason }), { tone: 'warning' });
+    } finally {
+      setExportingImages(false);
+    }
   };
 
   const rowActions: QCodeRowActions = {
@@ -171,6 +216,8 @@ export const QCodeLookupView: React.FC = () => {
           refreshDisabled={selected.size === 0 && pageItems.length === 0}
           onRefresh={() => void emsData.refreshDetails(selected.size > 0 ? [...selected] : pageItems.map((i) => i.item_code))}
           onExport={() => exportCsv(displayedItems)}
+          onExportWithImages={ssoMode ? () => void exportWithImages(displayedItems) : undefined}
+          exportingImages={exportingImages}
         />
 
         <QCodeSearchBox
@@ -222,7 +269,7 @@ export const QCodeLookupView: React.FC = () => {
                 }}
                 className={selectionButton.secondary}
               >
-                <Tag className="w-3.5 h-3.5" /> {t('purchasePrep.quoteOnly')}
+                <Tag className="w-3.5 h-3.5" /> {t('quoteOnly.addForQuote')}
               </button>
             )}
             {can.editRules && (
@@ -260,6 +307,15 @@ export const QCodeLookupView: React.FC = () => {
             customName={customNames[previewItem.item_code]}
             verdict={verdictFor(previewItem)}
             onClose={() => setPreviewItem(null)}
+            position={(() => {
+              const idx = pageItems.findIndex((i) => i.item_code === previewItem.item_code);
+              return idx >= 0 ? { index: idx, total: pageItems.length } : undefined;
+            })()}
+            onStep={(delta) => {
+              const idx = pageItems.findIndex((i) => i.item_code === previewItem.item_code);
+              const next = pageItems[idx + delta];
+              if (next) setPreviewItem(next);
+            }}
             onProceedRegistration={(target) => {
               setPreviewItem(null);
               openDetail(target);

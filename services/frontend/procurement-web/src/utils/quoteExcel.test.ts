@@ -32,6 +32,11 @@ describe('quoteExcel', () => {
     expect(table[1][7]).toBe('50');
   });
 
+  it('adds why the price is asked for and by when after the editable columns', () => {
+    const [, row] = buildQuoteExportRows([req({ quotePurpose: 'BUDGET', quoteDueDate: '2027-01-31' })]);
+    expect(row.slice(10)).toEqual(['BUDGET', '2027-01-31']);
+  });
+
   it('validates imported rows for missing code, duplicate, and invalid price', () => {
     const tsv = [
       QUOTE_EXCEL_HEADERS.join('\t'),

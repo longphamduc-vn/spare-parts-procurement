@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEMPLATES, assignedPurchaser, contactsFor, emsFindings, fillTemplate, listMail, planMails, type MailGroup, type SourcingContacts } from './sourcing';
+import { DEFAULT_TEMPLATES, assignedPurchaser, contactsFor, emsFindings, fillTemplate, listMail, planMails, templateFor, type MailGroup, type SourcingContacts } from './sourcing';
 
 describe('sourcing mails', () => {
   it('fills known placeholders, marks empty ones and keeps unknown ones', () => {
@@ -96,5 +96,30 @@ describe('assignedPurchaser', () => {
     expect(assignedPurchaser(buyer('7000003'), contacts)).toBeUndefined();
     expect(assignedPurchaser(buyer(''), contacts)).toBeUndefined();
     expect(assignedPurchaser(undefined, contacts)).toBeUndefined();
+  });
+});
+
+describe('quote mail table', () => {
+  const spec = { chemical: 'N' as const, specOrder: 'SPECIAL' as const, viDescription: 'Tên hàng tiếng Việt: Con lăn\nCông dụng: Bóc film', equipmentMaker: 'MAKER-01', location: 'HW, 2F, #201' };
+  const quoteReq = { ...r('REQ-Q', 1, 'Employee 001'), createdAt: '2026-12-01T03:00:00Z', machineName: 'CLEAN', processStep: 'PA', quoteSpec: spec };
+
+  it('sends the purchasers\' columns, in their order, when the template saved none', () => {
+    const tpl = templateFor({ QUOTE: { subject: 's', body: '<p>{items}</p>' } }, 'QUOTE');
+    const mail = listMail(tpl, [{ ...grp('QC-S0001', [quoteReq]), title: 'Conveyor Roller ** NV-01' }], mai, 'Lec');
+    const heads = [...mail.html.matchAll(/<th[^>]*>(.*?)<\/th>/g)].map((m) => m[1]);
+    expect(heads[0]).toBe('Request date');
+    expect(heads[heads.length - 1]).toBe('The person who submitted the drawings');
+    expect(heads).toHaveLength(13);
+    const cells = [...mail.html.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1]);
+    expect(cells.slice(0, 11)).toEqual([
+      '2026-12-01', 'QC-S0001', 'Conveyor Roller ** NV-01', 'MAKER-03', 'Employee 001', 'N',
+      'Special spec order from Equipment maker', 'CLEAN', 'PA', 'MAKER-01', 'Tên hàng tiếng Việt: Con lăn<br>Công dụng: Bóc film',
+    ]);
+    expect(cells[11]).toBe('HW, 2F, #201');
+  });
+
+  it('keeps the columns a template saved', () => {
+    const saved = { subject: 's', body: 'b', columns: ['code' as const] };
+    expect(templateFor({ QUOTE: saved }, 'QUOTE')).toBe(saved);
   });
 });
