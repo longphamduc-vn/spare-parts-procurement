@@ -2,8 +2,8 @@
 
 A stand-in for the SSO login while SSO cannot log in users on other PCs (the SSO token only
 exchanges from the PC that got it). The browser answers ``WWW-Authenticate: Negotiate`` with
-Kerberos (one round) or NTLM (two rounds on the same connection, so the call must not pass
-through the web's proxy); Windows (SSPI, through pyspnego) checks it against the domain.
+Kerberos (one round) or NTLM (two rounds, tied by the web's handshake id so they pass through
+the web's proxy); Windows (SSPI, through pyspnego) checks it against the domain.
 The login name is the local part of the user's e-mail in EMS.
 """
 
@@ -87,7 +87,7 @@ def login_name(principal: str, domains: tuple[str, ...]) -> str:
 
 
 class WindowsAuthenticator:
-    """Negotiate handshakes in progress, one per browser connection. Blocking: SSPI calls."""
+    """Negotiate handshakes in progress, one per handshake key. Blocking: SSPI calls."""
 
     def __init__(
         self,
@@ -100,11 +100,11 @@ class WindowsAuthenticator:
         self._clock = clock
         self._pending: dict[str, tuple[ServerContext, float]] = {}
 
-    def step(self, connection: str, token: bytes) -> WindowsStep:
-        """Feed the browser's token; a NTLM handshake goes on over the same connection."""
+    def step(self, key: str, token: bytes) -> WindowsStep:
+        """Feed the browser's token; a NTLM handshake goes on with the same key."""
         now = self._clock()
         self._pending = {k: v for k, v in self._pending.items() if now - v[1] < PENDING_TTL_SECONDS}
-        context, _ = self._pending.pop(connection, (None, now))
+        context, _ = self._pending.pop(key, (None, now))
         if context is None:
             context = self._new_context()
         try:
@@ -113,7 +113,7 @@ class WindowsAuthenticator:
             raise _fail("WINDOWS_AUTH_FAILED",
                         f"Windows refused the login: {type(exc).__name__}.") from exc
         if not context.complete:
-            self._pending[connection] = (context, now)
+            self._pending[key] = (context, now)
             return WindowsStep(out)
         principal = context.client_principal or ""
         if not principal:

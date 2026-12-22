@@ -82,6 +82,28 @@ def client(settings: Settings, migrated: str, directory: FakeDirectory) -> Itera
 URL = "/api/v1/auth/windows"
 
 
+def test_ntlm_rounds_are_tied_by_the_handshake_id_not_the_connection() -> None:
+    created: list[FakeContext] = []
+
+    def factory() -> FakeContext:
+        created.append(FakeContext(ACCOUNTS))
+        return created[-1]
+
+    windows = WindowsAuthenticator(("corp",), context_factory=factory)
+    assert windows.step("h:first-handshake-id", b"ntlm-1").account is None
+    assert windows.step("h:other-handshake-id", b"ntlm-1").account is None
+    assert windows.step("h:first-handshake-id", b"ntlm-3").account == "alice01"
+    assert len(created) == 2  # the first handshake went on with its own context
+
+
+def test_ntlm_login_with_the_web_handshake_id(client: TestClient) -> None:
+    url = f"{URL}?h=abcdefghijklmnop0123"
+    assert client.get(url, headers=negotiate(b"ntlm-1")).status_code == 401
+    res = client.get(url, headers=negotiate(b"ntlm-3"))
+    assert res.status_code == 200, res.text
+    assert res.json()["user"]["sso_id"] == "alice01"
+
+
 def test_without_a_token_the_browser_is_challenged(client: TestClient) -> None:
     res = client.get(URL)
     assert res.status_code == 401
@@ -130,7 +152,6 @@ def test_config_and_sso_login_in_windows_mode(client: TestClient) -> None:
     config = client.get("/api/v1/auth/config").json()
     assert config["mode"] == "windows"
     assert config["methods"] == ["windows"]
-    assert config["windows_login_port"] == 8100
     res = client.post("/api/v1/auth/login", json={"sso_token": "t"})
     assert res.status_code == 400
     assert res.json()["code"] == "SSO_LOGIN_DISABLED"
@@ -144,7 +165,6 @@ def test_sso_then_windows_keeps_both_logins(settings: Settings, migrated: str) -
     with TestClient(app) as c:
         config = c.get("/api/v1/auth/config").json()
         assert (config["mode"], config["methods"]) == ("sso", ["sso", "windows"])
-        assert config["windows_login_port"] == 8100
         assert c.post("/api/v1/auth/login", json={}).json().get("code") != "SSO_LOGIN_DISABLED"
         assert c.get(URL, headers=negotiate(b"krb-bob")).status_code == 200
 
@@ -156,16 +176,13 @@ def test_windows_login_is_off_in_sso_mode(settings: Settings, migrated: str) -> 
     assert res.json()["code"] == "WINDOWS_LOGIN_OFF"
 
 
-def test_windows_mode_needs_domains_and_the_web_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_windows_mode_needs_domains_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROCUREMENT_API_AUTH_MODE", "windows")
     monkeypatch.delenv("PROCUREMENT_API_WINDOWS_DOMAINS", raising=False)
     with pytest.raises(ValueError, match="PROCUREMENT_API_WINDOWS_DOMAINS"):
         load_settings()
     monkeypatch.setenv("PROCUREMENT_API_WINDOWS_DOMAINS", "Corp")
-    monkeypatch.setenv("PROCUREMENT_API_CORS_ORIGINS", "")
-    with pytest.raises(ValueError, match="PROCUREMENT_API_CORS_ORIGINS"):
-        load_settings()
-    monkeypatch.setenv("PROCUREMENT_API_CORS_ORIGINS", "http://web.example:5173")
+    monkeypatch.setenv("PROCUREMENT_API_CORS_ORIGINS", "")  # same origin: through the /papi proxy
     auth = load_settings().auth
     assert (auth.mode, auth.windows_domains) == ("windows", ("corp",))
 

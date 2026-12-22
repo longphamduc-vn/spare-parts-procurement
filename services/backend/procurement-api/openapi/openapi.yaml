@@ -141,7 +141,8 @@ paths:
     get:
       tags:
       - Auth
-      summary: Log in with the Windows account of the browser's user (windows mode)
+      summary: 'Log in with the Windows account of the browser''s user (h: the web''s
+        handshake id)'
       operationId: windows_login_api_v1_auth_windows_get
       responses:
         '200':
@@ -3740,11 +3741,6 @@ components:
             type: string
           type: array
           title: Methods
-        windows_login_port:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Windows Login Port
         ems_simulated:
           type: boolean
           title: Ems Simulated

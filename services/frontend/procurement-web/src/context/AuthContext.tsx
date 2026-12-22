@@ -78,9 +78,7 @@ const loginMethods = (cfg: AuthConfig | null): LoginMethod[] =>
 
 /** One login attempt with one method. */
 const loginWith = async (method: LoginMethod, cfg: AuthConfig | null): Promise<LoginResponse> =>
-  method === 'windows' && cfg?.windows_login_port
-    ? authApi.windowsLogin(cfg.windows_login_port)
-    : authApi.login(await browserSsoToken(cfg));
+  method === 'windows' ? authApi.windowsLogin() : authApi.login(await browserSsoToken(cfg));
 
 /**
  * Each method in turn until one logs in (SSO first, then the Windows account). When all fail,

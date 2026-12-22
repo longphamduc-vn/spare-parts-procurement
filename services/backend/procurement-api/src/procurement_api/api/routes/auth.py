@@ -37,9 +37,8 @@ class AuthConfig(BaseModel):
     #: The first login method (methods[0]); kept for older web builds.
     mode: Literal["sso", "windows"] = "sso"
     #: Login methods in the order the web tries them (PROCUREMENT_API_AUTH_MODE): "sso" with
-    #: POST /auth/login, "windows" with GET /auth/windows on windows_login_port.
+    #: POST /auth/login, "windows" with GET /auth/windows (both through the web's /papi proxy).
     methods: list[str] = Field(default_factory=lambda: ["sso"])
-    windows_login_port: int | None = None
     #: EMS or SSO settings point at ems-simulation (the web shows a SIMULATED EMS label).
     ems_simulated: bool = False
     session_hours: int
@@ -145,7 +144,6 @@ async def auth_config(request: Request) -> AuthConfig:
     return AuthConfig(
         mode="windows" if a.methods[0] == "windows" else "sso",
         methods=list(a.methods),
-        windows_login_port=a.api_port if a.windows_enabled else None,
         token_from_browser=authenticator.token_from_browser,
         agent_request=authenticator.sso.agent_request(),
         ems_simulated=bool(simulator_hosts(a)),

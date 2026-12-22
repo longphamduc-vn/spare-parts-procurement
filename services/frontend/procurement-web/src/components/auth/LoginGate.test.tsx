@@ -46,7 +46,9 @@ type Reply = { status: number; body?: unknown } | 'network-error';
 type Handler = (init: RequestInit | undefined) => Reply;
 
 let routes: Record<string, Handler>;
+/** Method and path of each call (the query is in `urls`). */
 let calls: string[];
+let urls: string[];
 
 const json = (status: number, body?: unknown) => ({ status, body });
 const problem = (status: number, code: string, detail = code) => json(status, { code, detail });
@@ -55,8 +57,9 @@ function installFetch() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      const key = `${init?.method ?? 'GET'} ${url}`;
+      const key = `${init?.method ?? 'GET'} ${url.split('?')[0]}`;
       calls.push(key);
+      urls.push(url);
       const handler = routes[key];
       if (!handler) throw new TypeError(`no route ${key}`);
       const reply = handler(init);
@@ -98,6 +101,7 @@ describe('LoginGate', () => {
   beforeEach(() => {
     localStorage.clear();
     calls = [];
+    urls = [];
     routes = {};
     installFetch();
   });
@@ -147,21 +151,19 @@ describe('LoginGate', () => {
     expect(body).toEqual({ sso_token: 'agent-token for ws://127.0.0.1:28083/ API?args=GETTOKEN' });
   });
 
-  it('signs in with the Windows account straight on the API port in windows mode', async () => {
-    let credentials: RequestCredentials | undefined;
+  it('signs in with the Windows account through the /papi proxy in windows mode', async () => {
     routes['GET /papi/api/v1/auth/config'] = () =>
       json(200, {
-        mode: 'windows', windows_login_port: 8100, session_hours: 12, sso_agent_url: null,
+        mode: 'windows', methods: ['windows'], session_hours: 12, sso_agent_url: null,
         ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
       });
-    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = (init) => {
-      credentials = init?.credentials;
-      return json(200, { token: 'tok-win', ...session('sso'), auth_method: 'windows' });
-    };
+    routes['GET /papi/api/v1/auth/windows'] = () =>
+      json(200, { token: 'tok-win', ...session('sso'), auth_method: 'windows' });
 
     renderGate();
     expect(await screen.findByText('APP CONTENT')).toBeTruthy();
-    expect(credentials).toBe('include');
+    // h: a fresh id per login, which ties the NTLM rounds together on the server
+    expect(urls).toContainEqual(expect.stringMatching(/^\/papi\/api\/v1\/auth\/windows\?h=[0-9a-f]{32}$/));
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-win');
     expect(calls).not.toContain('POST /papi/api/v1/auth/login');
   });
@@ -169,29 +171,29 @@ describe('LoginGate', () => {
   it('falls back to the Windows account when SSO fails (sso,windows)', async () => {
     routes['GET /papi/api/v1/auth/config'] = () =>
       json(200, {
-        mode: 'sso', methods: ['sso', 'windows'], windows_login_port: 8100, session_hours: 12,
+        mode: 'sso', methods: ['sso', 'windows'], session_hours: 12,
         sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
       });
     routes['POST /papi/api/v1/auth/login'] = () => problem(502, 'SSO_EXCHANGE_FAILED', 'SSO refused the token');
-    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = () =>
+    routes['GET /papi/api/v1/auth/windows'] = () =>
       json(200, { token: 'tok-win', ...session('sso'), auth_method: 'windows' });
 
     renderGate();
     expect(await screen.findByText('APP CONTENT')).toBeTruthy();
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-win');
     expect(calls.indexOf('POST /papi/api/v1/auth/login')).toBeLessThan(
-      calls.indexOf(`GET http://${window.location.hostname}:8100/api/v1/auth/windows`),
+      calls.indexOf('GET /papi/api/v1/auth/windows'),
     );
   });
 
   it('keeps the SSO error when the Windows login fails too', async () => {
     routes['GET /papi/api/v1/auth/config'] = () =>
       json(200, {
-        mode: 'sso', methods: ['sso', 'windows'], windows_login_port: 8100, session_hours: 12,
+        mode: 'sso', methods: ['sso', 'windows'], session_hours: 12,
         sso_agent_url: null, ssoid_source_configured: true, sso_login_required_codes: SSO_CODES,
       });
     routes['POST /papi/api/v1/auth/login'] = () => problem(503, 'SSO_AGENT_UNAVAILABLE', 'agent down');
-    routes[`GET http://${window.location.hostname}:8100/api/v1/auth/windows`] = () =>
+    routes['GET /papi/api/v1/auth/windows'] = () =>
       problem(403, 'WINDOWS_DOMAIN_NOT_ALLOWED', 'not of the domain');
 
     renderGate();

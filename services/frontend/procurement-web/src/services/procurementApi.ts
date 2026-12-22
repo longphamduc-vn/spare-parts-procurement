@@ -18,7 +18,6 @@ export interface AuthConfig {
   mode: LoginMethod;
   /** Login methods in the order to try them: 'sso,windows' falls back to Windows when SSO fails. */
   methods?: LoginMethod[];
-  windows_login_port?: number | null;
   /** EMS or SSO settings point at ems-simulation (the header shows SIMULATED EMS). */
   ems_simulated?: boolean;
   session_hours: number;
@@ -178,13 +177,10 @@ interface RequestOptions {
   token?: string | null;
   apiKey?: string | null;
   signal?: AbortSignal;
-  /** Another address of procurement-api than API_BASE (the Windows login, past the proxy). */
-  base?: string;
-  credentials?: RequestCredentials;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, token, apiKey, signal, base = API_BASE, credentials } = options;
+  const { method = 'GET', body, token, apiKey, signal } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -194,12 +190,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   let res: Response;
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
-      ...(credentials ? { credentials } : {}),
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
@@ -228,6 +223,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return payload as T;
 }
 
+/** Random id of one Windows login. getRandomValues: randomUUID needs HTTPS, the web runs on http://<ip>. */
+const handshakeId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 export const authApi = {
   config: (signal?: AbortSignal) => request<AuthConfig>('/api/v1/auth/config', { signal }),
   session: (token: string, signal?: AbortSignal) =>
@@ -235,13 +234,11 @@ export const authApi = {
   /** ssoToken: from the SSO agent on this machine (config.token_from_browser). */
   login: (ssoToken?: string) =>
     request<LoginResponse>('/api/v1/auth/login', { method: 'POST', body: ssoToken ? { sso_token: ssoToken } : {} }),
-  /** Windows mode: straight to procurement-api's port (NTLM breaks through the /papi proxy);
-   *  the browser answers the Negotiate challenges with the user's Windows account. */
-  windowsLogin: (port: number) =>
-    request<LoginResponse>('/api/v1/auth/windows', {
-      base: `${window.location.protocol}//${window.location.hostname}:${port}`,
-      credentials: 'include',
-    }),
+  /** Through the /papi proxy like every call (only the web's port is open): the browser answers
+   *  the Negotiate challenges with the user's Windows account and repeats the URL, whose `h`
+   *  ties the NTLM rounds together on the server. */
+  windowsLogin: () =>
+    request<LoginResponse>(`/api/v1/auth/windows?h=${handshakeId()}`),
   logout: (token: string) => request<void>('/api/v1/auth/logout', { method: 'POST', token }),
   /** Runs the SSO steps on the server. Open in development; otherwise needs the admin key (403). */
   diagnose: (adminKey?: string) =>

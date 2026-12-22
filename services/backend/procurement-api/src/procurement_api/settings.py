@@ -64,9 +64,6 @@ class AuthSettings(EmsAuthConfig):
     #: Windows domains allowed to log in (e.g. "corp"); required in windows mode, so local
     #: accounts of a PC never log in.
     windows_domains: tuple[str, ...] = ()
-    #: Port of this API: the browser calls the Windows login on it directly (NTLM breaks
-    #: through the web's /papi proxy).
-    api_port: int = 8100
 
     @property
     def methods(self) -> tuple[str, ...]:
@@ -175,7 +172,6 @@ def _load_auth(env: str) -> AuthSettings:
         session_hours=max(hours, 1),
         mode=",".join(methods),
         windows_domains=domains,
-        api_port=_number("PROCUREMENT_API_PORT", d.api_port),
         ems_base_url=(_env("EMS_BASE_URL", d.ems_base_url) or d.ems_base_url).rstrip("/"),
         ems_login_path=_env("PROCUREMENT_API_EMS_LOGIN_PATH", d.ems_login_path) or d.ems_login_path,
         edms_host=(_env("EDMS_HOST", d.edms_host) or d.edms_host).rstrip("/"),
@@ -255,9 +251,6 @@ def load_settings() -> Settings:
 
     cors_origins = _env_list("PROCUREMENT_API_CORS_ORIGINS")
     auth = _load_auth(env)
-    if auth.windows_enabled and (not cors_origins or "*" in cors_origins):
-        raise ValueError("The Windows login needs PROCUREMENT_API_CORS_ORIGINS: the "
-                         "address users open procurement-web with (the login sends credentials).")
 
     return Settings(
         super_admins=tuple(name.lower() for name in _env_list("PROCUREMENT_API_SUPER_ADMINS")),

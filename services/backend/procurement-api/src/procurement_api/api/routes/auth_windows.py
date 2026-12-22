@@ -1,13 +1,15 @@
 """Windows login of procurement-web (PROCUREMENT_API_AUTH_MODE has windows), see auth/windows.py.
 
-The web calls ``GET /api/v1/auth/windows`` on this API's own port with credentials; the browser
-answers the ``401 WWW-Authenticate: Negotiate`` challenges by itself.
+The web calls ``GET /api/v1/auth/windows?h=<random id>`` through its /papi proxy; the browser
+answers the ``401 WWW-Authenticate: Negotiate`` challenges by itself and repeats the same URL, so
+the id ties the NTLM rounds together even when the proxy sends them over different connections.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -23,6 +25,18 @@ from procurement_api.settings import Settings
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
 
+#: The web's handshake id: random, URL-safe.
+_HANDSHAKE_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
+
+
+def handshake_key(request: Request) -> str:
+    """What ties the rounds of one NTLM handshake: the web's ``h`` id, else the connection."""
+    handshake = request.query_params.get("h", "")
+    if _HANDSHAKE_ID.fullmatch(handshake):
+        return f"h:{handshake}"
+    client = request.client
+    return f"{client.host}:{client.port}" if client else ""
+
 
 def _challenge(out_token: bytes | None = None) -> JSONResponse:
     value = "Negotiate" + (f" {base64.b64encode(out_token).decode()}" if out_token else "")
@@ -36,7 +50,7 @@ def _challenge(out_token: bytes | None = None) -> JSONResponse:
 @router.get(
     "/windows",
     response_model=LoginResponse,
-    summary="Log in with the Windows account of the browser's user (windows mode)",
+    summary="Log in with the Windows account of the browser's user (h: the web's handshake id)",
     responses={
         401: {"description": "WINDOWS_AUTH_REQUIRED (Negotiate challenge), WINDOWS_AUTH_FAILED"},
         403: {"description": "WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS"},
@@ -55,13 +69,11 @@ async def windows_login(
     if token is None:
         return _challenge()
     windows: WindowsAuthenticator = request.app.state.windows_auth
-    client = request.client
-    connection = f"{client.host}:{client.port}" if client else ""
     account = ""
     try:
-        step = await asyncio.to_thread(windows.step, connection, token)
+        step = await asyncio.to_thread(windows.step, handshake_key(request), token)
         if step.account is None:
-            return _challenge(step.out_token)  # NTLM: the browser answers on the same connection
+            return _challenge(step.out_token)  # NTLM: the browser answers with the same URL
         account = step.account
         user = await employee_of(request.app.state.directory, account)
     except AppError as exc:
