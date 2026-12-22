@@ -28,6 +28,9 @@ paths:
   every env file they run with, `.env.real` included, even when it would inherit it from `.env`.
 - Before widening what a value may hold (an env variable, `auth_method`), grep its readers in every
   service: "sso,windows" stopped ops-workflow's EMS session, and `=== 'sso'` put Windows users on samples.
+- A user is stored and matched by employee number (owners, roles, "updated by"), never by login name:
+  SSO and Windows can give one person two login names. The login name only links a session to People
+  and names super admins.
 - There is no data profile: behaviour comes only from env variables (`EMS_SIM_ENABLED`, the EMS/SSO
   URLs, `OPS_DB_NAME_SUFFIX`). Never add a real/sample switch back; "simulated" is derived from the
   URLs (`ems_auth.config.simulator_hosts`). A database is bound to the EMS it first ran with
