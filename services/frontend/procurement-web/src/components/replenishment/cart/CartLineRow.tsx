@@ -10,6 +10,7 @@ import type { NexacroItemInfo } from '../../../data/nexacroItems';
 import type { PurchasePrepItem } from '../../../types/replenishment';
 import { type LineCheck, linesOf } from '../../../utils/purchasePrep';
 import { CartLineDetail, processChipLabel, useIssueText } from '../CartLineDetail';
+import { useProcessName } from '../../setup/processNames';
 
 /** Number of columns of the list (the expanded form spans them all). */
 export const CART_COLUMNS = 10;
@@ -65,6 +66,7 @@ export const CartLineRow: React.FC<{
   const { t } = useLanguage();
   const text = useIssueText();
   const { updateCartLine, customNames, leadTimeFor, duplicateCartLine } = useReplenishment();
+  const processName = useProcessName();
   const set = (patch: Partial<PurchasePrepItem>) => updateCartLine(line.id, patch);
   const lines = linesOf(line);
   const leadTime = leadTimeFor(line.itemCode);
@@ -96,18 +98,18 @@ export const CartLineRow: React.FC<{
           <td className={`${td} text-slate-500 dark:text-slate-400`}>{t('purchasePrep.notInCatalog')}</td>
         )}
         <td className={td} onClick={stop}>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <input
               type="number"
               min={1}
               value={line.quantity}
               onChange={(e) => set({ quantity: Number(e.target.value) })}
-              className={`${cellInput} w-16 text-right font-mono`}
+              className={`${cellInput} !w-16 text-right font-mono tabular-nums`}
               aria-label={t('purchasePrep.qtyFor', { code: line.itemCode })}
             />
-            <span className="text-slate-500 dark:text-slate-400">{item?.uom}</span>
+            <span className="text-slate-500 dark:text-slate-400 shrink-0">{item?.uom}</span>
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400 tabular-nums whitespace-nowrap">
+          <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
             {item && `$${(item.unit_price_sp * line.quantity).toFixed(2)} · `}LT {leadTime !== undefined ? `${leadTime}d` : '—'}
           </div>
         </td>
@@ -118,7 +120,7 @@ export const CartLineRow: React.FC<{
               const reason = demandReasons.find((r) => r.code === e.target.value);
               set({ demandType: e.target.value || undefined, priority: reason?.priority ?? line.priority });
             }}
-            className={cellInput}
+            className={`${cellInput} !w-28`}
             aria-label={t('purchasePrep.reasonFor', { code: line.itemCode })}
           >
             <option value="">{t('purchasePrep.choose')}</option>
@@ -128,7 +130,9 @@ export const CartLineRow: React.FC<{
               </option>
             ))}
           </select>
-          <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400">{line.priority ?? '—'}</div>
+          {line.priority && (
+            <div className="text-[10px] text-slate-500 mt-0.5 dark:text-slate-400">{line.priority}</div>
+          )}
         </td>
         <td className={td} onClick={stop}>
           <div className="flex items-center gap-1">
@@ -136,7 +140,7 @@ export const CartLineRow: React.FC<{
               type="date"
               value={line.usageStart ?? ''}
               onChange={(e) => set({ usageStart: e.target.value || undefined })}
-              className={cellInput}
+              className={`${cellInput} !w-[132px] font-mono tabular-nums`}
               aria-label={t('purchasePrep.usageStartFor', { code: line.itemCode })}
             />
             <span className="text-slate-500 dark:text-slate-400">–</span>
@@ -145,14 +149,14 @@ export const CartLineRow: React.FC<{
               value={line.usageEnd ?? ''}
               min={line.usageStart}
               onChange={(e) => set({ usageEnd: e.target.value || undefined })}
-              className={cellInput}
+              className={`${cellInput} !w-[132px] font-mono tabular-nums`}
               aria-label={t('purchasePrep.usageEndFor', { code: line.itemCode })}
             />
           </div>
         </td>
         <td className={td}>
-          <div className="font-semibold truncate">
-            {line.processStep ? processChipLabel(line.processStep, t) : '—'} · {lines.length ? (lines.length > 2 ? t('purchasePrep.lineCount', { count: lines.length }) : lines.join(', ')) : t('purchasePrep.noLine')}
+          <div className="font-semibold truncate" title={line.processStep ? processName(line.processStep) : undefined}>
+            {line.processStep ? processName(line.processStep) || processChipLabel(line.processStep, t) : '—'} · {lines.length ? (lines.length > 2 ? t('purchasePrep.lineCount', { count: lines.length }) : lines.join(', ')) : t('purchasePrep.noLine')}
           </div>
           <div className="text-[10px] text-slate-500 truncate dark:text-slate-400" title={line.machineName}>
             {line.machineName ? [line.machineName, line.ebomUnit, line.ebomAssembly].filter(Boolean).join(' › ') : t('purchasePrep.noMachine')}
@@ -161,7 +165,7 @@ export const CartLineRow: React.FC<{
         <td className={td}>
           <ChecksCell check={check} />
         </td>
-        <td className={`${td} whitespace-nowrap`} onClick={stop}>
+        <td className={`${td} pr-3 whitespace-nowrap`} onClick={stop}>
           <button
             type="button"
             onClick={() => duplicateCartLine(line.id)}

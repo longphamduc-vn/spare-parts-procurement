@@ -25,6 +25,9 @@
   body {
     @apply bg-slate-200/70 text-slate-900 transition-colors duration-200 antialiased;
   }
+  .dark {
+    color-scheme: dark;
+  }
   .dark body, body.dark {
     @apply bg-slate-950 text-slate-200;
   }
