@@ -22,7 +22,7 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
   a column removal took far too long with two questions, a test rewritten twice and a stash check.
 - Check only the changed files while working (`testing.md`); the full suite runs once, before commit.
 - Never put `git commit` in the same command as tests or a pipe (`| grep`, `| tail` return their own status).
-- After a scripted edit that cuts a block, read `git diff --stat` before the tests.
+- Scripted edits: match the file's line endings (`run.sh`, `.env` are CRLF, `.env.example` LF), then read `git diff --stat`.
 - When migrating an existing component or modal, proactively audit its default state, hardcoded prototype options, and hardcoded UI text (replace with context data and `t()`) in the same pass instead of only swapping the wrapper.
 - Never `prettier --write` (no repo config: it rewrote a whole file). Edit by hand in the file's style.
 
