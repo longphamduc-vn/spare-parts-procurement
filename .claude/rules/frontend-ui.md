@@ -125,3 +125,5 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
   targeted checks (three parallel agents and a standard changed twice cost far too many tokens).
 - A new default for a stored record (cart line, draft) also fills the records already saved, when
   their field is empty: set only at creation, the user's open cart still showed blank dates.
+- Show an action when its rule helper allows it (`quoteCloseBlock`), never by repeating a status
+  check: the rule widened and the button kept the old status gate.
