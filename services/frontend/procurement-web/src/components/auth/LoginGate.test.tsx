@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { LanguageProvider } from '../../context/LanguageContext';
 import { AuthProvider, useAuth } from '../../context/AuthContext';
 import { LoginGate } from './LoginGate';
+import { isSsoDataMode } from '../../data/dataMode';
 
 // jsdom on this Node version exposes no usable localStorage (same mock as App.smoke.test.tsx).
 const store: Record<string, string> = {};
@@ -165,6 +166,7 @@ describe('LoginGate', () => {
     // h: a fresh id per login, which ties the NTLM rounds together on the server
     expect(urls).toContainEqual(expect.stringMatching(/^\/papi\/api\/v1\/auth\/windows\?h=[0-9a-f]{32}$/));
     expect(localStorage.getItem(TOKEN_KEY)).toBe('tok-win');
+    expect(isSsoDataMode()).toBe(true); // real data, as with SSO: lookups ask procurement-api
     expect(calls).not.toContain('POST /papi/api/v1/auth/login');
   });
 

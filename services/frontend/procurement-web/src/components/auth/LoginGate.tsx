@@ -13,10 +13,11 @@ const SIMULATED_SSO_UI = `${(import.meta.env.VITE_EMS_SIM_URL || '/ems').replace
 export const LoginGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { status, session } = useAuth();
   if (status === 'disabled' || status === 'authenticated') {
-    // Before the data providers mount: SSO works on real data, without samples.
-    const sso = session?.auth_method === 'sso';
-    setSsoDataMode(sso);
-    return <React.Fragment key={sso ? 'sso' : 'sample'}>{children}</React.Fragment>;
+    // Before the data providers mount: a signed-in user (SSO or Windows) works on real data,
+    // without samples; only a session of the removed dev login keeps the samples.
+    const live = !!session && session.auth_method !== 'dev';
+    setSsoDataMode(live);
+    return <React.Fragment key={live ? 'live' : 'sample'}>{children}</React.Fragment>;
   }
   return <LoginScreen />;
 };

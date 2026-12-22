@@ -1,5 +1,5 @@
 /**
- * Signed in with SSO or not (docs/data-grid-plan.md, section 6).
+ * Signed in (SSO or Windows) or not (docs/data-grid-plan.md, section 6).
  *
  * Signed in, the app works on procurement-api's data; the browser copy of what is still kept
  * locally is under its own keys ("sso:" prefix), so a copy filled from the old built-in samples
