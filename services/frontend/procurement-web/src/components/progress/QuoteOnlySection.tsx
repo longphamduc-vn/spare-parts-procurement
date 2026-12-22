@@ -49,6 +49,8 @@ export const QuoteOnlySection: React.FC<{ req: RequisitionItem }> = ({ req }) =>
   const notify = useToast();
   const price = quotedPriceOf(req);
   const block = quoteCloseBlock(req);
+  // LEC may close from submission on (skipping review), as the API allows; only a missing price waits.
+  const closable = block === null || block === 'noPrice';
   const inCart = cart.some((l) => l.fromQuoteRequisitionId === req.code);
 
   const close = () => {
@@ -69,7 +71,7 @@ export const QuoteOnlySection: React.FC<{ req: RequisitionItem }> = ({ req }) =>
         <Tag className="w-3.5 h-3.5 text-slate-500" /> {t('quoteOnly.title')}
       </h4>
       <QuoteFacts req={req} price={price} />
-      {req.status === 'APPROVED' && can.reviewRequisitions && (
+      {closable && can.reviewRequisitions && (
         <div className="space-y-1">
           <button type="button" onClick={close} disabled={block !== null} title={block === 'noPrice' ? t('quoteOnly.waitPrice') : undefined} className={buttonClass.primary}>
             {t('quoteOnly.close')}

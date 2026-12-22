@@ -39,6 +39,17 @@ describe('QuoteOnlySection', () => {
     expect(updateStatus).toHaveBeenCalledWith('r1', 'QUOTED');
   });
 
+  it('lets LEC close a submitted one without waiting for the review', () => {
+    render(<QuoteOnlySection req={req({ status: 'SUBMITTED', quote: { status: 'RECEIVED', unitPrice: 12 } })} />);
+    fireEvent.click(screen.getByText('Close as quoted'));
+    expect(updateStatus).toHaveBeenCalledWith('r1', 'QUOTED');
+  });
+
+  it('offers no close on a draft', () => {
+    render(<QuoteOnlySection req={req({ status: 'DRAFT', quote: { status: 'RECEIVED', unitPrice: 12 } })} />);
+    expect(screen.queryByText('Close as quoted')).toBeNull();
+  });
+
   it('turns a quoted requisition into a purchase-prep line linked to it', () => {
     render(<QuoteOnlySection req={req({ status: 'QUOTED', quotedUnitPrice: 12 })} />);
     fireEvent.click(screen.getByText('Create purchase requisition'));
