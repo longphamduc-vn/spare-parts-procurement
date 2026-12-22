@@ -144,7 +144,8 @@ async def test_failed_login_backs_off_without_calling_ems() -> None:
 
 def test_session_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OPSFLOW_EMS_AUTH_MODE", raising=False)
-    monkeypatch.delenv("PROCUREMENT_API_AUTH_MODE", raising=False)
+    # How web users log in: not the engine's concern.
+    monkeypatch.setenv("PROCUREMENT_API_AUTH_MODE", "sso,windows")
     monkeypatch.setenv("OPSFLOW_EMS_MAX_CONCURRENT", "2")
     monkeypatch.delenv("OPSFLOW_ENV", raising=False)
     reset_ems_sessions()

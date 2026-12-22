@@ -89,7 +89,9 @@ def _build(base_url: str) -> SharedEmsSession:
     )
     from ems_auth import simulator_hosts
 
-    if (_env("OPSFLOW_EMS_AUTH_MODE", "PROCUREMENT_API_AUTH_MODE") or "sso").lower() != "sso":
+    # The engine always logs in through SSO; PROCUREMENT_API_AUTH_MODE is how web users log in
+    # ("sso,windows" there must not stop every EMS workflow).
+    if (_env("OPSFLOW_EMS_AUTH_MODE") or "sso").lower() != "sso":
         raise RuntimeError("OPSFLOW_EMS_AUTH_MODE: only SSO login remains (the 'dev' login was "
                            "removed). Without the real SSO, point the EMS and SSO settings at ems-simulation.")
     if _env("OPSFLOW_ENV", "ENGINE_ENV").lower() == "production" and (sim := simulator_hosts(config)):
