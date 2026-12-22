@@ -199,7 +199,7 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
     title: '8. Đăng ký mua hàng theo lô (Purchase Registration)',
     comment: [
       '• Team mặc định: Hệ thống tự động gắn Team theo tài khoản người yêu cầu (Requestor) và ẩn cột chọn Team để thao tác gọn hơn.',
-      '• Thông tin từng dòng: Nhập Qty (đối chiếu MOQ & Lead time), Demand Reason (BM, MP, Setup, MC, PD...), Usage Plan (ngày bắt đầu – kết thúc sử dụng) và Where Used (Process, Line sản xuất, mã thiết bị EM No 14 ký tự).',
+      '• Thông tin từng dòng: Nhập Qty (đối chiếu MOQ & Lead time), Demand Reason (MP, Safety stock, Setup, Dev, PM...), Usage Plan (ngày bắt đầu – kết thúc sử dụng) và Where Used (Process, Line sản xuất, mã thiết bị EM No 14 ký tự).',
       '• Mở rộng dòng (Expand): Bấm vào mũi tên đầu dòng để nhập chi tiết tên máy, mô tả sự cố và tình trạng hiện tại trên chuyền.',
     ].join('\n'),
     category: 'GUIDE',
@@ -466,7 +466,7 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
     route: '/setup/contacts',
     title: '21. Chính sách mua hàng: Reasons, cảnh báo quá hạn, SG & Danh bạ Sourcing',
     comment: [
-      '• Demand Reasons: mã lý do mua hàng (BM, MP, Setup, MC, PD...) và mức độ ưu tiên. Cảnh báo quá hạn: ADMIN đặt ngưỡng chờ (giờ/ngày) cho từng bước; cảnh báo hiện ở chuông thông báo và thông báo Windows.',
+      '• Demand Reasons: mã lý do mua hàng (MP, Safety stock, Setup, Dev, PM...) và mức độ ưu tiên. Cảnh báo quá hạn: ADMIN đặt ngưỡng chờ (giờ/ngày) cho từng bước; cảnh báo hiện ở chuông thông báo và thông báo Windows.',
       '• SG Monthly Targets: Nhập hạn mức ngân sách tháng (USD) theo từng Team và Process để đối chiếu trong màn hình Appraisal Prep.',
       '• Master Code & Purchaser: Khai báo người phụ trách Active Code, Purchaser theo từng nhóm hàng Q4 và tùy biến mẫu Email (Subject/Body với biến {code}, {items}, {qty}...) dùng ở bước LEC Check.',
     ].join('\n'),

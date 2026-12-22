@@ -31,7 +31,7 @@ export const DemandReasonsTab: React.FC<DemandReasonsTabProps> = ({
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Tag className="w-5 h-5 text-purple-600" />
-              <span>{t('reasons.title', 'Purchase Requisition Reasons (BM, MP, Setup, MC & Custom Reasons)')}</span>
+              <span>{t('reasons.title', 'Purchase reasons')}</span>
               <SavedBy storageKey="ops_procurement_demand_reasons_v2" />
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

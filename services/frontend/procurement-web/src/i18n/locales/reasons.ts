@@ -1,6 +1,6 @@
 export const reasons = {
   en: {
-    title: 'Purchase reasons (BM, MP, Setup, MC and custom)',
+    title: 'Purchase reasons',
     intro: 'Add, edit, or delete reason codes, labels, priorities and production impact. Built-in codes and reasons in use can be edited but not deleted.',
     add: 'Add reason',
     addTitle: 'Add purchase reason',
@@ -20,7 +20,7 @@ export const reasons = {
     actions: 'Actions',
   },
   vi: {
-    title: 'Lý do mua hàng (BM, MP, Setup, MC và lý do riêng)',
+    title: 'Lý do mua hàng',
     intro: 'Thêm, sửa, xoá mã lý do, tên, mức ưu tiên và ảnh hưởng sản xuất. Mã gốc và lý do đang được phiếu dùng thì sửa được nhưng không xoá được.',
     add: 'Thêm lý do',
     addTitle: 'Thêm lý do mua hàng',
