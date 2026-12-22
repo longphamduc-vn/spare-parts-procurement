@@ -38,5 +38,7 @@ paths:
 - Users open the web from other PCs: what belongs to the user's PC (the SSO agent, local files) is
   never read by a service: a service-side agent call logged everyone in as the server's user. The
   real SSO token only exchanges from the PC that got it (403 from the server), so test on a client PC.
+- The company server opens only the web port (8443): every browser call goes through `/papi`, never
+  straight to an API port (the Windows login on :8100 never reached the server).
 - Never list values that come from config (reason codes, levels) inside a label or title: the list
   changed on the server and the title kept naming codes that no longer existed.
