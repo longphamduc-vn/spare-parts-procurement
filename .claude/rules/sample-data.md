@@ -49,6 +49,8 @@ paths:
   demo page `/ui`); fixtures give columns and templates, not a second item list.
 - Captured rows can be shifted (a description cut at its commas moves every later value): check
   that UOM, status and quantities look like UOM, status and quantities before using a row.
+- Only some categories of the category list have simulator items (Q4.Gas has none): an empty
+  search by category in the simulation is missing data, not a bug; try Q4.Hose/Tube (QCAC0501).
 - Values the database lacks (prices, buyer, lead time) are derived from the item code, so one item
   always shows the same value; people come from the simulator's employee directory.
 - The monthly PO lists (buy_review, prv_detail, emergency_po, issue_history) answer generated lines
