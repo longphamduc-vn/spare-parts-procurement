@@ -5,11 +5,13 @@ counts. procurement-api calls it for the signed-in user (``user_id`` is their lo
 browser never talks to it (it only accepts its own site). Address and model come from
 ``PROCUREMENT_API_LLM_URL`` / ``PROCUREMENT_API_LLM_MODEL``; ems-simulation answers ``/llm/chat``.
 
-Each call is one line of the call log (system ``llm``); the message itself is never logged.
+Each call is one line of the call log (system ``llm``); the message itself is never logged. An
+answer that cannot be read logs its status, content type and JSON keys, never its text.
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +20,8 @@ from ems_auth import calls
 
 from procurement_api.errors import AppError
 from procurement_api.settings import LlmSettings
+
+logger = logging.getLogger("procurement_api.llm_chat")
 
 SYSTEM = "llm"
 MAX_MESSAGE_CHARS = 8000
@@ -51,6 +55,8 @@ def _float(value: Any) -> float:
 def answer_from(body: Any, model: str) -> ChatAnswer:
     """The service's JSON answer; one without a text answer is an error."""
     if not isinstance(body, dict) or not isinstance(body.get("answer"), str):
+        shape = sorted(body)[:20] if isinstance(body, dict) else type(body).__name__
+        logger.warning("LLM answer without a text answer: %s", shape)
         raise AppError("The LLM service answered without an answer.", code="LLM_BAD_ANSWER", status_code=502)
     links = body.get("links")
     return ChatAnswer(
@@ -104,6 +110,8 @@ async def chat(config: LlmSettings, user_id: str, message: str, *,
         body = resp.json()
     except ValueError as exc:
         # A sign-in page instead of JSON: the service wants a browser session.
+        logger.warning("LLM answer is not JSON: HTTP %s, %s, %d bytes", resp.status_code,
+                       resp.headers.get("content-type", "-"), len(resp.content))
         raise AppError("The LLM service did not answer JSON (it may need a sign-in).",
                        code="LLM_BAD_ANSWER", status_code=502) from exc
     return answer_from(body, config.model)

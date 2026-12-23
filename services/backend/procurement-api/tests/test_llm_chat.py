@@ -136,3 +136,10 @@ def test_chat_route_says_when_the_assistant_is_off(settings: Settings, migrated:
         assert c.get("/api/v1/assistant/status", headers=h).json()["enabled"] is False
         res = c.post("/api/v1/assistant/chat", json={"message": "hi"}, headers=h)
         assert (res.status_code, res.json()["code"]) == (503, "LLM_NOT_CONFIGURED")
+
+
+async def test_an_unreadable_answer_logs_its_shape_not_its_text(caplog: pytest.LogCaptureFixture) -> None:
+    response = httpx.Response(200, json={"detail": "secret text", "answer": None})
+    with pytest.raises(AppError):
+        await llm_chat.chat(CONFIG, "user01", "hi", transport=transport(lambda _r: response))
+    assert "['answer', 'detail']" in caplog.text and "secret text" not in caplog.text

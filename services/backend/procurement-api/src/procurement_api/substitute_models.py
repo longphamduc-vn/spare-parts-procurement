@@ -73,9 +73,11 @@ def prompt(p: PartFacts) -> str:
         "of a discontinued model, or an equivalent model of the same or another maker that fits "
         "the same machine. Do not invent model numbers; give fewer or none when unsure.\n"
         f"Maker: {p.maker or '-'}\nModel: {p.model or '-'}\nEMS description: {p.description}\n"
-        f"Reply with one JSON object only, no other text: {{\"candidates\": [...]}} with at most "
-        f"{MAX_CANDIDATES} items, each with the keys \"maker\", \"model\", \"kind\" "
-        '("successor" or "equivalent") and "reason" (one short line in Vietnamese).'
+        # No curly braces: the company service may fill the message into a template, where
+        # braces read as placeholders and the service answers without an answer.
+        'Reply with one JSON object only, no other text, with the key "candidates": a list of at '
+        f'most {MAX_CANDIDATES} objects, each with the keys "maker", "model", "kind" ("successor" '
+        'or "equivalent") and "reason" (one short line in Vietnamese).'
     )
 
 

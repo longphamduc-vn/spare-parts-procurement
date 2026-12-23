@@ -63,3 +63,8 @@ def test_the_answer_is_read_safely() -> None:
     out = sm.parse_candidates("Here: " + json.dumps({"candidates": many}) + " done", original_model="m-0")
     assert [c.model for c in out] == ["M-1", "M-2", "M-3", "M-4", "M-5"]
     assert all(c.kind == "equivalent" for c in out)
+
+
+def test_the_question_has_no_curly_braces() -> None:
+    # The company service may read braces in a message as template placeholders.
+    assert not set("{}") & set(sm.prompt(PART))
