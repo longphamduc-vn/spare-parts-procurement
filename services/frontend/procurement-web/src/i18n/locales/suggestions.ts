@@ -1,5 +1,15 @@
 export const suggestions = {
   en: {
+    hierarchyMenu: {
+      tip: 'Customize tree grouping levels and order',
+      button: 'Hierarchy',
+      dialog: 'Customize hierarchy',
+      title: 'Tree hierarchy',
+      filtered: '(filtered)',
+      up: 'Move {{level}} up',
+      down: 'Move {{level}} down',
+      hint: 'Team and Process hide automatically while filtered to a single value.',
+    },
     exportTip: 'Download the rows shown (filters, find and sort) as an Excel file',
     export: {
       qcode: 'Q-Code', ruleCode: 'Rule Q-Code', name: 'Name', description: 'Description', team: 'Team', process: 'Process',
@@ -85,6 +95,16 @@ export const suggestions = {
     },
   },
   vi: {
+    hierarchyMenu: {
+      tip: 'Tuỳ chỉnh các cấp nhóm của cây và thứ tự',
+      button: 'Phân cấp',
+      dialog: 'Tuỳ chỉnh phân cấp',
+      title: 'Phân cấp dạng cây',
+      filtered: '(đang lọc)',
+      up: 'Đưa {{level}} lên',
+      down: 'Đưa {{level}} xuống',
+      hint: 'Nhóm và Công đoạn tự ẩn khi đang lọc theo một giá trị.',
+    },
     exportTip: 'Tải các dòng đang hiện (bộ lọc, tìm kiếm, sắp xếp) thành file Excel',
     export: {
       qcode: 'Q-Code', ruleCode: 'Q-Code của quy tắc', name: 'Tên', description: 'Mô tả', team: 'Đội / Nhóm', process: 'Công đoạn',

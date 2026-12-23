@@ -79,26 +79,26 @@ export const HierarchyConfigPopover: React.FC<HierarchyConfigPopoverProps> = ({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={`${buttonClass.secondary} !py-1`}
-        title="Customize tree grouping levels and order"
+        title={t('suggestions.hierarchyMenu.tip')}
       >
         <ListTree className="w-3.5 h-3.5" />
-        <span>Hierarchy</span>
+        <span>{t('suggestions.hierarchyMenu.button')}</span>
         <ChevronDown className="w-3.5 h-3.5" />
       </button>
       {open && (
         <div
           role="dialog"
-          aria-label="Customize hierarchy"
+          aria-label={t('suggestions.hierarchyMenu.dialog')}
           className="absolute right-0 top-full mt-1 z-30 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg p-2.5 space-y-1.5 text-xs"
         >
           <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-700">
-            <span className="font-bold text-slate-700 dark:text-slate-200">Tree hierarchy</span>
+            <span className="font-bold text-slate-700 dark:text-slate-200">{t('suggestions.hierarchyMenu.title')}</span>
             <button
               type="button"
               onClick={() => onChange({ order: [...DEFAULT_HIERARCHY_CONFIG.order], enabled: [...DEFAULT_HIERARCHY_CONFIG.enabled] })}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 rounded px-1"
             >
-              <RotateCcw className="w-3 h-3" /> Reset
+              <RotateCcw className="w-3 h-3" /> {t('common.reset')}
             </button>
           </div>
           <ul className="space-y-1">
@@ -120,13 +120,13 @@ export const HierarchyConfigPopover: React.FC<HierarchyConfigPopoverProps> = ({
                   />
                   <span className="flex-1 truncate font-medium text-slate-800 dark:text-slate-100">
                     {t(`suggestions.hierarchy.${level}`)}
-                    {filteredOut && <span className="ml-1 text-[10px] font-normal text-slate-500 dark:text-slate-400">(filtered)</span>}
+                    {filteredOut && <span className="ml-1 text-[10px] font-normal text-slate-500 dark:text-slate-400">{t('suggestions.hierarchyMenu.filtered')}</span>}
                   </span>
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => move(idx, -1)}
-                    aria-label={`Move ${level} up`}
+                    aria-label={t('suggestions.hierarchyMenu.up', { level: t(`suggestions.hierarchy.${level}`) })}
                     className="p-0.5 rounded text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                   >
                     <ArrowUp className="w-3 h-3" />
@@ -135,7 +135,7 @@ export const HierarchyConfigPopover: React.FC<HierarchyConfigPopoverProps> = ({
                     type="button"
                     disabled={idx === order.length - 1}
                     onClick={() => move(idx, 1)}
-                    aria-label={`Move ${level} down`}
+                    aria-label={t('suggestions.hierarchyMenu.down', { level: t(`suggestions.hierarchy.${level}`) })}
                     className="p-0.5 rounded text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                   >
                     <ArrowDown className="w-3 h-3" />
@@ -145,7 +145,7 @@ export const HierarchyConfigPopover: React.FC<HierarchyConfigPopoverProps> = ({
             })}
           </ul>
           <p className="pt-1 border-t border-slate-100 dark:border-slate-700 text-[10px] text-slate-500 dark:text-slate-400">
-            Team and Process hide automatically while filtered to a single value.
+            {t('suggestions.hierarchyMenu.hint')}
           </p>
         </div>
       )}

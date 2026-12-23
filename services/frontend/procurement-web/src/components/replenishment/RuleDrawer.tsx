@@ -90,7 +90,7 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
   const drafts = isEdit ? editing.map((r) => buildRule(r.itemCode, r)) : codes.map((c) => buildRule(c));
 
   const errors = ruleFormErrors(form, canEdit);
-  if (drafts.some((d) => !d.processStep)) errors.push('Choose a process: a rule is registered for one process.');
+  if (drafts.some((d) => !d.processStep)) errors.push(t('rules.drawer.chooseProcess'));
   const others = rules.filter((r) => !ruleIds.includes(r.id));
   for (const d of drafts) {
     for (const problem of ruleConflicts(d, others)) errors.push(codes.length > 1 ? `${d.itemCode}: ${problem}` : problem);
@@ -118,14 +118,14 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
       const typed = (names[c] ?? '').trim();
       if (typed) setCustomName(c, mergeCustomName(customNames[c], typed));
     }
-    notify(drafts.length === 1 ? `Rule saved for ${drafts[0].itemCode} · ${teamName(drafts[0].team)}` : `${drafts.length} rules saved`);
+    notify(drafts.length === 1 ? t('rules.drawer.saved', { code: drafts[0].itemCode, team: teamName(drafts[0].team) }) : t('rules.drawer.savedN', { n: drafts.length }));
     onClose();
   };
 
   const remove = () => {
     if (!singleRule) return;
     removeRules([singleRule.id]);
-    notify(`Rule removed for ${singleRule.itemCode} · ${teamName(singleRule.team)}`, { undo: () => upsertRules([singleRule]) });
+    notify(t('rules.drawer.removed', { code: singleRule.itemCode, team: teamName(singleRule.team) }), { undo: () => upsertRules([singleRule]) });
     onClose();
   };
 
@@ -140,25 +140,25 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
       title={
         <span className="inline-flex items-center gap-2">
           <Repeat className="w-4 h-4 text-indigo-500" />
-          {isEdit ? (editing.length > 1 ? `Edit ${editing.length} rules` : 'Edit replenishment rule') : 'Register replenishment rule'}
+          {isEdit ? (editing.length > 1 ? t('rules.drawer.editN', { n: editing.length }) : t('rules.drawer.edit')) : t('rules.drawer.register')}
         </span>
       }
-      subtitle={singleCode ? `${singleCode} · ${getDisplayName(singleCode, item?.description ?? '')}` : `${codes.length} codes`}
+      subtitle={singleCode ? `${singleCode} · ${getDisplayName(singleCode, item?.description ?? '')}` : t('rules.drawer.codes', { n: codes.length })}
       footer={
         <div className="flex items-center justify-between gap-2">
           {singleRule && canEdit ? (
             <button type="button" onClick={remove} className={buttonClass.danger}>
-              <Trash2 className="w-3.5 h-3.5" /> Delete rule
+              <Trash2 className="w-3.5 h-3.5" /> {t('rules.drawer.delete')}
             </button>
           ) : (
             <span />
           )}
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className={buttonClass.secondary}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="button" onClick={save} disabled={errors.length > 0} className={buttonClass.primary}>
-              Save
+              {t('common.save')}
             </button>
           </div>
         </div>
@@ -170,11 +170,11 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
             <ComponentThumbnail item={item} />
             <div className="font-mono text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
               <div>
-                Avail <strong>{item.available_qty}</strong> · Onhand {item.onhand_qty} · MOQ {moq}
+                {t('rules.drawer.avail')} <strong>{item.available_qty}</strong> · {t('rules.drawer.onhand', { n: item.onhand_qty })} · MOQ {moq}
               </div>
               <div>
                 ${item.unit_price_sp.toFixed(2)} / {item.uom}
-                {substitutes.length > 0 && <> · Group {group?.name}: +{substitutes.length} substitutes</>}
+                {substitutes.length > 0 && <> · {t('rules.drawer.group', { name: group?.name ?? '', n: substitutes.length })}</>}
               </div>
             </div>
           </div>
@@ -182,16 +182,16 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
 
         {siblingRules.length > 0 && (
           <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 space-y-1">
-            <div className="font-bold text-indigo-800 dark:text-indigo-200">Other rules for this code</div>
+            <div className="font-bold text-indigo-800 dark:text-indigo-200">{t('rules.drawer.others')}</div>
             {siblingRules.map((r) => (
               <div key={r.id} className="flex justify-between gap-2">
                 <span>
-                  {teamName(r.team)} · {r.processStep ?? 'any process'}
+                  {teamName(r.team)} · {r.processStep ?? t('purchasePrep.anyProcess')}
                 </span>
                 <span className="text-slate-500 dark:text-slate-400">
                   {describeRule(r, t)}
                   {r.minStock !== undefined && ` (${t(`rules.minMode.${r.minStockMode ?? 'OWN'}`).toLowerCase()})`}
-                  {r.paused && ' · paused'}
+                  {r.paused && ` · ${t('qcode.statusBadge.paused')}`}
                 </span>
               </div>
             ))}
@@ -203,7 +203,7 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
         {!singleCode && codes.length > 0 && (
           <details className="rounded-xl border border-slate-200 dark:border-slate-800 p-3" open={codes.length <= 5}>
             <summary className="cursor-pointer font-bold text-slate-700 dark:text-slate-300">
-              Custom names ({codes.filter((c) => !customNames[c]).length} of {codes.length} codes have none, optional)
+              {t('rules.drawer.customNames', { none: codes.filter((c) => !customNames[c]).length, n: codes.length })}
             </summary>
             <div className="mt-2 space-y-2">
               {codes.map((c) => (
@@ -218,7 +218,7 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
 
         {editing.length > 1 ? (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200">
-            Same settings for {editing.length} rules. Each rule keeps its own team and process.
+            {t('rules.drawer.sameSettings', { n: editing.length })}
           </div>
         ) : (
           <RuleScopeSection form={form} set={set} />
@@ -227,7 +227,7 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
         {codes.length > 1 && !isEdit && (
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1">
             <div className="font-bold">
-              New rule for {codes.length} codes · {teamName(form.team)} · {form.processStep ?? 'any process'}
+              {t('rules.drawer.newFor', { n: codes.length, team: teamName(form.team), process: form.processStep ?? t('purchasePrep.anyProcess') })}
             </div>
             <div className="font-mono text-[11px] break-words">{codes.join(', ')}</div>
           </div>
