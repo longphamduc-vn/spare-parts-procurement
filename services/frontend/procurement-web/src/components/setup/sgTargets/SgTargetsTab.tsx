@@ -133,9 +133,9 @@ export const SgTargetsTab: React.FC = () => {
           ))}
         </select>
         <span className="text-slate-500 dark:text-slate-400">{t('sgTargets.from')}</span>
-        <input type="month" aria-label="SG from month" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className={`${inputClass} w-auto`} />
+        <input type="month" aria-label={t('sgTargets.fromMonth')} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className={`${inputClass} w-auto`} />
         <span className="text-slate-500 dark:text-slate-400">{t('sgTargets.to')}</span>
-        <input type="month" aria-label="SG to month" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className={`${inputClass} w-auto`} />
+        <input type="month" aria-label={t('sgTargets.toMonth')} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className={`${inputClass} w-auto`} />
         {canEdit && months.length > 0 && (
           <button
             type="button"

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface DrawerProps {
   open: boolean;
@@ -11,6 +12,20 @@ interface DrawerProps {
   footer?: React.ReactNode;
   children: React.ReactNode;
 }
+
+const CloseButton: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { t } = useLanguage();
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={t('common.close')}
+      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400"
+    >
+      <X className="w-4 h-4" />
+    </button>
+  );
+};
 
 /** Right-hand side panel. Closes on Escape or backdrop click. */
 export const Drawer: React.FC<DrawerProps> = ({
@@ -46,14 +61,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{title}</h3>
             {subtitle && <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</div>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClose={onClose} />
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && (

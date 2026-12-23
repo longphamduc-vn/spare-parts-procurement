@@ -1,5 +1,6 @@
 export const dashboard = {
   en: {
+    kpiSummary: 'Executive KPI summary',
     lookup: 'Search',
     newRequisition: 'New requisition',
 
@@ -132,6 +133,7 @@ export const dashboard = {
     showTop10: 'Show top 10',
   },
   vi: {
+    kpiSummary: 'Tóm tắt KPI điều hành',
     lookup: 'Tìm kiếm',
     newRequisition: 'Tạo yêu cầu mua',
 

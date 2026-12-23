@@ -108,10 +108,10 @@ export const CostFeedbackImportDialog: React.FC<Props> = ({ requisitions, onRevi
               <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800 text-[10px] uppercase text-slate-500">
                 <tr>
                   <th className="p-2 text-left">REQ</th>
-                  <th className="p-2 text-left">Decision</th>
-                  <th className="p-2 text-right">Price</th>
-                  <th className="p-2 text-left">Reviewer</th>
-                  <th className="p-2 text-left">Feedback / Error</th>
+                  <th className="p-2 text-left">{t('reviewList.costExchange.thDecision')}</th>
+                  <th className="p-2 text-right">{t('reviewList.costExchange.thPrice')}</th>
+                  <th className="p-2 text-left">{t('reviewList.costExchange.thReviewer')}</th>
+                  <th className="p-2 text-left">{t('reviewList.costExchange.thFeedback')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

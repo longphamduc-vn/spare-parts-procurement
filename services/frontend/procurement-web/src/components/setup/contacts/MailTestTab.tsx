@@ -62,7 +62,7 @@ export const MailTestTab: React.FC = () => {
   const { busy, result, send } = useTestSend(mail, to);
 
   return (
-    <section aria-label="Test mail" className="space-y-3 text-xs">
+    <section aria-label={t('mailTest.section')} className="space-y-3 text-xs">
       <p className="text-[11px] text-slate-500 dark:text-slate-400">{t('mailTest.intro')}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="w-56">
@@ -77,7 +77,7 @@ export const MailTestTab: React.FC = () => {
         </label>
         <label className="flex-1 min-w-[14rem]">
           <span className={labelClass}>{t('mailTest.sendTo')}</span>
-          <input type="email" aria-label="Test mail recipient" className={inputClass} value={typed ?? signature.person.email} onChange={(e) => setTo(e.target.value)} placeholder="name@example.com" />
+          <input type="email" aria-label={t('mailTest.recipient')} className={inputClass} value={typed ?? signature.person.email} onChange={(e) => setTo(e.target.value)} placeholder="name@example.com" />
         </label>
         <button
           type="button"

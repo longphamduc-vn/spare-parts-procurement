@@ -4,6 +4,10 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 
 // Only the routing is under test: each view shows its name.
 vi.mock('../components/views/SetupView', () => ({ SetupView: () => <div>new settings</div> }));
+vi.mock('../context/LanguageContext', async () => {
+  const { translator } = await import('../i18n/translate');
+  return { useLanguage: () => ({ language: 'en', t: translator('en') }) };
+});
 
 import { AppRoutes, migrateLegacyHash } from './AppRoutes';
 

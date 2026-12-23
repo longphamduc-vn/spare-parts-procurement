@@ -4,6 +4,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { EmptyState } from '../../common/EmptyState';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
 import { ProcessTags } from '../processNames';
+import { StatusPill } from '../masterUi';
 import { childLevel, effectiveBudget, isChanged, shownProcesses, type DraftNode, type TreeLine } from './orgDraft';
 import { BudgetCell, LevelBadge, ParentCell, ProcessCell } from './orgCells';
 import type { OrgEditor } from './useOrgEditor';
@@ -60,7 +61,7 @@ const OrgNodeDrawer: React.FC<{
             <span />
           )}
           <button type="button" onClick={onClose} className={buttonClass.primary}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       }
@@ -272,13 +273,7 @@ export const OrgTreeEditor: React.FC<{ editor: OrgEditor; canEdit: boolean; canE
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">{node.emsCode || '—'}</td>
                     <td className="py-2.5 px-3">
-                      {deleted ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">Deleted</span>
-                      ) : node.isActive ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Active</span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Inactive</span>
-                      )}
+                      <StatusPill active={node.isActive} deleted={deleted} />
                     </td>
                     <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 truncate max-w-[200px]" title={node.note || undefined}>{node.note || '—'}</td>
                     <td className="py-2.5 pl-3 pr-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">

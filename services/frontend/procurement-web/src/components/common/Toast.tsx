@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ToastOptions {
   tone?: 'success' | 'warning';
@@ -18,6 +19,7 @@ const ToastContext = createContext<((message: string, options?: ToastOptions) =>
 const TOAST_MS = 5000;
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useLanguage();
   const [toast, setToast] = useState<ToastState | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const nextId = useRef(0);
@@ -77,10 +79,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               }}
               className="font-bold text-blue-400 dark:text-blue-600 hover:underline shrink-0"
             >
-              Undo
+              {t('common.undo')}
             </button>
           )}
-          <button type="button" onClick={close} aria-label="Dismiss" className="opacity-60 hover:opacity-100 shrink-0">
+          <button type="button" onClick={close} aria-label={t('common.dismiss')} className="opacity-60 hover:opacity-100 shrink-0">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

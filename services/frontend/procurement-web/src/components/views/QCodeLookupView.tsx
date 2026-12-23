@@ -121,9 +121,9 @@ export const QCodeLookupView: React.FC = () => {
     const token = ssoMode ? getToken() : null;
     // Watching the code is a background nicety: the line is already in prep, so a failure is not shown.
     if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
-    notify(`${added.length} purchase line${added.length > 1 ? 's' : ''} added to prep${skipped.length ? ` (${skipped.length} skipped)` : ''}`, {
+    notify(t(skipped.length ? 'qcode.results.addedPrepSkipped' : 'qcode.results.addedPrep', { n: added.length, skipped: skipped.length }), {
       action: {
-        label: 'Open',
+        label: t('qcode.results.open'),
         onClick: () => {
           setViewState(CART_KIND_VIEW, 'PURCHASE');
           setActiveView('purchase-prep');
@@ -137,7 +137,7 @@ export const QCodeLookupView: React.FC = () => {
     if (added.length > 0) {
       const token = ssoMode ? getToken() : null;
       if (token) void itemsApi.watch(token, added, 'cart').catch(() => undefined);
-      notify(`${added.length} line${added.length > 1 ? 's' : ''} added for quote${skipped.length ? ` (${skipped.length} skipped)` : ''}`);
+      notify(t(skipped.length ? 'qcode.results.addedQuoteSkipped' : 'qcode.results.addedQuote', { n: added.length, skipped: skipped.length }));
     }
     setViewState(CART_KIND_VIEW, 'QUOTE_ONLY');
     setActiveView('purchase-prep');

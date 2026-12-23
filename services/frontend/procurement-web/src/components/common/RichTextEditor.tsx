@@ -3,8 +3,10 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { Bold, Italic, List, ListOrdered, RemoveFormatting, Underline } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 // Text colours a mail may use: the value goes into the mail, the class paints the swatch.
+// Names: common.editor.color.<name>
 const COLORS = [
   { name: 'Black', value: 'rgb(0, 0, 0)', swatch: 'bg-black' },
   { name: 'Red', value: 'rgb(192, 57, 43)', swatch: 'bg-rose-700' },
@@ -43,18 +45,19 @@ const Toolbar: React.FC<{ editor: Editor }> = ({ editor }) => {
     editor,
     selector: ({ editor: e }) => ({ bold: e.isActive('bold'), italic: e.isActive('italic'), underline: e.isActive('underline'), bullet: e.isActive('bulletList'), ordered: e.isActive('orderedList') }),
   });
+  const { t } = useLanguage();
   const run = () => editor.chain().focus();
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 dark:border-slate-700 px-1 py-0.5">
-      <ToolButton label="Bold" active={s.bold} onClick={() => run().toggleBold().run()}><Bold className="w-3.5 h-3.5" /></ToolButton>
-      <ToolButton label="Italic" active={s.italic} onClick={() => run().toggleItalic().run()}><Italic className="w-3.5 h-3.5" /></ToolButton>
-      <ToolButton label="Underline" active={s.underline} onClick={() => run().toggleUnderline().run()}><Underline className="w-3.5 h-3.5" /></ToolButton>
-      <ToolButton label="Bullet list" active={s.bullet} onClick={() => run().toggleBulletList().run()}><List className="w-3.5 h-3.5" /></ToolButton>
-      <ToolButton label="Numbered list" active={s.ordered} onClick={() => run().toggleOrderedList().run()}><ListOrdered className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.bold')} active={s.bold} onClick={() => run().toggleBold().run()}><Bold className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.italic')} active={s.italic} onClick={() => run().toggleItalic().run()}><Italic className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.underline')} active={s.underline} onClick={() => run().toggleUnderline().run()}><Underline className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.bullets')} active={s.bullet} onClick={() => run().toggleBulletList().run()}><List className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.numbers')} active={s.ordered} onClick={() => run().toggleOrderedList().run()}><ListOrdered className="w-3.5 h-3.5" /></ToolButton>
       {COLORS.map((c) => (
-        <button key={c.name} type="button" aria-label={`Color ${c.name}`} title={c.name} onMouseDown={(e) => e.preventDefault()} onClick={() => run().setColor(c.value).run()} className={`h-4 w-4 mx-0.5 rounded-full border border-slate-300 ${c.swatch}`} />
+        <button key={c.name} type="button" aria-label={t('common.editor.colorOf', { name: t(`common.editor.color.${c.name}`) })} title={t(`common.editor.color.${c.name}`)} onMouseDown={(e) => e.preventDefault()} onClick={() => run().setColor(c.value).run()} className={`h-4 w-4 mx-0.5 rounded-full border border-slate-300 ${c.swatch}`} />
       ))}
-      <ToolButton label="Clear formatting" onClick={() => run().unsetAllMarks().clearNodes().run()}><RemoveFormatting className="w-3.5 h-3.5" /></ToolButton>
+      <ToolButton label={t('common.editor.clear')} onClick={() => run().unsetAllMarks().clearNodes().run()}><RemoveFormatting className="w-3.5 h-3.5" /></ToolButton>
     </div>
   );
 };

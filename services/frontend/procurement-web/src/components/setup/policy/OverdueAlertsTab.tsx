@@ -49,7 +49,7 @@ export const OverdueAlertsTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) =>
                   min={0}
                   max={MAX}
                   step={1}
-                  aria-label={f.label}
+                  aria-label={t(`alerts.${f.key}`, f.label)}
                   value={draft[f.key]}
                   disabled={!canEdit}
                   onChange={(e) => setDraft({ ...draft, [f.key]: Math.min(MAX, Math.max(0, Math.round(Number(e.target.value) || 0))) })}

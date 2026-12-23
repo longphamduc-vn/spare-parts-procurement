@@ -39,6 +39,11 @@ export const qcode = {
     refreshPricesHint: 'Read the EMS detail item by item (exact PO price, vendor, PO, Stop PO reason)',
     pasteCodes: 'Q-Codes',
     results: {
+      addedPrep: '{{n}} purchase line(s) added to prep',
+      addedPrepSkipped: '{{n}} purchase line(s) added to prep ({{skipped}} skipped)',
+      addedQuote: '{{n}} line(s) added for quote',
+      addedQuoteSkipped: '{{n}} line(s) added for quote ({{skipped}} skipped)',
+      open: 'Open',
       addAnother: 'Add another purchase line ({{n}} in prep)',
       addToPrep: 'Add to purchase prep',
       allSelected: 'All {{n}} matching items are selected.',
@@ -223,6 +228,11 @@ export const qcode = {
     refreshPricesHint: 'Tra chi tiết EMS từng item (giá PO chính xác, vendor, PO, lý do Stop PO)',
     pasteCodes: 'Q-Code',
     results: {
+      addedPrep: 'Đã thêm {{n}} dòng mua vào đăng ký',
+      addedPrepSkipped: 'Đã thêm {{n}} dòng mua vào đăng ký (bỏ qua {{skipped}})',
+      addedQuote: 'Đã thêm {{n}} dòng xin báo giá',
+      addedQuoteSkipped: 'Đã thêm {{n}} dòng xin báo giá (bỏ qua {{skipped}})',
+      open: 'Mở',
       addAnother: 'Thêm một dòng mua nữa ({{n}} đang đăng ký)',
       addToPrep: 'Thêm vào đăng ký mua',
       allSelected: 'Đã chọn cả {{n}} mã khớp.',

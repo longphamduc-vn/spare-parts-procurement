@@ -114,7 +114,7 @@ export const ReviewWidget: React.FC = () => {
   };
 
   const restoreDefaults = () => {
-    if (items.length === 0 || window.confirm('Restore default Guide & Review checklist?')) {
+    if (items.length === 0 || window.confirm(t('reviewWidget.restoreConfirm'))) {
       resetItems();
       setItems(DEFAULT_REVIEW_ITEMS);
     }

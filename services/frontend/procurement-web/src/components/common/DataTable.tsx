@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface Column<T> {
   key: string;
@@ -54,15 +55,16 @@ export function DataTable<T>({
   columns,
   rowKey,
   ariaLabel,
-  searchPlaceholder = 'Search…',
+  searchPlaceholder,
   pageSize = 50,
   toolbar,
   onRowClick,
   rowClassName,
   selection,
-  emptyText = 'No rows',
+  emptyText,
   initialSort,
 }: DataTableProps<T>) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(initialSort);
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -146,8 +148,8 @@ export function DataTable<T>({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={`Search ${ariaLabel}`}
+            placeholder={searchPlaceholder ?? t('common.table.searchPlaceholder')}
+            aria-label={t('common.table.search', { name: ariaLabel })}
             className={`${selectClass} w-full pl-8`}
           />
         </div>
@@ -156,7 +158,7 @@ export function DataTable<T>({
             key={c.key}
             value={filters[c.key] ?? ALL}
             onChange={(e) => setFilters((f) => ({ ...f, [c.key]: e.target.value }))}
-            aria-label={`Filter ${typeof c.header === 'string' ? c.header : c.key}`}
+            aria-label={t('common.table.filter', { name: typeof c.header === 'string' ? c.header : c.key })}
             className={selectClass}
           >
             <option value={ALL}>{typeof c.header === 'string' ? c.header : c.key}: all</option>
@@ -180,7 +182,7 @@ export function DataTable<T>({
             <tr>
               {selection && (
                 <th className="w-8 px-3 py-2">
-                  <input type="checkbox" checked={Boolean(allSelected)} onChange={toggleAll} aria-label={`Select all ${ariaLabel}`} />
+                  <input type="checkbox" checked={Boolean(allSelected)} onChange={toggleAll} aria-label={t('common.table.selectAll', { name: ariaLabel })} />
                 </th>
               )}
               {columns.map((c) => {
@@ -205,7 +207,7 @@ export function DataTable<T>({
             {pageRows.length === 0 && (
               <tr>
                 <td colSpan={columns.length + (selection ? 1 : 0)} className="px-3 py-8 text-center text-slate-500 dark:text-slate-400">
-                  {emptyText}
+                  {emptyText ?? t('common.table.empty')}
                 </td>
               </tr>
             )}
@@ -219,7 +221,7 @@ export function DataTable<T>({
                 >
                   {selection && (
                     <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" checked={selection.selected.has(k)} onChange={() => toggleOne(k)} aria-label={`Select ${k}`} />
+                      <input type="checkbox" checked={selection.selected.has(k)} onChange={() => toggleOne(k)} aria-label={t('common.table.select', { name: k })} />
                     </td>
                   )}
                   {columns.map((c) => (
@@ -237,12 +239,12 @@ export function DataTable<T>({
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
           <span>
-            {current * pageSize + 1}–{Math.min((current + 1) * pageSize, visible.length)} of {visible.length}
+            {t('common.table.range', { from: current * pageSize + 1, to: Math.min((current + 1) * pageSize, visible.length), total: visible.length })}
           </span>
-          <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page" className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">
+          <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label={t('common.table.prev')} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page" className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">
+          <button type="button" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label={t('common.table.next')} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

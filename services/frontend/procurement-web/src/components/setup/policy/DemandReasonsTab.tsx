@@ -94,8 +94,8 @@ export const DemandReasonsTab: React.FC<DemandReasonsTabProps> = ({
                         type="button"
                         onClick={() => onEditReason(reason)}
                         className="p-1 text-slate-500 hover:text-purple-600 rounded transition-colors dark:text-slate-400"
-                        title="Edit reason"
-                        aria-label={`Edit reason ${reason.code}`}
+                        title={t('reasons.edit')}
+                        aria-label={t('reasons.editCode', { code: reason.code })}
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -104,7 +104,7 @@ export const DemandReasonsTab: React.FC<DemandReasonsTabProps> = ({
                           type="button"
                           onClick={() => onDeleteReason(reason.code)}
                           className="p-1 text-slate-500 hover:text-rose-600 rounded transition-colors dark:text-slate-400"
-                          title="Delete custom reason"
+                          title={t('reasons.deleteCustom')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

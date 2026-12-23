@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { ROUTES, pathForView, setupPathForOldSettings, viewFromPath } from './config';
+import { useLanguage } from '../context/LanguageContext';
 
 // Lazy-loaded Views for code splitting
 const QCodeLookupView = React.lazy(() => import('../components/views/QCodeLookupView').then((m) => ({ default: m.QCodeLookupView })));
@@ -16,12 +17,15 @@ const EbomView = React.lazy(() => import('../components/views/EbomView').then((m
 /** A saved link to the removed old Settings: the section its tab moved to. */
 const OldSettings: React.FC = () => <Navigate to={setupPathForOldSettings(useParams<{ tab?: string }>().tab)} replace />;
 
-const ViewSkeleton: React.FC = () => (
-  <div className="flex flex-col items-center justify-center min-h-[450px] space-y-3 animate-fadeIn">
-    <div className="w-9 h-9 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Loading view module...</span>
-  </div>
-);
+const ViewSkeleton: React.FC = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[450px] space-y-3 animate-fadeIn">
+      <div className="w-9 h-9 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('common.loadingView')}</span>
+    </div>
+  );
+};
 
 /**
  * Turn a legacy hash bookmark (e.g. /#/settings?role=...) into its BrowserRouter path, query kept.

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useOverduePolicy, useTick } from '../../hooks/useOverdue';
 import { usePermissions } from '../../hooks/usePermissions';
 import { usePersistentState } from '../../hooks/usePersistentState';
@@ -16,6 +17,7 @@ const canNotify = () => typeof window !== 'undefined' && 'Notification' in windo
  * also shown once as a Windows notification when the user allowed them.
  */
 export const OverdueAlerts: React.FC = () => {
+  const { t } = useLanguage();
   const { requisitions, currentUser, setActiveView } = useProcurement();
   const can = usePermissions();
   const policy = useOverduePolicy();
@@ -59,7 +61,7 @@ export const OverdueAlerts: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-label={`Overdue alerts (${alerts.length})`}
+        aria-label={t('header.overdue.buttonN', { n: alerts.length })}
         className="relative p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400"
       >
         <Bell className="w-4 h-4" />
@@ -72,13 +74,13 @@ export const OverdueAlerts: React.FC = () => {
       {open && (
         <div
           role="dialog"
-          aria-label="Overdue alerts"
+          aria-label={t('header.overdue.title')}
           className="absolute right-0 mt-2 w-80 max-h-96 overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-surface dark:bg-slate-900 shadow-lg z-50 text-xs"
         >
           <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 font-bold text-slate-700 dark:text-slate-200">
-            Overdue ({alerts.length})
+            {t('header.overdue.heading', { n: alerts.length })}
           </div>
-          {alerts.length === 0 && <p className="px-3 py-3 text-slate-500 dark:text-slate-400">Nothing waits past its limit.</p>}
+          {alerts.length === 0 && <p className="px-3 py-3 text-slate-500 dark:text-slate-400">{t('header.overdue.none')}</p>}
           {alerts.map((a) => (
             <button
               key={a.id}
@@ -99,7 +101,7 @@ export const OverdueAlerts: React.FC = () => {
               onClick={() => void Notification.requestPermission().then(setPermission)}
               className="block w-full px-3 py-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 font-semibold"
             >
-              Turn on Windows notifications
+              {t('header.overdue.notifications')}
             </button>
           )}
         </div>

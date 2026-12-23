@@ -1,5 +1,7 @@
 export const sgTargets = {
   en: {
+    fromMonth: 'SG from month',
+    toMonth: 'SG to month',
     department: 'department',
     name: 'Name',
     negative: 'Cannot be negative',
@@ -22,6 +24,8 @@ export const sgTargets = {
     gridHint: 'Row {{row}} = department target (team total), other rows = processes; one column per month (USD, blank = none). Paste a block from Excel; add a row for any process. Up to {{max}} months.',
   },
   vi: {
+    fromMonth: 'SG từ tháng',
+    toMonth: 'SG đến tháng',
     department: 'bộ phận',
     name: 'Tên',
     negative: 'Không được âm',

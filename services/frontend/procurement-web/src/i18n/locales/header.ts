@@ -1,5 +1,12 @@
 export const header = {
   en: {
+    overdue: {
+      buttonN: 'Overdue alerts ({{n}})',
+      title: 'Overdue alerts',
+      heading: 'Overdue ({{n}})',
+      none: 'Nothing waits past its limit.',
+      notifications: 'Turn on Windows notifications',
+    },
     opsTitle: 'Operations',
     opsSubtitle: 'ops-workflow runs, steps, logs and workflows (super admins)',
     simulatedEmsBadge: 'SIMULATED EMS',
@@ -45,6 +52,13 @@ export const header = {
     themeDark: 'Dark',
   },
   vi: {
+    overdue: {
+      buttonN: 'Cảnh báo quá hạn ({{n}})',
+      title: 'Cảnh báo quá hạn',
+      heading: 'Quá hạn ({{n}})',
+      none: 'Không có việc nào chờ quá hạn.',
+      notifications: 'Bật thông báo Windows',
+    },
     opsTitle: 'Vận hành',
     opsSubtitle: 'Lần chạy, bước, log và workflow của ops-workflow (super admin)',
     simulatedEmsBadge: 'EMS MÔ PHỎNG',

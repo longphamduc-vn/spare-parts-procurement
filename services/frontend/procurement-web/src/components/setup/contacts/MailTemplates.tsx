@@ -34,6 +34,7 @@ export function usePlaceholders() {
 
 /** The subject line with its own placeholder buttons, put in at the cursor. */
 const SubjectInput: React.FC<{ id: string; value: string; vars: string[]; canEdit: boolean; onChange: (v: string) => void }> = ({ id, value, vars, canEdit, onChange }) => {
+  const { t } = useLanguage();
   const ref = useRef<HTMLInputElement>(null);
   const insert = (v: string) => {
     const at = ref.current?.selectionStart ?? value.length;
@@ -45,7 +46,7 @@ const SubjectInput: React.FC<{ id: string; value: string; vars: string[]; canEdi
       {canEdit && (
         <div className="flex flex-wrap gap-1">
           {vars.filter((v) => v !== '{items}').map((v) => (
-            <button key={v} type="button" aria-label={`Subject ${v}`} onClick={() => insert(v)} className={chip}>
+            <button key={v} type="button" aria-label={t('mailTest.subjectVar', { name: v })} onClick={() => insert(v)} className={chip}>
               {v}
             </button>
           ))}

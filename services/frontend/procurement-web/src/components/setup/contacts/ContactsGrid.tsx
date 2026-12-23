@@ -46,7 +46,7 @@ const ContactDrawer: React.FC<{ line: ContactLine; editor: ContactsEditor; canEd
             <span />
           )}
           <button type="button" onClick={onClose} className={buttonClass.primary}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       }
@@ -154,7 +154,7 @@ export const ContactsGrid: React.FC<{ editor: ContactsEditor; canEdit: boolean; 
                         <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">{c.employee_no}</span>
                         <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">{c.name}</span>
                         {!line.values.isActive && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">Inactive</span>
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">{t('common.inactive')}</span>
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{c.job_title || '—'}</div>

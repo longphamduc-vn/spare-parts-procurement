@@ -98,25 +98,28 @@ const GroupHeader: React.FC<{ name: string; count: number; collapsed: boolean; o
   collapsed,
   onToggle,
   onTour,
-}) => (
-  <div className="sticky top-0 z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100/95 dark:bg-slate-800/95 backdrop-blur border border-slate-200/80 dark:border-slate-700/80">
-    <button type="button" onClick={onToggle} className="flex items-center gap-1.5 flex-1 text-left font-bold text-slate-800 dark:text-slate-100">
-      {collapsed ? <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
-      <span className="truncate">{name}</span>
-      <span className="px-1.5 py-0.5 rounded-full bg-surface dark:bg-slate-900 text-[10px] font-mono text-slate-500 dark:text-slate-400">{count}</span>
-    </button>
-    {onTour && (
-      <button
-        type="button"
-        onClick={onTour}
-        title="Start walkthrough from this group"
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shrink-0"
-      >
-        <Play className="w-2.5 h-2.5" /> Tour
+}) => {
+  const { t } = useLanguage();
+  return (
+    <div className="sticky top-0 z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100/95 dark:bg-slate-800/95 backdrop-blur border border-slate-200/80 dark:border-slate-700/80">
+      <button type="button" onClick={onToggle} className="flex items-center gap-1.5 flex-1 text-left font-bold text-slate-800 dark:text-slate-100">
+        {collapsed ? <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+        <span className="truncate">{name}</span>
+        <span className="px-1.5 py-0.5 rounded-full bg-surface dark:bg-slate-900 text-[10px] font-mono text-slate-500 dark:text-slate-400">{count}</span>
       </button>
-    )}
-  </div>
-);
+      {onTour && (
+        <button
+          type="button"
+          onClick={onTour}
+          title={t('reviewWidget.tourFromGroup')}
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shrink-0"
+        >
+          <Play className="w-2.5 h-2.5" /> {t('reviewWidget.tour')}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const EmptyList: React.FC<{ noItems: boolean; onLoadDefaults: () => void }> = ({ noItems, onLoadDefaults }) => {
   const { t } = useLanguage();

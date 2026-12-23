@@ -86,6 +86,10 @@ export const reviewList = {
     },
     stopReasonSteps: 'Stop PO reason',
     costExchange: {
+      thDecision: 'Decision',
+      thPrice: 'Price',
+      thReviewer: 'Reviewer',
+      thFeedback: 'Feedback / Error',
       exportBtn: 'Export for Cost',
       importBtn: 'Import Cost feedback',
       importTitle: 'Import Cost team feedback',
@@ -327,6 +331,10 @@ export const reviewList = {
     },
     stopReasonSteps: 'Lý do Stop PO',
     costExchange: {
+      thDecision: 'Quyết định',
+      thPrice: 'Giá',
+      thReviewer: 'Người duyệt',
+      thFeedback: 'Phản hồi / Lỗi',
       exportBtn: 'Xuất gửi Cost',
       importBtn: 'Nhập phản hồi Cost',
       importTitle: 'Nhập phản hồi từ bên Cost',

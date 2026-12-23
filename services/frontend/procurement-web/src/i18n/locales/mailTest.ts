@@ -1,5 +1,8 @@
 export const mailTest = {
   en: {
+    section: 'Test mail',
+    recipient: 'Test mail recipient',
+    subjectVar: 'Subject {{name}}',
     title: 'Test mail (company webmail)',
     sendTo: 'Send to',
     send: 'Send test mail',
@@ -10,6 +13,9 @@ export const mailTest = {
     sent: 'Sent to {{to}}: check the mailbox.',
   },
   vi: {
+    section: 'Mail thử',
+    recipient: 'Người nhận mail thử',
+    subjectVar: 'Tiêu đề {{name}}',
     title: 'Gửi thử mail (webmail công ty)',
     sendTo: 'Gửi tới',
     send: 'Gửi thử',

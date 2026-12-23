@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useProcurement } from '../../../context/ProcurementContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { usePermissions } from '../../../hooks/usePermissions';
 import type { DemandReasonConfig } from '../../../types';
 import { useToast } from '../../common/Toast';
@@ -9,6 +10,7 @@ import { DemandReasonModal } from './DemandReasonModal';
 
 /** Settings > Purchase reasons: the list and the reason form; a reason in use is not deleted. */
 export const ReasonsSection: React.FC = () => {
+  const { t } = useLanguage();
   const { demandReasons, updateDemandReasons, requisitions } = useProcurement();
   const perms = usePermissions();
   const notify = useToast();
@@ -42,34 +44,34 @@ export const ReasonsSection: React.FC = () => {
       const updated = demandReasons.map((r) => (r.code === editingReasonCode ? { ...r, ...reason, code: editingReasonCode } : r));
       updateDemandReasons(updated);
       setIsAddReasonOpen(false);
-      showToast(`Saved reason ${editingReasonCode} (${reason.label})`);
+      showToast(t('reasons.saved', { code: editingReasonCode, label: reason.label }));
       return;
     }
     if (!/^[A-Za-z0-9_/-]{1,20}$/.test(reason.code)) {
-      setReasonError('Reason code: 1 to 20 letters, digits or _ / - (no spaces)');
+      setReasonError(t('reasons.codeFormat'));
       return;
     }
     if (demandReasons.some((r) => r.code.toUpperCase() === reason.code.toUpperCase())) {
-      setReasonError(`Reason code ${reason.code} already exists: edit it instead`);
+      setReasonError(t('reasons.codeExists', { code: reason.code }));
       return;
     }
     const updated = [...demandReasons, reason];
     updateDemandReasons(updated);
     setIsAddReasonOpen(false);
-    showToast(`Added reason: ${reason.code} (${reason.label})`);
+    showToast(t('reasons.added', { code: reason.code, label: reason.label }));
   };
 
   const handleDeleteReason = async (code: string) => {
     // A reason purchases point at stays: deleting it would leave them without one.
     const inUse = requisitions.filter((r) => r.demandType === code).length;
     if (inUse) {
-      showToast(`Reason ${code} is used by ${inUse} requisitions: it cannot be deleted.`, true);
+      showToast(t('reasons.inUse', { code, n: inUse }), true);
       return;
     }
-    if (await confirm({ title: `Delete reason ${code}?`, danger: true, confirmLabel: 'Delete' })) {
+    if (await confirm({ title: t('reasons.deleteConfirm', { code }), danger: true, confirmLabel: t('common.delete') })) {
       const updated = demandReasons.filter(r => r.code !== code);
       updateDemandReasons(updated);
-      showToast(`Deleted reason: ${code}`);
+      showToast(t('reasons.deleted', { code }));
     }
   };
 

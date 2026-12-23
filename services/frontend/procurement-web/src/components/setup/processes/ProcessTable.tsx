@@ -3,21 +3,11 @@ import { Trash2, Undo2, Workflow } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { EmptyState } from '../../common/EmptyState';
 import { Drawer, buttonClass, inputClass, labelClass } from '../../common/Drawer';
+import { StatusPill } from '../masterUi';
 import type { ProcessLine } from './processDraft';
 import type { ProcessEditor } from './useProcessEditor';
 
 const COLUMNS = 6;
-
-const StatusPill: React.FC<{ active: boolean; deleted: boolean }> = ({ active, deleted }) => {
-  if (deleted) {
-    return <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">Deleted</span>;
-  }
-  return active ? (
-    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Active</span>
-  ) : (
-    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Inactive</span>
-  );
-};
 
 const ProcessDrawer: React.FC<{ line: ProcessLine; editor: ProcessEditor; canEdit: boolean; onClose: () => void }> = ({ line, editor, canEdit, onClose }) => {
   const { t } = useLanguage();
@@ -60,7 +50,7 @@ const ProcessDrawer: React.FC<{ line: ProcessLine; editor: ProcessEditor; canEdi
             <span />
           )}
           <button type="button" onClick={onClose} className={buttonClass.primary}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       }

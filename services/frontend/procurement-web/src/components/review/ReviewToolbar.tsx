@@ -27,7 +27,7 @@ export const ReviewHeader: React.FC<{ pathname: string; showPins: boolean; onRes
         </p>
       </div>
       <div className="flex items-center gap-1">
-        <button type="button" onClick={onRestore} title="Restore default Guide & Review" className={iconButton}>
+        <button type="button" onClick={onRestore} title={t('reviewWidget.restoreTip')} className={iconButton}>
           <RotateCcw className="w-4 h-4" />
         </button>
         <button

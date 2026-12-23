@@ -197,7 +197,7 @@ export const ExecutiveKpiStrip: React.FC<{ stats: ExecutivePillarStats }> = ({ s
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" role="region" aria-label="Executive KPI summary">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" role="region" aria-label={t('dashboard.kpiSummary')}>
       {cards.map((c) => (
         <button
           key={c.id}
