@@ -125,7 +125,7 @@ def test_chat_route_asks_for_the_signed_in_user(api: tuple[TestClient, list[dict
     res = client.post("/api/v1/assistant/chat", json={"message": "hi", "user_id": "someone-else"}, headers=h)
     assert res.status_code == 200
     assert res.json()["answer"] == "Hello"
-    assert seen == [{"user_id": "VH000001", "message": "hi", "model": "test-model"}]
+    assert seen == [{"user_id": "boss01", "message": "hi", "model": "test-model"}]
 
 
 def test_chat_route_says_when_the_assistant_is_off(settings: Settings, migrated: str) -> None:
@@ -159,7 +159,7 @@ def sso_sessions(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
 
     opened: list[str] = []
 
-    def opener(_sso: EmsAuthConfig, url: str) -> dict[str, str]:
+    def opener(_sso: EmsAuthConfig, url: str, _check: str) -> dict[str, str]:
         opened.append(url)
         return {"S": str(len(opened))}
 
@@ -218,3 +218,38 @@ async def test_a_failed_sso_login_has_its_code(monkeypatch: pytest.MonkeyPatch) 
 def test_the_sso_login_page_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PROCUREMENT_API_LLM_SSO_LOGIN_URL", " https://llm.test/ ")
     assert _load_llm("development", AuthSettings()).sso_login_url == "https://llm.test/"
+
+
+class _CheckSession:
+    def __init__(self, resp: requests.Response | Exception) -> None:
+        self.resp = resp
+        self.asked: list[str] = []
+
+    def get(self, url: str, **_kw: Any) -> requests.Response:
+        self.asked.append(url)
+        if isinstance(self.resp, Exception):
+            raise self.resp
+        return self.resp
+
+
+def _json_response(body: object) -> requests.Response:
+    resp = requests.Response()
+    resp.status_code = 200
+    resp._content = json.dumps(body).encode()
+    resp.headers["content-type"] = "application/json"
+    return resp
+
+
+def test_the_check_page_logs_its_keys_never_its_values(caplog: pytest.LogCaptureFixture) -> None:
+    from procurement_api import llm_sso
+
+    caplog.set_level("INFO", logger="procurement_api.llm_sso")
+    session = _CheckSession(_json_response({"user_id": "secret01", "employeenumber": "VH999999"}))
+    llm_sso.check_session(session, "https://llm.test/api/auth", 5)  # type: ignore[arg-type]
+    assert session.asked == ["https://llm.test/api/auth"]
+    assert "HTTP 200, ['employeenumber', 'user_id'], asks to log in: False" in caplog.text
+    assert "secret01" not in caplog.text and "VH999999" not in caplog.text
+    llm_sso.check_session(_CheckSession(_json_response({"operation": "login"})), "u", 5)  # type: ignore[arg-type]
+    assert "asks to log in: True" in caplog.text
+    llm_sso.check_session(_CheckSession(requests.ConnectionError()), "u", 5)  # type: ignore[arg-type]
+    assert "LLM SSO check failed: ConnectionError" in caplog.text

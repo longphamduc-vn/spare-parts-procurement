@@ -2,6 +2,7 @@
 
 ``GET /api/v1/assistant/status``: whether the assistant is set up, and its model.
 ``POST /api/v1/assistant/chat``: one question, asked for the signed-in user (their login name).
+The service knows a user by login name (``sso_id``), not by employee number.
 ``POST /api/v1/assistant/quote-description``: the Vietnamese description of a part to quote.
 ``POST /api/v1/assistant/substitute-models``: models that may replace a part, each searched in EMS.
 """
@@ -51,7 +52,7 @@ async def assistant_status(request: Request, _user: CurrentUser) -> AssistantSta
 @router.post("/chat", response_model=ChatOut, summary="Ask the company LLM one question")
 async def assistant_chat(body: ChatIn, request: Request, user: CurrentUser) -> ChatOut:
     settings: Settings = request.app.state.settings
-    out = await llm_chat.chat(settings.llm, user.employee_number, body.message)
+    out = await llm_chat.chat(settings.llm, user.sso_id, body.message)
     return ChatOut(
         answer=out.answer,
         model=out.model,
@@ -84,7 +85,7 @@ async def assistant_quote_description(body: QuoteDescriptionIn, request: Request
                                       user: CurrentUser) -> QuoteDescriptionOut:
     settings: Settings = request.app.state.settings
     part = quote_description.PartFacts(**body.model_dump())
-    out = await quote_description.describe(settings.llm, user.employee_number, part)
+    out = await quote_description.describe(settings.llm, user.sso_id, part)
     return QuoteDescriptionOut(text=out.text, found=out.found, links=out.links)
 
 
@@ -132,7 +133,7 @@ async def assistant_substitute_models(body: SubstituteIn, request: Request, db: 
                 for i in found.items]
 
     part = substitute_models.PartFacts(**body.model_dump())
-    out = await substitute_models.suggest(settings.llm, user.employee_number, part, search)
+    out = await substitute_models.suggest(settings.llm, user.sso_id, part, search)
     return SubstituteOut(
         item_code=body.item_code,
         candidates=[SubstituteCandidateOut(maker=c.maker, model=c.model, kind=c.kind, reason=c.reason,

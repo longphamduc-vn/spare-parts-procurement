@@ -98,6 +98,8 @@ class LlmSettings:
     timeout_seconds: float = 60.0
     #: A page of the service served on GET, where the SSO login returns; empty: no SSO (simulator).
     sso_login_url: str = ""
+    #: The page the service's web asks first for the signed-in user; asked after each SSO login.
+    sso_check_url: str = ""
     #: The SSO (host, agent) the session is opened with; None: no SSO.
     sso: EmsAuthConfig | None = None
 
@@ -231,6 +233,7 @@ def _load_llm(env: str, auth: EmsAuthConfig | None = None) -> LlmSettings:
         model=(_env("PROCUREMENT_API_LLM_MODEL", "") or "").strip(),
         timeout_seconds=max(_number("PROCUREMENT_API_LLM_TIMEOUT", LlmSettings.timeout_seconds), 1.0),
         sso_login_url=(_env("PROCUREMENT_API_LLM_SSO_LOGIN_URL", "") or "").strip(),
+        sso_check_url=(_env("PROCUREMENT_API_LLM_SSO_CHECK_URL", "") or "").strip(),
         sso=auth,
     )
 

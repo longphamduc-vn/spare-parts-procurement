@@ -110,7 +110,7 @@ async def _send(config: LlmSettings, payload: dict[str, str],
     if config.sso is None or not config.sso_login_url:
         return await _post(config, payload, transport, None)
     for fresh in (False, True):
-        jar = await llm_sso.cookies(config.sso, config.sso_login_url, fresh=fresh)
+        jar = await llm_sso.cookies(config.sso, config.sso_login_url, check_url=config.sso_check_url, fresh=fresh)
         resp = await _post(config, payload, transport, jar)
         if not llm_sso.wants_login(_json_or_none(resp)):
             break
