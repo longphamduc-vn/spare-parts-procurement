@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { RequisitionItem } from '../../types/requisition';
+import type { Translate } from '../../i18n/translate';
 
-export const usageErrors = (start: string, end: string): string[] => {
+export const usageErrors = (start: string, end: string, t: Translate): string[] => {
   const todayIso = new Date().toISOString().slice(0, 10);
-  return [end && start && end < start && 'Usage end is before usage start.', start && start < todayIso && 'Usage start is in the past.'].filter(Boolean) as string[];
+  return [end && start && end < start && t('progressDetail.plan.errUsageOrder'), start && start < todayIso && t('progressDetail.plan.errUsagePast')].filter(Boolean) as string[];
 };
 
 /** The engineer's usage plan form; kept by the drawer so it survives a tab switch. */
@@ -40,12 +41,12 @@ const formOf = (req: RequisitionItem): DeliveryForm => ({
   eta: req.eta ?? '',
 });
 
-export function deliveryErrors(f: DeliveryForm, req: RequisitionItem): string[] {
+export function deliveryErrors(f: DeliveryForm, req: RequisitionItem, t: Translate): string[] {
   const start = f.replanStart || req.usageStart;
   const end = f.replanEnd || req.usageEnd;
   return [
-    (f.replanStart || f.replanEnd) && start && end && end < start && 'Re-scheduled end is before its start.',
-    f.etd && f.eta && f.eta < f.etd && 'ETA is before ETD.',
+    (f.replanStart || f.replanEnd) && start && end && end < start && t('progressDetail.plan.errReplanOrder'),
+    f.etd && f.eta && f.eta < f.etd && t('progressDetail.plan.errEtaEtd'),
   ].filter(Boolean) as string[];
 }
 

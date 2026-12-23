@@ -33,7 +33,7 @@ export const UsagePlanSection: React.FC<{ req: RequisitionItem; isOwner: boolean
   const { usageStart, setUsageStart, usageEnd, setUsageEnd, reason, setReason, error, setError } = plan;
 
   const changed = usageStart !== (req.usageStart ?? '') || usageEnd !== (req.usageEnd ?? '');
-  const inlineErrors = changed ? usageErrors(usageStart, usageEnd) : [];
+  const inlineErrors = changed ? usageErrors(usageStart, usageEnd, t) : [];
 
   const save = () => {
     const err = reviewRequisition(req.id, 'UPDATE_USAGE', { note: reason, changes: { usageStart: usageStart || undefined, usageEnd: usageEnd || undefined } });
@@ -106,7 +106,7 @@ export const DeliverySection: React.FC<{ req: RequisitionItem; isClosed: boolean
   const canEdit = usePermissions().editDelivery && !isClosed;
   const { form, set } = delivery;
 
-  const errors = deliveryErrors(form, req);
+  const errors = deliveryErrors(form, req, t);
 
   const save = () => {
     const { changed, patch, message } = deliveryChange(form, req, currentUser.name);

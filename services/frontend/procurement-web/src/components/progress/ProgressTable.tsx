@@ -196,7 +196,7 @@ const ProgressRow: React.FC<{ r: RequisitionItem; e: EmsState | undefined; open:
 }) => {
   const { t } = useLanguage();
   const stages = deriveStages(r, e?.data);
-  const info = progressStatusInfo(r, stages, reviewPosition(r));
+  const info = progressStatusInfo(r, stages, reviewPosition(r, t));
   const statusText = info.labelKey ? t(info.labelKey, info.defaultLabel) : info.defaultLabel;
   const statusColor = info.tone in TONE_CLASS ? TONE_CLASS[info.tone as keyof typeof TONE_CLASS] : 'text-slate-600 dark:text-slate-300';
   return (

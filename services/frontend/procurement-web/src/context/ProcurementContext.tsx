@@ -34,6 +34,7 @@ import { useProcurementSettings } from '../hooks/useProcurementSettings';
 import { useCurrentPersona, type ActingRequestor } from '../hooks/useCurrentPersona';
 import { useBatchActions } from '../hooks/useBatchActions';
 import { useStableActions } from '../hooks/useStableActions';
+import { useLanguage } from './LanguageContext';
 
 /** What the screens read: changes when the data changes. */
 interface ProcurementData {
@@ -136,6 +137,8 @@ const ProcurementActionsContext = createContext<ProcurementActions | undefined>(
 
 export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { session, getToken } = useAuth();
+  // The review rules word their refusals in the user's language.
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const activeView = viewFromPath(location.pathname);
@@ -262,8 +265,8 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     validate?: (req: RequisitionItem) => string[],
   ): string | null => {
     const current = requisitionsRef.current.find((r) => r.id === id);
-    if (!current) return 'Requisition not found';
-    const env = { now: new Date(), reviewers: lecReviewers, validate, lookup: lookupQCode };
+    if (!current) return t('reviewRules.notFound');
+    const env = { now: new Date(), reviewers: lecReviewers, validate, lookup: lookupQCode, t };
     const who = actor();
     const result = applyReview(current, action, payload, who, env);
     if (!result.ok) return result.error;
@@ -280,7 +283,7 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const recordLeaderSession = (ids: string[], session: LeaderSession): SessionResult => {
-    const env = { now: new Date(), reviewers: lecReviewers };
+    const env = { now: new Date(), reviewers: lecReviewers, t };
     const result = applyLeaderSession(requisitionsRef.current, ids, session, actor(), env);
     if (!result.ok) return result;
     const byId = new Map(result.reqs.filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));

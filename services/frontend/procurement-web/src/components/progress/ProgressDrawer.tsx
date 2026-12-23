@@ -114,7 +114,7 @@ export const ProgressDrawer: React.FC<Props> = ({ req, ems, onRefreshEms, onLink
   const isOwner = req.requestorEmployeeId === currentUser.employeeId;
   const isClosed = req.status === 'FULFILLED' || req.status === 'REJECTED' || req.status === 'WITHDRAWN' || req.status === 'QUOTED';
   const stages = deriveStages(req, ems?.data);
-  const statusInfo = progressStatusInfo(req, stages, reviewPosition(req));
+  const statusInfo = progressStatusInfo(req, stages, reviewPosition(req, t));
   const statusLabel = statusInfo.labelKey ? t(statusInfo.labelKey, statusInfo.defaultLabel) : statusInfo.defaultLabel;
 
   return (

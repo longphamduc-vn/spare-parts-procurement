@@ -66,7 +66,7 @@ export const ReadinessCell: React.FC<{ req: RequisitionItem }> = ({ req }) => {
   const { t } = useLanguage();
   const { check, rows } = checkLines(req, t);
   // Past the LEC check (requestor confirmation, cost team, final approval): where it is now.
-  if (stageOf(req) !== 'LEC') return <div className="text-[11px] text-slate-500 dark:text-slate-400">{reviewPosition(req) ?? '—'}</div>;
+  if (stageOf(req) !== 'LEC') return <div className="text-[11px] text-slate-500 dark:text-slate-400">{reviewPosition(req, t) ?? '—'}</div>;
   return (
     <div className="space-y-0.5 text-[10px]" data-ready={check.ready}>
       {rows.map((r) => (

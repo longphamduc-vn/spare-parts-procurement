@@ -53,7 +53,7 @@ export const RequisitionDrawer: React.FC<{
     { id: 'OPTIONS', label: t('requisitions.drawerOptions'), icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: 'DETAILS', label: t('requisitions.drawerDetails'), icon: <Layers2 className="w-3.5 h-3.5" /> },
   ];
-  const position_ = reviewPosition(req);
+  const position_ = reviewPosition(req, t);
   return (
     <Drawer
       open

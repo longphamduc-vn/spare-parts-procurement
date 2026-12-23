@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../types/requisition';
+import { translator } from '../i18n/translate';
 import { NEXACRO_ITEMS_DB, type NexacroItemInfo } from '../data/nexacroItems';
 import type { Actor, ReviewEnv } from './review';
 import {
@@ -12,6 +13,7 @@ import {
   groupBriefing,
   leaderQueue,
   overReasonOptions,
+  requestDetails,
   stockPicture,
   stockText,
   summarize,
@@ -207,5 +209,19 @@ describe('agenda sections', () => {
     const one = agendaSections([a, b, c, d], 'ITEM');
     expect(one).toHaveLength(1);
     expect(one[0].agenda).toEqual(buildAgenda([a, b, c, d]));
+  });
+});
+
+describe('request details', () => {
+  const r = { id: 'r1', code: 'R1', title: 'Part', quantity: 2, unit: 'EA', overPurchase: false, lineRunningStatus: 'STALLED' } as RequisitionItem;
+
+  it('keeps the English briefing by default (it goes into the EMS comment)', () => {
+    expect(requestDetails(r).find((d) => d.label === '7. Over purchase')?.value).toBe('No');
+  });
+
+  it('labels the details in the translator language on screen', () => {
+    const details = requestDetails(r, undefined, translator('vi'));
+    expect(details.find((d) => d.label === '7. Mua vượt')?.value).toBe('Không');
+    expect(details.find((d) => d.label === '4. Tình trạng line')?.value).toBe('Line dừng');
   });
 });

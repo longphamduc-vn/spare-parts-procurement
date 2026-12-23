@@ -1,4 +1,6 @@
 import type { NexacroItemInfo } from '../data/nexacroItems';
+import { translator, type Translate } from '../i18n/translate';
+import { statusKey } from './requisitionStatus';
 import type { UserRole } from '../types/navigation';
 import type { LecReviewerConfig } from '../types/personnel';
 import type {
@@ -95,13 +97,13 @@ export function stageOf(req: Pick<RequisitionItem, 'status' | 'reviewStage'>): R
 }
 
 /** Short label of where the requisition is, e.g. "Leader review" or "Waiting for requestor (cost team review)". */
-export function reviewPosition(req: RequisitionItem): string | undefined {
+export function reviewPosition(req: RequisitionItem, t: Translate = EN): string | undefined {
   if (!isOpenForReview(req.status)) return undefined;
   const stage = stageOf(req);
-  const label = STAGES.find((s) => s.id === stage)?.label ?? stage;
-  if (req.status === 'SUBMITTED' || req.status === 'PENDING') return 'Waiting for LEC';
-  if (stage === 'REQUESTOR_CONFIRM') return 'Requestor confirms';
-  return req.status === 'FEEDBACK_PENDING' ? `Waiting for requestor (${label.toLowerCase()})` : label;
+  if (req.status === 'SUBMITTED' || req.status === 'PENDING') return t('reviewRules.waitingLec');
+  if (stage === 'REQUESTOR_CONFIRM') return t('reviewPanel.stage.REQUESTOR_CONFIRM');
+  const label = stage === 'DONE' ? stage : t(`reviewPanel.stage.${stage}`);
+  return req.status === 'FEEDBACK_PENDING' ? t('reviewRules.waitingRequestor', { stage: label.toLowerCase() }) : label;
 }
 
 export interface Actor {
@@ -147,6 +149,8 @@ export interface ReviewPayload {
 
 export interface ReviewEnv {
   now: Date;
+  /** Words the refusals; English when left out. */
+  t?: Translate;
   reviewers: readonly LecReviewerConfig[];
   /** Blocking problems of the corrected requisition (RESUBMIT). */
   validate?: (req: RequisitionItem) => string[];
@@ -156,6 +160,8 @@ export interface ReviewEnv {
 }
 
 export type ReviewResult = { ok: true; req: RequisitionItem } | { ok: false; error: string };
+
+const EN = translator('en');
 
 const isReviewerRole = (role: UserRole) => role === 'LEC' || role === 'ADMIN';
 const isOwner = (req: RequisitionItem, a: Actor) => Boolean(req.requestorEmployeeId) && req.requestorEmployeeId === a.employeeId;
@@ -191,9 +197,9 @@ export function allowedActions(req: RequisitionItem, actor: Actor): ReviewAction
  * Why the requisition cannot go into the monthly appraisal yet: the Stop PO code is not active
  * again, or there is no price (an urgent requisition may go without the price). null = ready.
  */
-export function appraisalBlocker(req: RequisitionItem): string | null {
-  if (req.activeCode && req.activeCode.status !== 'ACTIVE') return `${req.code}: the code is Stop PO; Master Code must activate it first (Active Code)`;
-  if (req.quote && req.quote.status !== 'RECEIVED' && !req.urgent) return `${req.code}: no price yet; request the price from a purchaser (urgent requisitions may go without it)`;
+export function appraisalBlocker(req: RequisitionItem, t: Translate = EN): string | null {
+  if (req.activeCode && req.activeCode.status !== 'ACTIVE') return t('reviewRules.blockStopPo', { code: req.code });
+  if (req.quote && req.quote.status !== 'RECEIVED' && !req.urgent) return t('reviewRules.blockNoPrice', { code: req.code });
   return null;
 }
 
@@ -225,16 +231,17 @@ const ACTION_TEXT: Partial<Record<ReviewAction, string>> = {
 
 /** Apply one review action. Returns the updated requisition or why it is not allowed. */
 export function applyReview(req: RequisitionItem, action: ReviewAction, payload: ReviewPayload, actor: Actor, env: ReviewEnv): ReviewResult {
+  const t = env.t ?? EN;
   const fail = (error: string): ReviewResult => ({ ok: false, error });
   if (!allowedActions(req, actor).includes(action)) {
     if (isOwner(req, actor) && ['APPROVE', 'REJECT', 'REQUEST_INFO', 'START_REVIEW', 'LEADER_DECISION', 'COST_DECISION'].includes(action)) {
-      return fail('You cannot review your own requisition');
+      return fail(t('reviewRules.ownReq'));
     }
     if (!isOpenForReview(req.status) && action !== 'COMMENT' && action !== 'UPDATE_USAGE') {
-      return fail(`${req.code} is ${req.status.toLowerCase().replace('_', ' ')}: the review is closed`);
+      return fail(t('reviewRules.closed', { code: req.code, status: t(statusKey(req.status)) }));
     }
-    const where = reviewPosition(req) ?? req.status;
-    return fail(`${action.toLowerCase().replace(/_/g, ' ')} is not possible for you on ${req.code} now (${where})`);
+    const where = reviewPosition(req, t) ?? t(statusKey(req.status));
+    return fail(t('reviewRules.notPossible', { action: action.toLowerCase().replace(/_/g, ' '), code: req.code, where }));
   }
 
   const nowIso = env.now.toISOString();
@@ -271,7 +278,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
 
   switch (action) {
     case 'COMMENT':
-      if (!note) return fail('Write a comment');
+      if (!note) return fail(t('reviewRules.writeComment'));
       break;
 
     case 'START_REVIEW':
@@ -283,7 +290,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       break;
 
     case 'REQUEST_INFO':
-      if (!note) return fail('Say what the requestor should clarify or correct');
+      if (!note) return fail(t('reviewRules.sayWhat'));
       waitForRequestor(payload.fields ?? []);
       event.fields = payload.fields ?? [];
       if (who) event.onBehalfOf = who;
@@ -297,11 +304,11 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       const changes = payload.changes ?? {};
       const changed = (Object.keys(changes) as (keyof RequisitionItem)[]).filter((k) => show(changes[k]) !== show(req[k]));
       const outside = changed.filter((k) => !allowed.has(k));
-      if (outside.length) return fail(`LEC did not ask to change ${outside.join(', ')}`);
-      if (!changed.length && !note) return fail('Correct the requested fields or answer the question');
+      if (outside.length) return fail(t('reviewRules.notAsked', { fields: outside.join(', ') }));
+      if (!changed.length && !note) return fail(t('reviewRules.correctOrAnswer'));
       next = { ...next, ...changes };
       const problems = env.validate?.(next) ?? [];
-      if (problems.length) return fail(`Fix before resubmitting: ${problems.join('; ')}`);
+      if (problems.length) return fail(t('reviewRules.fixFirst', { problems: problems.join('; ') }));
       const log: FieldChange[] = changed.map((k) => ({ revision: revision + 1, field: String(k), from: show(req[k]), to: show(changes[k]), by: actor.name, at: nowIso }));
       next.changeLog = [...(req.changeLog ?? []), ...log];
       next.revision = revision + 1;
@@ -323,7 +330,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
           const limit = env.reviewers.find((r) => r.employeeId === actor.employeeId)?.approvalLimitUSD;
           const amount = qty * req.estimatedPrice;
           if (limit !== undefined && amount > limit) {
-            return fail(`$${amount.toFixed(2)} is above your approval limit of $${limit.toFixed(2)}; an admin must approve`);
+            return fail(t('reviewRules.aboveLimit', { amount: amount.toFixed(2), limit: limit.toFixed(2) }));
           }
         }
         next.status = 'APPROVED';
@@ -340,7 +347,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
         feedback = 'APPROVE';
       } else {
         // LEC review passed: the requisition goes into the monthly appraisal (leader review).
-        const blocker = appraisalBlocker(req);
+        const blocker = appraisalBlocker(req, t);
         if (blocker) return fail(blocker);
         const qty = payload.approvedQty ?? req.quantity;
         const err = checkQty(qty);
@@ -359,9 +366,9 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
     case 'LEADER_DECISION':
     case 'COST_DECISION': {
       const outcome = payload.outcome;
-      if (!outcome) return fail('Choose the decision');
-      if (!who) return fail(action === 'LEADER_DECISION' ? 'Enter the leader who reviewed it' : 'Enter who in the cost team reviewed it');
-      if (outcome !== 'APPROVE' && !note) return fail(action === 'LEADER_DECISION' ? "Enter the leader's feedback" : "Enter the cost team's feedback");
+      if (!outcome) return fail(t('reviewRules.chooseDecision'));
+      if (!who) return fail(t(action === 'LEADER_DECISION' ? 'reviewRules.enterLeader' : 'reviewRules.enterCostWho'));
+      if (outcome !== 'APPROVE' && !note) return fail(t(action === 'LEADER_DECISION' ? 'reviewRules.leaderFeedback' : 'reviewRules.costFeedback'));
       event.outcome = outcome;
       event.onBehalfOf = who;
       if (action === 'LEADER_DECISION') {
@@ -381,7 +388,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
           event.fields = payload.fields ?? [];
         }
       } else {
-        if (payload.unitPrice !== undefined && !(payload.unitPrice > 0)) return fail('Unit price must be above 0');
+        if (payload.unitPrice !== undefined && !(payload.unitPrice > 0)) return fail(t('reviewRules.priceAboveZero'));
         next.costDecision = { outcome, by: who, enteredBy: actor.name, at: nowIso, note, unitPrice: payload.unitPrice };
         if (outcome === 'APPROVE') {
           next.reviewStage = 'LEC_CONFIRM';
@@ -411,7 +418,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       break;
 
     case 'DISPUTE':
-      if (!note) return fail('Say what you do not agree with');
+      if (!note) return fail(t('reviewRules.disagree'));
       clearInfoRequest();
       next.status = 'UNDER_REVIEW';
       next.reviewStage = 'LEADER';
@@ -419,7 +426,7 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       break;
 
     case 'REJECT':
-      if (!note) return fail('Give a reason for the rejection');
+      if (!note) return fail(t('reviewRules.rejectReason'));
       next.status = 'REJECTED';
       next.reviewerName = actor.name;
       next.reviewerEmployeeId = actor.employeeId;
@@ -435,10 +442,10 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
 
     case 'REASSIGN': {
       const to = payload.reviewer;
-      if (!to) return fail('Choose the new reviewer');
-      if (to.employeeId === req.requestorEmployeeId) return fail('The requestor cannot review their own requisition');
+      if (!to) return fail(t('reviewRules.chooseReviewer'));
+      if (to.employeeId === req.requestorEmployeeId) return fail(t('reviewRules.requestorOwn'));
       const cfg = env.reviewers.find((r) => r.employeeId === to.employeeId);
-      if (cfg && !cfg.isActive) return fail(`${to.name} is not an active reviewer`);
+      if (cfg && !cfg.isActive) return fail(t('reviewRules.notActiveReviewer', { name: to.name }));
       next.assignedReviewer = to.name;
       next.assignedReviewerEmployeeId = to.employeeId;
       event.reviewer = to.name;
@@ -449,13 +456,13 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
     case 'CHANGE_CODE': {
       const code = payload.newCode?.trim().toUpperCase();
       const current = (req.itemCode ?? req.code).toUpperCase();
-      if (!code) return fail('Choose the code to buy');
-      if (code === current) return fail(`${code} is the code bought now`);
+      if (!code) return fail(t('reviewRules.chooseCode'));
+      if (code === current) return fail(t('reviewRules.sameCode', { code }));
       const item = env.lookup?.(code);
-      if (env.lookup && !item) return fail(`${code} is not in the catalog`);
-      if (item && (item.interlock_stop_po || item.interlock_disuse)) return fail(`${code} cannot be ordered (${item.interlock_stop_po ? 'Stop PO' : 'Disuse'})`);
+      if (env.lookup && !item) return fail(t('reviewRules.notInCatalog', { code }));
+      if (item && (item.interlock_stop_po || item.interlock_disuse)) return fail(t('reviewRules.cannotOrder', { code, why: item.interlock_stop_po ? 'Stop PO' : 'Disuse' }));
       const relation = payload.relation ?? 'CUSTOM';
-      if (relation === 'CUSTOM' && !note) return fail('Give the reason for buying another code');
+      if (relation === 'CUSTOM' && !note) return fail(t('reviewRules.otherCodeReason'));
       const first = req.substituteCode || current;
       const back = code === first.toUpperCase();
       next.itemCode = code;
@@ -480,8 +487,8 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
 
     case 'MARK_OVER': {
       const over = payload.overPurchase ?? true;
-      if (over && !note) return fail('Give the common over purchase reason');
-      if (!over && !req.overPurchase) return fail(`${req.code} is not marked as over purchase`);
+      if (over && !note) return fail(t('reviewRules.overReason'));
+      if (!over && !req.overPurchase) return fail(t('reviewRules.notOver', { code: req.code }));
       next.overPurchase = over || undefined;
       next.overPurchaseReason = over ? note : undefined;
       event.note = over ? `Over purchase: ${note}` : 'Over purchase mark cleared';
@@ -491,10 +498,10 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
 
     case 'ACTIVE_CODE': {
       const st = payload.activeStatus;
-      if (!st) return fail('Choose the Active Code step');
-      if (!req.activeCode && st !== 'REQUESTED') return fail(`${req.code} has no Active Code request`);
-      if (st === 'REQUESTED' && !payload.contact?.trim()) return fail('Choose the Master Code contact');
-      if (st === 'REJECTED' && !note) return fail('Give the reason Master Code refused');
+      if (!st) return fail(t('reviewRules.chooseActiveStep'));
+      if (!req.activeCode && st !== 'REQUESTED') return fail(t('reviewRules.noActiveRequest', { code: req.code }));
+      if (st === 'REQUESTED' && !payload.contact?.trim()) return fail(t('reviewRules.chooseMaster'));
+      if (st === 'REJECTED' && !note) return fail(t('reviewRules.masterRefused'));
       const cur = req.activeCode;
       next.activeCode =
         st === 'REQUESTED'
@@ -513,29 +520,29 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       const step = payload.quoteStep;
       const q = req.quote ?? { status: 'NEEDED' as const };
       if (step === 'ASK_ASSIGN') {
-        if (!payload.contact?.trim()) return fail('Choose the purchase team contact');
+        if (!payload.contact?.trim()) return fail(t('reviewRules.chooseTeam'));
         next.quote = { ...q, assignAskedAt: nowIso, assignAskedFrom: payload.contact.trim(), by: actor.name };
         event.note = `Asked ${payload.contact} to assign a purchaser`;
       } else if (step === 'ASSIGN') {
-        if (!payload.contact?.trim()) return fail('Choose the purchaser');
+        if (!payload.contact?.trim()) return fail(t('reviewRules.choosePurchaser'));
         next.quote = { ...q, purchaser: payload.contact.trim(), by: actor.name };
         event.note = `Purchaser ${payload.contact} assigned`;
       } else if (step === 'EMS_REQUEST') {
-        if (!q.purchaser) return fail('Assign a purchaser before the EMS request');
+        if (!q.purchaser) return fail(t('reviewRules.assignBeforeEms'));
         next.quote = { ...q, emsRequestedAt: nowIso, by: actor.name };
         event.note = 'RFQ requested in EMS';
       } else if (step === 'EMS_STATUS') {
-        if (!payload.emsStatus) return fail('No EMS status');
+        if (!payload.emsStatus) return fail(t('reviewRules.noEmsStatus'));
         next.quote = { ...q, emsStatus: payload.emsStatus, checkedAt: nowIso };
         event.note = `EMS price status ${payload.emsStatus}`;
-      } else if (!st) return fail('Choose the quotation step');
+      } else if (!st) return fail(t('reviewRules.chooseQuoteStep'));
       else if (st === 'REQUESTED') {
-        if (!payload.contact?.trim()) return fail('Assign the purchaser');
+        if (!payload.contact?.trim()) return fail(t('reviewRules.assignPurchaser'));
         next.quote = { ...req.quote, status: st, purchaser: payload.contact.trim(), requestedAt: nowIso, by: actor.name, note };
         event.note = [`Price requested from ${payload.contact}`, note].filter(Boolean).join(' · ');
       } else {
         const price = payload.unitPrice;
-        if (price === undefined || !Number.isFinite(price) || price <= 0) return fail('Enter the quoted unit price');
+        if (price === undefined || !Number.isFinite(price) || price <= 0) return fail(t('reviewRules.enterPrice'));
         next.quote = { ...req.quote, status: st, unitPrice: price, receivedAt: nowIso, by: actor.name, note };
         if (req.registeredUnitPrice === undefined) next.registeredUnitPrice = req.estimatedPrice;
         next.estimatedPrice = price;
@@ -551,8 +558,8 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
       if (payload.changes && 'reasonGroup' in payload.changes) {
         // An empty group clears the one set (the appraisal grid's empty cell); with none set there is nothing to do.
         const group = payload.changes.reasonGroup?.trim() ?? '';
-        if (!group && !req.reasonGroup) return fail('Choose the reason group');
-        if (group && group === req.reasonGroup) return fail(`${req.code} is already in this reason group`);
+        if (!group && !req.reasonGroup) return fail(t('reviewRules.chooseGroup'));
+        if (group && group === req.reasonGroup) return fail(t('reviewRules.sameGroup', { code: req.code }));
         next.reasonGroup = group || undefined;
         next.changeLog = [...(req.changeLog ?? []), { revision, field: 'reasonGroup', from: show(req.reasonGroup), to: show(group), by: actor.name, at: nowIso }];
         event.note = [`Reason group ${show(req.reasonGroup)} → ${show(group)}`, note].filter(Boolean).join(' · ');
@@ -560,8 +567,8 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
         break;
       }
       const to = payload.changes?.demandType?.trim();
-      if (!to) return fail('Choose the demand reason');
-      if (to === req.demandType) return fail(`${req.code} already has this demand reason`);
+      if (!to) return fail(t('reviewRules.chooseReason'));
+      if (to === req.demandType) return fail(t('reviewRules.sameReason', { code: req.code }));
       next.demandType = to;
       next.changeLog = [...(req.changeLog ?? []), { revision, field: 'demandType', from: show(req.demandType), to, by: actor.name, at: nowIso }];
       event.note = [`Demand reason ${show(req.demandType)} → ${to}`, note].filter(Boolean).join(' · ');
@@ -570,16 +577,16 @@ export function applyReview(req: RequisitionItem, action: ReviewAction, payload:
     }
 
     case 'UPDATE_USAGE': {
-      if (!note) return fail('Give a reason for changing the usage dates');
+      if (!note) return fail(t('reviewRules.usageReason'));
       const start = payload.changes?.usageStart ?? req.usageStart;
       const end = payload.changes?.usageEnd ?? req.usageEnd;
-      if (!start || !end) return fail('Usage start and end are required');
-      if (end < start) return fail('Usage end is before usage start');
-      if (start < nowIso.slice(0, 10)) return fail('Usage start is in the past');
+      if (!start || !end) return fail(t('reviewRules.usageRequired'));
+      if (end < start) return fail(t('reviewRules.usageOrder'));
+      if (start < nowIso.slice(0, 10)) return fail(t('reviewRules.usagePast'));
       const log: FieldChange[] = (['usageStart', 'usageEnd'] as const)
         .filter((k) => show(k === 'usageStart' ? start : end) !== show(req[k]))
         .map((k) => ({ revision, field: k, from: show(req[k]), to: k === 'usageStart' ? start : end, by: actor.name, at: nowIso }));
-      if (!log.length) return fail('The usage dates did not change');
+      if (!log.length) return fail(t('reviewRules.usageSame'));
       next.usageStart = start;
       next.usageEnd = end;
       next.changeLog = [...(req.changeLog ?? []), ...log];

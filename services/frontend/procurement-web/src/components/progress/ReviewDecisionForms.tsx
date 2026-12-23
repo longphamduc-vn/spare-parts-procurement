@@ -310,7 +310,7 @@ const ReassignForm: React.FC<DecisionProps> = ({ req, form, set, run }) => {
 export const LecDecisions: React.FC<DecisionProps & { actions: readonly ReviewAction[]; stage: ReviewStage; onOpen: (m: DecisionMode) => void }> = (props) => {
   const { req, form, run, actions, stage, onOpen } = props;
   const { t } = useLanguage();
-  const blocker = stage === 'LEC' ? appraisalBlocker(req) : null;
+  const blocker = stage === 'LEC' ? appraisalBlocker(req, t) : null;
   const toggle = (m: DecisionMode, icon: React.ReactNode, label: string, extra?: { disabled?: boolean; title?: string }) => (
     <button type="button" aria-pressed={form.mode === m} onClick={() => onOpen(m)} disabled={extra?.disabled} title={extra?.title} className={buttonClass.secondary}>
       {icon} {label}

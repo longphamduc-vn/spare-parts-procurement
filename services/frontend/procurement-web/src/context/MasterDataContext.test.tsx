@@ -22,6 +22,11 @@ vi.mock('../hooks/usePersistentState', async () => {
   };
 });
 vi.mock('./AuthContext', () => ({ useAuth: () => ({ session, getToken }) }));
+vi.mock('./LanguageContext', async () => {
+  const { translator } = await import('../i18n/translate');
+  const t = translator('en');
+  return { useLanguage: () => ({ language: 'en', t }) };
+});
 vi.mock('./ProcurementContext', () => ({ useProcurement: () => procurement }));
 vi.mock('../services/masterApi', async (orig) => ({
   ...(await orig<typeof import('../services/masterApi')>()),

@@ -46,6 +46,8 @@ import { footer } from './locales/footer';
 import { progress } from './locales/progress';
 import { progressDetail } from './locales/progressDetail';
 import { leaderSession } from './locales/leaderSession';
+import { reviewRules } from './locales/reviewRules';
+import { setupChecks } from './locales/setupChecks';
 import { qcodeBlocks } from './locales/qcodeBlocks';
 import { lecOverview } from './locales/lecOverview';
 import { sgMonth } from './locales/sgMonth';
@@ -105,6 +107,8 @@ export const translations = {
     progress: progress.en,
     progressDetail: progressDetail.en,
     leaderSession: leaderSession.en,
+    reviewRules: reviewRules.en,
+    setupChecks: setupChecks.en,
     qcodeBlocks: qcodeBlocks.en,
     lecOverview: lecOverview.en,
     sgMonth: sgMonth.en,
@@ -163,6 +167,8 @@ export const translations = {
     progress: progress.vi,
     progressDetail: progressDetail.vi,
     leaderSession: leaderSession.vi,
+    reviewRules: reviewRules.vi,
+    setupChecks: setupChecks.vi,
     qcodeBlocks: qcodeBlocks.vi,
     lecOverview: lecOverview.vi,
     sgMonth: sgMonth.vi,

@@ -1,6 +1,7 @@
 import { orgIntegrity } from '../utils/orgMap';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { useLanguage } from './LanguageContext';
 import { ApiError } from '../services/procurementApi';
 import {
   ApiRow,
@@ -91,6 +92,8 @@ const MASTER_KINDS = ['departments', 'processes', 'teams', 'parts', 'units', 'li
 const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
 
 export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Settings problems are shown to the user in their language.
+  const { t } = useLanguage();
   const { teamsList, updateTeamsList, emNoList, replaceEmNoList, personnelList } = useProcurement();
   const { session, getToken } = useAuth();
   const serverToken = session ? getToken() : null;
@@ -200,8 +203,8 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const usage = useMemo(() => masterUsage(master), [master]);
   // Master tables, then the organisation tree and the people placed in it.
   const integrity = useMemo<IntegrityIssue[]>(
-    () => [...masterIntegrity(master), ...orgIntegrity({ teams: teamsList, parts, units }, personnelList)],
-    [master, teamsList, parts, units, personnelList],
+    () => [...masterIntegrity(master, t), ...orgIntegrity({ teams: teamsList, parts, units }, personnelList, t)],
+    [master, teamsList, parts, units, personnelList, t],
   );
 
   const value = useMemo<MasterDataContextValue>(
@@ -222,10 +225,10 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       teamProcesses: (teamId) => processesOfTeam(master, teamId),
       teamLines: (teamId, process) => linesOfTeam(master, teamId, process),
       emNoOptions: (filter) => filterEmNos(emNoList, filter),
-      linkIssues: (scope) => checkLinks(scope, master),
+      linkIssues: (scope) => checkLinks(scope, master, t),
       linkProblems: (scope) => findLinkProblems(scope, master),
     }),
-    [sync, reload, saveBatch, departments, parts, units, master, processes, lines, emIndex, usage, integrity, emNoList],
+    [sync, reload, saveBatch, departments, parts, units, master, processes, lines, emIndex, usage, integrity, emNoList, t],
   );
 
   return <MasterDataContext.Provider value={value}>{children}</MasterDataContext.Provider>;

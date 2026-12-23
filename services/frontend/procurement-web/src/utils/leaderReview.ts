@@ -2,6 +2,7 @@ import type { NexacroItemInfo } from '../data/nexacroItems';
 import type { RequisitionItem, RequisitionStatus, ReviewField, StageOutcome } from '../types/requisition';
 import { applyReview, stageOf, type Actor, type ReviewEnv } from './review';
 import { NO_GROUP } from './reasonGroups';
+import { translator, type Translate } from '../i18n/translate';
 
 /** The leader review groups by LEC's reason group (NO_GROUP when LEC has not set one). */
 export const reasonGroupOf = (r: RequisitionItem) => r.reasonGroup || NO_GROUP;
@@ -206,33 +207,44 @@ export function summarize(agenda: readonly AgendaGroup[]): AgendaSummary {
   };
 }
 
-const RUNNING: Record<NonNullable<RequisitionItem['lineRunningStatus']>, string> = {
-  NORMAL: 'Running normally',
-  DEGRADED: 'Running degraded',
-  STALLED: 'Line stopped',
-};
+const EN = translator('en');
 const join = (parts: (string | undefined | false)[], sep = ', ') => parts.filter(Boolean).join(sep);
 
-/** Everything the requestor entered, as labelled values (briefing and export use the same list). */
-export function requestDetails(r: RequisitionItem, demandLabel?: (code: string) => string): { label: string; value: string }[] {
+/**
+ * Everything the requestor entered, as labelled values (briefing and export use the same list).
+ * The briefing goes into the EMS review comment, so it keeps the English default; screens pass `t`.
+ */
+export function requestDetails(r: RequisitionItem, demandLabel?: (code: string) => string, t: Translate = EN): { label: string; value: string }[] {
   const reason = r.demandType ? (demandLabel?.(r.demandType) ?? r.demandType) : '';
   const packs = join([r.moq ? `MOQ ${r.moq}` : '', r.spq ? `SPQ ${r.spq}` : '', r.mpq ? `MPQ ${r.mpq}` : '']);
-  const sub = r.substituteCode ? join([`replaces ${r.substituteCode}${r.substituteType ? ` (${r.substituteType})` : ''}`, r.substituteReason], ' – ') : '';
+  const replaces = r.substituteCode ? t('leaderSession.detail.replaces', { code: r.substituteType ? `${r.substituteCode} (${r.substituteType})` : r.substituteCode }) : '';
+  const sub = r.substituteCode ? join([replaces, r.substituteReason], ' – ') : '';
+  const label = (k: string) => t(`leaderSession.detail.${k}`);
   return [
-    { label: 'Name', value: r.customName || r.title },
-    { label: 'Requestor', value: join([requestorOf(r), r.department]) },
-    { label: '1. Reason', value: join([reason, r.priority]) },
-    { label: '2. Line', value: join([linesText(r) && `${linesText(r)}`, r.processStep && `Process: ${r.processStep}`, r.ebomEmNo && `EM No: ${r.ebomEmNo}`, r.machineName]) },
-    { label: '3. Problem', value: r.problemDescription ?? '' },
+    { label: label('name'), value: r.customName || r.title },
+    { label: label('requestor'), value: join([requestorOf(r), r.department]) },
+    { label: label('reason'), value: join([reason, r.priority]) },
+    { label: label('line'), value: join([linesText(r) && `${linesText(r)}`, r.processStep && t('leaderSession.detail.process', { process: r.processStep }), r.ebomEmNo && `EM No: ${r.ebomEmNo}`, r.machineName]) },
+    { label: label('problem'), value: r.problemDescription ?? '' },
     {
-      label: '4. Line situation',
-      value: join([r.currentSituation, r.lineRunningStatus && RUNNING[r.lineRunningStatus], r.bufferQuantityOnLine !== undefined && `buffer ${r.bufferQuantityOnLine} ${r.unit}`], ' · '),
+      label: label('situation'),
+      value: join(
+        [
+          r.currentSituation,
+          r.lineRunningStatus && t(`leaderSession.detail.running.${r.lineRunningStatus}`),
+          r.bufferQuantityOnLine !== undefined && t('leaderSession.detail.buffer', { qty: r.bufferQuantityOnLine, unit: r.unit }),
+        ],
+        ' · ',
+      ),
     },
-    { label: '5. Logic', value: join([r.quantityLogicText?.trim(), `${r.quantity} ${r.unit}`, packs], ' → ') },
-    { label: '6. Usage plan', value: join([r.usageStart && r.usageEnd ? `${r.usageStart} – ${r.usageEnd}` : r.usageStart, r.targetDeliveryDate && `needed by ${r.targetDeliveryDate}`], ' · ') },
-    { label: '7. Over purchase', value: r.overPurchase ? `Yes – ${r.overPurchaseReason ?? ''}` : 'No' },
-    ...(sub ? [{ label: 'Code change', value: sub }] : []),
-    ...(r.customName && r.customNameReason ? [{ label: 'Custom name reason', value: r.customNameReason }] : []),
+    { label: label('logic'), value: join([r.quantityLogicText?.trim(), `${r.quantity} ${r.unit}`, packs], ' → ') },
+    {
+      label: label('usage'),
+      value: join([r.usageStart && r.usageEnd ? `${r.usageStart} – ${r.usageEnd}` : r.usageStart, r.targetDeliveryDate && t('leaderSession.detail.neededBy', { date: r.targetDeliveryDate })], ' · '),
+    },
+    { label: label('over'), value: r.overPurchase ? t('leaderSession.detail.overYes', { reason: r.overPurchaseReason ?? '' }) : t('leaderSession.detail.overNo') },
+    ...(sub ? [{ label: label('codeChange'), value: sub }] : []),
+    ...(r.customName && r.customNameReason ? [{ label: label('nameReason'), value: r.customNameReason }] : []),
   ];
 }
 
@@ -302,7 +314,7 @@ export function applyLeaderSession(
   for (const id of ids) {
     const req = reqs.find((r) => r.id === id);
     if (!req) {
-      errors.push(`Requisition ${id} not found`);
+      errors.push((env.t ?? translator('en'))('reviewRules.notFoundId', { id }));
       continue;
     }
     const d = session.decisions[id] ?? { outcome: 'APPROVE' as const };

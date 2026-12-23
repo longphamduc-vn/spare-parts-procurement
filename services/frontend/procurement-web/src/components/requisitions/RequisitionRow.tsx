@@ -60,7 +60,7 @@ export const RequisitionRow: React.FC<{
   const { t } = useLanguage();
   const lines = linesOfReq(req);
   const qty = req.approvedQuantity ?? req.quantity;
-  const position = reviewPosition(req);
+  const position = reviewPosition(req, t);
   const item = req.itemCode ? lookupQCode(req.itemCode) : null;
   const replaced = req.substituteCode && req.substituteCode !== req.itemCode ? t('reviewList.insteadOf', { code: req.substituteCode }) : '';
   const requestor = req.requestorName || req.requestedBy;

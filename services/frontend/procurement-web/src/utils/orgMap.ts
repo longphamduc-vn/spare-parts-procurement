@@ -6,6 +6,7 @@
  */
 import type { PartConfig, UnitConfig } from '../types/masterData';
 import type { PersonnelMember, TeamConfig } from '../types/personnel';
+import { translator, type Translate } from '../i18n/translate';
 
 export interface OrgTree {
   teams: readonly TeamConfig[];
@@ -105,34 +106,34 @@ export interface OrgIssue {
 }
 
 /** Broken links of the organisation: parts, units and people pointing at what is gone or does not fit. */
-export function orgIntegrity(org: OrgTree, people: readonly PersonnelMember[]): OrgIssue[] {
+export function orgIntegrity(org: OrgTree, people: readonly PersonnelMember[], t: Translate = translator('en')): OrgIssue[] {
   const issues: OrgIssue[] = [];
-  const teamById = new Map(org.teams.map((t) => [t.id, t]));
-  const teamByName = new Map(org.teams.map((t) => [normDept(t.name), t]));
+  const teamById = new Map(org.teams.map((tm) => [tm.id, tm]));
+  const teamByName = new Map(org.teams.map((tm) => [normDept(tm.name), tm]));
   const partByCode = new Map(org.parts.map((p) => [p.code, p]));
   for (const p of org.parts) {
     if (!p.active) continue;
     const team = p.team ? teamById.get(p.team) : undefined;
     if (!team) {
-      issues.push({ area: 'PART', ref: p.code, message: `Part ${p.name} has no team${p.team ? ` (unknown ${p.team})` : ''}` });
+      issues.push({ area: 'PART', ref: p.code, message: p.team ? t('setupChecks.partUnknownTeam', { part: p.name, team: p.team }) : t('setupChecks.partNoTeam', { part: p.name }) });
       continue;
     }
-    if (!team.active) issues.push({ area: 'PART', ref: p.code, message: `Part ${p.name} is active in inactive team ${team.name}` });
+    if (!team.active) issues.push({ area: 'PART', ref: p.code, message: t('setupChecks.partInactiveTeam', { part: p.name, team: team.name }) });
     const extra = team.assignedProcesses.length ? p.processes.filter((c) => !team.assignedProcesses.includes(c)) : [];
-    if (extra.length) issues.push({ area: 'PART', ref: p.code, message: `Part ${p.name} runs ${extra.join(', ')}, not a process of ${team.name}` });
+    if (extra.length) issues.push({ area: 'PART', ref: p.code, message: t('setupChecks.partProcess', { part: p.name, list: extra.join(', '), team: team.name }) });
   }
   for (const u of org.units) {
-    if (u.active && !partByCode.has(u.part)) issues.push({ area: 'UNIT', ref: u.code, message: `Unit ${u.name} has unknown part ${u.part || '—'}` });
+    if (u.active && !partByCode.has(u.part)) issues.push({ area: 'UNIT', ref: u.code, message: t('setupChecks.unitPart', { unit: u.name, part: u.part || '—' }) });
   }
   for (const p of people) {
     if (!p.isActive) continue;
     const team = teamById.get(p.team) ?? teamByName.get(normDept(p.team));
     if (!team) {
-      issues.push({ area: 'PERSON', ref: p.employeeId, message: `${p.name} (${p.employeeId}): team "${p.team || '—'}" is not in Settings` });
+      issues.push({ area: 'PERSON', ref: p.employeeId, message: t('setupChecks.personTeam', { name: p.name, id: p.employeeId, team: p.team || '—' }) });
       continue;
     }
     if (team.assignedProcesses.length && p.process && !team.assignedProcesses.includes(p.process)) {
-      issues.push({ area: 'PERSON', ref: p.employeeId, message: `${p.name} (${p.employeeId}): ${p.process} is not a process of ${team.name}` });
+      issues.push({ area: 'PERSON', ref: p.employeeId, message: t('setupChecks.personProcess', { name: p.name, id: p.employeeId, process: p.process, team: team.name }) });
     }
   }
   return issues;

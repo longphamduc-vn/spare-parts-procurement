@@ -8,7 +8,6 @@ import { ImagePreviewModal } from '../qcode/ImagePreviewModal';
 import { lookupQCode, type NexacroItemInfo } from '../../data/nexacroItems';
 import type { RequisitionItem, StageOutcome } from '../../types/requisition';
 import {
-  FLAG_TEXT,
   linesText,
   reasonGroupOf,
   requestDetails,
@@ -128,7 +127,7 @@ const AgendaItemRows: React.FC<{
                     }`}
                   >
                     {f !== 'SEVERAL_REQUESTS' && <AlertTriangle className="w-3 h-3" />}
-                    {FLAG_TEXT[f]}
+                    {t(`leaderSession.flag.${f}`)}
                   </span>
                 ))}
               </div>
@@ -293,7 +292,7 @@ const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, r
               className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_1fr] gap-x-3 gap-y-0.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50"
               aria-label={t('leaderSession.table.detailsOf', { code: r.code })}
             >
-              {requestDetails(r, rows.demandLabel).map((x) => (
+              {requestDetails(r, rows.demandLabel, t).map((x) => (
                 <React.Fragment key={x.label}>
                   <dt className="text-slate-500 whitespace-nowrap dark:text-slate-400">{x.label}</dt>
                   <dd className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap">{x.value || '—'}</dd>

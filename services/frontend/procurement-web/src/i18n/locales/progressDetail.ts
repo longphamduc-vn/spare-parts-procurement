@@ -211,6 +211,10 @@ export const progressDetail = {
       rev: 'rev {{n}}',
     },
     plan: {
+      errUsageOrder: 'Usage end is before usage start.',
+      errUsagePast: 'Usage start is in the past.',
+      errReplanOrder: 'Re-scheduled end is before its start.',
+      errEtaEtd: 'ETA is before ETD.',
       updated: 'Usage plan updated for {{code}}; LEC is informed',
       start: 'Start',
       end: 'End',
@@ -473,6 +477,10 @@ export const progressDetail = {
       rev: 'lần {{n}}',
     },
     plan: {
+      errUsageOrder: 'Ngày kết thúc sử dụng trước ngày bắt đầu.',
+      errUsagePast: 'Ngày bắt đầu sử dụng đã qua.',
+      errReplanOrder: 'Ngày kết thúc sau khi xếp lại trước ngày bắt đầu.',
+      errEtaEtd: 'ETA trước ETD.',
       updated: 'Đã cập nhật kế hoạch sử dụng của {{code}}; LEC đã được báo',
       start: 'Bắt đầu',
       end: 'Kết thúc',

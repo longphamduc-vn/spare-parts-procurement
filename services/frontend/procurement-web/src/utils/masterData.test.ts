@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { translator } from '../i18n/translate';
 import type { EmNoRecord } from '../types/equipment';
 import type { TeamConfig } from '../types/personnel';
 import {
@@ -212,5 +213,11 @@ describe('any process and equipment', () => {
     expect(matchingEquipment(recs, head, ['#202', '#201']).map((r) => r.emNo)).toEqual(['FABMTL22000009', 'FABMTL21000009']);
     expect(matchingEquipment(recs, head, ['#201', '#202'])[0].emNo).toBe('FABMTL21000009');
     expect(matchingEquipment(recs, {}, [])).toEqual([]);
+  });
+});
+
+describe('language of the problems', () => {
+  it('reports broken links in the translator language', () => {
+    expect(linkIssues({ processStep: 'OLD' }, master, translator('vi'))).toEqual(['Công đoạn OLD đã ngừng hoạt động']);
   });
 });

@@ -1,6 +1,7 @@
 import type { EmNoRecord } from '../types/equipment';
 import type { LineConfig, ProcessConfig } from '../types/masterData';
 import type { TeamConfig } from '../types/personnel';
+import { translator, type Translate } from '../i18n/translate';
 
 /**
  * Master data set up in Settings and how it links together:
@@ -115,37 +116,39 @@ export interface LinkScope {
 export type LinkField = 'team' | 'processStep' | 'lines';
 
 /** Ways a purchase line disagrees with the master data, with the field to fix. */
-export function linkProblems(scope: LinkScope, master: MasterData): { field: LinkField; message: string }[] {
+const EN = translator('en');
+
+export function linkProblems(scope: LinkScope, master: MasterData, t: Translate = EN): { field: LinkField; message: string }[] {
   const out: { field: LinkField; message: string }[] = [];
   const team = scope.team ? master.teams.find((t) => t.id === scope.team) : undefined;
-  if (scope.team && !team) out.push({ field: 'team', message: `Team ${scope.team} is not in Settings` });
-  else if (team && !team.active) out.push({ field: 'team', message: `${team.name} is inactive` });
+  if (scope.team && !team) out.push({ field: 'team', message: t('setupChecks.teamMissing', { team: scope.team }) });
+  else if (team && !team.active) out.push({ field: 'team', message: t('setupChecks.inactive', { name: team.name }) });
   // "Any process" is not checked against the process list or the lines' processes.
   const process = scope.processStep && !isAnyProcess(scope.processStep) ? scope.processStep : undefined;
   if (process) {
     const cfg = master.processes.find((p) => p.code === process);
-    if (!cfg) out.push({ field: 'processStep', message: `Process ${process} is not in Settings` });
-    else if (!cfg.active) out.push({ field: 'processStep', message: `Process ${process} is inactive` });
+    if (!cfg) out.push({ field: 'processStep', message: t('setupChecks.processMissing', { process }) });
+    else if (!cfg.active) out.push({ field: 'processStep', message: t('setupChecks.processInactive', { process }) });
     if (team && team.assignedProcesses.length && !team.assignedProcesses.includes(process)) {
-      out.push({ field: 'processStep', message: `${team.name} does not handle ${process}` });
+      out.push({ field: 'processStep', message: t('setupChecks.teamNoProcess', { team: team.name, process }) });
     }
   }
   for (const lineId of scope.lines ?? []) {
     const line = master.lines.find((l) => l.id === lineId);
     if (!line) {
-      out.push({ field: 'lines', message: `${lineId} is not in Settings` });
+      out.push({ field: 'lines', message: t('setupChecks.lineMissing', { line: lineId }) });
       continue;
     }
-    if (!line.active) out.push({ field: 'lines', message: `${lineId} is inactive` });
-    if (team && team.assignedLines.length && !team.assignedLines.includes(lineId)) out.push({ field: 'lines', message: `${lineId} is not a line of ${team.name}` });
-    if (process && !line.processes.includes(process)) out.push({ field: 'lines', message: `${lineId} does not run ${process}` });
+    if (!line.active) out.push({ field: 'lines', message: t('setupChecks.inactive', { name: lineId }) });
+    if (team && team.assignedLines.length && !team.assignedLines.includes(lineId)) out.push({ field: 'lines', message: t('setupChecks.notTeamLine', { line: lineId, team: team.name }) });
+    if (process && !line.processes.includes(process)) out.push({ field: 'lines', message: t('setupChecks.lineNoProcess', { line: lineId, process }) });
   }
   return out;
 }
 
 /** Messages of linkProblems. */
-export function linkIssues(scope: LinkScope, master: MasterData): string[] {
-  return linkProblems(scope, master).map((p) => p.message);
+export function linkIssues(scope: LinkScope, master: MasterData, t: Translate = EN): string[] {
+  return linkProblems(scope, master, t).map((p) => p.message);
 }
 
 export interface MasterUsage {
@@ -186,30 +189,30 @@ export interface IntegrityIssue {
 }
 
 /** Broken links between the master tables, e.g. a team pointing at a deleted line. */
-export function masterIntegrity(master: MasterData): IntegrityIssue[] {
+export function masterIntegrity(master: MasterData, t: Translate = EN): IntegrityIssue[] {
   const issues: IntegrityIssue[] = [];
   const processCodes = new Set(master.processes.map((p) => p.code));
   const lineById = new Map(master.lines.map((l) => [l.id, l]));
   for (const l of master.lines) {
     const unknown = l.processes.filter((c) => !processCodes.has(c));
-    if (unknown.length) issues.push({ area: 'LINE', ref: l.id, message: `${l.id} runs unknown process ${unknown.join(', ')}` });
+    if (unknown.length) issues.push({ area: 'LINE', ref: l.id, message: t('setupChecks.lineUnknownProcess', { line: l.id, list: unknown.join(', ') }) });
   }
-  for (const t of master.teams) {
-    const up = t.assignedProcesses.filter((c) => !processCodes.has(c));
-    if (up.length) issues.push({ area: 'TEAM', ref: t.id, message: `${t.name} handles unknown process ${up.join(', ')}` });
-    const ul = t.assignedLines.filter((id) => !lineById.has(id));
-    if (ul.length) issues.push({ area: 'TEAM', ref: t.id, message: `${t.name} has unknown line ${ul.join(', ')}` });
+  for (const tm of master.teams) {
+    const up = tm.assignedProcesses.filter((c) => !processCodes.has(c));
+    if (up.length) issues.push({ area: 'TEAM', ref: tm.id, message: t('setupChecks.teamUnknownProcess', { team: tm.name, list: up.join(', ') }) });
+    const ul = tm.assignedLines.filter((id) => !lineById.has(id));
+    if (ul.length) issues.push({ area: 'TEAM', ref: tm.id, message: t('setupChecks.teamUnknownLine', { team: tm.name, list: ul.join(', ') }) });
   }
   const seen = new Set<string>();
   for (const r of master.emNos) {
     const em = normalizeEmNo(r.emNo);
-    if (seen.has(em)) issues.push({ area: 'EM_NO', ref: em, message: `EM No ${em} is listed twice` });
+    if (seen.has(em)) issues.push({ area: 'EM_NO', ref: em, message: t('setupChecks.emTwice', { em }) });
     seen.add(em);
     const line = lineById.get(r.line);
-    if (!line) issues.push({ area: 'EM_NO', ref: em, message: `EM No ${em} is on unknown line ${r.line}` });
-    if (!processCodes.has(r.process)) issues.push({ area: 'EM_NO', ref: em, message: `EM No ${em} has unknown process ${r.process}` });
+    if (!line) issues.push({ area: 'EM_NO', ref: em, message: t('setupChecks.emUnknownLine', { em, line: r.line }) });
+    if (!processCodes.has(r.process)) issues.push({ area: 'EM_NO', ref: em, message: t('setupChecks.emUnknownProcess', { em, process: r.process }) });
     else if (line && !line.processes.includes(r.process)) {
-      issues.push({ area: 'EM_NO', ref: em, message: `EM No ${em}: ${r.line} does not run ${r.process}` });
+      issues.push({ area: 'EM_NO', ref: em, message: t('setupChecks.emLineNoProcess', { em, line: r.line, process: r.process }) });
     }
   }
   return issues;

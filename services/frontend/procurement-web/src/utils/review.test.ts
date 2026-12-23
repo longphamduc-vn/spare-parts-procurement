@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LecReviewerConfig } from '../types/personnel';
 import type { RequisitionItem } from '../types/requisition';
+import { translator } from '../i18n/translate';
 import { Actor, ReviewEnv, allowedActions, applyReview, editableFields, pickReviewer, reviewPosition, stageOf } from './review';
 
 const engineer: Actor = { employeeId: 'VH900001', name: 'Engineer', role: 'REQUESTOR' };
@@ -233,5 +234,15 @@ describe('changing the code until the PO request', () => {
     expect(allowedActions(req({ status: 'APPROVED', systemRequested: true }), engineer)).not.toContain('CHANGE_CODE');
     expect(allowedActions(req({ status: 'APPROVED', emsPrvNo: 'Q2611-0000001' }), lec)).not.toContain('CHANGE_CODE');
     expect(allowedActions(req({ status: 'ORDERED' }), engineer)).not.toContain('CHANGE_CODE');
+  });
+});
+
+describe('language', () => {
+  it('words refusals and the review position with the translator it is given', () => {
+    const vi = translator('vi');
+    expect(applyReview(req(), 'COMMENT', {}, lec, env(T0, { t: vi }))).toEqual({ ok: false, error: 'Hãy viết bình luận' });
+    expect(applyReview(req(), 'APPROVE', {}, engineer, env(T0, { t: vi }))).toEqual({ ok: false, error: 'Bạn không thể duyệt yêu cầu mua của chính mình' });
+    expect(reviewPosition(req(), vi)).toBe('Chờ LEC');
+    expect(reviewPosition(req({ status: 'UNDER_REVIEW' }), vi)).toBe('LEC duyệt');
   });
 });
