@@ -48,8 +48,10 @@ export function parseKeyword(raw: string): { include: string[]; exclude: string[
 }
 
 export interface InterlockBadge {
+  /** Also the badge's text key: `qcode.interlockBadge.<key>`. */
   key: string;
-  label: string;
+  /** Numbers the text shows (aging days, quantities). */
+  vars?: Record<string, number>;
   tone: 'danger' | 'warning' | 'blue' | 'purple' | 'success' | 'neutral';
   weight: number;
 }
@@ -60,15 +62,15 @@ export interface InterlockBadge {
  */
 export function activeInterlocks(item: NexacroItemInfo): InterlockBadge[] {
   const list: InterlockBadge[] = [];
-  if (item.interlock_stop_po) list.push({ key: 'stop', label: 'Stop PO', tone: 'danger', weight: 1000 });
-  if (item.interlock_disuse) list.push({ key: 'disuse', label: 'Disuse', tone: 'danger', weight: 900 });
-  if (hasNoPrice(item)) list.push({ key: 'price', label: 'No price', tone: 'warning', weight: 50 });
-  if (item.interlock_aging) list.push({ key: 'aging', label: `Aging ${item.aging_days}d`, tone: 'warning', weight: 40 });
-  if (item.interlock_transfer) list.push({ key: 'wh2', label: `WH2 ${item.transfer_qty}`, tone: 'blue', weight: 30 });
-  if (item.interlock_wait_repair) list.push({ key: 'repair', label: `Repair ${item.wait_repair_qty}`, tone: 'purple', weight: 20 });
-  if (item.interlock_qlty_mgt_target) list.push({ key: 'qlty', label: 'Quality mgt', tone: 'neutral', weight: 10 });
-  if (item.interlock_po_opt_target) list.push({ key: 'poopt', label: 'PO opt', tone: 'neutral', weight: 5 });
-  if (item.interlock_ci_flag) list.push({ key: 'ci', label: 'CI part', tone: 'success', weight: 1 });
+  if (item.interlock_stop_po) list.push({ key: 'stop', tone: 'danger', weight: 1000 });
+  if (item.interlock_disuse) list.push({ key: 'disuse', tone: 'danger', weight: 900 });
+  if (hasNoPrice(item)) list.push({ key: 'price', tone: 'warning', weight: 50 });
+  if (item.interlock_aging) list.push({ key: 'aging', vars: { days: item.aging_days }, tone: 'warning', weight: 40 });
+  if (item.interlock_transfer) list.push({ key: 'wh2', vars: { qty: item.transfer_qty }, tone: 'blue', weight: 30 });
+  if (item.interlock_wait_repair) list.push({ key: 'repair', vars: { qty: item.wait_repair_qty }, tone: 'purple', weight: 20 });
+  if (item.interlock_qlty_mgt_target) list.push({ key: 'qlty', tone: 'neutral', weight: 10 });
+  if (item.interlock_po_opt_target) list.push({ key: 'poopt', tone: 'neutral', weight: 5 });
+  if (item.interlock_ci_flag) list.push({ key: 'ci', tone: 'success', weight: 1 });
   return list;
 }
 

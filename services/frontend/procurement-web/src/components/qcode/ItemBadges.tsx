@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Repeat, ArrowLeftRight, FileText } from 'lucide-react';
 import { Badge } from '../common/Badge';
+import { useLanguage } from '../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import type { RequisitionItem } from '../../types/requisition';
 import type { ReplenishmentRule, SubstituteGroup } from '../../types/replenishment';
@@ -37,13 +38,14 @@ const Clickable: React.FC<{ onClick?: () => void; label: string; children: React
 
 /** The two most severe interlocks, with the rest folded into "+N" (hover lists all). Click one to see its detail. */
 export const InterlockBadges: React.FC<{ item: NexacroItemInfo; max?: number; onSelect?: (target: DetailTarget) => void }> = ({ item, max = 2, onSelect }) => {
-  const list = activeInterlocks(item);
+  const { t } = useLanguage();
+  const list = activeInterlocks(item).map((b) => ({ ...b, label: t(`qcode.interlockBadge.${b.key}`, b.vars) }));
   const open = (anchor?: string) => (onSelect ? () => onSelect({ tab: 'interlocks', anchor }) : undefined);
   if (list.length === 0) {
     return (
-      <Clickable onClick={open()} label={`Interlocks of ${item.item_code}: all clear`}>
+      <Clickable onClick={open()} label={t('qcode.interlockBadge.allClear', { code: item.item_code })}>
         <span className="text-[10px] text-emerald-700 font-medium inline-flex items-center gap-1 dark:text-emerald-400">
-          <CheckCircle2 className="w-3 h-3" /> Cleared
+          <CheckCircle2 className="w-3 h-3" /> {t('qcode.interlockBadge.cleared')}
         </span>
       </Clickable>
     );
@@ -53,14 +55,14 @@ export const InterlockBadges: React.FC<{ item: NexacroItemInfo; max?: number; on
   return (
     <div className="flex flex-wrap gap-1 items-center" title={onSelect ? undefined : list.map((b) => b.label).join(' • ')}>
       {shown.map((b) => (
-        <Clickable key={b.key} onClick={open(b.key)} label={`Show ${b.label} details`}>
+        <Clickable key={b.key} onClick={open(b.key)} label={t('qcode.interlockBadge.show', { label: b.label })}>
           <Badge variant={b.tone} size="sm">
             {b.label}
           </Badge>
         </Clickable>
       ))}
       {hidden > 0 && (
-        <Clickable onClick={open()} label={`Show all ${list.length} interlocks: ${list.map((b) => b.label).join(', ')}`}>
+        <Clickable onClick={open()} label={t('qcode.interlockBadge.showAll', { n: list.length, labels: list.map((b) => b.label).join(', ') })}>
           <span className="text-[10px] font-bold text-slate-500 px-0.5 dark:text-slate-400" title={list.map((b) => b.label).join(' • ')}>
             +{hidden}
           </span>
