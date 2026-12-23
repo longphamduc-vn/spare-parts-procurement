@@ -1,0 +1,35 @@
+#!/bin/sh
+# Lint and clean-code limits on what is being committed (the index, not the working tree): only a new
+# violation stops the commit. No tests, no type check: npm run check:changed / check_py_changed.py do those.
+# Turned on by run.ps1 / run.sh setup (git config core.hooksPath .githooks).
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+case "$GIT_INDEX_FILE" in
+  '' | /* | [A-Za-z]:*) ;;
+  *) GIT_INDEX_FILE="$root/$GIT_INDEX_FILE"; export GIT_INDEX_FILE ;;
+esac
+staged=$(git diff --cached --name-only --diff-filter=d)
+status=0
+
+if echo "$staged" | grep -Eq '^services/frontend/procurement-web/src/.*\.tsx?$'; then
+  if [ -d services/frontend/procurement-web/node_modules/eslint ]; then
+    (cd services/frontend/procurement-web && node scripts/check-changed.mjs --staged) || status=1
+  else
+    echo "pre-commit: procurement-web is not installed, lint skipped (run setup)."
+  fi
+fi
+
+if echo "$staged" | grep -Eq '^services/backend/.*\.py$'; then
+  py=
+  for p in services/backend/procurement-api/.venv/Scripts/python.exe services/backend/procurement-api/.venv/bin/python; do
+    [ -x "$p" ] && py=$p
+  done
+  if [ -n "$py" ]; then
+    "$py" scripts/check_py_changed.py --staged || status=1
+  else
+    echo "pre-commit: the backends are not installed, ruff skipped (run setup)."
+  fi
+fi
+
+[ $status -eq 0 ] || echo "pre-commit: fix the new violations above, or allow one with a disable comment that says why."
+exit $status

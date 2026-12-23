@@ -292,6 +292,8 @@ function Invoke-Setup {
     Write-Host "  [OK] Node.js $(& node.exe -v), npm $(& npm.cmd -v)" -ForegroundColor Green
 
     Write-Host "[2/4] Configuration" -ForegroundColor Yellow
+    # Commits are checked by .githooks/pre-commit. A copy without git (zip) has nothing to configure.
+    if (Test-Path ".git") { git.exe config core.hooksPath .githooks }
     if (-not (Test-Path ".env")) {
         Copy-Item ".env.example" ".env"
         Write-Host "  [OK] .env created from .env.example" -ForegroundColor Green

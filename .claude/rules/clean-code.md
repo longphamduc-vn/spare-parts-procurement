@@ -44,9 +44,16 @@ bigger, and split it when it is the task (see CLAUDE.md "Working rules").
 - Counts of violations only go down: a change never adds one to a file it touches.
 
 ## How to check the files you changed
-- procurement-web: `npm run check:changed` compares these limits with the base version of each
-  changed file and fails only on a new violation.
+- procurement-web: `npm run check:changed` compares these limits and the local rules
+  (`scripts/lint-rules.mjs`: hard-coded text, status compared in a component, copied header team, hand-made
+  table or dialog, browser storage…) with the base version of each changed file and fails only on a new violation.
+- Every commit runs the same on its own content (`.githooks/pre-commit`, a few seconds, no tests). Never skip
+  it with `--no-verify`; a justified exception is `// eslint-disable-next-line local/<rule> -- <reason>` or
+  `# noqa: BLE001 - <reason>`.
+- A mistake that comes back and has a fixed shape in the code becomes a rule there, with a case in
+  `lint-rules.test.mjs`, instead of one more line in these files.
 - Backend (in the service's venv):
-  `ruff check --select C901,PLR0913,PLR0915 <files>` (complexity, >5 args, >50 statements).
+  `ruff check --select C901,PLR0913,PLR0915,BLE001,S110,S112 <files>` (complexity, >5 args, >50
+  statements, errors caught too widely or dropped).
 - Other frontend apps: the same three eslint rules by hand (`--rule` max-lines-per-function 50,
   max-params 5, max-lines 600) on the changed files.

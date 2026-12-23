@@ -204,6 +204,8 @@ do_setup() {
   ok "Node.js $(node -v), npm $(npm -v)"
 
   echo -e "${BLUE}[2/4] Configuration${NC}"
+  # Commits are checked by .githooks/pre-commit. A copy without git (zip) has nothing to configure.
+  if [[ -e .git ]]; then git config core.hooksPath .githooks; fi
   if [[ -f .env ]]; then ok ".env exists"; else cp .env.example .env; ok ".env created from .env.example"; fi
   mkdir -p logs
 

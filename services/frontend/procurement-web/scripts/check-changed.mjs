@@ -6,18 +6,21 @@
 //   npm run check:changed -- --base HEAD~2    changed since another commit
 //   npm run check:changed -- --full           then the whole test suite and the build (before a commit)
 //   npm run check:changed -- --rules          rules only: no related tests, just the i18n/conventions guards
+//   npm run check:changed -- --staged         eslint and the limits on what is being committed (.githooks/pre-commit)
 //
-// Steps: eslint (warnings too), clean-code limits compared with the base version (only a new
-// violation fails), tsc (incremental; errors in other files are listed but do not fail), the tests
+// Steps: eslint (warnings too), clean-code limits and lint-rules.mjs compared with the base version
+// (only a new violation fails), tsc (incremental; errors in other files are listed but do not fail), the tests
 // related to the files plus the i18n and conventions guards.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { ESLint } from 'eslint';
+import { RATCHET_RULES, localPlugin } from './lint-rules.mjs';
 
 const APP = resolve(import.meta.dirname, '..');
 const GUARDS = ['src/i18n/translations.test.ts', 'src/test/conventions.test.ts'];
 const LIMITS = {
+  ...RATCHET_RULES,
   'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
   'max-params': ['warn', 5],
   'max-lines': ['warn', { max: 600, skipBlankLines: true, skipComments: true }],
@@ -29,6 +32,7 @@ const MAX_LINES = 60;
 const args = process.argv.slice(2);
 const full = args.includes('--full');
 const rulesOnly = args.includes('--rules');
+const staged = args.includes('--staged');
 const baseAt = args.indexOf('--base');
 const base = baseAt >= 0 ? args[baseAt + 1] : 'HEAD';
 const named = args.filter((a, i) => !a.startsWith('--') && (baseAt < 0 || i !== baseAt + 1));
@@ -51,9 +55,13 @@ const expand = (p) => {
 function changedFiles() {
   const list = named.length
     ? named.map(appPath).flatMap(expand)
+    : staged ? git('diff', '--cached', '--name-only', '--diff-filter=d', '--relative').split('\n')
     : [...git('diff', '--name-only', '--relative', base).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')];
-  return [...new Set(list.filter((f) => /^src\/.*\.(ts|tsx)$/.test(f) && existsSync(resolve(APP, f))))].sort();
+  return [...new Set(list.filter((f) => /^src\/.*\.(ts|tsx)$/.test(f) && (staged || existsSync(resolve(APP, f)))))].sort();
 }
+
+// The working tree may hold another session's edits: a commit is judged by what the index holds.
+const textOf = (f) => (staged ? git('show', `:./${f}`) : readFileSync(resolve(APP, f), 'utf8'));
 
 const results = [];
 const report = (name, ok, detail = '') => {
@@ -64,7 +72,7 @@ const report = (name, ok, detail = '') => {
 
 async function lint(files) {
   const eslint = new ESLint({ cwd: APP });
-  const res = await eslint.lintFiles(files);
+  const res = (await Promise.all(files.map((f) => eslint.lintText(textOf(f), { filePath: resolve(APP, f) })))).flat();
   const errors = res.reduce((n, r) => n + r.errorCount, 0);
   const text = (await eslint.loadFormatter('stylish')).format(res);
   report(`eslint (${files.length} files)`, errors === 0, text.trim() ? head(text) : '');
@@ -87,18 +95,22 @@ function baseText(f) {
 
 /** Counts of each limit's violations per file, now and at the base: only a count that grows fails. */
 async function cleanCode(files) {
+  const tseslint = await import('typescript-eslint');
   const eslint = new ESLint({ cwd: APP, overrideConfigFile: true, overrideConfig: [
-    { files: ['**/*.{ts,tsx}'], languageOptions: { parser: (await import('typescript-eslint')).parser, parserOptions: { ecmaFeatures: { jsx: true } } }, rules: LIMITS },
+    { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+      plugins: { local: localPlugin, '@typescript-eslint': tseslint.plugin }, rules: LIMITS },
+    // Tests may use fixture ids, texts and statuses.
+    { files: ['**/*.test.{ts,tsx}', 'src/test/**'], rules: Object.fromEntries(Object.keys(RATCHET_RULES).map((r) => [r, 'off'])) },
   ] });
   const count = async (text, filePath) => {
     const [r] = await eslint.lintText(text, { filePath: resolve(APP, filePath) });
     const by = {};
-    for (const m of r.messages) if (m.ruleId) by[m.ruleId] = [...(by[m.ruleId] ?? []), `${m.line}: ${m.message}`];
+    for (const m of r.messages) if (m.ruleId in LIMITS) by[m.ruleId] = [...(by[m.ruleId] ?? []), `${m.line}: ${m.message}`];
     return by;
   };
   const grown = [];
   for (const f of files) {
-    const now = await count(readFileSync(resolve(APP, f), 'utf8'), f);
+    const now = await count(textOf(f), f);
     let before = {};
     try {
       before = await count(baseText(f), f);
@@ -109,7 +121,7 @@ async function cleanCode(files) {
       if (msgs.length > (before[rule]?.length ?? 0)) grown.push(`${f}  ${rule}: ${msgs.length} (was ${before[rule]?.length ?? 0})\n  ${msgs.join('\n  ')}`);
     }
   }
-  report('clean-code limits (no new violation)', grown.length === 0, grown.join('\n'));
+  report('clean-code limits and local rules (no new violation)', grown.length === 0, grown.join('\n'));
 }
 
 function typecheck(files) {
@@ -131,15 +143,15 @@ function vitest(name, a) {
 
 const files = changedFiles();
 if (!files.length) {
-  console.log(`No changed .ts/.tsx files under src/ since ${base}.`);
+  if (!staged) console.log(`No changed .ts/.tsx files under src/ since ${base}.`);
   process.exit(0);
 }
 console.log(`${files.length} file(s): ${files.join(' ')}\n`);
 await lint(files);
 await cleanCode(files);
-typecheck(files);
+if (!staged) typecheck(files);
 if (rulesOnly) vitest('guards', ['run', ...GUARDS]);
-else vitest('related tests + guards', ['related', '--run', ...files, ...GUARDS]);
+else if (!staged) vitest('related tests + guards', ['related', '--run', ...files, ...GUARDS]);
 if (full) {
   vitest('all tests', ['run']);
   const b = npx(['vite', 'build']);

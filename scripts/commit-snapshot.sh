@@ -52,7 +52,8 @@ git read-tree "$start"
 for p in "${paths[@]}"; do
   src="${from[$p]:-$p}"
   if [ -e "$src" ]; then
-    mode=$(git ls-tree HEAD -- "$p" | cut -d' ' -f1)   # keep an executable bit; new files 100644
+    mode=$(git ls-tree HEAD -- "$p" | cut -d' ' -f1)   # keep an executable bit; new files 100644, scripts 100755
+    [ -n "$mode" ] || [ "$(head -c 2 "$src")" != '#!' ] || mode=100755
     git update-index --add --cacheinfo "${mode:-100644},$(git hash-object -w "$src"),$p"
   else
     git update-index --force-remove "$p"   # deleted in the working tree

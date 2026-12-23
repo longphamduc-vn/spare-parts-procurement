@@ -5,6 +5,7 @@
     python scripts/check_py_changed.py --base HEAD~2    changed since another commit
     python scripts/check_py_changed.py --full           all tests of each touched service
     python scripts/check_py_changed.py --rules          rules only: no tests
+    python scripts/check_py_changed.py --staged         ruff and the limits on what is being committed (.githooks/pre-commit)
 
 Per service (its own .venv): ruff, the clean-code limits against the base version (only a new
 violation fails), mypy when configured (errors in other files are listed, not failing), the tests
@@ -23,9 +24,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "services" / "backend"
-LIMITS = "C901,PLR0913,PLR0915"
+#: Size limits, then errors caught too widely (BLE001) or dropped without a trace (S110, S112).
+LIMITS = "C901,PLR0913,PLR0915,BLE001,S110,S112"
 #: --rules: ruff, limits, mypy and openapi only; no tests.
 RULES_ONLY = False
+#: --staged: judge the index, not the working tree (it may hold another session's edits).
+STAGED = False
 MAX_LINES = 40
 results: list[bool] = []
 
@@ -48,6 +52,9 @@ def report(name: str, ok: bool, detail: str = "") -> None:
 
 
 def changed(base: str, named: list[str]) -> list[Path]:
+    if STAGED:
+        listed = git("diff", "--cached", "--name-only", "--diff-filter=d").splitlines()
+        return sorted(p for p in (ROOT / name for name in listed) if p.suffix == ".py" and BACKEND in p.parents)
     if named:
         paths = [Path(p).resolve() for p in named]
     else:
@@ -63,6 +70,20 @@ def python_of(service: Path) -> str:
     return sys.executable
 
 
+def text_of(path: Path) -> str:
+    return git("show", f":{path.relative_to(ROOT).as_posix()}") if STAGED else path.read_text(encoding="utf-8")
+
+
+def ruff_errors(py: str, service: Path, files: list[Path]) -> str:
+    """Findings of the service's own ruff configuration, empty when clean."""
+    rels = [f.relative_to(service).as_posix() for f in files]
+    if not STAGED:
+        out = run([py, "-m", "ruff", "check", *rels], service)
+        return out.stdout + out.stderr if out.returncode else ""
+    runs = [run([py, "-m", "ruff", "check", "--stdin-filename", rel, "-"], service, text_of(f)) for f, rel in zip(files, rels, strict=True)]
+    return "".join(r.stdout + r.stderr for r in runs if r.returncode)
+
+
 def limit_counts(py: str, service: Path, text: str, rel: str) -> Counter[str]:
     out = run([py, "-m", "ruff", "check", "--select", LIMITS, "--output-format", "json", "--stdin-filename", rel, "-"], service, text)
     return Counter(m["code"] for m in json.loads(out.stdout or "[]"))
@@ -73,18 +94,20 @@ def check_service(service: Path, files: list[Path], base: str, full: bool) -> No
     rels = [f.relative_to(service).as_posix() for f in files]
     print(f"\n{service.name}: {' '.join(rels)}")
 
-    lint = run([py, "-m", "ruff", "check", *rels], service)
-    report("ruff", lint.returncode == 0, "" if lint.returncode == 0 else lint.stdout)
+    lint = ruff_errors(py, service, files)
+    report("ruff", not lint, lint)
 
     grown = []
     for f, rel in zip(files, rels, strict=True):
-        now = limit_counts(py, service, f.read_text(encoding="utf-8"), rel)
+        now = limit_counts(py, service, text_of(f), rel)
         repo_path = f.relative_to(ROOT).as_posix()
         shown = run(["git", "show", f"{base}:{repo_path}"], ROOT)
         before = limit_counts(py, service, shown.stdout, rel) if shown.returncode == 0 else Counter()
         grown += [f"{rel}  {code}: {n} (was {before[code]})" for code, n in now.items() if n > before[code]]
     report("clean-code limits (no new violation)", not grown, "\n".join(grown))
 
+    if STAGED:
+        return
     if "[tool.mypy]" in (service / "pyproject.toml").read_text(encoding="utf-8"):
         out = run([py, "-m", "mypy"], service)
         errors = [line for line in out.stdout.splitlines() if ": error:" in line]
@@ -127,13 +150,15 @@ def related_tests(service: Path, files: list[Path], full: bool) -> list[str] | N
 def main() -> int:
     args = sys.argv[1:]
     full = "--full" in args
-    global RULES_ONLY
+    global RULES_ONLY, STAGED
+    STAGED = "--staged" in args
     RULES_ONLY = "--rules" in args
     base = args[args.index("--base") + 1] if "--base" in args else "HEAD"
     named = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--base")]
     files = changed(base, named)
     if not files:
-        print(f"No changed .py files under services/backend since {base}.")
+        if not STAGED:
+            print(f"No changed .py files under services/backend since {base}.")
         return 0
     by_service: dict[Path, list[Path]] = {}
     for f in files:
