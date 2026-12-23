@@ -106,7 +106,7 @@ describe('quote mail table', () => {
   it('sends the purchasers\' columns, in their order, when the template saved none', () => {
     const tpl = templateFor({ QUOTE: { subject: 's', body: '<p>{items}</p>' } }, 'QUOTE');
     const mail = listMail(tpl, [{ ...grp('QC-S0001', [quoteReq]), title: 'Conveyor Roller ** NV-01' }], mai, 'Lec');
-    const heads = [...mail.html.matchAll(/<th[^>]*>(.*?)<\/th>/g)].map((m) => m[1]);
+    const heads = [...mail.html.matchAll(/<th(?:\s[^>]*)?>(.*?)<\/th>/g)].map((m) => m[1]);
     expect(heads[0]).toBe('Request date');
     expect(heads[heads.length - 1]).toBe('The person who submitted the drawings');
     expect(heads).toHaveLength(13);

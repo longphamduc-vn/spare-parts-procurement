@@ -13,16 +13,20 @@ const base = { shown: 3, total: 5, loading: false, selectedCount: 0, refreshDisa
 describe('QCodeLookupToolbar', () => {
   afterEach(cleanup);
 
-  it('offers Export as a secondary button, disabled with a reason when nothing is shown', () => {
+  it('offers the export in the Spreadsheet menu, disabled with a reason when nothing is shown', () => {
     const onExport = vi.fn();
     render(<QCodeLookupToolbar {...base} onExport={onExport} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    // The guide step points at this menu.
+    expect(document.querySelector('[data-tour="qcode-export-csv"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Spreadsheet' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Export \(\.xlsx\)/ }));
     expect(onExport).toHaveBeenCalled();
     cleanup();
     render(<QCodeLookupToolbar {...base} shown={0} />);
-    const button = screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
-    expect(button.title).toBe('No rows to export');
+    fireEvent.click(screen.getByRole('button', { name: 'Spreadsheet' }));
+    const item = screen.getByRole('menuitem', { name: /Export \(\.xlsx\)/ }) as HTMLButtonElement;
+    expect(item.disabled).toBe(true);
+    expect(item.title).toBe('No rows to export');
   });
 
   it('refreshes from EMS as a secondary button, with the selected count when rows are selected', () => {
@@ -30,7 +34,7 @@ describe('QCodeLookupToolbar', () => {
     render(<QCodeLookupToolbar {...base} ems={idle} onRefresh={onRefresh} />);
     const button = screen.getByRole('button', { name: 'Refresh from EMS' });
     expect(button.className).not.toContain('bg-blue-600');
-    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Export', 'Refresh from EMS']);
+    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Spreadsheet', 'Refresh from EMS']);
     fireEvent.click(button);
     expect(onRefresh).toHaveBeenCalled();
     cleanup();

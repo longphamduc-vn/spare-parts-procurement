@@ -17,7 +17,13 @@ export interface MenuItem {
  * import), so a toolbar keeps few buttons with their full names. Closes on a pick, a click outside
  * or Escape.
  */
-export const MenuButton: React.FC<{ label: string; icon?: React.ReactNode; items: readonly MenuItem[] }> = ({ label, icon, items }) => {
+export const MenuButton: React.FC<{
+  label: string;
+  icon?: React.ReactNode;
+  items: readonly MenuItem[];
+  /** Target of a guide step (`data-tour`). */
+  tour?: string;
+}> = ({ label, icon, items, tour }) => {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,7 +42,7 @@ export const MenuButton: React.FC<{ label: string; icon?: React.ReactNode; items
     };
   }, [open]);
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative" data-tour={tour}>
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${buttonClass.secondary} whitespace-nowrap`}>
         {icon} {label} <ChevronDown className="w-3.5 h-3.5" />
       </button>

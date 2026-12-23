@@ -97,7 +97,7 @@ export const QCodeLookupToolbar: React.FC<{
               Last synced {syncedText}
             </span>
           )}
-          <MenuButton label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={exportItems} />
+          <MenuButton tour="qcode-export-csv" label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={exportItems} />
           {ems && <RefreshPricesButton ems={ems} selectedCount={selectedCount} disabled={refreshDisabled} onRefresh={onRefresh} />}
         </>
       }

@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, List, Search, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { FindInput } from '../../common/FindInput';
 import { Panel } from '../../common/Panel';
+import { Tabs } from '../../common/Tabs';
 import { parseCodeList } from '../../../utils/qcodeFilters';
 import type { CatalogItem } from '../../../services/itemsApi';
 import type { CodeList } from './useQCodeLookup';
@@ -98,27 +99,8 @@ export const QCodeSearchBox: React.FC<{
   return (
     <Panel className="px-3 py-2 text-xs space-y-2">
       <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        <div
-          className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 shrink-0 self-start lg:self-auto"
-          role="tablist"
-          aria-orientation="horizontal"
-        >
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.id}
-              onClick={() => handleModeChange(m.id)}
-              className={`px-2.5 h-7 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
-                mode === m.id
-                  ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div className="shrink-0 self-start lg:self-auto">
+          <Tabs variant="segmented" tabs={modes} active={mode} onChange={handleModeChange} ariaLabel={t('qcode.searchMode')} />
         </div>
 
         <div className="flex-1 min-w-0 lg:min-w-[360px]" data-tour="qcode-tab-batch">
@@ -157,7 +139,7 @@ export const QCodeSearchBox: React.FC<{
                       onClick={list.clear}
                       title={t('qcode.clearList')}
                       aria-label={t('qcode.clearList')}
-                      className="p-1 rounded text-slate-400 hover:text-rose-600"
+                      className="p-1 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

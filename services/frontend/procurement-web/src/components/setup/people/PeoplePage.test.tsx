@@ -51,7 +51,6 @@ vi.mock('../../../context/MasterDataContext', () => ({
 }));
 
 const grid = () => screen.getByRole('table', { name: 'People' });
-const rowOf = (name: string) => within(grid()).getByText(name).closest('tr')!;
 
 describe('PeoplePage', () => {
   beforeEach(() => {

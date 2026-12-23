@@ -67,8 +67,9 @@ function showAllRequests(onlyMine: HTMLElement): void {
 async function pasteCodes(codes: string[]): Promise<void> {
   const box = await screen.findByLabelText('Q-Code list', {}, { timeout: 5000 });
   expect((box as HTMLTextAreaElement).value).toBe(''); // no built-in sample codes
-  fireEvent.change(box, { target: { value: codes.join('\n') } });
-  fireEvent.click(screen.getByRole('button', { name: /^Search \(\d+\)$/ }));
+  // The one-line box takes a pasted column of codes; Enter searches.
+  fireEvent.paste(box, { clipboardData: { getData: () => codes.join('\n') } });
+  fireEvent.keyDown(box, { key: 'Enter' });
 }
 
 describe('purchase registration flow', () => {
@@ -175,6 +176,17 @@ describe('purchase registration flow', () => {
     fireEvent.click(screen.getAllByLabelText('Remove QCAD08935')[1]);
     await waitFor(() => expect(JSON.parse(localStorage.getItem('ops_procurement_purchase_prep_v2') ?? '[]')).toHaveLength(2));
     expect(screen.queryByText('Another line in prep has the same code, team and process')).toBeNull();
+
+    // Neither code has a price, so each line also says why it is bought new and what LEC quotes from.
+    fireEvent.click(screen.getAllByText('QCAD08935')[0].closest('tr')!); // collapse
+    for (const code of ['QCAD08935', 'QCAC36897']) {
+      fireEvent.click(screen.getAllByText(code)[0].closest('tr')!);
+      fireEvent.click(await screen.findByRole('button', { name: 'No stock' }));
+      fireEvent.click(within(screen.getByRole('group', { name: 'Chemical' })).getByRole('button', { name: 'No' }));
+      fireEvent.change(screen.getByLabelText(/^Standard item or special spec/), { target: { value: 'STANDARD' } });
+      fireEvent.change(screen.getByLabelText(/^Vietnamese name, use, material/), { target: { value: 'Linh kiện thay thế, thép' } });
+      fireEvent.click(screen.getAllByText(code)[0].closest('tr')!); // collapse
+    }
 
     // Submit both lines and confirm.
     const create = screen.getByRole('button', { name: /^Create \d+ requisition/ });

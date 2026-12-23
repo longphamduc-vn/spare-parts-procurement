@@ -176,7 +176,7 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
               }`}
             >
               <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <ArrowRight className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <ArrowRight className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 ONE_WAY
               </div>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">

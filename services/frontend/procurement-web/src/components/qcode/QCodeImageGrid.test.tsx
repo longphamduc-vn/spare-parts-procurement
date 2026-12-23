@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { LanguageProvider } from '../../context/LanguageContext';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { itemsApi } from '../../services/itemsApi';
-import { QCodeImageGrid, fullUrlOf } from './QCodeImageGrid';
+import { QCodeImageGrid } from './QCodeImageGrid';
 
 const item = (code: string, o: Partial<NexacroItemInfo> = {}) =>
   ({
@@ -13,6 +13,7 @@ const item = (code: string, o: Partial<NexacroItemInfo> = {}) =>
     maker: 'SAMPLE MAKER',
     uom: 'EA',
     unit_price_sp: 12.5,
+    unit_price_status_code: 'UP001',
     available_qty: 3,
     lead_time_days: 30,
     ...o,
@@ -42,7 +43,7 @@ describe('QCodeImageGrid', () => {
           onOpen={() => undefined} onPreview={onPreview} onThumb={onThumb} token="t" />
       </LanguageProvider>,
     );
-    expect(screen.getByAltText('Drawing QA1').getAttribute('src')).toMatch(new RegExp(`${fullUrlOf(thumb).replace(/[.?]/g, '\\$&')}$`));
+    expect(screen.getByAltText('Drawing QA1').getAttribute('src')).toMatch(new RegExp(`${thumb.replace(/[.?]/g, '\\$&')}$`)); // the card shows the small copy
     expect(screen.getAllByText('Pneumatic Cylinder')).toHaveLength(2);
     expect(screen.getAllByText('12.50 USD')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Look up FDM' }));

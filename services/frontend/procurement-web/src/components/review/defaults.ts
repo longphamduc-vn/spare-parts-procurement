@@ -51,14 +51,14 @@ export const DEFAULT_REVIEW_ITEMS: ReviewItem[] = [
   {
     id: 'guide-1c-qcode-export',
     route: '/qcode-lookup',
-    title: '1c. Xuất danh sách kết quả ra CSV (Export CSV)',
+    title: '1c. Xuất danh sách kết quả ra Excel (Spreadsheet)',
     comment: [
-      '• Mục đích: Tải toàn bộ danh sách kết quả đang lọc (gồm mã Q-Code, mô tả, giá PO, giá tham khảo, MOQ, tồn kho, kết luận mua) ra file CSV để báo cáo hoặc đối chiếu.',
+      '• Mục đích: Tải toàn bộ danh sách kết quả đang lọc (gồm mã Q-Code, mô tả, giá PO, giá tham khảo, MOQ, tồn kho, kết luận mua) ra file Excel (.xlsx), có thể kèm ảnh bản vẽ, để báo cáo hoặc đối chiếu.',
     ].join('\n'),
     category: 'GUIDE',
     status: 'APPROVED',
     selector: '[data-tour="qcode-export-csv"]',
-    elementLabel: 'Nút Export CSV',
+    elementLabel: 'Menu Spreadsheet',
     author: 'System Guide',
     role: 'ADMIN',
     createdAt: NOW,

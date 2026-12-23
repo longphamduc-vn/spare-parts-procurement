@@ -7,6 +7,7 @@ const procurement = {
   currentProcess: '*', setCurrentProcess: () => undefined, currentUser: { employeeId: 'EMP-S001', name: 'Admin' },
   teamsList: [] as { id: string; name: string; active: boolean }[],
   setActiveView: () => undefined, leadWide: false, setLeadWide: () => undefined,
+  personnelList: [] as { employeeId: string; name: string }[], actingAs: null, actAsRequestor: () => undefined,
 };
 const masterData = { processes: [] as { code: string; name: string; active: boolean }[] };
 const getToken = () => 'token';
