@@ -30,7 +30,7 @@ No hex colours in class names or code (`bg-[#338ced]`): use the palette below.
 The page is `bg-slate-100`: words placed straight on it (tabs, toolbars, legends) use
 `text-slate-600`, since `slate-500` and `rose-600` fall under 4.5:1 there.
 `text-slate-400` (2.6:1 on white) is only for icons, placeholders and disabled controls, never for
-words. Never `text-amber-500/600` or `text-emerald-600` as text. White text on green: `bg-emerald-700`.
+words. Never `text-amber-500/600` or `text-emerald-600` as text, icons included (the conventions guard counts both). White text on green: `bg-emerald-700`.
 
 ### Requisition status
 One map for every screen: `utils/requisitionStatus.ts` (`STATUS_BADGE_VARIANT`, labels `status.*`).
