@@ -1,10 +1,11 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Download, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, RotateCcw, Sparkles } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import type { SubstituteAnswer, SubstituteCandidate } from '../../../services/assistantApi';
 import { Drawer, buttonClass } from '../../common/Drawer';
 import { useToast } from '../../common/Toast';
 import { candidateKey, downloadSubstituteExcel, needsRegistering, type SubstitutePart } from './substituteExcel';
+import { DoneSummary, ProgressSummary, StatusChip } from './SubstituteProgress';
 import { useSubstituteSearch, type SubstituteCard } from './useSubstituteSearch';
 
 const muted = 'text-[11px] text-slate-500 dark:text-slate-400';
@@ -97,8 +98,16 @@ const CardError: React.FC<{ errorKey?: string; onRetry: () => void }> = ({ error
 };
 
 /** One selected code: the AI's models as they come, or why there are none. */
-const Card: React.FC<{ card: SubstituteCard; picked: Set<string>; onToggle: (key: string) => void; onRetry: () => void; onShowCodes: (codes: string[]) => void }> = ({
+const Card: React.FC<{
+  card: SubstituteCard;
+  place: number;
+  picked: Set<string>;
+  onToggle: (key: string) => void;
+  onRetry: () => void;
+  onShowCodes: (codes: string[]) => void;
+}> = ({
   card,
+  place,
   picked,
   onToggle,
   onRetry,
@@ -109,19 +118,17 @@ const Card: React.FC<{ card: SubstituteCard; picked: Set<string>; onToggle: (key
   return (
     <section className="rounded-xl bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1.5">
       <header>
-        <div className="font-mono font-bold text-slate-900 dark:text-slate-100">{part.item_code}</div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{part.item_code}</span>
+          <StatusChip card={card} place={place} />
+        </div>
         <div className={`${muted} truncate`} title={part.description}>{part.description}</div>
         <div className={muted}>{part.model ? t('substituteAi.original', { model: part.model, maker: part.maker || '—' }) : t('substituteAi.noModel')}</div>
       </header>
-      {status === 'waiting' && <p className={muted}>{t('substituteAi.waiting')}</p>}
-      {status === 'busy' && (
-        <p className={`${muted} inline-flex items-center gap-1.5`}>
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('substituteAi.busy')}
-        </p>
-      )}
       {status === 'error' && <CardError errorKey={errorKey} onRetry={onRetry} />}
       {answer && (
         <>
+          {answer.candidates.length > 0 && <DoneSummary answer={answer} />}
           <Trust answer={answer} />
           {answer.candidates.length === 0 ? (
             <p className={muted}>{t('substituteAi.none')}</p>
@@ -144,6 +151,10 @@ const Card: React.FC<{ card: SubstituteCard; picked: Set<string>; onToggle: (key
     </section>
   );
 };
+
+/** A waiting card's place in line (1 = next). */
+const waitingPlace = (cards: readonly SubstituteCard[], card: SubstituteCard) =>
+  cards.filter((c) => c.status === 'waiting').indexOf(card) + 1;
 
 /** Substitute models by AI for the selected codes, each searched in EMS; the rest go to Excel. */
 export const SubstituteAiDrawer: React.FC<Props> = ({ parts, onClose, onShowCodes }) => {
@@ -179,11 +190,15 @@ export const SubstituteAiDrawer: React.FC<Props> = ({ parts, onClose, onShowCode
       subtitle={t('substituteAi.subtitle')}
       footer={footer}
     >
+      <div className="sticky -top-4 z-10 -mx-5 -mt-4 mb-3 px-5 pt-4 pb-2 bg-surface dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800">
+        <ProgressSummary cards={cards} />
+      </div>
       <div className="space-y-3">
         {cards.map((card) => (
           <Card
             key={card.part.item_code}
             card={card}
+            place={waitingPlace(cards, card)}
             picked={picked}
             onToggle={toggle}
             onRetry={() => retry(card.part)}

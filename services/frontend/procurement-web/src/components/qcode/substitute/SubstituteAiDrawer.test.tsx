@@ -58,6 +58,11 @@ describe('SubstituteAiDrawer', () => {
     expect(api.substituteModels).toHaveBeenNthCalledWith(1, 'token', parts[0], expect.any(AbortSignal));
     expect(screen.getByText('No model: suggested from the description only')).toBeTruthy();
     expect(screen.getByText('AI sure: high')).toBeTruthy();
+    expect(screen.getByText('2 model(s) · 1 in EMS · 1 without a code')).toBeTruthy();
+    expect(screen.getByText('2/2 codes done')).toBeTruthy();
+    expect(screen.getByText('1 failed')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'AI search progress' }).getAttribute('aria-valuenow')).toBe('2');
+    expect(screen.getByText('Failed')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show in results' }));
     expect(onShowCodes).toHaveBeenCalledWith(['QC-S0100']);

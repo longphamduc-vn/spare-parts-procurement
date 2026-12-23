@@ -13,6 +13,10 @@ export interface SubstituteCard {
   status: CardStatus;
   answer?: SubstituteAnswer;
   errorKey?: string;
+  /** When the current ask started (ms), for the seconds shown while it runs. */
+  startedAt?: number;
+  /** How long the last ask took. */
+  seconds?: number;
 }
 
 const pickable = (answer: SubstituteAnswer) =>
@@ -46,13 +50,15 @@ export function useSubstituteSearch(parts: readonly SubstitutePart[]) {
     async (part: SubstitutePart, signal: AbortSignal) => {
       const token = getToken();
       if (!token) return;
-      patch(part.item_code, { status: 'busy', errorKey: undefined });
+      const startedAt = Date.now();
+      const took = () => Math.round((Date.now() - startedAt) / 1000);
+      patch(part.item_code, { status: 'busy', errorKey: undefined, startedAt });
       try {
         const answer = await assistantApi.substituteModels(token, part, signal);
-        patch(part.item_code, { status: 'done', answer });
+        patch(part.item_code, { status: 'done', answer, seconds: took() });
         setPicked((prev) => new Set([...prev, ...pickable(answer)]));
       } catch (err) {
-        if (!signal.aborted) patch(part.item_code, { status: 'error', errorKey: assistantErrorKey(err) });
+        if (!signal.aborted) patch(part.item_code, { status: 'error', errorKey: assistantErrorKey(err), seconds: took() });
       }
     },
     [getToken],
