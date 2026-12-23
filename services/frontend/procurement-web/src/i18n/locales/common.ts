@@ -1,5 +1,18 @@
 export const common = {
   en: {
+    pager: {
+      label: 'Pages',
+      rows: 'Rows {{from}}–{{to}} of {{total}}',
+      first: 'First page',
+      previous: 'Previous page',
+      page: 'Page',
+      pageNumber: 'Page number',
+      of: 'of {{n}}',
+      next: 'Next page',
+      last: 'Last page',
+      pageSize: 'Rows per page',
+    },
+    selectAll: 'Select all',
     close: 'Close',
     selectedCount: '{{n}} selected',
     clearSelection: 'Clear',
@@ -36,6 +49,19 @@ export const common = {
     delete: 'Delete',
   },
   vi: {
+    pager: {
+      label: 'Trang',
+      rows: 'Dòng {{from}}–{{to}} / {{total}}',
+      first: 'Trang đầu',
+      previous: 'Trang trước',
+      page: 'Trang',
+      pageNumber: 'Số trang',
+      of: '/ {{n}}',
+      next: 'Trang sau',
+      last: 'Trang cuối',
+      pageSize: 'Số dòng mỗi trang',
+    },
+    selectAll: 'Chọn tất cả',
     close: 'Đóng',
     selectedCount: 'Đã chọn {{n}}',
     clearSelection: 'Bỏ chọn',

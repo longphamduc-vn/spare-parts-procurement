@@ -39,11 +39,14 @@ const REASON_ANCHOR: Partial<Record<VerdictReason, DetailTarget>> = {
 export const reasonTarget = (reason?: VerdictReason): DetailTarget => (reason && REASON_ANCHOR[reason]) || { tab: 'overview' };
 const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-export const SelectCell: React.FC<{ code: string; selected: boolean; onToggle: () => void }> = ({ code, selected, onToggle }) => (
-  <td className={td} onClick={stop}>
-    <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${code}`} />
-  </td>
-);
+export const SelectCell: React.FC<{ code: string; selected: boolean; onToggle: () => void }> = ({ code, selected, onToggle }) => {
+  const { t } = useLanguage();
+  return (
+    <td className={td} onClick={stop}>
+      <input type="checkbox" checked={selected} onChange={onToggle} aria-label={t('qcode.cell.select', { code })} />
+    </td>
+  );
+};
 
 /** Q-Code with copy and drawing buttons, the model below; `children` adds lines under it. */
 export const CodeCell: React.FC<{
@@ -103,7 +106,7 @@ export const CodeCell: React.FC<{
             copy();
           }}
           className="text-slate-300 hover:text-slate-600"
-          title="Copy code"
+          title={t('qcode.cell.copy')}
         >
           {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
         </button>
@@ -136,7 +139,7 @@ export const CodeCell: React.FC<{
           <div className="mt-1 px-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">{code}</div>
         </div>
       )}
-      <div className="text-[10px] font-mono text-slate-500 truncate max-w-[140px] dark:text-slate-400" title={`Model ${item.model}`}>
+      <div className="text-[10px] font-mono text-slate-500 truncate max-w-[140px] dark:text-slate-400" title={t('qcode.cell.model', { model: item.model })}>
         {item.model || '—'}
       </div>
       {children}
@@ -199,7 +202,7 @@ export const StockCell: React.FC<{ item: NexacroItemInfo; status?: ItemStatus | 
   ssoMode,
   onOpen,
 }) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const labels = qcodeStatusLabels(language);
   return (
     <td
@@ -212,14 +215,14 @@ export const StockCell: React.FC<{ item: NexacroItemInfo; status?: ItemStatus | 
       title={
         ssoMode && status
           ? [
-              `Avail ${status.available_qty ?? '—'} / Onhand ${status.onhand_qty ?? '—'} / Alloc ${status.allocated_qty ?? '—'}`,
-              `Transfer ${status.stock_transfer_qty ?? '—'} · Repair req ${status.stock_repair_request_qty ?? '—'} · Wait repair ${status.stock_wait_repair_qty ?? '—'}`,
+              t('qcode.cell.stock', { avail: status.available_qty ?? '—', onhand: status.onhand_qty ?? '—', alloc: status.allocated_qty ?? '—' }),
+              t('qcode.cell.stockMore', { transfer: status.stock_transfer_qty ?? '—', repairReq: status.stock_repair_request_qty ?? '—', waitRepair: status.stock_wait_repair_qty ?? '—' }),
               labels.stockNote,
               status.stock_checked_at ? `@ ${formatSyncTime(status.stock_checked_at)}` : '',
             ]
               .filter(Boolean)
               .join('\n')
-          : `Avail ${item.available_qty} / Onhand ${item.onhand_qty} / Alloc ${item.allocated_qty}\n${labels.stockNote}`
+          : `${t('qcode.cell.stock', { avail: item.available_qty, onhand: item.onhand_qty, alloc: item.allocated_qty })}\n${labels.stockNote}`
       }
     >
       <strong className={item.available_qty > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{item.available_qty}</strong>

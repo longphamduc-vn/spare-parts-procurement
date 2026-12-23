@@ -143,7 +143,7 @@ export const DrawingCropModal: React.FC<{
             <img
               ref={imgRef}
               src={apiUrl(image.url)}
-              alt={`Crop ${image.drawing_no}`}
+              alt={t('qcode.drawing.crop', { no: image.drawing_no })}
               crossOrigin="anonymous"
               draggable={false}
               className="block max-h-[60vh] max-w-full object-contain pointer-events-none"

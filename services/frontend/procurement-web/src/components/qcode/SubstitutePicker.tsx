@@ -3,7 +3,9 @@ import { ArrowLeftRight, Undo2 } from 'lucide-react';
 import { useReplenishment } from '../../context/ReplenishmentContext';
 import { effectiveStatus, lookupQCode } from '../../data/nexacroItems';
 import type { SubstituteType } from '../../types/replenishment';
-import { RELATION_LABEL, substituteOptions } from '../../utils/substitutes';
+import { substituteOptions } from '../../utils/substitutes';
+import { useLanguage } from '../../context/LanguageContext';
+import type { NexacroItemInfo } from '../../data/nexacroItems';
 import { buttonClass, inputClass, labelClass } from '../common/Drawer';
 
 interface Props {
@@ -33,7 +35,13 @@ interface Props {
  * code can be changed to one of them, or to another code with a reason.
  */
 export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation, reason, disabled, onSwitch, onRevert, idPrefix, suggestionsOnly }) => {
+  const { t } = useLanguage();
   const { groupByCode } = useReplenishment();
+  // EMS gives its own status words; the app's own ones (Disuse, Stop PO, Active) are translated.
+  const statusText = (item: NexacroItemInfo) => {
+    const s = effectiveStatus(item);
+    return s === 'Disuse' ? t('qcode.interlockBadge.disuse') : s === 'Stop PO' ? t('qcode.interlockBadge.stop') : s === 'Active' ? t('qcodeDetail.picker.active') : s;
+  };
   const original = replacedCode || code;
   const originalItem = lookupQCode(original);
   const options = originalItem ? substituteOptions(originalItem, groupByCode.get(original), lookupQCode) : [];
@@ -43,11 +51,11 @@ export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation
   const otherError = !other.trim()
     ? null
     : !otherItem
-      ? 'Not in the catalog'
+      ? t('qcodeDetail.picker.notInCatalog')
       : otherItem.item_code === code
-        ? 'That is the code bought now'
+        ? t('qcodeDetail.picker.boughtNow')
         : otherItem.interlock_stop_po || otherItem.interlock_disuse
-          ? `${effectiveStatus(otherItem)}: cannot be ordered`
+          ? t('qcodeDetail.picker.cannotOrder', { status: statusText(otherItem) })
           : null;
 
   return (
@@ -56,27 +64,27 @@ export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation
         <div className="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900">
           <ArrowLeftRight className="w-3.5 h-3.5 text-violet-600" />
           <span>
-            Buying <b className="font-mono">{code}</b> instead of <b className="font-mono">{replacedCode}</b>
-            {relation && <> ({RELATION_LABEL[relation]})</>}
+            {t('qcodeDetail.picker.buying', { code, replaced: replacedCode })}
+            {relation && <> ({t(`qcodeDetail.relation.${relation}`)})</>}
             {reason && <> · {reason}</>}
           </span>
           {onRevert && !disabled && (
             <button type="button" onClick={onRevert} className={`${buttonClass.secondary} ml-auto`}>
-              <Undo2 className="w-3.5 h-3.5" /> Back to {replacedCode}
+              <Undo2 className="w-3.5 h-3.5" /> {t('qcodeDetail.picker.backTo', { code: replacedCode })}
             </button>
           )}
         </div>
       ) : null}
 
       {options.length > 0 ? (
-        <table className="w-full" aria-label={`Substitutes of ${original}`}>
+        <table className="w-full" aria-label={t('qcodeDetail.picker.table', { code: original })}>
           <thead className="text-[10px] uppercase text-slate-500 text-left dark:text-slate-400">
             <tr>
-              <th className="py-1">Code</th>
-              <th>Relation</th>
-              <th className="text-right">Avail.</th>
-              <th className="text-right">Price</th>
-              <th>Status</th>
+              <th className="py-1">{t('qcodeDetail.col.code')}</th>
+              <th>{t('qcodeDetail.picker.relation')}</th>
+              <th className="text-right">{t('qcodeDetail.picker.avail')}</th>
+              <th className="text-right">{t('qcodeDetail.picker.price')}</th>
+              <th>{t('qcodeDetail.picker.status')}</th>
               <th />
             </tr>
           </thead>
@@ -84,22 +92,22 @@ export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation
             {options.map((o) => (
               <tr key={o.code} className="border-t border-slate-100 dark:border-slate-800">
                 <td className="py-1 font-mono font-bold" title={o.item?.description}>{o.code}</td>
-                <td className="text-slate-500 dark:text-slate-400">{RELATION_LABEL[o.relation]}</td>
+                <td className="text-slate-500 dark:text-slate-400">{t(`qcodeDetail.relation.${o.relation}`)}</td>
                 <td className="text-right font-mono">{o.item ? o.item.available_qty : '—'}</td>
                 <td className="text-right font-mono">{o.item ? `$${o.item.unit_price_sp.toFixed(2)}` : '—'}</td>
-                <td className={o.blocked ? 'text-rose-600 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>{o.item ? effectiveStatus(o.item) : 'Not in catalog'}</td>
+                <td className={o.blocked ? 'text-rose-600 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>{o.item ? statusText(o.item) : t('qcodeDetail.picker.inCatalogMissing')}</td>
                 <td className="text-right">
                   {o.code === code ? (
-                    <span className="text-[10px] font-bold text-violet-600">Bought now</span>
+                    <span className="text-[10px] font-bold text-violet-600">{t('qcodeDetail.picker.current')}</span>
                   ) : (
                     <button
                       type="button"
                       disabled={disabled || o.blocked}
                       onClick={() => onSwitch(o.code, o.relation, note.trim())}
                       className={buttonClass.secondary}
-                      aria-label={`Use ${o.code}`}
+                      aria-label={t('qcodeDetail.picker.useCode', { code: o.code })}
                     >
-                      Use
+                      {t('qcodeDetail.picker.use')}
                     </button>
                   )}
                 </td>
@@ -108,17 +116,17 @@ export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation
           </tbody>
         </table>
       ) : (
-        <p className="text-slate-500 dark:text-slate-400">No substitute codes for {original} in EMS or in a substitute group.</p>
+        <p className="text-slate-500 dark:text-slate-400">{t('qcodeDetail.picker.none', { code: original })}</p>
       )}
 
       {!disabled && !suggestionsOnly && (
         <div className="grid grid-cols-2 gap-2">
           <div className="col-span-2">
-            <label className={labelClass} htmlFor={`${idPrefix}-subreason`}>Reason for the change</label>
-            <input id={`${idPrefix}-subreason`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Stop PO on the old code, same fit" className={inputClass} />
+            <label className={labelClass} htmlFor={`${idPrefix}-subreason`}>{t('qcodeDetail.picker.reason')}</label>
+            <input id={`${idPrefix}-subreason`} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('qcodeDetail.picker.reasonPlaceholder')} className={inputClass} />
           </div>
           <div>
-            <label className={labelClass} htmlFor={`${idPrefix}-other`}>Other code</label>
+            <label className={labelClass} htmlFor={`${idPrefix}-other`}>{t('qcodeDetail.picker.other')}</label>
             <input id={`${idPrefix}-other`} value={other} onChange={(e) => setOther(e.target.value.toUpperCase())} placeholder="Q-Code" className={`${inputClass} font-mono`} />
             {otherError && <p className="mt-0.5 text-rose-600">{otherError}</p>}
           </div>
@@ -126,14 +134,14 @@ export const SubstitutePicker: React.FC<Props> = ({ code, replacedCode, relation
             <button
               type="button"
               disabled={!otherItem || Boolean(otherError) || !note.trim()}
-              title={!note.trim() ? 'A reason is needed for another code' : undefined}
+              title={!note.trim() ? t('qcodeDetail.picker.reasonNeeded') : undefined}
               onClick={() => {
                 onSwitch(otherItem!.item_code, 'CUSTOM', note.trim());
                 setOther('');
               }}
               className={buttonClass.secondary}
             >
-              Use other code
+              {t('qcodeDetail.picker.useOther')}
             </button>
           </div>
         </div>

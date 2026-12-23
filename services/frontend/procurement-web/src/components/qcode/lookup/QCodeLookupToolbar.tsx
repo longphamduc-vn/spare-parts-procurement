@@ -93,8 +93,8 @@ export const QCodeLookupToolbar: React.FC<{
       actions={
         <>
           {ems && syncedText && syncedText !== '—' && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap mr-1" title={`Last synced from EMS: ${syncedText}`}>
-              Last synced {syncedText}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap mr-1" title={t('qcode.syncedTip', { time: syncedText })}>
+              {t('qcode.synced', { time: syncedText })}
             </span>
           )}
           <MenuButton tour="qcode-export-csv" label={t('setup.menu.excel')} icon={<FileSpreadsheet className="w-3.5 h-3.5" />} items={exportItems} />

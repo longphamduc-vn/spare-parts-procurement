@@ -33,7 +33,7 @@ export const DrawingsBlock: React.FC<{ code: string; token: string | null; lang:
   const t = translator(lang);
 
   return (
-    <section aria-label="Drawings" className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-2">
+    <section aria-label={t('qcodeBlocks.drawingsTitle')} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-2">
       <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">{t('qcodeBlocks.drawingsTitle')}</div>
       {!images && !error && (
         <div className="text-xs text-slate-500 flex items-center gap-1.5 dark:text-slate-400">
@@ -57,7 +57,7 @@ export const DrawingsBlock: React.FC<{ code: string; token: string | null; lang:
               title={`${img.drawing_no} · ${img.width}×${img.height}`}
               className="block rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-white hover:ring-2 hover:ring-blue-400"
             >
-              <img src={apiUrl(img.thumb_url)} alt={`Drawing ${img.drawing_no}`} loading="lazy" className="w-full h-24 object-contain" />
+              <img src={apiUrl(img.thumb_url)} alt={t('qcode.drawing.alt', { no: img.drawing_no })} loading="lazy" className="w-full h-24 object-contain" />
               <div className="px-1.5 py-0.5 text-[10px] font-mono text-slate-500 truncate dark:text-slate-400">{img.drawing_no}</div>
             </a>
           ))}

@@ -87,7 +87,7 @@ export const PriceBlock: React.FC<Props> = ({ status, lang }) => {
             </span>
             {typeof status.unit_price_gap_pct === 'number' && (
               <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400 tabular-nums">
-                Gap: {status.unit_price_gap_pct.toFixed(1)}%
+                {t('qcodeBlocks.gap', { pct: status.unit_price_gap_pct.toFixed(1) })}
               </span>
             )}
           </button>
@@ -96,7 +96,7 @@ export const PriceBlock: React.FC<Props> = ({ status, lang }) => {
             <table className="w-full mt-2 text-[11px] border-collapse">
               <thead>
                 <tr className="text-left text-[10px] text-slate-500 border-b border-slate-200 dark:border-slate-700 dark:text-slate-400">
-                  <th className="py-1">Site</th>
+                  <th className="py-1">{t('qcodeBlocks.site')}</th>
                   <th className="py-1 text-right">USD</th>
                   <th className="py-1 text-right">{t('qcodeBlocks.note')}</th>
                 </tr>

@@ -31,7 +31,7 @@ export const CustomNameModal: React.FC<{
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Custom Name Specification
+                {t('qcode.customName.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                 {item.item_code} • {item.model}
@@ -46,7 +46,7 @@ export const CustomNameModal: React.FC<{
         <div className="space-y-3 text-xs">
           <div>
             <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1 dark:text-slate-400">
-              Original System Description (EMS/Nexacro)
+              {t('qcode.customName.original')}
             </label>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300">
               {item.description}
@@ -66,7 +66,7 @@ export const CustomNameModal: React.FC<{
               autoFocus
             />
             <p className="text-[11px] text-slate-500 mt-1 dark:text-slate-400">
-              Used across requisition tracking, dashboard, and workshop procurement manifests.
+              {t('qcode.customName.usedIn')}
             </p>
           </div>
         </div>
@@ -78,7 +78,7 @@ export const CustomNameModal: React.FC<{
               onClick={() => onSave(item.item_code, '')}
               className="px-3 py-1.5 text-xs font-semibold rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
             >
-              Reset to Original
+              {t('qcode.customName.reset')}
             </button>
           ) : <div />}
 
@@ -88,14 +88,14 @@ export const CustomNameModal: React.FC<{
               onClick={onClose}
               className="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
               onClick={() => onSave(item.item_code, val.trim())}
               className="px-4 py-1.5 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white"
             >
-              Save Custom Name
+              {t('qcode.customName.save')}
             </button>
           </div>
         </div>

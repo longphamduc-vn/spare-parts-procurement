@@ -149,7 +149,7 @@ const Card: React.FC<Props & { item: NexacroItemInfo }> = ({
       <div className="group relative h-56 bg-white dark:bg-white border-b border-slate-200 dark:border-slate-800">
         {thumb ? (
           <button type="button" onClick={() => onPreview(item)} className="h-full w-full p-2" aria-label={t('qcode.showDrawingOf', { code })}>
-            <img src={apiUrl(thumb)} alt={`Drawing ${code}`} loading="lazy" className="h-full w-full object-contain"
+            <img src={apiUrl(thumb)} alt={t('qcode.drawing.alt', { no: code })} loading="lazy" className="h-full w-full object-contain"
               onLoad={(e) => setSize({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
           </button>
         ) : (
@@ -168,7 +168,7 @@ const Card: React.FC<Props & { item: NexacroItemInfo }> = ({
           </div>
         )}
         <label className="absolute left-2 top-2 rounded-md bg-surface/90 dark:bg-slate-900/90 p-1 shadow-sm" onClick={(e) => e.stopPropagation()}>
-          <input type="checkbox" checked={selected.has(code)} onChange={() => onToggleSelect(code)} aria-label={`Select ${code}`} />
+          <input type="checkbox" checked={selected.has(code)} onChange={() => onToggleSelect(code)} aria-label={t('qcode.cell.select', { code })} />
         </label>
         {thumb && (
           <span className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

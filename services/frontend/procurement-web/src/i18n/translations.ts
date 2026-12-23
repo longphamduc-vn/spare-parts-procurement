@@ -3,6 +3,7 @@ export type Language = 'en' | 'vi';
 // One file per screen or feature in ./locales, English and Vietnamese side by side: add a key to
 // both halves of that file. The translate function reads the merged tree below.
 import { ops } from './locales/ops';
+import { qcodeDetail } from './locales/qcodeDetail';
 import { alerts } from './locales/alerts';
 import { reasons } from './locales/reasons';
 import { items } from './locales/items';
@@ -59,6 +60,7 @@ import { ebomProgress } from './locales/ebomProgress';
 export const translations = {
   en: {
     ops: ops.en,
+    qcodeDetail: qcodeDetail.en,
     alerts: alerts.en,
     reasons: reasons.en,
     items: items.en,
@@ -114,6 +116,7 @@ export const translations = {
   },
   vi: {
     ops: ops.vi,
+    qcodeDetail: qcodeDetail.vi,
     alerts: alerts.vi,
     reasons: reasons.vi,
     items: items.vi,

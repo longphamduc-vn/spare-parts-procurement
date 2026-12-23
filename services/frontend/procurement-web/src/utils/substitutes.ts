@@ -157,14 +157,6 @@ export interface SubstituteOption {
   blocked: boolean;
 }
 
-export const RELATION_LABEL: Record<SubstituteType, string> = {
-  CI: 'CI code',
-  EOL: 'EOL replacement',
-  DUP: 'Duplicate code',
-  GROUP: 'Substitute group',
-  CUSTOM: 'Other code',
-};
-
 /**
  * Codes that can be bought instead of `item`: the EMS CI, EOL replacement and
  * duplicate codes, then the substitute group members. One entry per code.

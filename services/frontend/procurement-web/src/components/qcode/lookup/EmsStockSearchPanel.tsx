@@ -79,7 +79,7 @@ export const EmsStockSearchPanel: React.FC<Props> = ({ mode, onResults }) => {
   const handleLoadCategories = async () => {
     const token = getToken();
     if (!token) {
-      notify(t('qcode.stockSearch.failed', { reason: 'Not signed in' }), { tone: 'warning' });
+      notify(t('qcode.stockSearch.failed', { reason: t('qcode.notSignedIn') }), { tone: 'warning' });
       return;
     }
     setCategoriesLoading(true);
@@ -109,7 +109,7 @@ export const EmsStockSearchPanel: React.FC<Props> = ({ mode, onResults }) => {
     if (e) e.preventDefault();
     const token = getToken();
     if (!token) {
-      notify(t('qcode.stockSearch.failed', { reason: 'Not signed in' }), { tone: 'warning' });
+      notify(t('qcode.stockSearch.failed', { reason: t('qcode.notSignedIn') }), { tone: 'warning' });
       return;
     }
     if (mode === 'catalog' && effectiveCode.length < 4) {

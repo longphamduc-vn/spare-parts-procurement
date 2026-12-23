@@ -51,13 +51,13 @@ export function QCodeTableHead<F extends string>({
     <thead className="bg-slate-50 dark:bg-slate-800/60 font-semibold uppercase tracking-wider whitespace-nowrap text-[10px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
       <tr>
         <th className="py-2.5 px-3 w-8">
-          <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label="Select all" />
+          <input type="checkbox" checked={allSelected} onChange={onToggleAll} aria-label={t('common.selectAll')} />
         </th>
-        {col(keys.code, t('qcode.colQCode', 'Q-Code'), 'w-32', 'left', 'Q-Code, model and EMS item status (interlocks applied)')}
+        {col(keys.code, t('qcode.colQCode', 'Q-Code'), 'w-32', 'left', t('qcode.colQCodeTip'))}
         {col(keys.description, t('qcode.colDescription', 'Description'), 'min-w-[240px]', 'left', t('qcode.colDescriptionTip'))}
         {afterDescription}
         {col(keys.verdict, labels.colVerdict, 'w-36')}
-        {col(keys.stock, t('qcode.colStock'), 'w-24', 'right', `Avail / Onhand / Alloc (${labels.stockNote})`)}
+        {col(keys.stock, t('qcode.colStock'), 'w-24', 'right', t('qcode.colStockTip', { note: labels.stockNote }))}
         {col(keys.moq, labels.colMoq, 'w-16', 'right', labels.colMoqTip)}
         {col(keys.leadTime, t('qcode.colLeadTime'), 'w-24', 'right', labels.colLeadTimeTip)}
         {col(keys.price, labels.colPoPrice, 'w-32', 'right', labels.colPoPriceTip)}
@@ -80,25 +80,26 @@ export const Pager: React.FC<{
   onPage: (p: number) => void;
   onPageSize: (n: number) => void;
 }> = ({ page, pageCount, pageSize, total, onPage, onPageSize }) => {
+  const { t } = useLanguage();
   const from = page * pageSize + 1;
   const to = Math.min(total, (page + 1) * pageSize);
   const btn = 'p-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800';
   return (
-    <nav className="flex items-center justify-between gap-3 flex-wrap px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-xs" aria-label="Pages">
+    <nav className="flex items-center justify-between gap-3 flex-wrap px-3 py-2 border-t border-slate-100 dark:border-slate-800 text-xs" aria-label={t('common.pager.label')}>
       <span className="text-slate-500 dark:text-slate-400">
-        Rows <b className="text-slate-800 dark:text-slate-200">{from.toLocaleString()}–{to.toLocaleString()}</b> of {total.toLocaleString()}
+        {t('common.pager.rows', { from: from.toLocaleString(), to: to.toLocaleString(), total: total.toLocaleString() })}
       </span>
       <div className="flex items-center gap-1.5">
-        <button type="button" onClick={() => onPage(0)} disabled={page === 0} aria-label="First page" className={btn}>
+        <button type="button" onClick={() => onPage(0)} disabled={page === 0} aria-label={t('common.pager.first')} className={btn}>
           <ChevronsLeft className="w-3.5 h-3.5" />
         </button>
-        <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} aria-label="Previous page" className={btn}>
+        <button type="button" onClick={() => onPage(page - 1)} disabled={page === 0} aria-label={t('common.pager.previous')} className={btn}>
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
-        <span className="text-slate-500 dark:text-slate-400">Page</span>
+        <span className="text-slate-500 dark:text-slate-400">{t('common.pager.page')}</span>
         <input
           type="number"
-          aria-label="Page number"
+          aria-label={t('common.pager.pageNumber')}
           min={1}
           max={pageCount}
           value={page + 1}
@@ -108,20 +109,20 @@ export const Pager: React.FC<{
           }}
           className="w-14 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-center font-mono"
         />
-        <span className="text-slate-500 dark:text-slate-400">of {pageCount.toLocaleString()}</span>
-        <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1} aria-label="Next page" className={btn}>
+        <span className="text-slate-500 dark:text-slate-400">{t('common.pager.of', { n: pageCount.toLocaleString() })}</span>
+        <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount - 1} aria-label={t('common.pager.next')} className={btn}>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
-        <button type="button" onClick={() => onPage(pageCount - 1)} disabled={page >= pageCount - 1} aria-label="Last page" className={btn}>
+        <button type="button" onClick={() => onPage(pageCount - 1)} disabled={page >= pageCount - 1} aria-label={t('common.pager.last')} className={btn}>
           <ChevronsRight className="w-3.5 h-3.5" />
         </button>
       </div>
       <label className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-        Rows per page
+        {t('common.pager.pageSize')}
         <select
           value={pageSize}
           onChange={(e) => onPageSize(Number(e.target.value))}
-          aria-label="Rows per page"
+          aria-label={t('common.pager.pageSize')}
           className="px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
         >
           {PAGE_SIZES.map((n) => (

@@ -20,13 +20,7 @@ import { useDetailFocus } from './detail/useDetailFocus';
 import { OverviewTab } from './detail/OverviewTab';
 import { HistoryTab, InterlocksTab, RuleTab, SubstitutesTab } from './detail/DetailTabs';
 
-const TABS: { id: DetailTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'interlocks', label: 'Interlocks' },
-  { id: 'substitutes', label: 'Substitutes' },
-  { id: 'rule', label: 'Rule' },
-  { id: 'history', label: 'Purchase history' },
-];
+const TABS: DetailTab[] = ['overview', 'interlocks', 'substitutes', 'rule', 'history'];
 
 interface Props {
   item: NexacroItemInfo;
@@ -49,6 +43,7 @@ interface Props {
 
 /** "Common to every process of the department": a toggle for those who may mark it, else a badge. */
 const CommonMark: React.FC<{ code: string }> = ({ code }) => {
+  const { t } = useLanguage();
   const common = useCommonItems();
   const notify = useToast();
   const isCommon = common.isCommon(code);
@@ -62,7 +57,7 @@ const CommonMark: React.FC<{ code: string }> = ({ code }) => {
   };
   if (!common.canMark) {
     return isCommon ? (
-      <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">Common</span>
+      <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{t('qcodeDetail.common.badge')}</span>
     ) : null;
   }
   return (
@@ -70,14 +65,14 @@ const CommonMark: React.FC<{ code: string }> = ({ code }) => {
       type="button"
       onClick={() => void toggle()}
       aria-pressed={isCommon}
-      title="Common item: engineers of every process of the department may register and plan it"
+      title={t('qcodeDetail.common.tip')}
       className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border ${
         isCommon
           ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
           : 'border-dashed border-slate-300 text-slate-500 hover:text-emerald-600 dark:border-slate-600'
       }`}
     >
-      {isCommon ? 'Common' : '+ Common'}
+      {isCommon ? t('qcodeDetail.common.badge') : t('qcodeDetail.common.mark')}
     </button>
   );
 };
@@ -99,7 +94,7 @@ const DetailFooter: React.FC<Pick<Props, 'onRefreshItem' | 'refreshing' | 'onEdi
     const token = ssoMode ? getToken() : null;
     // Watching the code is a background nicety: the line is already in prep, so a failure is not shown.
     if (token) void itemsApi.watch(token, [code], 'cart').catch(() => undefined);
-    notify(`${code} added to purchase prep`, { action: { label: 'Open', onClick: () => setActiveView('purchase-prep') } });
+    notify(t('qcodeDetail.addedToPrep', { code }), { action: { label: t('qcodeDetail.open'), onClick: () => setActiveView('purchase-prep') } });
   };
 
   return (
@@ -130,7 +125,7 @@ const DetailFooter: React.FC<Pick<Props, 'onRefreshItem' | 'refreshing' | 'onEdi
 
 export const QCodeDetailDrawer: React.FC<Props> = (props) => {
   const { item, onClose, onEditRule, focus, focusKey, status } = props;
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const labels = qcodeStatusLabels(language);
   const { customNames, groupByCode } = useReplenishment();
   const code = item.item_code;
@@ -154,7 +149,7 @@ export const QCodeDetailDrawer: React.FC<Props> = (props) => {
       footer={<DetailFooter code={code} onRefreshItem={props.onRefreshItem} refreshing={props.refreshing} onEditRule={onEditRule} />}
     >
       <nav className="flex gap-1 border-b border-slate-100 dark:border-slate-800 -mt-1 mb-4 overflow-x-auto">
-        {[...TABS, { id: 'statusHistory' as DetailTab, label: labels.statusHistoryTab }].map((tabDef) => (
+        {[...TABS.map((id) => ({ id, label: t(`qcodeDetail.tab.${id}`) })), { id: 'statusHistory' as DetailTab, label: labels.statusHistoryTab }].map((tabDef) => (
           <button
             key={tabDef.id}
             type="button"

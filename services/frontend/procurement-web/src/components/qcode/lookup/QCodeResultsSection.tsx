@@ -78,7 +78,7 @@ const QCodeRow: React.FC<{ item: NexacroItemInfo; ctx: RowContext }> = ({ item, 
         onRule={can.editRules ? () => actions.addRule([code]) : undefined}
         ruleTitle={rules ? `Add a rule (${rules.length} already)` : 'Register rule'}
         onCart={can.registerPurchases ? () => actions.addToCart([code]) : undefined}
-        cartTitle={cartCount ? `Add another purchase line (${cartCount} in prep)` : 'Add to purchase prep'}
+        cartTitle={cartCount ? t('qcode.results.addAnother', { n: cartCount }) : t('qcode.results.addToPrep')}
         cartCount={cartCount}
       />
     </tr>
@@ -87,22 +87,23 @@ const QCodeRow: React.FC<{ item: NexacroItemInfo; ctx: RowContext }> = ({ item, 
 
 /** The header checkbox selects the rows of this page; this banner then offers every matching row. */
 const SelectAllBanner: React.FC<{ results: QCodeResults; selection: QCodeSelection }> = ({ results, selection }) => {
+  const { t } = useLanguage();
   const { result, pageItems, displayedItems } = results;
   if (!selection.isAllSelected || result.total <= pageItems.length) return null;
   return (
     <div className="px-3 py-2 text-xs bg-blue-50 dark:bg-blue-950/40 border-b border-blue-100 dark:border-blue-900 flex items-center justify-center gap-2" role="status">
       {selection.allMatchingSelected ? (
         <>
-          All <b>{result.total.toLocaleString()}</b> matching items are selected.
+          {t('qcode.results.allSelected', { n: result.total.toLocaleString() })}
           <button type="button" onClick={() => selection.setSelected(new Set())} className="font-semibold text-blue-600 hover:underline">
-            Clear selection
+            {t('qcode.results.clearSelection')}
           </button>
         </>
       ) : (
         <>
-          The {pageItems.length} items on this page are selected.
+          {t('qcode.results.pageSelected', { n: pageItems.length })}
           <button type="button" onClick={() => selection.setSelected(new Set(displayedItems.map((i) => i.item_code)))} className="font-semibold text-blue-600 hover:underline">
-            Select all {result.total.toLocaleString()} matching items
+            {t('qcode.results.selectAllMatching', { n: result.total.toLocaleString() })}
           </button>
         </>
       )}
@@ -156,6 +157,7 @@ const ResultsTable: React.FC<{
   ctx: RowContext;
   hierarchy: TableHierarchy<QCodeHierarchyLevel>;
 }> = ({ ctx, hierarchy }) => {
+  const { t } = useLanguage();
   const { results, selection } = ctx;
   const levelLabel = useLevelLabel();
   const items = hierarchy.buildItems(results.pageItems, (item, lvl) => {
@@ -176,7 +178,7 @@ const ResultsTable: React.FC<{
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
           {results.displayedItems.length === 0 ? (
             <EmptyState icon={Boxes} colSpan={QCODE_COLUMNS}>
-              No components match the current search and filters.
+              {t('qcode.results.none')}
             </EmptyState>
           ) : (
             items.map((entry) =>
