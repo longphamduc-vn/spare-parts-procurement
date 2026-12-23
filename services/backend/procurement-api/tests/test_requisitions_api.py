@@ -126,6 +126,17 @@ def test_save_needs_the_version_read_and_the_owner(client: TestClient) -> None:
     assert res.status_code == 422
 
 
+def test_an_lec_save_without_the_requestor_keeps_it(client: TestClient) -> None:
+    alice, lec = login(client, "alice01"), login(client, "lec01")
+    register(client, alice, draft())
+    res = client.put(f"{R}/REQ-1", json={"version": 1, "requisition": draft(status="APPROVED")}, headers=lec)
+    assert res.json()["requisition"]["requestorEmployeeId"] == "VH000002"
+    # So the requestor still owns it.
+    res = client.put(f"{R}/REQ-1", json={"version": 2, "requisition": draft(status="APPROVED", quantity=4)},
+                     headers=alice)
+    assert res.status_code == 200, res.text
+
+
 def test_review_steps_are_stamped_by_the_api(client: TestClient) -> None:
     alice, lec = login(client, "alice01"), login(client, "lec01")
     register(client, alice, draft())

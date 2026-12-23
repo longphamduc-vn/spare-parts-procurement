@@ -116,5 +116,5 @@ def test_the_run_says_who_asked_and_what_for(client: TestClient, engine: Engine)
     assert res.status_code == 200, res.text
     (context,) = engine.contexts
     assert context is not None
-    assert (context["actor_id"], context["actor_name"], context["screen"]) ==         ("alice01", "VH000002 Alice", "/qcode")
+    assert (context["actor_id"], context["actor_name"], context["screen"]) ==         ("VH000002", "VH000002 Alice", "/qcode")
     assert context["action"] == "Look up items in EMS"  # the route's summary

@@ -211,7 +211,7 @@ def test_department_search_runs_the_workflow(client: TestClient) -> None:
     assert res_code.status_code == 200, res_code.text
     assert [b["inputs"] for b in sent] == [{"department": "ACME Tech"}, {"department_code": "70002"}]
     # Each run says who asked, by doing what (OpsFlow Portal).
-    assert {(b["context"]["actor_id"], b["context"]["actor_name"]) for b in sent} == {("boss01", "VH000001 Boss")}
+    assert {(b["context"]["actor_id"], b["context"]["actor_name"]) for b in sent} == {("VH000001", "VH000001 Boss")}
     deps = res.json()["departments"]
     assert [(d["department_code"], d["budget_code"]) for d in deps] == [("70002", "70001")]
     alice = login(client, "alice01")

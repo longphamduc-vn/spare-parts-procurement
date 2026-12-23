@@ -215,6 +215,18 @@ def owns(actor: Actor, row: Requisition) -> bool:
     return bool(actor.employee_id) and row.requestor_employee_id == actor.employee_id
 
 
+def _keep_requestor(actor: Actor, row: Requisition, doc: dict[str, Any]) -> dict[str, Any]:
+    """Keep who the requisition is for: only LEC / ADMIN change it, and a field they leave out stays
+    as stored (ownership is the employee number alone, so a blank one locks the requestor out)."""
+    for key in _REQUESTOR_FIELDS:
+        if actor.manages and key in doc:
+            continue
+        doc.pop(key, None)
+        if key in row.data:
+            doc[key] = row.data[key]
+    return doc
+
+
 def _check_fields(actor: Actor, old: dict[str, Any], new: dict[str, Any]) -> None:
     """Refuse changes to fields the actor's role does not keep (ETD / ETA: LEC; usage plan: engineer)."""
     for permission, fields in FIELD_PERMISSIONS.items():
@@ -376,12 +388,7 @@ async def save(db: AsyncSession, actor: Actor, requisition_id: str, change: Chan
     if doc is not None:
         if _text(doc, "id") and _text(doc, "id") != row.id:
             raise _invalid("The requisition id cannot change.")
-        doc = dict(doc)
-        if not actor.manages:
-            for key in _REQUESTOR_FIELDS:
-                doc.pop(key, None)
-                if key in row.data:
-                    doc[key] = row.data[key]
+        doc = _keep_requestor(actor, row, dict(doc))
         if "code" in row.data:
             doc["code"] = row.data["code"]
         _check_fields(actor, row.data, doc)

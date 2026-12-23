@@ -124,7 +124,7 @@ def test_chat_route_asks_for_the_signed_in_user(api: tuple[TestClient, list[dict
     res = client.post("/api/v1/assistant/chat", json={"message": "hi", "user_id": "someone-else"}, headers=h)
     assert res.status_code == 200
     assert res.json()["answer"] == "Hello"
-    assert seen == [{"user_id": "boss01", "message": "hi", "model": "test-model"}]
+    assert seen == [{"user_id": "VH000001", "message": "hi", "model": "test-model"}]
 
 
 def test_chat_route_says_when_the_assistant_is_off(settings: Settings, migrated: str) -> None:

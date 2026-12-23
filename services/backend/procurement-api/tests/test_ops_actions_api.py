@@ -88,7 +88,7 @@ def test_start_passes_inputs_key_and_who_asked(client: TestClient, engine: Actin
     assert sent.headers["Idempotency-Key"] == "k1"
     body = body_of(sent)
     assert body["inputs"] == {"codes": ["A"], "n": 2} and body["idempotency_key"] == "k1"
-    assert body["context"]["actor_id"] == "boss01"  # type: ignore[index]
+    assert body["context"]["actor_id"] == "VH000001"  # type: ignore[index]
 
 
 def test_approval_is_decided_by_the_logged_in_user(client: TestClient, engine: ActingEngine) -> None:
