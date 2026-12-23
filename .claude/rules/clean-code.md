@@ -27,6 +27,10 @@ bigger, and split it when it is the task (see CLAUDE.md "Working rules").
 - The third copy of a block is extracted, e.g. the load-with-token sequence
   (`getToken()`, `if (!token) return`, `alive` flag) becomes a shared hook.
 
+## Dead code
+- Context members and exports used only by tests escape lint and tsc: grep each member outside its
+  file; after removing one, check what it called (dead MasterData writers hid dead EM No writers).
+
 ## Errors
 - No bare `except:` or `except Exception: pass`, no empty `catch {}`.
 - Ignoring an error on purpose: catch the narrowest type and say why in a comment.
