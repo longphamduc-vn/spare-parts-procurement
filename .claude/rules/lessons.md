@@ -32,9 +32,8 @@ Lessons with no better topic file (see `self-learning.md`). Topic files load wit
 
 ## Running services
 - A running Python service does not reload: say it needs a restart and verify on a fresh process.
-- Restart the stack only when the user asks. Windows: stop the running `.\run.ps1` (Ctrl+C in its
-  window; a new start frees only the ports it now uses: after a port change, stop the old listener), then `.\run.ps1 start -NoBrowser` and wait for
-  "ALL 4 SERVICES HAVE STARTED SUCCESSFULLY". From my shell, run it in its own window
-  (`Start-Process powershell -ArgumentList '-NoExit','-File','run.ps1','start','-NoBrowser'`): in a
-  background task it cannot wait for Ctrl+C and stops every service. `.env` changes need it.
-  Its window is not readable from here: check procurement-api on :8100 (`/health`), not :8000 (ops-workflow).
+- Restart the stack only when the user asks: `.\run.ps1 stop`, then start it in its own window
+  (`Start-Process powershell -ArgumentList '-NoExit','-File','run.ps1','start','-NoBrowser'`; a background
+  task's end would stop every service) and wait until `.\run.ps1 status` exits 0. `.env` changes need it.
+- Never change the byte offset of the powershell line in `run.bat`: cmd.exe reads a running batch file by
+  offset, so an edit while the stack runs makes it execute garbage when the stack stops.
