@@ -5,9 +5,10 @@ import { FindInput } from '../common/FindInput';
 import { FilterBar } from '../common/FilterBar';
 import { FilterChips } from '../common/FilterChips';
 import { usePermissions } from '../../hooks/usePermissions';
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Download, Edit3, FileDown, FileSpreadsheet, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Download, FileDown, FileSpreadsheet, FileUp, Plus, Sparkles } from 'lucide-react';
 import { MenuButton, type MenuItem } from '../common/MenuButton';
 import { SubstituteImportModal } from './SubstituteImportModal';
+import { SubstituteGroupsTable } from './SubstituteGroupsTable';
 import { useProcurement } from '../../context/ProcurementContext';
 import { newId, useReplenishment } from '../../context/ReplenishmentContext';
 import { useToast } from '../common/Toast';
@@ -40,6 +41,7 @@ function formatMultilineCodes(raw: string): string {
 }
 
 const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: initial, onClose }) => {
+  const { t } = useLanguage();
   const { currentUser } = useProcurement();
   const { groups, saveGroup, customNames } = useReplenishment();
   const notify = useToast();
@@ -54,10 +56,10 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
   const conflicts = findGroupConflicts(codes, groups, draft.id);
 
   const errors = [
-    !primary && 'Primary Q-Code is required.',
-    substitutes.length < 1 && 'Enter at least one substitute Q-Code.',
-    unknown.length > 0 && `Not in catalog: ${unknown.join(', ')}`,
-    ...conflicts.map((c) => `${c.code} is already mapped with "${c.otherGroupName}".`),
+    !primary && t('groups.error.primaryRequired'),
+    substitutes.length < 1 && t('groups.error.substituteRequired'),
+    unknown.length > 0 && t('groups.error.notInCatalog', { codes: unknown.join(', ') }),
+    ...conflicts.map((c) => t('groups.error.conflict', { code: c.code, group: c.otherGroupName })),
   ].filter(Boolean) as string[];
 
   const save = () => {
@@ -72,7 +74,7 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
       updatedAt: new Date().toISOString(),
     };
     saveGroup(group);
-    notify(`Saved ${group.primaryCode}`);
+    notify(t('groups.saved', { code: group.primaryCode }));
     onClose();
   };
 
@@ -80,39 +82,39 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
     <Drawer
       open
       onClose={onClose}
-      title={draft.id ? `Edit ${primary || 'substitute'}` : 'New substitute'}
-      subtitle="Matches the Excel template: Primary Q-Code, Substitute Q-Codes, Direction, Note"
+      title={draft.id ? t('groups.drawer.editTitle', { code: primary }) : t('groups.drawer.newTitle')}
+      subtitle={t('groups.drawer.subtitle')}
       footer={
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonClass.secondary}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" onClick={save} disabled={errors.length > 0} className={buttonClass.primary}>
-            Save
+            {t('common.save')}
           </button>
         </div>
       }
     >
       <div className="space-y-4 text-xs">
         <div>
-          <label className={labelClass}>Primary Q-Code</label>
+          <label className={labelClass}>{t('groups.col.primary')}</label>
           <input
             value={draft.primaryCode}
             onChange={(e) => setDraft({ ...draft, primaryCode: e.target.value.toUpperCase() })}
             className={`${inputClass} font-mono`}
-            placeholder="e.g. QCAB07457"
+            placeholder={t('groups.drawer.primaryPlaceholder')}
           />
           {primary && (
             <p className={`mt-1 text-[11px] truncate ${primaryItem ? 'text-slate-500 dark:text-slate-400' : 'text-rose-600 dark:text-rose-400'}`}>
-              {primaryItem ? customNames[primary] || primaryItem.description : 'Not in catalog'}
+              {primaryItem ? customNames[primary] || primaryItem.description : t('groups.notInCatalog')}
             </p>
           )}
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className={`${labelClass} !mb-0`}>Substitute Q-Codes</label>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{substitutes.length} codes</span>
+            <label className={`${labelClass} !mb-0`}>{t('groups.col.substitutes')}</label>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{t('groups.drawer.codes', { n: substitutes.length })}</span>
           </div>
           <textarea
             ref={textareaRef}
@@ -138,13 +140,13 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
               });
             }}
             onBlur={() => substitutes.length > 0 && setDraft((d) => ({ ...d, substitutesText: parseCodeList(d.substitutesText).filter((c) => c !== primary).join('\n') }))}
-            placeholder="One per line, or paste from Excel (e.g. QDAB76216, QDAB76217)"
+            placeholder={t('groups.drawer.substitutesPlaceholder')}
             className={`${inputClass} font-mono resize-none overflow-y-auto`}
           />
         </div>
 
         <div>
-          <label className={labelClass}>Direction</label>
+          <label className={labelClass}>{t('groups.col.direction')}</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
@@ -161,7 +163,7 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
                 TWO_WAY
               </div>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                Every code can replace every other code.
+                {t('groups.drawer.twoWayHint')}
               </p>
             </button>
 
@@ -180,15 +182,15 @@ const GroupDrawer: React.FC<{ draft: Draft; onClose: () => void }> = ({ draft: i
                 ONE_WAY
               </div>
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                Primary code replaces the others (e.g. EOL → new model).
+                {t('groups.drawer.oneWayHint')}
               </p>
             </button>
           </div>
         </div>
 
         <div>
-          <label className={labelClass}>Note</label>
-          <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} className={inputClass} placeholder="Optional, e.g. Same fit, approved by QA" />
+          <label className={labelClass}>{t('groups.col.note')}</label>
+          <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} className={inputClass} placeholder={t('groups.drawer.notePlaceholder')} />
         </div>
 
         {errors.length > 0 && (
@@ -317,7 +319,7 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
           className="w-full sm:w-72"
         />
         <FilterChips<DirectionFilter>
-          ariaLabel="Direction"
+          ariaLabel={t('groups.col.direction')}
           active={directionFilter}
           onChange={setDirectionFilter}
           chips={[
@@ -379,113 +381,28 @@ export const SubstituteGroupsTab: React.FC<{ actionsSlot?: HTMLElement | null }>
       {visible.length === 0 ? (
         <div className="py-12 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 text-center text-slate-500 dark:text-slate-400">
           <ArrowLeftRight className="w-7 h-7 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
-          {groups.length === 0
-            ? 'No substitute groups yet. Create one, accept an EMS suggestion, or import a list of interchangeable codes.'
-            : 'No groups match the search.'}
+          {groups.length === 0 ? t('groups.empty') : t('groups.noMatch')}
         </div>
       ) : (
-        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-surface dark:bg-slate-900 shadow-sm overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <th className="py-2.5 px-3 whitespace-nowrap">Primary Q-Code</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Substitute Q-Codes</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Direction</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Note</th>
-                {canEdit && <th className="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {visible.map((g) => {
-                const primaryItem = lookupQCode(g.primaryCode);
-                const subs = g.codes.filter((c) => c !== g.primaryCode);
-                return (
-                  <tr key={g.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-top">
-                    <td className="py-2 px-3 whitespace-nowrap">
-                      <div className="font-mono font-bold text-slate-900 dark:text-slate-100">{g.primaryCode}</div>
-                      {primaryItem && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[200px]">
-                          {customNames[g.primaryCode] || primaryItem.description}
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-2 px-3">
-                      <div className="flex flex-wrap gap-1">
-                        {subs.map((code) => (
-                          <span
-                            key={code}
-                            title={customNames[code] || lookupQCode(code)?.description || 'Not in catalog'}
-                            className="font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
-                          >
-                            {code}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-2 px-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold ${
-                          g.direction === 'TWO_WAY'
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                        }`}
-                      >
-                        {g.direction === 'TWO_WAY' ? (
-                          <>
-                            <ArrowLeftRight className="w-2.5 h-2.5" /> TWO_WAY
-                          </>
-                        ) : (
-                          <>
-                            <ArrowRight className="w-2.5 h-2.5" /> ONE_WAY
-                          </>
-                        )}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-slate-600 dark:text-slate-400 max-w-[280px]">
-                      {g.note || <span className="text-slate-300 dark:text-slate-600">—</span>}
-                    </td>
-                    {canEdit && (
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
-                        <div className="inline-flex gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDraft({
-                                id: g.id,
-                                name: g.name,
-                                primaryCode: g.primaryCode,
-                                substitutesText: subs.join('\n'),
-                                direction: g.direction,
-                                note: g.note ?? '',
-                              })
-                            }
-                            className={buttonClass.ghost}
-                            title="Edit"
-                            aria-label={`Edit ${g.primaryCode}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              removeGroup(g.id);
-                              notify(`Deleted ${g.primaryCode}`, { undo: () => saveGroup(g) });
-                            }}
-                            className={buttonClass.ghost}
-                            title="Delete"
-                            aria-label={`Delete ${g.primaryCode}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
+        <SubstituteGroupsTable
+          groups={visible}
+          customNames={customNames}
+          canEdit={canEdit}
+          onEdit={(g) =>
+            setDraft({
+              id: g.id,
+              name: g.name,
+              primaryCode: g.primaryCode,
+              substitutesText: g.codes.filter((c) => c !== g.primaryCode).join('\n'),
+              direction: g.direction,
+              note: g.note ?? '',
+            })
+          }
+          onDelete={(g) => {
+            removeGroup(g.id);
+            notify(t('groups.deleted', { code: g.primaryCode }), { undo: () => saveGroup(g) });
+          }}
+        />
       )}
 
       {draft && <GroupDrawer key={draft.id ?? 'new'} draft={draft} onClose={() => setDraft(null)} />}
