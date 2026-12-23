@@ -54,6 +54,9 @@ paths:
 - The monthly PO lists (buy_review, prv_detail, emergency_po, issue_history) answer generated lines
   (`po_sample`, `WO-S…`, last 12 months from today) beside the captured rows of those dates: a test
   that counts captured rows filters `WO-S` out, and fixes today (`po_lists._today`).
+- PO lines empty in the simulation: they reach procurement-api only through the EMS sync (off by
+  default). Run it from Settings > EMS sync with the first month a year back (2016-01 takes ~20 min);
+  never add a seed file for them: the generator is the one source.
 - A feature that reads the login (position, team, lead, plant) is checked with a login user who
   is also in the employee directory: the seed SSO users (`ops_user`…) are not, so People-based
   scoping looks empty in the simulation and differs from real EMS.
