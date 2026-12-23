@@ -83,7 +83,7 @@ dev:  typed ssoId -> EMS common.login.login (simulator: ops_user) -> session
 ```
 
 * `PROCUREMENT_API_AUTH_MODE=sso` (default) needs the SSO agent of the **user's PC**:
-  procurement-api must run on that PC (as with `start.ps1`). In Docker the default is `dev`.
+  procurement-api must run on that PC (as with `run.ps1`). In Docker the default is `dev`.
 * `dev` is for machines without SSO and is refused when `PROCUREMENT_API_ENV=production`.
 * `ssoId` is read from EMS's start page, which runs
   `application.addVariable("gv_SsoId", "<32 hex>")`. It is an encrypted value, not the login

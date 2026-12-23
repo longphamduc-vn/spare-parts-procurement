@@ -1,6 +1,7 @@
 # EMS PO tracking: monthly sync, status, actual price, corrections
 
-Status: agreed with the user; steps 1-5 done (2469578, 0435587, a4c0b27, d96cac6, d20ce25, 085bda0, c424219, 52b3b32, d269748).
+Agreed with the user and built: sync, storage, Settings › EMS sync, PO tracking screen, Progress.
+Later: PO bundle creation, `woDesc` parsing (building, line, process, reason).
 
 ## Goal
 Follow every EMS purchase (normal and emergency PO) of the organisation until it is closed, with the
@@ -64,16 +65,3 @@ Grouped requests (same Q-code, same budget team, grouped after the leader review
 the received quantity goes first to the earliest usage date (replanned date when set).
 "Create PO bundle" is only a disabled button for now.
 
-## Steps (one commit each)
-1. Endpoint map and ems-simulation catalog for `spare_parts.prv_detail.list` and
-   `spare_parts.issue_history.list`.
-2. Storage (WO lines, issue rows, corrections, change log, sync blocks), sync jobs, status and price
-   rules, scheduler, first load. Needs a stack restart: ask first.
-3. Sync management screen (month grid per source, progress, schedule settings, run now).
-4. PO tracking screen: labels, Admin corrections, Excel export/import, LEC ignore.
-5. Progress screen reads the stored lines (`POST /api/v1/ems-po/progress`, requisition read right); a
-   requisition links by `emsWoNo`, else `emsPrvNo`; requisitions on one line share its received quantity, the
-   first used served first; an unlinked purchase gets up to 3 lines of its item requested since and linked to
-   none, LEC links one; disabled "Build PO bundle" on the batch tab.
-
-Later: PO bundle creation, `woDesc` parsing (building, line, process, reason).

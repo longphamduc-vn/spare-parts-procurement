@@ -1,4 +1,4 @@
-# ops-platform - local orchestration of all five services.
+# procurement-system - local orchestration of the four services.
 #   docker compose up --build
 # Values come from the root .env (copy .env.example). Defaults are development-only.
 services:

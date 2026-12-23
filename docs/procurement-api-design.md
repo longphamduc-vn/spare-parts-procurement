@@ -332,7 +332,7 @@ EMS nằm sau một cổng SSO (WebSEAL). Mở EMS khi chưa có phiên sẽ nh�
 
 **Máy không có SSO** (máy test, Docker): trỏ các địa chỉ EMS/SSO vào ems-simulation (`.env` mặc định, `EMS_SIM_ENABLED=true`), đăng nhập qua **SSO mô phỏng** của ems-simulation, đi đủ các bước như SSO thật (docs/sso-simulation-and-api-data-plan.md). Người đang đăng nhập SSO chọn tại `http://127.0.0.1:9000/admin/sso/ui`. Chế độ `dev` (gõ ssoId) đã bỏ. Khi `PROCUREMENT_API_ENV=production`, các địa chỉ EMS/SSO trỏ vào simulator bị từ chối.
 
-**Giới hạn:** SSO agent nghe trên `127.0.0.1` của máy người dùng, nên ở chế độ `sso` thì `procurement-api` phải chạy trên chính máy đó (như `start.ps1` hiện nay). Nếu sau này chạy trên máy chủ chung, bước lấy token phải chuyển sang trình duyệt.
+**Giới hạn:** SSO agent nghe trên `127.0.0.1` của máy người dùng, nên ở chế độ `sso` thì `procurement-api` phải chạy trên chính máy đó (như `run.ps1` hiện nay). Nếu sau này chạy trên máy chủ chung, bước lấy token phải chuyển sang trình duyệt.
 
 **Chưa làm:** cookie SSO / phiên EMS không được giữ lại, nên workflow vẫn dùng `EMS_SESSION_COOKIE`. Việc chuyển phiên của người dùng sang workflow thuộc giai đoạn 5.
 

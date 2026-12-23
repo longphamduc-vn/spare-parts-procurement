@@ -1,13 +1,7 @@
-# Plan: EBOM registration
+# EBOM registration: design
 
-Status: design approved by the user on 2026-12-20 (reviews 2, 3 and 5); no code yet. Start step 1
-(section 12) only when the user asks.
-
-The Vietnamese review pages and the user's answers are in `docs/plans/ebom/` (its README lists them).
-Where this plan differs from them, this plan wins; section 13 lists what was settled while writing it.
-
-Read first: `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, `.claude/rules/ems-and-items.md`, `frontend-ui.md`,
-`i18n.md`, `sample-data.md`, `clean-code.md`, `testing.md`.
+Approved by the user (reviews 2, 3 and 5, 2026-12-20). The first release (section 12) is built;
+code comments cite the sections of this file, so keep their numbers.
 
 ## 1. Problem and scope
 
@@ -440,15 +434,12 @@ after (same groups, codes, primary codes and API JSON).
 | Medium | Moving substitute groups under the running Suggestions screen | the migration copies everything; a before/after test compares groups, codes, primary codes and the API JSON |
 | Low | EMS `ebomQty` and the app's EBOM drift apart | accepted in the first release; export to compare; sync when EMS has an EBOM API |
 
-## 12. Build order
+## 12. First release
 
-| Step | Content |
-|---|---|
-| 1 | Backend: migration, models, the substitute-group move, API, checks, history, undo, permissions, `IN_USE` for equipment and processes. Element removed everywhere: API, Settings › Equipment (table, drawer, import), types, i18n, seed. Tests as in section 10. |
-| 2 | Parts tab: codes in use, part groups, item models, substitute groups. The Suggestions screen's Substitute groups tab moves here: ask the user before removing the old tab. |
-| 3 | Register tab: tree, By target and By code, suggestions, apply to similar targets, required types, reason, history. |
-| 4 | Progress tab. |
-| 5 | Excel export. |
+Built: backend (migration `0048_ebom`, API, checks, history, undo, permissions, element removed),
+Parts tab, Register tab, Progress tab, Excel export, and registering the codes of a process from a
+list first (`code_import.py`). Substitute groups are edited on Suggestions only (user's decision):
+the Parts tab has no substitute sub-tab.
 
 ## 13. Settled while writing this plan
 

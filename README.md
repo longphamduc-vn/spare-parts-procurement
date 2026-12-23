@@ -40,11 +40,11 @@ graph TD
 ## 📂 Repository Layout
 
 ```
-ops-platform/
+spare-parts-procurement/
 ├── README.md                                  # Platform overview & documentation
 ├── docker-compose.yml                         # Local orchestration for platform services
 ├── .env.example                               # Global environment configuration template
-├── start.sh                                   # Multi-service local dev startup script
+├── run.ps1 / run.bat / run.sh                 # Setup and start of the 4 services
 ├── .github/
 │   └── workflows/ci.yml                       # Continuous Integration workflow
 └── services/
@@ -63,68 +63,28 @@ ops-platform/
 | Directory | Component | Technology | Role |
 |---|---|---|---|
 | [`services/backend/ops-workflow/`](services/backend/ops-workflow/) | **Core Engine** | Python ≥ 3.11, FastAPI, SQLAlchemy, APScheduler | Core automation backbone, EMS connector, data pipeline & API |
-| [`services/backend/procurement-api/`](services/backend/procurement-api/) | **Procurement API** | Python ≥ 3.11, FastAPI, SQLAlchemy, Alembic | Backend of procurement-web (skeleton; plan in [`docs/procurement-api-design.md`](docs/procurement-api-design.md)) |
+| [`services/backend/procurement-api/`](services/backend/procurement-api/) | **Procurement API** | Python ≥ 3.11, FastAPI, SQLAlchemy, Alembic | Backend of procurement-web: requisitions, master data, organisation, EBOM, EMS PO tracking (design: [`docs/procurement-api-design.md`](docs/procurement-api-design.md)) |
 | [`services/backend/ems-simulation/`](services/backend/ems-simulation/) | **EMS Simulator** | Python ≥ 3.11, FastAPI, Uvicorn | Nexacro XML/SSV protocol mock server & test dataset catalog |
 | [`services/frontend/procurement-web/`](services/frontend/procurement-web/) | **Procurement Web** | React 18, Vite, Tailwind CSS | Requisition portal, LEC workbench, budget/cost views; Operations area (runs, DAG, approvals, connectors, database) for super admins |
 
 ---
 
-## 🚀 Khởi động Nhanh Khi Đưa Vào Máy Mới (Quickstart for New Machines)
+## 🚀 Khởi động nhanh trên máy mới
 
-Dự án cung cấp bộ script tự động hóa hoàn chỉnh cho cả Windows và Linux/macOS. Chỉ cần 1 thao tác duy nhất để thiết lập và chạy toàn bộ 4 dịch vụ:
+Một script cho cả cài đặt và chạy 4 dịch vụ: `run.bat` / `run.ps1` (Windows), `run.sh` (Linux, macOS, WSL).
+Lần chạy đầu tự cài môi trường: kiểm tra Python 3.11/3.12 và Node.js 18+, tạo `.env` từ `.env.example`,
+tạo virtualenv cho 3 backend và cài npm packages cho `procurement-web`.
 
-### 1. Dành cho Windows (Khuyến nghị)
+| Việc | Windows | Linux / macOS |
+|---|---|---|
+| Chạy 4 dịch vụ (tự cài nếu cần) | nhấp đúp `run.bat` hoặc `.\run.ps1` | `./run.sh` |
+| Chỉ cài môi trường | `.\run.ps1 setup` | `./run.sh setup` |
+| Dùng EMS / SSO thật | `.\run.ps1 start -EnvFile .env.real` | `./run.sh start --env-file .env.real` |
+| Thêm dữ liệu mẫu (simulator, dừng dịch vụ trước) | `.\run.ps1 sample` | |
+| Docker Compose | `.\run.ps1 docker` | `./run.sh docker` |
 
-#### Bước 1: Cài đặt tự động toàn bộ môi trường (Setup)
-Nhấp đúp chuột vào file **`setup.bat`** (hoặc mở PowerShell chạy `.\setup.ps1`):
-* Tự động kiểm tra Python 3.11/3.12 và Node.js 18+ (trên Linux/WSL tự dùng `uv` nếu thiếu module `venv`).
-* Tự động khởi tạo file cấu hình `.env` từ `.env.example`.
-* Tự động tạo virtualenv và cài đặt dependencies cho 3 backend (`ems-simulation`, `ops-workflow`, `procurement-api`).
-* Tự động cài đặt npm packages cho frontend `procurement-web`.
-
-```powershell
-# Hoặc chạy qua PowerShell:
-.\setup.ps1
-```
-
-#### Bước 2: Khởi động toàn bộ 4 dịch vụ (Run)
-Nhấp đúp chuột vào file **`start.bat`** (hoặc mở PowerShell chạy `.\start.ps1`):
-* Tự động kiểm tra giải phóng cổng xung đột (9000, 8000, 8100, 8443).
-* Khởi chạy song song cả 4 dịch vụ trong nền.
-* Tự động kiểm tra trạng thái sức khỏe (Health Check).
-* Tự động mở trình duyệt Web Portal.
-* Nhấn `Ctrl + C` để dừng đồng thời và sạch sẽ toàn bộ 4 dịch vụ.
-
-```powershell
-# Hoặc chạy qua PowerShell:
-.\start.ps1
-```
-
----
-
-### 2. Dành cho Linux / macOS / WSL
-
-```bash
-# Bước 1: Thiết lập môi trường tự động
-chmod +x setup.sh start.sh
-./setup.sh
-
-# Bước 2: Khởi chạy toàn bộ hệ thống
-./start.sh
-```
-
----
-
-### 3. Khởi động bằng Docker Compose (Tùy chọn)
-
-```bash
-# Build và chạy toàn bộ qua Docker Compose:
-docker compose up --build
-
-# Hoặc dùng script tiện ích:
-.\start.ps1 -Docker      # Trên Windows
-./start.sh --docker      # Trên Linux/macOS
-```
+Khi chạy, script giải phóng các cổng 9000, 8000, 8100, 8443, kiểm tra health và mở trình duyệt.
+`Ctrl + C` dừng cả 4 dịch vụ.
 
 ---
 

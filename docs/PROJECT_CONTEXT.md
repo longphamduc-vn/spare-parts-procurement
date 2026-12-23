@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md — Agent & Developer Quick Reference
 
-> **Purpose**: This file provides an immediate, dense architectural and structural summary of `ops-platform`.
+> **Purpose**: This file provides an immediate, dense architectural and structural summary of this repository (procurement-system).
 > AI agents and developers should read this single file first to understand project boundaries, ports, schemas, and flows without reading individual source files.
 
 ---
@@ -8,10 +8,10 @@
 ## 1. Monorepo Map & Responsibilities
 
 ```
-ops-platform/
+spare-parts-procurement/
 ├── .env.example                               # Platform-wide environment template
 ├── docker-compose.yml                         # Unified multi-service runner
-├── start.sh                                   # Local development runner
+├── run.ps1 / run.bat / run.sh                 # Setup and start of the 4 services (help: `run.ps1 help`)
 ├── packages/
 │   └── ems-auth/                              # SSO / EMS login shared by procurement-api (user login) and ops-workflow (EMS session)
 ├── scripts/external_calls_report.py           # Counts calls to SSO / EMS from logs/*-calls.log
@@ -27,9 +27,9 @@ ops-platform/
 | Service | Port | Tech Stack | Entry Point | Key Responsibility |
 |---|---|---|---|---|
 | `backend/ops-workflow` | `8000` | Python 3.11, FastAPI, SQLAlchemy | `src/opsflow/cli.py`, `src/opsflow/api/main.py` | DAG Workflow Engine, EMS Connector, Read-Models, REST API |
-| `backend/procurement-api` | `8100` | Python 3.11, FastAPI, SQLAlchemy, Alembic | `src/procurement_api/cli.py`, `src/procurement_api/api/main.py` | Procurement backend (requisitions, master data, replenishment). Phase 1: skeleton only. Plan: `docs/procurement-api-design.md` |
+| `backend/procurement-api` | `8100` | Python 3.11, FastAPI, SQLAlchemy, Alembic | `src/procurement_api/cli.py`, `src/procurement_api/api/main.py` | Procurement backend: requisitions, master data, organisation, replenishment, EBOM, EMS PO tracking, users and roles. Design: `docs/procurement-api-design.md` |
 | `backend/ems-simulation` | `9000` | Python 3.11, FastAPI, Uvicorn | `src/ems_sim/cli.py`, `src/ems_sim/server/app.py` | Nexacro XML/SSV simulator, equipment/inventory/WIP catalog |
-| `frontend/procurement-web` | `8443` | React 18, Vite, Tailwind CSS | `src/main.tsx`, `src/App.tsx` | Procurement workspace (client-side state in localStorage; no backend yet) |
+| `frontend/procurement-web` | `8443` | React 18, Vite, Tailwind CSS | `src/main.tsx`, `src/App.tsx` | Procurement workspace on procurement-api (browser storage only when signed out and in tests) |
 
 ---
 
@@ -39,7 +39,7 @@ ops-platform/
 |---|---|---|---|---|
 | Browser / UI | `procurement-web` | HTTP | `http://<PROCUREMENT_WEB_HOST>:8443` | Procurement Portal |
 | `procurement-web` (Operations, super admins) | `procurement-api` | REST / JSON | `/papi/api/v1/ops/*` | Runs, workflows, approvals, connector health, database view; procurement-api calls ops-workflow with `PROCUREMENT_API_OPSFLOW_ADMIN_KEY` (the browser holds no engine key) |
-| `procurement-api` | `ops-workflow` | REST / JSON | `http://localhost:8000/api/v1` | (planned, phase 5) trigger runs, read datasets; never calls EMS directly except `common.login.login` for user login |
+| `procurement-api` | `ops-workflow` | REST / JSON | `http://localhost:8000/api/v1` | Runs workflows (EMS calls, PO sync, directory, mail) and the Operations area; never calls EMS directly except `common.login.login` for user login |
 | `ops-workflow` | `ems-simulation` | Nexacro XML | `http://localhost:9000` | Legacy EMS XML Session & RPC (services by logical name, paths from the endpoint map) |
 | External / Alert | `ops-workflow` | Webhook | Outbound HMAC-signed | Event notifications on workflow status changes |
 
@@ -82,20 +82,13 @@ ops-platform/
 
 ## 5. Development Shortcuts & Scripts
 
-- **First-time Setup on New Machine**:
-  - Windows: Double-click `setup.bat` (or PowerShell `.\setup.ps1`)
-  - Linux/macOS: `./setup.sh`
-- **Run All 5 Services**:
-  - Windows: Double-click `start.bat` (or PowerShell `.\start.ps1`)
-  - Linux/macOS: `./start.sh`
-- **Start all via Docker**: `docker compose up -d` (or `.\start.ps1 -Docker` / `./start.sh --docker`)
-- **Start all natively**: `./start.sh`
+- **Setup and start**: `.\run.ps1` (Windows; `run.bat` by double-click) or `./run.sh`; first run sets up
+  venvs, npm packages and `.env`. `setup` only sets up; `start -EnvFile .env.real` adds the real EMS/SSO.
+- **Docker**: `.\run.ps1 docker` / `./run.sh docker` (`docker compose up --build`).
 - **Sample data** (simulator only): stop the services, then `.\run.ps1 sample` (or `procurement-api seed-sample`)
   adds `services/backend/procurement-api/seed/sample/*.json` to the procurement DB: only missing rows; refused
   when EMS is the real one.
-- **Run Backend Tests**: `cd services/backend/ops-workflow && pytest`
-- **Run Procurement API Tests**: `cd services/backend/procurement-api && pytest` (migrations: `procurement-api migrate`; new migration: `alembic revision --autogenerate -m "..."`)
-- **Run Simulator Tests**: `cd services/backend/ems-simulation && pytest`
-- **Frontend checks**: `npm run lint && npm run typecheck && npm test` (in each frontend)
+- **Checks**: `npm run check:changed` (procurement-web) and `python scripts/check_py_changed.py` (backends); see `CLAUDE.md`.
+- **Migrations** (procurement-api): `procurement-api migrate`; new one: `alembic revision --autogenerate -m "..."`.
 - **Regenerate OpenAPI**: `cd services/backend/ops-workflow && python scripts/export_openapi.py`
 - **Private data**: raw traces / `Data.xlsb` live outside the repo (`../procurement-system-private/`), never commit them.

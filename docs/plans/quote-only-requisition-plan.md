@@ -1,9 +1,6 @@
-# Plan: requisitions for a quote only (no purchase yet)
+# Requisitions for a quote only (no purchase yet)
 
-Status: done (API 20fb2f6, web data e188c40, screens 81438e4); statistics later. Decisions come from the user (2026-12-14). Rule for the open points: "as for a purchase". The "new requisition form" is the purchase-prep cart: "Ask for a price only" beside Create.
-
-Read first: `CLAUDE.md`, `docs/PROJECT_CONTEXT.md`, `.claude/rules/frontend-ui.md`, `i18n.md`,
-`clean-code.md`, `sample-data.md`, `lessons.md`, `parallel-sessions.md`.
+Built; statistics later. Decisions come from the user (2026-12-14). Rule for the open points: "as for a purchase". The "new requisition form" is the purchase-prep cart: "Ask for a price only" beside Create.
 
 ## 1. What the user wants
 
@@ -114,20 +111,3 @@ instead of a check in each file:
 **Later (not in this plan)**: separate statistics of quote-only requisitions (dashboard tile,
 counts by month and team, time to quote).
 
-## 8. Steps (each one a commit with tests, app working after each)
-
-1. **API**: purpose column + migration, `QUOTED`, save checks, list filter, openapi; pytest for each
-   check (purpose default, no PO for quote-only, QUOTED only from APPROVED, purpose locked after
-   submit, filter).
-2. **Web data**: types (`purpose`, `QUOTED`, link fields), `isPurchase` helper, status map, remove
-   `quotationStatus`; cost/dashboard/progress/overdue skip quote-only; vitest for the helper and each
-   figure (a quote-only approved requisition adds nothing to spend or "to order").
-3. **Web screens**: form choice, list chip and filter, LEC "Close as quoted", detail, "Create purchase
-   requisition"; vitest for the form (expected quantity required), close action (disabled without a
-   price) and the conversion (prefilled, linked both ways).
-
-## 9. Checks before each commit
-
-procurement-api: `pytest` (without an extra `-q`), `ruff check src tests scripts`, `mypy src`,
-`python scripts/export_openapi.py`. procurement-web: `npm run lint`, `npm run typecheck`, `npm test`
-(translations and conventions guards), `npm run build`. Commit with explicit paths, no push.

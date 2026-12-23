@@ -38,10 +38,10 @@ procurement-api tests all pass; procurement-web 701/702 and ems-simulation 197/1
   Fix: split the long flow or wait for a specific element instead of a longer timeout.
 
 ## 6. Medium: outdated docs
-- [ ] `docs/PROJECT_CONTEXT.md` (read first by every agent): old name `ops-platform`, "5 services"
+- [x] `docs/PROJECT_CONTEXT.md` (read first by every agent): old name `ops-platform`, "5 services"
   (there are 4), procurement-api "Phase 1: skeleton only", procurement-web "no backend yet",
   `setup.bat` / `start.ps1` instead of `run.ps1` / `run.bat`.
-- [ ] `README.md`: the same `setup.bat` / `start.ps1` commands; `docker-compose.yml` header says
+- [x] `README.md`: the same `setup.bat` / `start.ps1` commands; `docker-compose.yml` header says
   "all five services".
 
 ## 7. Medium: architecture debt

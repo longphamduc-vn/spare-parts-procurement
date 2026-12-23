@@ -1,4 +1,4 @@
-"""Registering the codes of a process from a list (docs/plans/ebom/HANDOFF.md, step "codes first").
+"""Registering the codes of a process from a list (docs/plans/ebom-plan.md, section 12).
 
 Each line gives a code, and may give its part group (the file's sub category), the category of that
 group and the production models of the code. The import adds the codes to the process, files them

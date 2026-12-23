@@ -27,7 +27,7 @@ Not on a package index: each service installs it from this folder (setup scripts
 pip install -e packages/ems-auth          # from the repository root, in the service's venv
 ```
 
-`start.ps1` / `start.sh` install it in the venvs of ops-workflow and procurement-api when it is
+`run.ps1` / `run.sh` install it in the venvs of ops-workflow and procurement-api when it is
 missing (after a pull).
 
 ## Develop
