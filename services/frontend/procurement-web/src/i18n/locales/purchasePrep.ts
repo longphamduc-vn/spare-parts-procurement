@@ -1,7 +1,7 @@
 export const purchasePrep = {
   en: {
     readOnly: 'Purchase registration is done by engineers. Switch the role to REQUESTOR to register purchases.',
-    empty: 'Registration list is empty. Add Q-Codes from Part Lookup or Suggestions.',
+    empty: 'Registration list is empty. Add Q-Codes from Search or Suggestions.',
     searchQCodes: 'Search Q-Codes',
     toSuggestions: 'Purchase suggestions',
     loadSample: 'Load sample lines',
@@ -197,7 +197,7 @@ export const purchasePrep = {
   },
   vi: {
     readOnly: 'Đăng ký mua do kỹ sư thực hiện. Chuyển vai trò sang REQUESTOR để đăng ký mua.',
-    empty: 'Danh sách đăng ký trống. Thêm Q-Code từ Part Lookup hoặc Đề xuất mua.',
+    empty: 'Danh sách đăng ký trống. Thêm Q-Code từ Tìm kiếm hoặc Đề xuất mua.',
     searchQCodes: 'Tìm Q-Code',
     toSuggestions: 'Đề xuất mua',
     loadSample: 'Nạp dòng mẫu',

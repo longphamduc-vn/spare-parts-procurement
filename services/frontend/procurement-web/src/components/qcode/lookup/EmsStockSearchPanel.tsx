@@ -151,98 +151,94 @@ export const EmsStockSearchPanel: React.FC<Props> = ({ mode, onResults }) => {
   };
 
   return (
-    <form onSubmit={(e) => void handleSearch(e)} className="space-y-2.5 text-xs">
-      <div className="flex items-center gap-2">
-        <div className="flex-1 min-w-0 relative" ref={comboRef}>
-          {mode === 'catalog' ? (
-            <>
-              <input
-                aria-label={t('qcode.stockSearch.categoryLabel')}
-                type="text"
-                value={catalogQuery}
-                onFocus={() => categories.length > 0 && setCatalogOpen(true)}
-                onChange={(e) => {
-                  setCatalogQuery(e.target.value);
-                  setCategoryCode('');
-                  setCategoryDesc('');
-                  if (categories.length > 0) setCatalogOpen(true);
-                }}
-                placeholder={t('qcode.stockSearch.categoryPlaceholder')}
-                className={`${INPUT_CLASS} font-mono`}
-                autoComplete="off"
-              />
-              {catalogOpen && categories.length > 0 && (
-                <ul
-                  role="listbox"
-                  className="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 text-xs"
-                >
-                  {filteredCategories.length === 0 ? (
-                    <li className="px-3 py-2 text-slate-500 dark:text-slate-400">
-                      {t('qcode.stockSearch.noCatalogMatch')}
-                    </li>
-                  ) : (
-                    filteredCategories.map((c) => (
-                      <li key={c.code}>
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={categoryCode === c.code}
-                          onClick={() => handleSelectCategory(c)}
-                          className={`w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/50 ${
-                            categoryCode === c.code ? 'bg-blue-50/70 dark:bg-blue-950/40 font-semibold' : ''
-                          }`}
-                        >
-                          <span className="font-mono text-slate-800 dark:text-slate-100 shrink-0">{c.code}</span>
-                          <span className="text-slate-500 dark:text-slate-400 truncate">{c.description}</span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              )}
-            </>
-          ) : (
+    <form onSubmit={(e) => void handleSearch(e)} className="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+      <div className="flex-1 min-w-[160px] relative" ref={comboRef}>
+        {mode === 'catalog' ? (
+          <>
             <input
-              aria-label={t('qcode.stockSearch.modelLabel')}
+              aria-label={t('qcode.stockSearch.categoryLabel')}
               type="text"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder={t('qcode.stockSearch.modelPlaceholder')}
+              value={catalogQuery}
+              onFocus={() => categories.length > 0 && setCatalogOpen(true)}
+              onChange={(e) => {
+                setCatalogQuery(e.target.value);
+                setCategoryCode('');
+                setCategoryDesc('');
+                if (categories.length > 0) setCatalogOpen(true);
+              }}
+              placeholder={t('qcode.stockSearch.categoryPlaceholder')}
               className={`${INPUT_CLASS} font-mono`}
+              autoComplete="off"
             />
-          )}
-        </div>
-
-        {mode === 'catalog' && (
-          <button
-            type="button"
-            disabled={categoriesLoading}
-            onClick={() => void handleLoadCategories()}
-            title={t('qcode.stockSearch.loadCategories')}
-            aria-label={t('qcode.stockSearch.loadCategories')}
-            className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5${categoriesLoading ? ' animate-spin' : ''}`} />
-          </button>
+            {catalogOpen && categories.length > 0 && (
+              <ul
+                role="listbox"
+                className="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg py-1 text-xs"
+              >
+                {filteredCategories.length === 0 ? (
+                  <li className="px-3 py-2 text-slate-500 dark:text-slate-400">
+                    {t('qcode.stockSearch.noCatalogMatch')}
+                  </li>
+                ) : (
+                  filteredCategories.map((c) => (
+                    <li key={c.code}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={categoryCode === c.code}
+                        onClick={() => handleSelectCategory(c)}
+                        className={`w-full text-left px-3 py-1.5 flex items-center gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/50 ${
+                          categoryCode === c.code ? 'bg-blue-50/70 dark:bg-blue-950/40 font-semibold' : ''
+                        }`}
+                      >
+                        <span className="font-mono text-slate-800 dark:text-slate-100 shrink-0">{c.code}</span>
+                        <span className="text-slate-500 dark:text-slate-400 truncate">{c.description}</span>
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+          </>
+        ) : (
+          <input
+            aria-label={t('qcode.stockSearch.modelLabel')}
+            type="text"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder={t('qcode.stockSearch.modelPlaceholder')}
+            className={`${INPUT_CLASS} font-mono`}
+          />
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={stockOnly}
-            onChange={(e) => setStockOnly(e.target.checked)}
-            className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500"
-          />
-          <span>{t('qcode.stockSearch.stockOnly')}</span>
-        </label>
-
-        <button type="submit" disabled={loading || !canSearch} className={SEARCH_BTN_CLASS}>
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-          {loading ? t('qcode.stockSearch.searching') : t('common.search')}
+      {mode === 'catalog' && (
+        <button
+          type="button"
+          disabled={categoriesLoading}
+          onClick={() => void handleLoadCategories()}
+          title={t('qcode.stockSearch.loadCategories')}
+          aria-label={t('qcode.stockSearch.loadCategories')}
+          className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5${categoriesLoading ? ' animate-spin' : ''}`} />
         </button>
-      </div>
+      )}
+
+      <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap shrink-0">
+        <input
+          type="checkbox"
+          checked={stockOnly}
+          onChange={(e) => setStockOnly(e.target.checked)}
+          className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500"
+        />
+        <span>{t('qcode.stockSearch.stockOnly')}</span>
+      </label>
+
+      <button type="submit" disabled={loading || !canSearch} className={`${SEARCH_BTN_CLASS} shrink-0`}>
+        {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+        {loading ? t('qcode.stockSearch.searching') : t('common.search')}
+      </button>
     </form>
   );
 };

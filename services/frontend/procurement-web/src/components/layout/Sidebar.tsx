@@ -70,7 +70,7 @@ export const Sidebar: React.FC = () => {
   const isModels = path === setupPath('models') || path.startsWith(`${setupPath('models')}/`);
   const isEquipmentRoute = isEmNo || isModels;
 
-  const lookup = viewItem('qcode-lookup', t('nav.qcodeLookup', 'Part Lookup'), <Search className="w-4 h-4" />);
+  const lookup = viewItem('qcode-lookup', t('nav.qcodeLookup', 'Search'), <Search className="w-4 h-4" />);
   const suggestions = viewItem(
     'suggestions',
     t('nav.suggestions', 'Suggestions'),

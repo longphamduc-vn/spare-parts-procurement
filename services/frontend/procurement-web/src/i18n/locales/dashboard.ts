@@ -1,6 +1,6 @@
 export const dashboard = {
   en: {
-    lookup: 'Part lookup',
+    lookup: 'Search',
     newRequisition: 'New requisition',
 
     // 0. Executive 4-pillar KPI strip
@@ -132,7 +132,7 @@ export const dashboard = {
     showTop10: 'Show top 10',
   },
   vi: {
-    lookup: 'Tra cứu vật tư',
+    lookup: 'Tìm kiếm',
     newRequisition: 'Tạo yêu cầu mua',
 
     // 0. Executive 4-pillar KPI strip

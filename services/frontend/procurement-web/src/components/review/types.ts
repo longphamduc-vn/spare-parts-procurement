@@ -40,7 +40,7 @@ export const STATUS_META: Record<ReviewStatus, { label: string; short: string; c
 };
 
 export const ROUTE_LABELS: Record<string, string> = {
-  '/qcode-lookup': 'Q-Code Part Lookup',
+  '/qcode-lookup': 'Search',
   '/suggestions': 'Purchase Suggestions',
   '/purchase-prep': 'Purchase Registration',
   '/progress': 'Progress Tracking',
