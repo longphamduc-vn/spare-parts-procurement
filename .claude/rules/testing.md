@@ -27,7 +27,8 @@ paths:
 - A migration test of a dropped table stops at its revision (`upgrade(url, "0035_contacts")`).
 - A Setup page test mocks `useProcurement` (`currentTeam`, `currentProcess`, `teamsList`): `ScopeFilter` reads it.
 - A failing test in a tree shared with other sessions: run it on a clean worktree of HEAD and of the commit before mine (`git worktree add --detach`, node_modules as a junction) to see whose it is.
-- Moving an action into a menu or making a list follow the header's team/process: run `App.smoke.test.tsx`,
-  whose steps click by role and name (four smoke tests broke unnoticed this way).
+- Moving an action into a menu, reshaping the Q-Code box, adding a required cart field or making a list follow
+  the header's team/process: run `App.smoke.test.tsx`, whose steps click by role and name (two commits left
+  five smoke tests broken this way).
 - ems-simulation tests use the simulator's `ems_simulation.db`: rows created there carry the real clock,
   so a test that pins a day checks only generated `WO-S` lines.
