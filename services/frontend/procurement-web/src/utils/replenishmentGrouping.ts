@@ -190,19 +190,6 @@ export function flattenHierarchy<T>(
   return out;
 }
 
-/** Collect all group keys in a tree (for Collapse All). */
-export function collectGroupKeys<T>(nodes: readonly HierarchyGroupNode<T>[]): string[] {
-  const keys: string[] = [];
-  const walk = (list: readonly HierarchyGroupNode<T>[]) => {
-    for (const node of list) {
-      keys.push(node.key);
-      if (node.children.length > 0) walk(node.children);
-    }
-  };
-  walk(nodes);
-  return keys;
-}
-
 /** Format an ISO timestamp as `yyyy-MM-dd HH:mm` (or `—` if missing/invalid). */
 export function formatAuditDateTime(iso?: string): string {
   if (!iso) return '—';

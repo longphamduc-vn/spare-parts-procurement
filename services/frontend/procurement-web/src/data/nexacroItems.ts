@@ -100,14 +100,6 @@ export function registerItems(items: NexacroItemInfo[]): void {
   listeners.forEach((l) => l());
 }
 
-/** Forget every item (tests, sign-out). */
-export function clearItems(): void {
-  for (const code of Object.keys(NEXACRO_ITEMS_DB)) delete NEXACRO_ITEMS_DB[code];
-  CODE_INDEX = null;
-  registryVersion += 1;
-  listeners.forEach((l) => l());
-}
-
 export function subscribeItems(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

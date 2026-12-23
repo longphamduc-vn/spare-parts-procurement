@@ -7,23 +7,19 @@ import {
   MasterError,
   MasterKind,
   emNoFromApi,
-  emNoToApi,
   lineFromApi,
   masterApi,
   processFromApi,
   partFromApi,
   unitFromApi,
-  processToApi,
   rowKey,
   departmentFromApi,
   teamFromApi,
-  teamToApi,
 } from '../services/masterApi';
 import { useProcurement } from './ProcurementContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import type { EmNoRecord } from '../types/equipment';
 import type { DepartmentConfig, LineConfig, PartConfig, ProcessConfig, UnitConfig } from '../types/masterData';
-import type { TeamConfig } from '../types/personnel';
 import { offlineData } from '../data/offlineData';
 import {
   IntegrityIssue,
@@ -37,7 +33,6 @@ import {
   LinkField,
   masterIntegrity,
   masterUsage,
-  normalizeEmNo,
   sortProcesses,
   teamLines as linesOfTeam,
   teamProcesses as processesOfTeam,
@@ -66,7 +61,6 @@ interface MasterDataContextValue {
   sync: MasterSync;
   /** Read everything again from procurement-api. */
   reload: () => Promise<void>;
-  removeTeam: (id: string) => void;
   /**
    * Save a batch from an Excel-like grid (rows in the API's shape, keys to delete), all or
    * nothing. Resolves with the problems to mark (empty: saved). Without a session the batch
@@ -81,15 +75,7 @@ interface MasterDataContextValue {
   master: MasterData;
   processes: ProcessConfig[];
   activeProcessCodes: string[];
-  upsertProcess: (p: ProcessConfig) => void;
-  removeProcess: (code: string) => void;
   lines: LineConfig[];
-  activeLineIds: string[];
-  /** Set the models a line makes (the lines are read from the EM Nos); an error text, or null. */
-  upsertTeam: (t: TeamConfig) => void;
-  /** Insert or update EM Nos (matched by EM No). */
-  saveEmNos: (records: (Omit<EmNoRecord, 'id'> & { id?: string })[]) => { added: number; updated: number };
-  removeEmNos: (ids: string[]) => void;
   emIndex: Map<string, EmNoRecord>;
   usage: MasterUsage;
   integrity: IntegrityIssue[];
@@ -105,7 +91,7 @@ const MASTER_KINDS = ['departments', 'processes', 'teams', 'parts', 'units', 'li
 const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
 
 export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { teamsList, updateTeamsList, emNoList, addEmNo, updateEmNo, deleteEmNo, importEmNoRecords, replaceEmNoList, personnelList } = useProcurement();
+  const { teamsList, updateTeamsList, emNoList, replaceEmNoList, personnelList } = useProcurement();
   const { session, getToken } = useAuth();
   const serverToken = session ? getToken() : null;
   const [storedProcesses, setProcesses] = usePersistentState<ProcessConfig[]>('ops_procurement_processes_v1', () => offlineData().processes);
@@ -169,28 +155,6 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     void reload();
   }, [reload]);
 
-  /** Save one batch; the kind is read again afterwards (stamps), or after a failure (undo). */
-  const persist = useCallback(
-    async (kind: MasterKind, upserts: ApiRow[], deletes: string[] = []) => {
-      if (!serverToken) return;
-      setSync((s) => ({ ...s, saving: true }));
-      const stamped = upserts.map((r) => ({ ...r, updated_at: stamps.current[kind].get(rowKey[kind](r)) ?? null }));
-      try {
-        await masterApi.save(serverToken, kind, stamped, deletes);
-        setSync((s) => ({ ...s, saving: false, error: null, problems: [] }));
-      } catch (err) {
-        const problems = err instanceof ApiError && Array.isArray(err.body.errors) ? (err.body.errors as MasterError[]) : [];
-        setSync((s) => ({ ...s, saving: false, error: describe(err), problems }));
-      }
-      try {
-        await loadKind(kind);
-      } catch (err) {
-        setSync((s) => ({ ...s, mode: 'error', error: describe(err) }));
-      }
-    },
-    [serverToken, loadKind],
-  );
-
   const saveBatch = useCallback(
     async (kind: MasterKind, upserts: ApiRow[], deletes: string[]): Promise<MasterError[]> => {
       if (!serverToken) {
@@ -240,73 +204,10 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [master, teamsList, parts, units, personnelList],
   );
 
-  // Changes show at once; signed in, they are saved on procurement-api too.
-  const upsertProcess = useCallback(
-    (p: ProcessConfig) => {
-      setProcesses((prev) => (prev.some((x) => x.code === p.code) ? prev.map((x) => (x.code === p.code ? p : x)) : [...prev, p]));
-      void persist('processes', [processToApi(p)]);
-    },
-    [setProcesses, persist],
-  );
-  const removeProcess = useCallback(
-    (code: string) => {
-      setProcesses((prev) => prev.filter((x) => x.code !== code));
-      void persist('processes', [], [code]);
-    },
-    [setProcesses, persist],
-  );
-  const upsertTeam = useCallback(
-    (t: TeamConfig) => {
-      updateTeamsList(teamsList.some((x) => x.id === t.id) ? teamsList.map((x) => (x.id === t.id ? t : x)) : [...teamsList, t]);
-      void persist('teams', [teamToApi(t)]);
-    },
-    [teamsList, updateTeamsList, persist],
-  );
-  const removeTeam = useCallback(
-    (id: string) => {
-      updateTeamsList(teamsList.filter((x) => x.id !== id));
-      void persist('teams', [], [id]);
-    },
-    [teamsList, updateTeamsList, persist],
-  );
-
-  const saveEmNos = useCallback<MasterDataContextValue['saveEmNos']>(
-    (records) => {
-      let updated = 0;
-      const fresh: Omit<EmNoRecord, 'id'>[] = [];
-      for (const r of records) {
-        const em = normalizeEmNo(r.emNo);
-        const prev = r.id ? emNoList.find((x) => x.id === r.id) : emIndex.get(em);
-        if (prev) {
-          updateEmNo(prev.id, { ...r, id: prev.id, emNo: em });
-          updated++;
-        } else {
-          const { id: _ignored, ...rest } = r;
-          void _ignored;
-          fresh.push({ ...rest, emNo: em });
-        }
-      }
-      if (fresh.length === 1) addEmNo(fresh[0]);
-      else if (fresh.length) importEmNoRecords(fresh);
-      void persist('equipment', records.map((r) => emNoToApi({ ...r, emNo: normalizeEmNo(r.emNo) })));
-      return { added: fresh.length, updated };
-    },
-    [emNoList, emIndex, updateEmNo, addEmNo, importEmNoRecords, persist],
-  );
-  const removeEmNos = useCallback(
-    (ids: string[]) => {
-      const emNos = ids.map((id) => emNoList.find((x) => x.id === id)?.emNo).filter((x): x is string => !!x);
-      ids.forEach((id) => deleteEmNo(id));
-      void persist('equipment', [], emNos);
-    },
-    [deleteEmNo, emNoList, persist],
-  );
-
   const value = useMemo<MasterDataContextValue>(
     () => ({
       sync,
       reload,
-      removeTeam,
       saveBatch,
       departments,
       parts,
@@ -314,13 +215,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       master,
       processes,
       activeProcessCodes: processes.filter((p) => p.active).map((p) => p.code),
-      upsertProcess,
-      removeProcess,
       lines,
-      activeLineIds: lines.filter((l) => l.active).map((l) => l.id),
-      upsertTeam,
-      saveEmNos,
-      removeEmNos,
       emIndex,
       usage,
       integrity,
@@ -330,7 +225,7 @@ export const MasterDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       linkIssues: (scope) => checkLinks(scope, master),
       linkProblems: (scope) => findLinkProblems(scope, master),
     }),
-    [sync, reload, removeTeam, saveBatch, departments, parts, units, master, processes, lines, upsertProcess, removeProcess, upsertTeam, saveEmNos, removeEmNos, emIndex, usage, integrity, emNoList],
+    [sync, reload, saveBatch, departments, parts, units, master, processes, lines, emIndex, usage, integrity, emNoList],
   );
 
   return <MasterDataContext.Provider value={value}>{children}</MasterDataContext.Provider>;

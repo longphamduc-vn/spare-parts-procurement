@@ -104,7 +104,6 @@ interface ProcurementActions {
   reviewRequisition: (id: string, action: ReviewAction, payload?: ReviewPayload, validate?: (req: RequisitionItem) => string[]) => string | null;
   /** Record a leader review meeting for the given requisitions (all or nothing, utils/leaderReview.ts). */
   recordLeaderSession: (ids: string[], session: LeaderSession) => SessionResult;
-  deleteRequisition: (id: string) => void;
   /** Merge fields into one requisition (usage plan, ETA/ETD, EMS references). */
   updateRequisition: (id: string, patch: Partial<RequisitionItem>) => void;
   /** Read the list from procurement-api again (after an EMS load, a role change...). */
@@ -115,10 +114,6 @@ interface ProcurementActions {
   importPersonnelFromExcel: (members: Omit<PersonnelMember, 'id'>[]) => Promise<void>;
   /** Save the browser's list to procurement-api (people already there are kept). */
   uploadLocalPersonnel: () => Promise<{ created: number; skipped: number }>;
-  addEmNo: (record: Omit<EmNoRecord, 'id'>) => void;
-  updateEmNo: (id: string, record: Partial<EmNoRecord>) => void;
-  deleteEmNo: (id: string) => void;
-  importEmNoRecords: (records: Omit<EmNoRecord, 'id'>[]) => void;
   /** The whole list at once (loaded from procurement-api). */
   replaceEmNoList: (records: EmNoRecord[]) => void;
   batchAssignReviewer: (reqIds: string[], reviewerName: string, reviewerId: string) => void;
@@ -356,10 +351,6 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return reviewRequisition(requisitionId, 'COMMENT', { note: message });
   };
 
-  const deleteRequisition = useCallback((id: string) => {
-    setRequisitions((prev) => prev.filter((r) => r.id !== id));
-  }, []);
-
   const updateRequisition = useCallback((id: string, patch: Partial<RequisitionItem>) => {
     requisitionsRef.current = requisitionsRef.current.map((r) => (r.id === id ? { ...r, ...patch } : r));
     setRequisitions((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -434,7 +425,7 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [signedInAs, reloadRequisitions]);
 
   // 6b. Equipment & EM No master records
-  const { emNoList, addEmNo, updateEmNo, replaceEmNoList, deleteEmNo, importEmNoRecords } = useEmNoRecords();
+  const { emNoList, replaceEmNoList } = useEmNoRecords();
 
   // 7. LEC batch actions on requisitions
   const batch = useBatchActions(setRequisitions, currentUser, updateStatus);
@@ -452,9 +443,9 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const actions = useStableActions<ProcurementActions>({
     setActiveView, setCurrentRole, actAsRequestor, setCurrentProcess, setCurrentTeam, setCurrentUser,
     setIsSidebarCollapsed, reloadRequisitions, setLeadWide, addRequisition, updateStatus,
-    addFeedback, reviewRequisition, recordLeaderSession, deleteRequisition, updateRequisition,
+    addFeedback, reviewRequisition, recordLeaderSession, updateRequisition,
     reloadPersonnel, addPersonnel, updatePersonnel, deletePersonnel, importPersonnelFromExcel,
-    uploadLocalPersonnel, addEmNo, updateEmNo, deleteEmNo, importEmNoRecords, replaceEmNoList,
+    uploadLocalPersonnel, replaceEmNoList,
     updateDemandReasons, updateTeamsList, updateLecReviewers, setActiveLecReviewerId,
     updatePolicySettings, resetToDefaultSettings,
     ...batch,

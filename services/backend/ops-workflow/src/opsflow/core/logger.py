@@ -72,11 +72,6 @@ def current_run() -> tuple[str | None, str | None]:
     return _current_workflow_var.get(), _current_run_id_var.get()
 
 
-def is_dev_mode() -> bool:
-    """Return whether development logging is currently active."""
-    return _DEV_MODE
-
-
 def set_dev_mode(enabled: bool = True) -> None:
     """Enable or disable workflow development logging."""
     global _DEV_MODE

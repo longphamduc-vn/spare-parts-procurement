@@ -2,9 +2,8 @@
 import type { EbomItemInfo, EbomProcess, EbomReqType, EbomTarget } from '../../../types/ebom';
 import type { ShownRow } from './registerDraft';
 
-/** Characters of a machine and of a unit in an EM No. */
+/** Characters of a machine in an EM No. */
 export const MACHINE_LEN = 10;
-export const UNIT_LEN = 12;
 
 export const machineOf = (code: string) => code.slice(0, MACHINE_LEN);
 

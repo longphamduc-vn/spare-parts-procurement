@@ -32,9 +32,6 @@ interface CellProps {
   onChange: (patch: Partial<DraftNode>) => void;
 }
 
-const ghostInput = (hasValue: boolean) =>
-  `${smallInput} ${hasValue ? '' : '!border-transparent !bg-transparent hover:!border-slate-300 dark:hover:!border-slate-700 focus:!border-blue-500 focus:!bg-surface dark:focus:!bg-slate-900'}`;
-
 /**
  * Processes by level: a team orders its own from the catalog, a part picks among its team's and a
  * unit among its part's; above team they are its teams', read only.
@@ -86,47 +83,6 @@ export const BudgetCell: React.FC<CellProps> = ({ nodes, node, disabled, onChang
         </option>
       ))}
     </select>
-  );
-};
-
-/** The EMS code, active, note and who changed it last: plain fields of a node, one cell each. */
-export const NodeFields: React.FC<Omit<CellProps, 'nodes'>> = ({ node, disabled, onChange }) => {
-  const { t } = useLanguage();
-  return (
-    <>
-      <td className="py-1.5 px-2">
-        <input
-          value={node.emsCode}
-          disabled={disabled}
-          onChange={(e) => onChange({ emsCode: e.target.value.trim() })}
-          aria-label={t('setup.org.emsCodeOf', { code: node.code })}
-          className={`${ghostInput(Boolean(node.emsCode))} font-mono`}
-        />
-      </td>
-      <td className="py-1.5 px-2 text-center">
-        <input
-          type="checkbox"
-          checked={node.isActive}
-          disabled={disabled}
-          onChange={(e) => onChange({ isActive: e.target.checked })}
-          aria-label={t('setup.org.activeOf', { code: node.code })}
-        />
-      </td>
-      <td className="py-1.5 px-2">
-        <input
-          value={node.note}
-          disabled={disabled}
-          onChange={(e) => onChange({ note: e.target.value })}
-          title={node.note || undefined}
-          aria-label={t('setup.org.noteOf', { code: node.code })}
-          className={ghostInput(Boolean(node.note))}
-        />
-      </td>
-      <td className="py-1.5 px-2 text-slate-600 dark:text-slate-300">
-        <div className="truncate" title={node.updatedBy}>{node.updatedBy || '—'}</div>
-        {node.updatedAt && <div className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">{node.updatedAt.slice(0, 16).replace('T', ' ')}</div>}
-      </td>
-    </>
   );
 };
 

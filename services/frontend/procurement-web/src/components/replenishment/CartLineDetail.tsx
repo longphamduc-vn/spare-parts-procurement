@@ -210,39 +210,6 @@ export const LinePicker: React.FC<{ value: string[]; options: readonly string[];
   );
 };
 
-/** Element id suffix of each field, to focus it from an issue list. */
-export const FIELD_ANCHOR: Record<PrepField, string> = {
-  item: 'part',
-  team: 'team',
-  quantity: 'qty',
-  demandType: 'reason',
-  purchaseReason: 'preason',
-  whyNew: 'whynew',
-  reference: 'ref',
-  urgent: 'urgent-reason',
-  processStep: 'process',
-  lines: 'lines',
-  problemDescription: 'problem',
-  currentSituation: 'situation',
-  usage: 'ustart',
-  neededBy: 'needed',
-  spq: 'spq',
-  substitute: 'subtype',
-  quotePurpose: 'qpurpose',
-  quoteDueDate: 'qdue',
-  chemical: 'qchem',
-  specOrder: 'qspec',
-  viDescription: 'qvi',
-};
-
-/** Move focus to the field of an issue on an expanded cart line. */
-export function focusField(lineId: string, field: PrepField | undefined): void {
-  if (!field) return;
-  const el = document.getElementById(`line-${lineId}-${FIELD_ANCHOR[field]}`);
-  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  el?.focus();
-}
-
 /** Messages under a field: errors in red, warnings in amber. */
 export const FieldIssues: React.FC<{ issues: readonly LineIssue[] }> = ({ issues }) => {
   const text = useIssueText();

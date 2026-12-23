@@ -334,13 +334,3 @@ def validate_workflow(
 
     validator = WorkflowValidator(wf, known_datasets=known_datasets)
     return validator.validate()
-
-
-def validate_workflow_strict(
-    workflow_or_path: WorkflowDefinition | str | Path,
-    known_datasets: dict[str, str] | None = None,
-) -> None:
-    """Validate workflow and raise the first ValidationError if any rules are violated."""
-    errors = validate_workflow(workflow_or_path, known_datasets=known_datasets)
-    if errors:
-        raise errors[0]

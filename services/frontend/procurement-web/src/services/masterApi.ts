@@ -65,13 +65,6 @@ export const departmentFromApi = (r: ApiRow): DepartmentConfig => ({
   active: r.active !== false,
   note: str(r.note) || undefined,
 });
-export const departmentToApi = (d: DepartmentConfig): ApiRow => ({
-  code: d.code,
-  name: d.name,
-  kind: d.kind,
-  active: d.active,
-  note: d.note ?? '',
-});
 
 export const processFromApi = (r: ApiRow): ProcessConfig => ({
   code: str(r.code),

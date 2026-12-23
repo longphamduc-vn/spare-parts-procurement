@@ -4,9 +4,6 @@ import { Badge } from '../common/Badge';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
 import type { RequisitionItem } from '../../types/requisition';
 import type { ReplenishmentRule, SubstituteGroup } from '../../types/replenishment';
-import type { ItemStatus } from '../../services/itemsApi';
-import { qcodeStatusLabels, upStatusLabel, type UiLang } from '../../utils/qcodeStatusLabels';
-import { hasPrice } from '../../utils/qcodeVerdict';
 import { activeInterlocks } from '../../utils/qcodeFilters';
 
 /** Tabs of the Q-Code detail drawer. */
@@ -142,77 +139,6 @@ export const StatusBadges: React.FC<StatusBadgesProps> = ({ openReqs, rules, gro
             {group.codes.length}
           </span>
         </Clickable>
-      )}
-    </div>
-  );
-};
-
-/** EMS status badges + small flag chips per §3 Gói E. */
-export const ItemStatusBadges: React.FC<{
-  status?: ItemStatus | null;
-  lang?: UiLang;
-  onSelect?: (target: DetailTarget) => void;
-}> = ({ status, lang = 'en', onSelect }) => {
-  if (!status) return null;
-  const labels = qcodeStatusLabels(lang) as Record<string, string>;
-  const open = (anchor?: string) => (onSelect ? () => onSelect({ tab: 'interlocks', anchor }) : undefined);
-  const upCode = status.unit_price_status_code?.trim();
-  const upLabel = upCode ? upStatusLabel(upCode, lang) : '';
-  const chipCls = 'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap';
-
-  const isUnusedStop =
-    status.stop_po && (status.stop_po_reason ?? '').trim().toLowerCase() === 'unused code for 2 years';
-
-  return (
-    <div className="flex flex-wrap gap-1 items-center">
-      {status.stop_po && (
-        <Clickable
-          onClick={open('stop_po')}
-          label={isUnusedStop ? labels.reasonSTOP_PO_UNUSED : labels.STOP_PO}
-        >
-          <Badge variant={isUnusedStop ? 'warning' : 'danger'} size="sm">
-            {isUnusedStop ? labels.reasonSTOP_PO_UNUSED : labels.STOP_PO}
-          </Badge>
-        </Clickable>
-      )}
-      {status.disuse && (
-        <Clickable onClick={open('disuse')} label={labels.DISUSE}>
-          <Badge variant="warning" size="sm">
-            {labels.DISUSE}
-          </Badge>
-        </Clickable>
-      )}
-      {upCode && !hasPrice(upCode) && (
-        <Clickable onClick={open('price')} label={upLabel}>
-          <Badge variant="warning" size="sm">
-            {upLabel}
-          </Badge>
-        </Clickable>
-      )}
-      {status.aging && (
-        <span className={`${chipCls} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800`}>
-          {labels.reasonAGING}
-        </span>
-      )}
-      {status.transfer && (
-        <span className={`${chipCls} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800`}>
-          {labels.reasonTRANSFER}
-        </span>
-      )}
-      {status.wait_repair && (
-        <span className={`${chipCls} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800`}>
-          {labels.reasonWAIT_REPAIR}
-        </span>
-      )}
-      {status.po_opt_target && (
-        <span className={`${chipCls} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800`}>
-          {labels.po_opt_target}
-        </span>
-      )}
-      {status.quality_mgt_target && (
-        <span className={`${chipCls} bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800`}>
-          {labels.quality_mgt_target}
-        </span>
       )}
     </div>
   );

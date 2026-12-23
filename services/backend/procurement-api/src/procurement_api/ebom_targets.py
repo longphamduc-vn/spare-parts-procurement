@@ -43,10 +43,6 @@ class Target:
         return {MACHINE: self.machine, UNIT: self.unit}.get(self.level, self.assembly)
 
 
-def level_of(code: str) -> str | None:
-    return LEVEL_OF_LENGTH.get(len(code))
-
-
 def parents(code: str) -> list[str]:
     """The targets above ``code``: its machine, and its unit for an assembly."""
     return [code[:n] for n in (MACHINE_LENGTH, UNIT_LENGTH) if n < len(code)]
@@ -136,4 +132,3 @@ async def used_targets(db: AsyncSession) -> set[tuple[str, str]]:
 async def load_targets(db: AsyncSession, process_code: str) -> dict[str, Target]:
     rows = await db.scalars(select(Equipment).where(Equipment.process_code == process_code))
     return build_targets(list(rows.all()))
-

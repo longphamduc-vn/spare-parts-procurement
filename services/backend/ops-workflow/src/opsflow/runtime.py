@@ -158,11 +158,6 @@ class EngineRuntime:
         task = self._tasks.get(run_id)
         return task is not None and not task.done()
 
-    def idempotent_run_id(self, workflow_name: str, key: str | None) -> str | None:
-        if not key:
-            return None
-        return self._idempotency.get(f"{workflow_name}:{key}")
-
     async def start_run(
         self,
         wf: WorkflowDefinition,

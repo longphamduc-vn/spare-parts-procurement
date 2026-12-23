@@ -19,12 +19,6 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** For tests: forget the loaded list. */
-export const resetCommonItems = () => {
-  loadedFor = null;
-  publish(new Set());
-};
-
 export function useCommonItems() {
   const { session, getToken } = useAuth();
   const current = useSyncExternalStore(subscribe, () => codes);

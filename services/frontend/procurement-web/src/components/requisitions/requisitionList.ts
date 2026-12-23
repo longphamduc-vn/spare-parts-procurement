@@ -46,16 +46,6 @@ export function matchesActiveCodeState(r: RequisitionItem, sub: ActiveCodeStateF
   return r.activeCode?.status === (sub === 'WAITING' ? 'REQUESTED' : 'NEEDED');
 }
 
-/** The steps of getting a price, as chips under the LEC check's Price filter. */
-export const PRICE_SUB_FILTERS: { id: PriceSubFilter }[] = [
-  { id: 'ALL' },
-  { id: 'NOT_ASSIGNED' },
-  { id: 'ASK_ASSIGN' },
-  { id: 'EMS' },
-  { id: 'EMS_PENDING' },
-  { id: 'MAIL' },
-  { id: 'PRICE' },
-];
 export function matchesPriceSub(r: RequisitionItem, sub: PriceSubFilter): boolean {
   if (sub === 'ALL') return true;
   const q = r.quote;

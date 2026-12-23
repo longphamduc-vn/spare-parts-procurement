@@ -35,37 +35,3 @@ export const Message: React.FC<{ tone: keyof typeof TONE; children: React.ReactN
     )}
   </div>
 );
-
-const PILL = {
-  neutral: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
-  success: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300',
-  warning: 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300',
-  danger: 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300',
-};
-
-/** A small state label for dense tables (one per row). */
-export const Pill: React.FC<{ tone: keyof typeof PILL; title?: string; children: React.ReactNode }> = ({ tone, title, children }) => (
-  <span title={title} className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${PILL[tone]}`}>
-    {children}
-  </span>
-);
-
-/** A figure with its caption, for the summary row of a panel. */
-export const Stat: React.FC<{ label: string; value: number; tone?: 'neutral' | 'warning' | 'danger' | 'success' }> = ({
-  label,
-  value,
-  tone = 'neutral',
-}) => {
-  const colour = {
-    neutral: 'text-slate-900 dark:text-slate-100',
-    success: 'text-emerald-700 dark:text-emerald-400',
-    warning: 'text-amber-700 dark:text-amber-400',
-    danger: 'text-rose-700 dark:text-rose-400',
-  }[tone];
-  return (
-    <div className="px-4 py-3">
-      <div className={`text-xl font-bold font-mono tabular-nums ${colour}`}>{value.toLocaleString('en-US')}</div>
-      <div className="text-[11px] text-slate-500 dark:text-slate-400">{label}</div>
-    </div>
-  );
-};

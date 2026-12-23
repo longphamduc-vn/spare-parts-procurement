@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Pin, PinOff } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { RequisitionItem } from '../../types/requisition';
 import { NO_GROUP } from '../../utils/reasonGroups';
 import { processKey } from '../../utils/sgTarget';
 import { isAnyProcess } from '../../utils/masterData';
-import { usePersistentState } from '../../hooks/usePersistentState';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Translate } from '../../i18n/translate';
 
@@ -36,45 +35,6 @@ export const Fold: React.FC<{ title: string; summary: React.ReactNode; open: boo
     {open && <div className="px-3 pb-2">{children}</div>}
   </div>
 );
-
-/**
- * The overview blocks side by side (wide screens), with a pin: pinned, they stay at the top of
- * the page while the list scrolls under them (their own scroll when taller than half the screen).
- */
-export const OverviewPanels: React.FC<{ pinKey: string; children: React.ReactNode }> = ({ pinKey, children }) => {
-  const [pinned, setPinned] = usePersistentState<boolean>(pinKey, false);
-  // Pinned just under the page header, which is sticky too and changes height with its content.
-  const [top, setTop] = useState(0);
-  useEffect(() => {
-    if (!pinned) return;
-    const header = document.querySelector('header');
-    const measure = () => setTop(header?.getBoundingClientRect().height ?? 0);
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' && header ? new ResizeObserver(measure) : null;
-    if (ro && header) ro.observe(header);
-    return () => ro?.disconnect();
-  }, [pinned]);
-  return (
-    <div
-      className={pinned ? 'sticky z-20 -mx-1 px-1 pb-1 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur max-h-[50vh] overflow-y-auto shadow-sm' : ''}
-      style={pinned ? { top } : undefined}
-    >
-      <div className="flex justify-end -mb-1">
-        <button
-          type="button"
-          aria-pressed={pinned}
-          onClick={() => setPinned(!pinned)}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400"
-          title={pinned ? 'Let it scroll with the page' : 'Keep it at the top while the list scrolls'}
-        >
-          {pinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-          {pinned ? 'Unpin overview' : 'Pin overview'}
-        </button>
-      </div>
-      <div className="grid gap-2 xl:grid-cols-2 items-start">{children}</div>
-    </div>
-  );
-};
 
 /**
  * Process x LEC's reason group, compact: amount and requisition count in each cell, over purchases

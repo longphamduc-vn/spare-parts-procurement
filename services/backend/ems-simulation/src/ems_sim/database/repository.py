@@ -8,14 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ems_sim.models.entities import (
     ApiExecutionLog,
-    CommonCode,
     Inventory,
     Item,
     Organization,
     PurchaseRequest,
     User,
     WorkOrder,
-    WorkOrderHistory,
 )
 
 
@@ -50,12 +48,6 @@ class SimulationRepository:
             select(User).where(func.lower(User.username) == username.lower())
         )
         return result.scalars().first()
-
-    async def list_users(self, organization_id: str | None = None) -> list[User]:
-        query = select(User).order_by(User.id)
-        if organization_id:
-            query = query.where(User.organization_id == organization_id)
-        return list((await self.session.execute(query)).scalars())
 
     # Items & Inventory
     async def get_item(self, item_id: str) -> Item | None:
@@ -119,22 +111,6 @@ class SimulationRepository:
             select(WorkOrder).where(WorkOrder.wip_entity_id == wip_entity_id)
         )
         return result.scalar_one_or_none()
-
-    async def get_work_order_history(self, wip_entity_id: str) -> list[WorkOrderHistory]:
-        query = (
-            select(WorkOrderHistory)
-            .where(WorkOrderHistory.wip_entity_id == wip_entity_id)
-            .order_by(desc(WorkOrderHistory.created_at))
-        )
-        result = await self.session.execute(query)
-        return list(result.scalars().all())
-
-    # Common Codes
-    async def get_common_codes(self, group_name: str) -> list[CommonCode]:
-        query = select(CommonCode).where(CommonCode.group_name == group_name)
-        result = await self.session.execute(query)
-        return list(result.scalars().all())
-
 
     # Purchase Requests
     async def get_purchase_request(self, prv_no: str) -> PurchaseRequest | None:

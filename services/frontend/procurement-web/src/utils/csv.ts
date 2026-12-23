@@ -69,19 +69,6 @@ export function toCsv(rows: ReadonlyArray<ReadonlyArray<string | number | undefi
   return rows.map((r) => r.map((c) => escapeCell(c)).join(',')).join('\r\n');
 }
 
-/** Trigger a browser download. The BOM lets Excel open UTF-8 correctly. */
-export function downloadCsv(filename: string, rows: ReadonlyArray<ReadonlyArray<string | number | undefined>>): void {
-  const blob = new Blob(['\uFEFF' + toCsv(rows)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** `base_yyyyMMdd-HHmm.ext` in local time, so files saved on one day do not overwrite each other. */

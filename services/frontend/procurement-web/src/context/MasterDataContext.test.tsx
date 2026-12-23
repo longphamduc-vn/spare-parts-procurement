@@ -8,8 +8,7 @@ const list = vi.fn();
 const getToken = () => 'tok';
 const session = { user: { sso_id: 'user1' } };
 const procurement = {
-  teamsList: [], updateTeamsList: vi.fn(), emNoList: [], addEmNo: vi.fn(), updateEmNo: vi.fn(), deleteEmNo: vi.fn(),
-  importEmNoRecords: vi.fn(), replaceEmNoList: vi.fn(), personnelList: [],
+  teamsList: [], updateTeamsList: vi.fn(), emNoList: [], replaceEmNoList: vi.fn(), personnelList: [],
 };
 
 // The browser holds a part from an earlier visit; the server cannot be reached.

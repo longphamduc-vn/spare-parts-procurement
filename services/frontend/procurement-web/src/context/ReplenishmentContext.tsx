@@ -16,7 +16,7 @@ import type {
   ReplenishmentSuggestion,
   SubstituteGroup,
 } from '../types/replenishment';
-import { SuggestionContext, buildSuggestions, mergeCustomName, periodicSchedule } from '../utils/replenishment';
+import { SuggestionContext, buildSuggestions, periodicSchedule } from '../utils/replenishment';
 import { withKnownTeam } from '../utils/currentScope';
 import { indexGroups } from '../utils/substitutes';
 import { OpenRequisitionScope, linesOf, needsQuote } from '../utils/purchasePrep';
@@ -67,7 +67,6 @@ interface ReplenishmentData {
   suggestions: ReplenishmentSuggestion[];
   actionableCount: number;
   cart: PurchasePrepItem[];
-  cartCodes: ReadonlySet<string>;
   cartCountByCode: ReadonlyMap<string, number>;
   openReqsByCode: ReadonlyMap<string, RequisitionItem[]>;
   openRequisitionScopes: readonly OpenRequisitionScope[];
@@ -76,8 +75,6 @@ interface ReplenishmentData {
 /** What the screens call: one object for the whole session (useStableActions). */
 interface ReplenishmentActions {
   setCustomName: (code: string, name: string) => void;
-  /** Add a team's own name to the shared one ("A / B"); sets it when there is none. */
-  addCustomName: (code: string, name: string) => void;
   setLeadTimes: (entries: Record<string, number | undefined>) => void;
   upsertRules: (rules: ReplenishmentRule[]) => void;
   removeRules: (ids: string[]) => void;
@@ -156,7 +153,6 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
     return map;
   }, [rules]);
   const groupByCode = useMemo(() => indexGroups(groups), [groups]);
-  const cartCodes = useMemo(() => new Set(cart.map((l) => l.itemCode)), [cart]);
   const cartCountByCode = useMemo(() => {
     const map = new Map<string, number>();
     cart.forEach((l) => map.set(l.itemCode, (map.get(l.itemCode) ?? 0) + 1));
@@ -220,14 +216,6 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
         else delete next[code];
         return next;
       });
-    },
-    [setCustomNames],
-  );
-
-  const addCustomName = useCallback(
-    (code: string, name: string) => {
-      if (!name.trim()) return;
-      setCustomNames((prev) => ({ ...prev, [code]: mergeCustomName(prev[code], name) }));
     },
     [setCustomNames],
   );
@@ -515,17 +503,17 @@ export const ReplenishmentProvider: React.FC<{ children: React.ReactNode }> = ({
   const data = useMemo<ReplenishmentData>(() => ({
     itemsVersion, loadItems, replenishmentError, customNames, getDisplayName, leadTimeFor,
     leadTimes, teamName, rules, ruleById, rulesByCode, groups, groupByCode, suggestionContext,
-    suggestions, actionableCount, cart, cartCodes, cartCountByCode, openReqsByCode,
+    suggestions, actionableCount, cart, cartCountByCode, openReqsByCode,
     openRequisitionScopes,
   }), [
     itemsVersion, loadItems, replenishmentError, customNames, getDisplayName, leadTimeFor,
     leadTimes, teamName, rules, ruleById, rulesByCode, groups, groupByCode, suggestionContext,
-    suggestions, actionableCount, cart, cartCodes, cartCountByCode, openReqsByCode,
+    suggestions, actionableCount, cart, cartCountByCode, openReqsByCode,
     openRequisitionScopes,
   ]);
 
   const actions = useStableActions<ReplenishmentActions>({
-    setCustomName, addCustomName, setLeadTimes, upsertRules, removeRules, setRulesPaused,
+    setCustomName, setLeadTimes, upsertRules, removeRules, setRulesPaused,
     replaceRulesAndGroups, saveGroup, saveGroups, removeGroup, snooze, skipCycle, addToCart,
     duplicateCartLine, updateCartLine, setCart: setCartState, removeFromCart, submitCart,
   });

@@ -21,29 +21,6 @@ export interface CellProps {
   onChange: (patch: Partial<PersonValues>) => void;
 }
 
-/** Employee number and name; below, active (ticked: still working) and the title and EMS department code. */
-export const PersonCell: React.FC<CellProps> = ({ line, disabled, onChange }) => {
-  const { t } = useLanguage();
-  const p = line.person;
-  const about = [p.title, p.departmentCode].filter(Boolean).join(' · ');
-  return (
-    <>
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300 shrink-0">{p.employeeId}</span>
-        <span className="font-semibold text-slate-800 dark:text-slate-100 truncate" title={p.name}>{p.name}</span>
-        {line.isNew && <span className={`${CHIP} shrink-0`}>{t('setup.people.edit.new')}</span>}
-      </div>
-      <div className="flex items-center gap-1.5 min-w-0">
-        <label className="inline-flex items-center gap-1 shrink-0 text-[10px] text-slate-600 dark:text-slate-300">
-          <input type="checkbox" checked={line.values.isActive} disabled={disabled} onChange={(e) => onChange({ isActive: e.target.checked })} aria-label={t('setup.people.edit.activeOf', { name: p.name })} />
-          {t('setup.people.edit.col.active')}
-        </label>
-        <span className={MUTED} title={about}>{about || '—'}</span>
-      </div>
-    </>
-  );
-};
-
 /** "code · name" in a list, the name without the words all its siblings share. */
 const optionText = (code: string, short: ReadonlyMap<string, string>): string => {
   const name = short.get(code);

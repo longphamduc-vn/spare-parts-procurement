@@ -26,12 +26,6 @@ async def list_common(db: AsyncSession, dept_code: str | None) -> list[CommonIte
     return list(await db.scalars(query))
 
 
-async def common_codes(db: AsyncSession, dept_code: str) -> set[str]:
-    if not dept_code:
-        return set()
-    return {row.item_code for row in await list_common(db, dept_code)}
-
-
 async def is_common(db: AsyncSession, dept_code: str, item_code: str) -> bool:
     code = item_code.strip().upper()
     return bool(dept_code and code) and await db.get(CommonItem, (dept_code, code)) is not None

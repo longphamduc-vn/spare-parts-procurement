@@ -436,8 +436,3 @@ def get_mail_client() -> MailClient:
     if _client is None:
         _client = MailClient()
     return _client
-
-
-def parse_recipients(rows: list[dict[str, Any]] | None) -> list[Recipient]:
-    return [Recipient(email=str(r.get("email", "")).strip(), name=str(r.get("name", "")).strip())
-            for r in rows or [] if str(r.get("email", "")).strip()]

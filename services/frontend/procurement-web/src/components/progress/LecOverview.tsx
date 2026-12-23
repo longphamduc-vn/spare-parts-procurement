@@ -28,18 +28,6 @@ interface Props {
   viewToggle?: React.ReactNode;
 }
 
-/** One-line SG state of the month for a folded block. */
-export function SgSummary({ target, projected, over }: { target: number | null; projected: number; over: number | null }) {
-  const { t } = useLanguage();
-  if (target === null) return <>{t('lecOverview.noTargetSet')}</>;
-  return (
-    <span className={over !== null && over > 0 ? 'text-rose-600 font-semibold' : ''}>
-      {usd(projected)} / {usd(target)}
-      {over !== null && over > 0 && ` · ${t('lecOverview.overCount', { n: usd(over) })}`}
-    </span>
-  );
-}
-
 /**
  * Compact KPI strip + expandable Split Executive SG Overview Card for Prep meeting.
  */
