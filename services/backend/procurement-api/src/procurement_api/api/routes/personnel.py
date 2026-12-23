@@ -263,7 +263,7 @@ def _placed(values: dict[str, Any]) -> dict[str, Any]:
 
 
 def _editor(request: Request, user: UserSession) -> svc.Editor:
-    return svc.Editor(by=user.employee_number or user.sso_id,
+    return svc.Editor(by=user.employee_number,
                       super_admin=is_super_admin(_settings(request), user.sso_id))
 
 

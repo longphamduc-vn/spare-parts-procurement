@@ -67,7 +67,7 @@ async def mark(db: AsyncSession, actor: Actor, where: Position, item_code: str, 
     if row is None:
         if await db.get(Item, code) is None:
             raise AppError(f"Unknown item '{code}'.", code="COMMON_INVALID", status_code=422)
-        row = CommonItem(dept_code=dept, item_code=code, marked_by=actor.sso_id)
+        row = CommonItem(dept_code=dept, item_code=code, marked_by=actor.key)
         db.add(row)
         await db.commit()
     return row

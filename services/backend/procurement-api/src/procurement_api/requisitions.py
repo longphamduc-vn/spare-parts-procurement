@@ -81,6 +81,12 @@ class Actor:
         return self.can("requisition.review")
 
     @property
+    def key(self) -> str:
+        """Who the actor is in stored data (owners, "updated by"): the employee number; the sample
+        loader, which has none, by its name."""
+        return self.employee_id or self.sso_id
+
+    @property
     def label(self) -> str:
         return f"{self.employee_id} ({self.name})" if self.employee_id and self.name else self.name or self.sso_id
 
@@ -206,9 +212,7 @@ def _event_row(requisition_id: str, event: dict[str, Any], actor: Actor) -> Requ
 
 
 def owns(actor: Actor, row: Requisition) -> bool:
-    if actor.employee_id and row.requestor_employee_id == actor.employee_id:
-        return True
-    return bool(row.requestor_sso_id) and row.requestor_sso_id == actor.sso_id
+    return bool(actor.employee_id) and row.requestor_employee_id == actor.employee_id
 
 
 def _check_fields(actor: Actor, old: dict[str, Any], new: dict[str, Any]) -> None:
@@ -332,8 +336,7 @@ async def create(db: AsyncSession, actor: Actor, docs: list[dict[str, Any]]) -> 
         doc.setdefault("createdAt", _iso(utcnow()))
         _check_purpose(actor, None, doc)
         _set_requestor(doc, actor)
-        row = Requisition(id=rid, version=1, created_by=actor.sso_id, updated_by=actor.sso_id,
-                          requestor_sso_id=actor.sso_id if doc["requestorEmployeeId"] == actor.employee_id else "")
+        row = Requisition(id=rid, version=1, created_by=actor.key, updated_by=actor.key)
         _apply(row, doc)
         rows.append(row)
     for row, code in zip(rows, await _next_codes(db, len(rows)), strict=True):
@@ -388,7 +391,7 @@ async def save(db: AsyncSession, actor: Actor, requisition_id: str, change: Chan
     if doc is None and not new_events:
         raise _invalid("Nothing to save.")
     row.version += 1
-    row.updated_by = actor.sso_id
+    row.updated_by = actor.key
     row.updated_at = utcnow()
     db.add_all(new_events)
     await db.commit()

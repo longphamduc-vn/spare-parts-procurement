@@ -90,6 +90,9 @@ def test_tree_derives_team_department_budget_and_process_order(client: TestClien
     save(client, boss, [{**node("P1", "PART", "T1"), "budget_code": "D1"}])
     tree = nodes(client, boss)
     assert tree["P1"]["effective_budget_code"] == "D1" and tree["U1"]["effective_budget_code"] == "D1"
+    # A team may spend another team's budget of the same plant.
+    save(client, boss, [{**node("T1", "TEAM", "D1"), "budget_code": "T2"}])
+    assert nodes(client, boss)["T1"]["effective_budget_code"] == "T2"
     # processes left out are kept.
     assert tree["P1"]["own_processes"] == ["PA", "PB"]
 
@@ -102,7 +105,7 @@ def test_rules_of_the_tree(client: TestClient) -> None:
         node("X2", "TEAM", "20001"),
         node("X3", "PART", None),
         node("X4", "WING", "D1"),
-        node("X5", "UNIT", "P1", budget_code="T2"),
+        node("X5", "UNIT", "P1", budget_code="D2"),  # a department not above it
         node("X6", "PART", "T1", processes=["PZ"]),
         node("X7", "PART", "T2", processes=["PB"]),
         node("D3", "DEPARTMENT", "20001", processes=["PA"]),

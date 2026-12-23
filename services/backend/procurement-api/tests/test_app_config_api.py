@@ -51,7 +51,7 @@ def test_settings_are_saved_with_their_version(client: TestClient) -> None:
     res = client.put(f"{C}/demand-reasons", json={"version": None, "value": reasons}, headers=lec)
     assert res.status_code == 200 and res.json()["version"] == 1
     items = client.get(C, headers=alice).json()["items"]
-    assert items["demand-reasons"]["value"] == reasons and items["demand-reasons"]["updated_by"] == "lec01"
+    assert items["demand-reasons"]["value"] == reasons and items["demand-reasons"]["updated_by"] == "VH000004"
 
     # A save from an old copy, or a second "first" save: refused.
     assert client.put(f"{C}/demand-reasons", json={"version": 1, "value": []}, headers=lec).json()["version"] == 2

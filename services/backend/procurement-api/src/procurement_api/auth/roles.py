@@ -1,5 +1,6 @@
 """Roles of procurement-web users and who may grant them. The role is on the user's row of
-``person`` (design v7), matched by login name (``sso_id``).
+``person`` (design v7): a signed-in user's by employee number, the same whichever way they logged in;
+Users & roles names people by login name (``sso_id``). Super admins are login names.
 
 * Super admins (PROCUREMENT_API_SUPER_ADMINS) are always ADMIN; their role cannot be changed here.
 * Granting ADMIN, or changing the role of an ADMIN, needs a super admin.
@@ -21,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.db import utcnow
 from procurement_api.errors import AppError, ConflictError, ForbiddenError, NotFoundError
-from procurement_api.models import Person, PersonRoleLog
+from procurement_api.models import Person, PersonRoleLog, UserSession
 from procurement_api.settings import ROLES, Settings
 
 _LOGIN_NAME = re.compile(r"^[a-z0-9][a-z0-9._@-]{0,99}$")
@@ -83,8 +84,10 @@ async def _get(db: AsyncSession, sso_id: str) -> Person | None:
     return (await db.scalars(select(Person).where(Person.sso_id == key))).first() if key else None
 
 
-async def role_of(db: AsyncSession, settings: Settings, sso_id: str) -> RoleInfo:
-    return role_info(settings, sso_id, await _get(db, sso_id))
+async def role_of(db: AsyncSession, settings: Settings, user: UserSession) -> RoleInfo:
+    """The role of a signed-in user: their person by employee number (SSO and Windows may give
+    different login names), super admin by login name."""
+    return role_info(settings, user.sso_id, await db.get(Person, user.employee_number.strip().upper()))
 
 
 def _login_name(sso_id: str) -> str | None:

@@ -365,7 +365,7 @@ export const ProcurementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setRequisitions((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }, []);
 
-  const signedInAs = session?.user.sso_id ?? null;
+  const signedInAs = session?.user.employee_number ?? null;
   // 6. People (engineers, LEC reviewers, leaders): procurement-api once it has them, else the browser's list.
   const {
     personnelList, personnelSource, personnelError, reloadPersonnel, addPersonnel, updatePersonnel,

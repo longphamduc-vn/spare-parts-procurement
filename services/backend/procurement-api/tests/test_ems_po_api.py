@@ -207,7 +207,7 @@ def test_lec_sets_a_line_aside_with_a_reason(settings: Settings, migrated: str) 
         assert no_note.status_code == 422 and no_note.json()["code"] == "NOTE_REQUIRED"
         line = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec,
                      json={"ignored": True, "note": "PRV created twice"}).json()
-        assert (line["ignored"], line["ignore_note"], line["ignored_by"]) == (True, "PRV created twice", "alice01")
+        assert (line["ignored"], line["ignore_note"], line["ignored_by"]) == (True, "PRV created twice", "VH000002")
         aside = c.get("/api/v1/ems-po/lines", headers=lec, params={"ignored": True}).json()
         assert [ln["wo_no"] for ln in aside["lines"]] == ["WO-2"]
         back = c.put("/api/v1/ems-po/lines/WO-2/ignore", headers=lec, json={"ignored": False}).json()

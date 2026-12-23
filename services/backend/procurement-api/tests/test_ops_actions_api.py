@@ -95,7 +95,7 @@ def test_approval_is_decided_by_the_logged_in_user(client: TestClient, engine: A
     res = client.post("/api/v1/ops/runs/r1/approvals/gate", headers=login(client, "boss01"),
                       json={"decision": "reject", "comment": "wrong site", "by": "someone-else"})
     assert res.status_code == 200, res.text
-    assert res.json()["decided_by"] == "boss01"
+    assert res.json()["decided_by"] == "VH000001"
     sent = body_of(engine.seen[-1])
     assert set(sent) == {"decision", "comment"}
     assert sent["decision"] == "reject"

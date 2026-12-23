@@ -74,14 +74,14 @@ describe('DrawingViewer', () => {
 
   it('adds a picture from a file and shows it first', async () => {
     vi.spyOn(itemsApi, 'drawings').mockResolvedValue({ qcode: 'QCAA31103', images: [] });
-    const upload = vi.spyOn(itemsApi, 'uploadDrawing').mockResolvedValue(img('photo9', { source: 'upload', uploaded_by: 'alice01' }));
+    const upload = vi.spyOn(itemsApi, 'uploadDrawing').mockResolvedValue(img('photo9', { source: 'upload', uploaded_by: 'VH000002' }));
     const { container } = renderViewer();
     expect(await screen.findByText('No drawing on FDM for this code.')).toBeTruthy();
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['png-bytes'], 'photo9.png', { type: 'image/png' })] } });
     expect(await screen.findByAltText('Drawing photo9')).toBeTruthy();
     expect(upload).toHaveBeenCalledWith('t', 'QCAA31103', expect.objectContaining({ fileName: 'photo9.png', contentType: 'image/png' }));
-    expect(screen.getByText(/Uploaded · alice01/)).toBeTruthy();
+    expect(screen.getByText(/Uploaded · VH000002/)).toBeTruthy();
   });
 
   it('shows the error of a refused upload', async () => {

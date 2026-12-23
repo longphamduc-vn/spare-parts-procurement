@@ -62,7 +62,7 @@ def test_register_read_and_list(client: TestClient) -> None:
     alice = login(client, "alice01")
     [made] = register(client, alice, draft())
     req = made["requisition"]
-    assert made["version"] == 1 and made["updated_by"] == "alice01"
+    assert made["version"] == 1 and made["updated_by"] == "VH000002"
     # The requestor is the logged-in user; the history starts empty.
     assert req["requestorEmployeeId"] == "VH000002" and req["requestedBy"] == "VH000002 (Alice)"
     assert req["reviewHistory"] == []

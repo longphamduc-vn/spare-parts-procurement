@@ -50,7 +50,7 @@ MAX_PAGE = 200
 
 
 def _meta(body: ProcessSaveIn | PartsSaveIn | CodeImportIn, actor: Actor) -> SaveMeta:
-    return SaveMeta(body.reason, body.note.strip(), actor.employee_id or actor.sso_id, body.dry_run)
+    return SaveMeta(body.reason, body.note.strip(), actor.key, body.dry_run)
 
 
 def _out(result: SaveResult) -> SaveOut:

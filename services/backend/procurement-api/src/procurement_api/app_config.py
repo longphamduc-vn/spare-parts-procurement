@@ -48,12 +48,12 @@ async def save(db: AsyncSession, actor: Actor, key: str, version: int | None, va
         raise ConflictError(f"Someone saved the setting '{key}' since you read it; read it again.",
                             code="CONFIG_CHANGED", extra={"current_version": current})
     if row is None:
-        row = AppConfig(key=key, value=value, version=1, updated_by=actor.sso_id)
+        row = AppConfig(key=key, value=value, version=1, updated_by=actor.key)
         db.add(row)
     else:
         row.value = value
         row.version += 1
-        row.updated_by = actor.sso_id
+        row.updated_by = actor.key
         row.updated_at = utcnow()
     await db.commit()
     return row

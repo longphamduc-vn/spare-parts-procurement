@@ -57,6 +57,24 @@ def test_super_admin_and_default_role(client: TestClient) -> None:
     assert alice["is_super_admin"] is False
 
 
+def test_login_without_an_employee_number_is_refused(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(PEOPLE, "noemp01", replace(PEOPLE["alice01"], sso_id="noemp01", employee_number=""))
+    res = sso_login(client, "noemp01")
+    assert res.status_code == 403 and res.json()["code"] == "EMS_NO_EMPLOYEE_NUMBER"
+
+
+def test_the_role_follows_the_employee_number_not_the_login_name(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    boss, _ = login(client, "boss01")
+    login(client, "alice01")
+    assert client.put("/api/v1/users/alice01/role", json={"role": "LEC"}, headers=boss).status_code == 200
+    # The same person through another login method (Windows: the name before the @ of the e-mail).
+    monkeypatch.setitem(PEOPLE, "alice.w", replace(PEOPLE["alice01"], sso_id="alice.w"))
+    _, again = login(client, "alice.w")
+    assert again["role"] == "LEC"
+
+
 def test_super_admin_grants_and_the_role_applies_at_once(client: TestClient) -> None:
     boss, _ = login(client, "boss01")
     alice, _ = login(client, "alice01")
@@ -264,7 +282,7 @@ def test_common_items(client: TestClient, migrated: str) -> None:
     client.put("/api/v1/users/lec03/position", json={"team": "A"}, headers=boss)
     client.put("/api/v1/users/alice01/position", json={"team": "A", "process": "PA"}, headers=boss)
     res = client.put(f"{url}/qcom0001", json={}, headers=lec)
-    assert res.status_code == 200 and res.json()["dept_code"] == "T1" and res.json()["marked_by"] == "lec03"
+    assert res.status_code == 200 and res.json()["dept_code"] == "T1" and res.json()["marked_by"] == "VH000004"
     assert client.put(f"{url}/QCOM0001", json={"dept_code": "T2"}, headers=lec).status_code == 403
     assert client.put(f"{url}/QNONE", json={}, headers=lec).json()["code"] == "COMMON_INVALID"
     assert client.put(f"{url}/QCOM0002", json={}, headers=alice).status_code == 403

@@ -97,7 +97,7 @@ async def upload_drawing(request: Request, db: Db, user: Uploader, qcode: QcodeP
     except (binascii.Error, ValueError) as exc:
         raise AppError("The file data is not valid base64.", code="UPLOAD_BAD_DATA", status_code=422) from exc
     row = await svc.add_upload(db, request.app.state.drawing_store, qcode, content, body.file_name,
-                               body.content_type, user.sso_id)
+                               body.content_type, user.employee_number)
     return _image_out(row)
 
 
@@ -105,9 +105,9 @@ async def upload_drawing(request: Request, db: Db, user: Uploader, qcode: QcodeP
                responses={403: {"description": "PERMISSION_DENIED"}, 404: {"description": "DRAWING_NOT_FOUND"},
                           409: {"description": "DRAWING_FROM_FDM"}})
 async def remove_drawing(request: Request, db: Db, user: Uploader, qcode: QcodePath, image_id: int) -> None:
-    info = await role_of(db, request.app.state.settings, user.sso_id)
+    info = await role_of(db, request.app.state.settings, user)
     can_manage = perms.scope_of(info.role, "drawings.manage", super_admin=info.is_super_admin, is_lead=info.is_lead) is not None
-    await svc.remove_upload(db, qcode, image_id, user.sso_id, can_manage)
+    await svc.remove_upload(db, qcode, image_id, user.employee_number, can_manage)
 
 
 class HiddenIn(BaseModel):

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrgLevel, OrgNodeOut } from '../../../services/orgApi';
 import {
-  changeCount, childLevel, draftFromServer, effectiveBudget, exportRows, localErrors, processChoices, shownProcesses, toBatch, treeLines,
+  budgetChoices, changeCount, childLevel, draftFromServer, effectiveBudget, exportRows, localErrors, processChoices, shownProcesses, toBatch, treeLines,
   withEmsRows,
   type Draft, type DraftNode,
 } from './orgDraft';
@@ -46,6 +46,19 @@ describe('orgDraft tree', () => {
   it('spends the first budget up the tree, else the team', () => {
     expect(effectiveBudget(draft.nodes, 'U1')).toBe('D1');
     expect(effectiveBudget(draft.nodes, 'P1')).toBe('T1');
+  });
+
+  it('offers the node, the nodes above it, then the other teams of its plant', () => {
+    const wider = draftFromServer([
+      ...TREE,
+      node('T2', 'TEAM', 'D1'),
+      node('D2', 'DEPARTMENT', '20001'),
+      node('T3', 'TEAM', 'D2'),
+      node('20002', 'PLANT', null),
+      node('D9', 'DEPARTMENT', '20002'),
+      node('T9', 'TEAM', 'D9'),
+    ]);
+    expect(budgetChoices(wider.nodes, 'P1').map((n) => n.code)).toEqual(['P1', 'T1', 'D1', '20001', 'T2', 'T3']);
   });
 
 });

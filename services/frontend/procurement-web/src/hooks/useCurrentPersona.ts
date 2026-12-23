@@ -79,7 +79,7 @@ export function useCurrentPersona(
     if (!sessionUser) return;
     setCurrentUser((prev) => ({
       ...prev,
-      employeeId: sessionUser.employee_number || sessionUser.sso_id,
+      employeeId: sessionUser.employee_number,
       name: sessionUser.employee_name || sessionUser.sso_id,
       role: currentRole,
       teamLabel: sessionUser.department_name || prev.teamLabel,

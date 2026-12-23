@@ -25,8 +25,8 @@ class ReplenishmentDoc(TimestampMixin, Base):
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
     team: Mapped[str] = mapped_column(String(50), default="", nullable=False)
     item_code: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)
-    # Prep lines: the user whose cart holds the line.
-    owner_sso_id: Mapped[str] = mapped_column(String(100), default="", index=True, nullable=False)
+    # Prep lines: the employee number of the user whose cart holds the line.
+    owner_employee_no: Mapped[str] = mapped_column(String(100), default="", index=True, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     created_by: Mapped[str] = mapped_column(String(100), default="", nullable=False)

@@ -81,7 +81,7 @@ def _out(stored: svc.Stored) -> RequisitionOut:
 
 async def current_actor(request: Request, db: AsyncSession, user: UserSession) -> svc.Actor:
     settings = request.app.state.settings
-    info = await role_of(db, settings, user.sso_id)
+    info = await role_of(db, settings, user)
     where = await position_of(db, user.employee_number)
     return svc.Actor(sso_id=user.sso_id, employee_id=user.employee_number,
                      name=user.employee_name, role=info.role, super_admin=info.is_super_admin, is_lead=info.is_lead,

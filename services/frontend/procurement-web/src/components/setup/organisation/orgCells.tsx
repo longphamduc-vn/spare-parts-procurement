@@ -4,7 +4,7 @@ import type { OrgLevel } from '../../../services/orgApi';
 import { inputClass } from '../../common/Drawer';
 import { ProcessPicker } from '../ProcessPicker';
 import { ProcessTags } from '../processNames';
-import { ancestors, deptOf, effectiveBudget, parentChoices, processChoices, shownProcesses, teamOf, type DraftNode } from './orgDraft';
+import { budgetChoices, deptOf, effectiveBudget, parentChoices, processChoices, shownProcesses, teamOf, type DraftNode } from './orgDraft';
 
 /** An option's text: the code, then the EMS name when there is one. */
 const optionText = (n: DraftNode) => (n.emsName ? `${n.code} · ${n.emsName}` : n.code);
@@ -65,10 +65,10 @@ export const ProcessCell: React.FC<CellProps & { catalog: readonly string[] }> =
   );
 };
 
-/** The budget a node spends: the parent's (empty), itself, or a node above it. */
+/** The budget a node spends: the parent's (empty), itself, a node above it or a team of its plant. */
 export const BudgetCell: React.FC<CellProps> = ({ nodes, node, disabled, onChange }) => {
   const { t } = useLanguage();
-  const own = [node.key, ...ancestors(nodes, node.key)].map((k) => nodes.get(k)).filter((n): n is DraftNode => !!n && !!n.code);
+  const choices = budgetChoices(nodes, node.key);
   const inherited = node.budgetKey ? '' : effectiveBudget(nodes, node.key);
   return (
     <select
@@ -80,7 +80,7 @@ export const BudgetCell: React.FC<CellProps> = ({ nodes, node, disabled, onChang
       className={smallInput}
     >
       <option value="">{inherited ? t('setup.org.budgetInherited', { code: inherited }) : '—'}</option>
-      {own.map((n) => (
+      {choices.map((n) => (
         <option key={n.key} value={n.key}>
           {optionText(n)}
         </option>

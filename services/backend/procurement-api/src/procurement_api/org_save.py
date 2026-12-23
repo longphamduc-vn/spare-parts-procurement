@@ -7,7 +7,7 @@ Rules (what a foreign key cannot hold):
 
 * a plant has no parent; any other node's parent is one level up (Plant > Department > Team >
   Part > Unit);
-* ``budget_code`` is the node itself or one of its ancestors;
+* ``budget_code`` is the node itself, one of its ancestors or a team of its plant;
 * plants and departments have no processes of their own; a part's or unit's are inside its team's;
 * a node still used (children, EM Nos, people, requisitions, rules, common items) is not deleted;
 * an LEC (``master.org.edit`` scope ``DEPT``) changes only teams, parts and units of their
@@ -154,9 +154,9 @@ def _check_tree(tree: OrgTree, errors: Errors) -> None:
             errors.add(code, "level", "INVALID", f"level: one of {', '.join(ORG_LEVELS)}.")
             continue
         _check_parent(tree, node, errors)
-        if node.budget_code and node.budget_code not in [code, *tree.ancestors(code)]:
+        if node.budget_code and node.budget_code not in tree.budget_choices(code):
             errors.add(code, "budget_code", "INVALID",
-                       f"Budget {node.budget_code}: the node itself or one of the nodes above it.")
+                       f"Budget {node.budget_code}: the node itself, a node above it or a team of its plant.")
 
 
 def _check_parent(tree: OrgTree, node: Node, errors: Errors) -> None:

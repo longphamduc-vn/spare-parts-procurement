@@ -75,7 +75,7 @@ def document(row: ReplenishmentDoc) -> dict[str, Any]:
 async def list_docs(db: AsyncSession, kind: Kind, actor: Actor) -> list[ReplenishmentDoc]:
     query = select(ReplenishmentDoc).where(ReplenishmentDoc.kind == kind.name)
     if kind.owned:
-        query = query.where(ReplenishmentDoc.owner_sso_id == actor.sso_id)
+        query = query.where(ReplenishmentDoc.owner_employee_no == actor.key)
     else:
         # Rules of the teams the user reaches; a rule of no team is everyone's.
         teams = (await scopes.reach(db, actor, "replenishment.read", wide=True)).teams
@@ -86,7 +86,7 @@ async def list_docs(db: AsyncSession, kind: Kind, actor: Actor) -> list[Replenis
 
 async def _get(db: AsyncSession, kind: Kind, doc_id: str, actor: Actor) -> ReplenishmentDoc | None:
     row = await db.get(ReplenishmentDoc, (kind.name, doc_id))
-    if row is not None and kind.owned and row.owner_sso_id != actor.sso_id:
+    if row is not None and kind.owned and row.owner_employee_no != actor.key:
         raise ForbiddenError(f"{kind.label} {doc_id} is in someone else's cart.", code="REPLENISHMENT_FORBIDDEN")
     return row
 
@@ -128,8 +128,8 @@ async def save(
     if row is None:
         if version is not None:
             raise NotFoundError(f"{kind.label} {doc_id} not found.", code="REPLENISHMENT_NOT_FOUND")
-        row = ReplenishmentDoc(kind=kind.name, id=doc_id, version=1, created_by=actor.sso_id,
-                               updated_by=actor.sso_id, owner_sso_id=actor.sso_id if kind.owned else "")
+        row = ReplenishmentDoc(kind=kind.name, id=doc_id, version=1, created_by=actor.key,
+                               updated_by=actor.key, owner_employee_no=actor.key if kind.owned else "")
         _apply(row, doc)
         db.add(row)
     else:
@@ -138,7 +138,7 @@ async def save(
         _check_version(kind, row, version)
         _apply(row, doc)
         row.version += 1
-        row.updated_by = actor.sso_id
+        row.updated_by = actor.key
         row.updated_at = utcnow()
     await db.commit()
     return row
@@ -182,7 +182,7 @@ async def save_note(
     if row is None:
         row = ItemNote(code=key)
         db.add(row)
-    row.custom_name, row.lead_time_days, row.updated_by = name, days, actor.sso_id
+    row.custom_name, row.lead_time_days, row.updated_by = name, days, actor.key
     row.updated_at = utcnow()
     await db.commit()
     return row
@@ -200,7 +200,7 @@ async def import_sample(
         kind = KINDS[path]
         for doc in rows:
             row = ReplenishmentDoc(kind=kind.name, id=_text(doc, "id")[:80], version=1, created_by=user,
-                                   updated_by=user, owner_sso_id="")
+                                   updated_by=user, owner_employee_no="")
             _apply(row, doc)
             db.add(row)
         loaded[path] = len(rows)

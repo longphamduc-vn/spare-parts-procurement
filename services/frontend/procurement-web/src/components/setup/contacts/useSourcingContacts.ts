@@ -69,7 +69,7 @@ function useServerContacts(signedInAs: string | null, getToken: () => string | n
  */
 export function useSourcingContacts() {
   const { session, getToken } = useAuth();
-  const signedInAs = session ? (session.user?.sso_id ?? 'signed-in') : null;
+  const signedInAs = session ? (session.user?.employee_number ?? 'signed-in') : null;
   const server = signedInAs !== null;
   const serverRef = useRef(server);
   serverRef.current = server;

@@ -115,7 +115,7 @@ class DiagnoseReport(BaseModel):
 
 
 async def _info(db: AsyncSession, settings: Settings, row: UserSession) -> dict[str, Any]:
-    role = await role_of(db, settings, row.sso_id)
+    role = await role_of(db, settings, row)
     return {
         "role": role.role,
         "is_super_admin": role.is_super_admin,
@@ -161,6 +161,7 @@ async def auth_config(request: Request) -> AuthConfig:
     responses={
         400: {"description": "SSO_TOKEN_REQUIRED, SSO_LOGIN_DISABLED (Windows login only)"},
         401: {"description": "SSO_NOT_LOGGED_IN, EMS_LOGIN_REJECTED, EMS_USER_NOT_FOUND"},
+        403: {"description": "EMS_NO_EMPLOYEE_NUMBER"},
         502: {"description": "SSO or EMS step failed (SSO_*, SSOID_NOT_FOUND, EMS_*)"},
         503: {"description": "SSO_AGENT_UNAVAILABLE, SSOID_SOURCE_NOT_CONFIGURED"},
     },
@@ -189,6 +190,11 @@ async def open_session(request: Request, db: AsyncSession, user: EmsUser, method
     """A new session for a user EMS knows: keeps the profile, links the person in People and
     writes the login log."""
     settings: Settings = request.app.state.settings
+    if not user.employee_number.strip():
+        # The employee number is who the user is in this app (owners, roles, "updated by").
+        await record(db, request, Entry("failed", method, sso_id=user.sso_id, code="EMS_NO_EMPLOYEE_NUMBER"))
+        raise AppError(f"EMS gave no employee number for {user.sso_id}: ask an admin to check the "
+                       "EMS directory.", code="EMS_NO_EMPLOYEE_NUMBER", status_code=403)
     token, row = await create_session(db, user, method=method, hours=settings.auth.session_hours)
     await record_login(db, settings, user)
     await record(db, request, Entry.of("login", method, user))

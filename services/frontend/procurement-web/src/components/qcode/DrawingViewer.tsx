@@ -59,7 +59,7 @@ export const DrawingViewer: React.FC<{ code: string; token: string | null }> = (
   const hiddenCount = (images ?? []).filter((i) => i.hidden).length;
   const count = visible.length;
   const cur = count ? visible[Math.min(index, count - 1)] : null;
-  const me = session?.user.sso_id.toLowerCase() ?? '';
+  const me = session?.user.employee_number.toLowerCase() ?? '';
   const canUpload = Boolean(token) && perms.uploadDrawings;
 
   useEffect(() => setIndex(0), [code]);

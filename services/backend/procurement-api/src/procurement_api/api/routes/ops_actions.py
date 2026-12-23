@@ -42,7 +42,7 @@ def who(user: UserSession) -> str:
 
 
 def _log(user: UserSession, action: str, target: str) -> None:
-    logger.info("Operations: %s %s by %s", action, target, user.sso_id)
+    logger.info("Operations: %s %s by %s", action, target, user.employee_number)
 
 
 @router.post("/workflows/reload", summary="Reload the workflow definitions", response_model=ReloadOut,
@@ -95,7 +95,7 @@ async def decide_approval(request: Request, run_id: RunId, step_id: StepId, body
     answer = await console(request).send("POST", f"/runs/{run_id}/approvals/{step_id}", "ops_decide",
                                          body={"decision": body.decision, "comment": comment})
     _log(user, f"decided {body.decision} on step {step_id} of", run_id)
-    return DecisionOut(run_id=run_id, step_id=step_id, decision=body.decision, decided_by=user.sso_id,
+    return DecisionOut(run_id=run_id, step_id=step_id, decision=body.decision, decided_by=user.employee_number,
                        status=str(answer.get("status", "")))
 
 

@@ -47,7 +47,7 @@ async def create_session(
     )
     db.add(row)
     await register_plant(db, user.organization_id, user.organization_code, user.organization_name,
-                         user.employee_number or user.sso_id)
+                         user.employee_number)
     await db.commit()
     return token, row
 
@@ -58,7 +58,8 @@ async def find_active_session(db: AsyncSession, token: str) -> UserSession | Non
         await db.execute(select(UserSession).where(UserSession.token_hash == hash_token(token)))
     ).scalar_one_or_none()
     now = utcnow()
-    if row is None or row.revoked_at is not None or as_utc(row.expires_at) <= now:
+    # A session without an employee number (opened before the login required one) signs in again.
+    if row is None or row.revoked_at is not None or as_utc(row.expires_at) <= now or not row.employee_number:
         return None
     if now - as_utc(row.last_seen_at) >= _TOUCH_INTERVAL:
         row.last_seen_at = now

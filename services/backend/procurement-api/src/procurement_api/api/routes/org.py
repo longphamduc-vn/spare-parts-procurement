@@ -107,6 +107,6 @@ def _limits(actor: Actor) -> org_save.Limits:
 async def save_nodes(body: BatchIn, request: Request, user: OrgEditor, db: Db) -> BatchOut:
     actor = await current_actor(request, db, user)
     # Who changed a node is shown by employee number (VH…); the login id only when there is none.
-    who = user.employee_number or user.sso_id
+    who = user.employee_number
     result = await org_save.save(db, [n.model_dump() for n in body.upserts], body.deletes, who, _limits(actor))
     return BatchOut(**result)

@@ -100,7 +100,7 @@ def _routes(kind_name: str, row_model: type[_Row]) -> None:
         change = svc.BatchChange([r.model_dump() for r in body.upserts], body.deletes)
         if kind_name == "equipment":
             change = await _limits(change, await current_actor(request, db, user), db)
-        result = await svc.apply_batch(db, kind, change, user.employee_number or user.sso_id)
+        result = await svc.apply_batch(db, kind, change, user.employee_number)
         return BatchOut(created=result.created, updated=result.updated, deleted=result.deleted)
 
     # Annotations are strings here (``from __future__``): give FastAPI the real body model.
@@ -189,7 +189,7 @@ async def save_production_models(body: ProductionModelBatchIn, db: Db,
         for r in body.upserts
     ]
     deletes = [production_models.ModelKey.parse(k) for k in body.deletes]
-    await production_models.save_batch(db, upserts, deletes, user.employee_number or user.sso_id)
+    await production_models.save_batch(db, upserts, deletes, user.employee_number)
 
 
 def _compat_route(kind_name: str) -> None:

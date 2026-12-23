@@ -584,7 +584,7 @@ async def save_crawl_settings(
     request: Request, body: CrawlConfigIn, db: Db, admin: ItemLoader
 ) -> CrawlConfigOut:
     await sync_svc.save_crawl_settings(
-        db, _crawl_defaults(request), body.version, body.settings, admin.sso_id
+        db, _crawl_defaults(request), body.version, body.settings, admin.employee_number
     )
     return await _crawl_config(request, db)
 
@@ -729,7 +729,7 @@ async def refresh_item_buyers(body: BuyersIn, request: Request, _: CurrentUser) 
 
 @router.post("/watch", summary="Watch items", response_model=WatchOut)
 async def watch_items(body: WatchIn, db: Db, user: CurrentUser) -> WatchOut:
-    codes = await status_svc.watch_codes(db, body.codes, registered_by=user.sso_id, source=body.source)
+    codes = await status_svc.watch_codes(db, body.codes, registered_by=user.employee_number, source=body.source)
     return WatchOut(codes=codes)
 
 

@@ -98,7 +98,7 @@ def _group(doc_id: str, version: int | None, document: dict[str, Any]) -> GroupD
 async def _save(db: AsyncSession, actor: Actor, doc_id: str, change: PartsChange) -> None:
     _check_writer(actor)
     try:
-        await save_parts(db, actor, change, SaveMeta(REASON, "", actor.employee_id or actor.sso_id))
+        await save_parts(db, actor, change, SaveMeta(REASON, "", actor.key))
     except AppError as e:
         raise await _legacy(db, e, doc_id) from e
 
@@ -123,5 +123,5 @@ async def import_sample(db: AsyncSession, documents: list[dict[str, Any]], actor
     groups = [_group(str(d.get("id") or ""), None, d) for d in documents]
     if groups:
         await save_parts(db, actor, PartsChange(groups=groups),
-                         SaveMeta(SAMPLE_REASON, "Sample data", actor.employee_id or actor.sso_id))
+                         SaveMeta(SAMPLE_REASON, "Sample data", actor.key))
     return len(groups)

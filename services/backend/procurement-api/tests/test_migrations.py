@@ -241,3 +241,18 @@ def test_substitute_groups_move_to_their_tables_and_element_goes(database_url: s
                                                                "WHERE kind = 'substitute-group'")}
     assert (back["g1"]["primaryCode"], back["g1"]["codes"], back["g2"]["codes"]) == ("QB", ["QA", "QB"], ["QC"])
     assert "element" in [c[1] for c in _sql(database_url, "PRAGMA table_info(equipment)")]
+
+
+def test_owners_and_actors_move_from_login_names_to_employee_numbers(database_url: str) -> None:
+    schema_migrations.upgrade(database_url, "0051_drawing_miss")
+    _sql(database_url, "INSERT INTO person (employee_no, sso_id, name, email, phone, job_title, ems_dept_code, "
+                       "ems_user_id, ems_person_id, role, is_lead, contact_cc, is_active, source, note, created_at, "
+                       "updated_at) VALUES ('VH000002', 'alice01', 'Alice', '', '', '', '', '', '', 'REQUESTOR', 0, "
+                       "'', 1, 'LOGIN', '', '2026-01-01', '2026-01-01')")
+    _sql(database_url, "INSERT INTO replenishment_doc (kind, id, team, item_code, owner_sso_id, version, data, "
+                       "created_by, updated_by, created_at, updated_at) VALUES ('prep-line', 'p1', '', '', "
+                       "'ALICE01', 1, '{}', 'alice01', 'ghost', '2026-01-01', '2026-01-02')")
+    schema_migrations.upgrade(database_url, "0052_identity_employee_no")
+    assert _sql(database_url, "SELECT owner_employee_no, created_by, updated_by FROM replenishment_doc") == [
+        ("VH000002", "VH000002", "ghost")]  # a login name nobody in People has stays as it is
+    assert "requestor_sso_id" not in [c[1] for c in _sql(database_url, "PRAGMA table_info(requisition)")]

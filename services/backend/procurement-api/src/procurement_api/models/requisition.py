@@ -37,7 +37,6 @@ class Requisition(TimestampMixin, Base):
     batch_id: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)
     # Who asked for it: employee number (as the web keys people) and ssoId of the creator.
     requestor_employee_id: Mapped[str] = mapped_column(String(50), default="", index=True, nullable=False)
-    requestor_sso_id: Mapped[str] = mapped_column(String(100), default="", nullable=False)
     # ``createdAt`` of the document (when the requestor registered it).
     requested_at: Mapped[str] = mapped_column(String(40), default="", index=True, nullable=False)
     #: +1 on every save; a save names the version it read, or is refused (someone else saved).

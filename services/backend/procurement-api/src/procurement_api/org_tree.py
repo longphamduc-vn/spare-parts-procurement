@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from procurement_api.models import Org, OrgProcess
-from procurement_api.models.org import DEPARTMENT, ORG_LEVELS, PART, TEAM
+from procurement_api.models.org import DEPARTMENT, ORG_LEVELS, PART, PLANT, TEAM
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,15 @@ class OrgTree:
 
     def dept_of(self, code: str) -> str:
         return self._up_to(code, DEPARTMENT)
+
+    def plant_of(self, code: str) -> str:
+        return self._up_to(code, PLANT)
+
+    def budget_choices(self, code: str) -> set[str]:
+        """Budgets a node may spend: itself, a node above it, or any team of its plant."""
+        plant = self.plant_of(code)
+        teams = {c for c, n in self.nodes.items() if n.level == TEAM and self.plant_of(c) == plant}
+        return {code, *self.ancestors(code), *teams}
 
     def budget_of(self, code: str) -> str:
         """The budget a node spends: the first ``budget_code`` up the tree, else its team's code."""

@@ -84,6 +84,22 @@ export function deptOf(nodes: ReadonlyMap<string, DraftNode>, key: string): Draf
   return [key, ...ancestors(nodes, key)].map((k) => nodes.get(k)).find((n) => n?.level === 'DEPARTMENT');
 }
 
+/** The plant a node sits in (itself for a plant); undefined when there is none. */
+export function plantOf(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode | undefined {
+  return [key, ...ancestors(nodes, key)].map((k) => nodes.get(k)).find((n) => n?.level === 'PLANT');
+}
+
+/** Budgets a node may spend: itself and the nodes above it, then the other teams of its plant by code. */
+export function budgetChoices(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode[] {
+  const chain = [key, ...ancestors(nodes, key)];
+  const own = chain.map((k) => nodes.get(k)).filter((n): n is DraftNode => !!n && !!n.code);
+  const plant = plantOf(nodes, key)?.key;
+  const teams = [...nodes.values()]
+    .filter((n) => n.level === 'TEAM' && n.code && !chain.includes(n.key) && plantOf(nodes, n.key)?.key === plant)
+    .sort((a, b) => a.code.localeCompare(b.code));
+  return [...own, ...teams];
+}
+
 /** Where a node may move: the nodes one level up, by code. */
 export function parentChoices(nodes: ReadonlyMap<string, DraftNode>, key: string): DraftNode[] {
   const level = nodes.get(key)?.level;

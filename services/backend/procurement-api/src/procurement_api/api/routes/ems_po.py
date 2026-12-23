@@ -259,7 +259,7 @@ async def get_sync(request: Request, db: Db, _: SyncAdmin) -> SyncOverviewOut:
     responses={409: {"description": "CONFIG_CHANGED"}, 422: {"description": "CONFIG_INVALID"}},
 )
 async def save_sync_settings(db: Db, body: SyncConfigIn, admin: SyncAdmin) -> SyncConfigOut:
-    await sync_svc.save_settings(db, body.version, body.settings, admin.sso_id)
+    await sync_svc.save_settings(db, body.version, body.settings, admin.employee_number)
     return await _config(db)
 
 
@@ -273,7 +273,7 @@ async def start_sync(request: Request, body: SyncStartIn, admin: SyncAdmin) -> R
         raise AppError("Choose at least one month to load.", code="NO_BLOCK_CHOSEN", status_code=422)
     if any(source not in SOURCES for source, _ in blocks):
         raise AppError(f"A source is one of {', '.join(SOURCES)}.", code="NO_BLOCK_CHOSEN", status_code=422)
-    return RunStatusOut(**await _manager(request).start(body.trigger, by=admin.sso_id, months=blocks))
+    return RunStatusOut(**await _manager(request).start(body.trigger, by=admin.employee_number, months=blocks))
 
 
 @router.post("/sync/stop", summary="Stop the EMS sync run after its current block", response_model=RunStatusOut)
@@ -322,7 +322,7 @@ async def correct_line(request: Request, db: Db, wo_no: str, body: LineCorrectio
     if await db.get(EmsPoLine, wo_no) is None:
         raise NotFoundError(f"No line {wo_no}.")
     items = [edit_svc.Correction(wo_no, name, value) for name, value in body.values.items()]
-    await edit_svc.apply_corrections(db, items, admin.sso_id)
+    await edit_svc.apply_corrections(db, items, admin.employee_number)
     return await _line(request, db, wo_no)
 
 
@@ -332,7 +332,7 @@ async def correct_line(request: Request, db: Db, wo_no: str, body: LineCorrectio
 )
 async def import_corrections(db: Db, body: CorrectionsImportIn, admin: Corrector) -> CorrectionsResultOut:
     items = [edit_svc.Correction(c.wo_no.strip(), c.field.strip(), c.value) for c in body.corrections]
-    result = await edit_svc.apply_corrections(db, items, admin.sso_id)
+    result = await edit_svc.apply_corrections(db, items, admin.employee_number)
     return CorrectionsResultOut(set=result.set, cleared=result.cleared, unchanged=result.unchanged)
 
 
@@ -341,5 +341,5 @@ async def import_corrections(db: Db, body: CorrectionsImportIn, admin: Corrector
     responses={404: {"description": "NOT_FOUND"}, 422: {"description": "NOTE_REQUIRED"}},
 )
 async def ignore_line(request: Request, db: Db, wo_no: str, body: IgnoreIn, user: Ignorer) -> LineOut:
-    await edit_svc.set_ignored(db, wo_no, body.ignored, body.note, user.sso_id)
+    await edit_svc.set_ignored(db, wo_no, body.ignored, body.note, user.employee_number)
     return await _line(request, db, wo_no)

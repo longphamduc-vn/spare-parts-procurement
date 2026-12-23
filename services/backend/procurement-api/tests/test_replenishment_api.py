@@ -70,7 +70,7 @@ def test_rules_create_save_delete_with_versions(client: TestClient) -> None:
     # Everyone reads; LEC does not change rules.
     lec = login(client, "lec01")
     [item] = client.get(f"{R}/rules", headers=lec).json()["items"]
-    assert item["document"]["orderQty"] == 5 and item["updated_by"] == "alice01"
+    assert item["document"]["orderQty"] == 5 and item["updated_by"] == "VH000002"
     assert client.put(f"{R}/rules/rule-9", json={"document": rule("rule-9")}, headers=lec).status_code == 403
 
     res = client.put(f"{R}/rules/rule-3", json={"document": {"id": "rule-3", "team": "T"}}, headers=alice)

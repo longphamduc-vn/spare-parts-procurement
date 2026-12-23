@@ -33,7 +33,7 @@ async def _store_items(db: AsyncSession, rows: list[Doc]) -> None:
 
 
 def _meta(doc: Doc, actor: Actor) -> SaveMeta:
-    return SaveMeta(str(doc.get("reason") or "INITIAL"), str(doc.get("note") or ""), actor.employee_id or actor.sso_id)
+    return SaveMeta(str(doc.get("reason") or "INITIAL"), str(doc.get("note") or ""), actor.key)
 
 
 def _parts_change(doc: Doc) -> PartsChange:

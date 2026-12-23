@@ -28,7 +28,7 @@ export const resetCommonItems = () => {
 export function useCommonItems() {
   const { session, getToken } = useAuth();
   const current = useSyncExternalStore(subscribe, () => codes);
-  const user = session?.user.sso_id ?? null;
+  const user = session?.user.employee_number ?? null;
   const canMark = !!session?.permissions?.['item.common.mark'];
 
   useEffect(() => {

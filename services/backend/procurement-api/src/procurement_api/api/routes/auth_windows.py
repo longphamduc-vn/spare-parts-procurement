@@ -53,7 +53,7 @@ def _challenge(out_token: bytes | None = None) -> JSONResponse:
     summary="Log in with the Windows account of the browser's user (h: the web's handshake id)",
     responses={
         401: {"description": "WINDOWS_AUTH_REQUIRED (Negotiate challenge), WINDOWS_AUTH_FAILED"},
-        403: {"description": "WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS"},
+        403: {"description": "WINDOWS_DOMAIN_NOT_ALLOWED, WINDOWS_USER_NOT_IN_EMS, EMS_NO_EMPLOYEE_NUMBER"},
         404: {"description": "WINDOWS_LOGIN_OFF (PROCUREMENT_API_AUTH_MODE has no windows)"},
     },
 )

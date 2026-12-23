@@ -57,7 +57,7 @@ def test_upload_remove_and_hide(settings: Settings, migrated: str, tmp_path: Pat
         up = c.post("/api/v1/items/qcab73694/drawings", json=body(png("red", (600, 400))), headers=alice)
         assert up.status_code == 200, up.text
         img = up.json()
-        assert (img["source"], img["uploaded_by"], img["drawing_no"], img["hidden"]) == ("upload", "alice01", "photo", False)
+        assert (img["source"], img["uploaded_by"], img["drawing_no"], img["hidden"]) == ("upload", "VH000002", "photo", False)
         assert c.get(img["url"]).status_code == 200
 
         listed = c.get("/api/v1/items/QCAB73694/drawings", headers=bob).json()["images"]

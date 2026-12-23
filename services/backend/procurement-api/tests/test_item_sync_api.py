@@ -319,7 +319,7 @@ def test_crawl_settings_saved_and_applied(settings: Settings, migrated: str) -> 
         body = saved.json()
         assert body["version"] == 1
         assert body["settings"]["excluded"] == ["QCAT03"]
-        assert body["updated_by"] == "boss01"
+        assert body["updated_by"] == "VH000001"
 
         stale = c.put("/api/v1/items/crawl-settings", headers=boss, json={"version": None, "settings": {}})
         assert stale.status_code == 409

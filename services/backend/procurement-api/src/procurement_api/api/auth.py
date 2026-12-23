@@ -84,7 +84,7 @@ async def get_current_user(
         )
     route = request.scope.get("route")
     run_context.set_context(run_context.RunContext(
-        actor_id=row.sso_id,
+        actor_id=row.employee_number,
         actor_name=" ".join(p for p in (row.employee_number, row.employee_name) if p),
         action=(getattr(route, "summary", None) or getattr(route, "name", None) or request.url.path),
         screen=request.headers.get("X-Screen", "").strip(),
@@ -118,7 +118,7 @@ def require(*permissions: str) -> Any:
         user: CurrentUser,
         db: Annotated[AsyncSession, Depends(get_session)],
     ) -> UserSession:
-        info = await role_of(db, request.app.state.settings, user.sso_id)
+        info = await role_of(db, request.app.state.settings, user)
         if not any(perms.scope_of(info.role, p, super_admin=info.is_super_admin, is_lead=info.is_lead) for p in permissions):
             raise ForbiddenError(f"Your role ({info.role}) may not do this: needs {' or '.join(permissions)}.",
                                  code="PERMISSION_DENIED")

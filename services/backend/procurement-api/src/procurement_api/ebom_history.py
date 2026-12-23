@@ -188,5 +188,5 @@ async def undo(db: AsyncSession, actor: Actor, save_id: str, note: str = "", dry
     if dry_run or not inverse:
         return SaveResult(None, len(inverse), [], effects)
     text = note.strip() or f"Undo of the {save.reason} save of {save.changed_at:%Y-%m-%d %H:%M}"
-    meta = SaveMeta(UNDO_REASON, text, actor.employee_id or actor.sso_id)
+    meta = SaveMeta(UNDO_REASON, text, actor.key)
     return SaveResult(await commit_changes(db, inverse, meta, undo_of=save_id), len(inverse), [], effects)

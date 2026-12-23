@@ -45,7 +45,7 @@ async def assistant_status(request: Request, _user: CurrentUser) -> AssistantSta
 @router.post("/chat", response_model=ChatOut, summary="Ask the company LLM one question")
 async def assistant_chat(body: ChatIn, request: Request, user: CurrentUser) -> ChatOut:
     settings: Settings = request.app.state.settings
-    out = await llm_chat.chat(settings.llm, user.sso_id, body.message)
+    out = await llm_chat.chat(settings.llm, user.employee_number, body.message)
     return ChatOut(
         answer=out.answer,
         model=out.model,
@@ -78,5 +78,5 @@ async def assistant_quote_description(body: QuoteDescriptionIn, request: Request
                                       user: CurrentUser) -> QuoteDescriptionOut:
     settings: Settings = request.app.state.settings
     part = quote_description.PartFacts(**body.model_dump())
-    out = await quote_description.describe(settings.llm, user.sso_id, part)
+    out = await quote_description.describe(settings.llm, user.employee_number, part)
     return QuoteDescriptionOut(text=out.text, found=out.found, links=out.links)

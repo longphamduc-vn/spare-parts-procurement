@@ -94,7 +94,7 @@ export function useReplenishmentStore(currentTeam: string) {
     }
   }, [getToken, setRules, setGroups, setCartState, setCustomNames, setLeadTimesState]);
   reloadRef.current = reload;
-  const signedInAs = session?.user.sso_id ?? null;
+  const signedInAs = session?.user.employee_number ?? null;
   useEffect(() => {
     if (signedInAs) void reload();
   }, [signedInAs, reload]);
