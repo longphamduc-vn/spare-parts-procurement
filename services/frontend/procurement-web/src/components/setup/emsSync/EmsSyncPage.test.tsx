@@ -33,7 +33,7 @@ const overview = (over: Partial<EmsSyncOverview> = {}): EmsSyncOverview => ({
   config: {
     version: null,
     updated_by: '',
-    settings: { enabled: false, weekdays: [1, 2, 3, 4, 5], times: ['07:30', '13:30'], reload_months: 12, first_month: thisMonth, interval_seconds: 3, max_consecutive_errors: 3 },
+    settings: { enabled: false, weekdays: [1, 2, 3, 4, 5], times: ['07:30', '13:30'], reload_months: 12, first_month: thisMonth, interval_seconds: 3, max_consecutive_errors: 3, query_days: 10 },
   },
   blocks: [{ source: 'po', month: thisMonth, ok: true, rows: 40, open_lines: 7, error: '', seconds: 90, loaded_at: '2026-12-15T01:00:00Z' }],
   runs: [],

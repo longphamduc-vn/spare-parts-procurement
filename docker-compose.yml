@@ -52,6 +52,7 @@ services:
       EDMS_SSO_HOST: ${EDMS_SSO_HOST_DOCKER:-http://ems-simulation:9000}
       EDMS_WS_AGENT_URL: ${EDMS_WS_AGENT_URL_DOCKER:-ws://ems-simulation:28084/}
       OPSFLOW_EMS_MAX_CONCURRENT: ${OPSFLOW_EMS_MAX_CONCURRENT:-3}
+      EMS_TIMEOUT_SECONDS: ${EMS_TIMEOUT_SECONDS:-120}
       # Drawings from the simulated FDM of ems-simulation (behind the same simulated SSO)
       FDM_BASE_URL: ${FDM_BASE_URL_DOCKER:-http://ems-simulation:9000}
       FDM_SEARCH_PATH: ${FDM_SEARCH_PATH:-/fdm/drawing/search}

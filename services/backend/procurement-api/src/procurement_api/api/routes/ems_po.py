@@ -131,6 +131,7 @@ class SyncSettingsOut(BaseModel):
     first_month: str
     interval_seconds: float
     max_consecutive_errors: int
+    query_days: int
 
 
 class SyncConfigOut(BaseModel):

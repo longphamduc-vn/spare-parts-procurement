@@ -31,6 +31,26 @@ SESSION_FIELDS = (
     "department_name", "responsibility_id",
 )
 
+# Seconds to wait for an EMS answer. A month list of the real EMS takes longer than 30 s.
+DEFAULT_TIMEOUT_SECONDS = 120.0
+
+
+def default_timeout() -> float:
+    """``EMS_TIMEOUT_SECONDS``, else ``DEFAULT_TIMEOUT_SECONDS``; a bad value is ignored."""
+    raw = os.getenv("EMS_TIMEOUT_SECONDS", "").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_TIMEOUT_SECONDS
+    return value if value > 0 else DEFAULT_TIMEOUT_SECONDS
+
+
+def timeout_message(url: str, exc: httpx.TimeoutException, seconds: float) -> str:
+    """Says whether EMS could not be reached or did not answer in time."""
+    if isinstance(exc, httpx.ConnectTimeout | httpx.PoolTimeout):
+        return f"Could not connect to EMS within {seconds:g} s: {url}"
+    return f"EMS did not answer within {seconds:g} s (EMS_TIMEOUT_SECONDS): {url}"
+
 
 def fill_session_values(value: Any, user: Any) -> Any:
     """``value`` with every "@session.<field>" string replaced by the user's field."""
@@ -97,7 +117,7 @@ class NexacroConnector(Connector):
         allowed_services: list[str] | None = None,
         auth: dict[str, Any] | None = None,
         limits: dict[str, Any] | None = None,
-        timeout: float = 30.0,
+        timeout: float | None = None,
         **kwargs: Any,
     ) -> None:
         self.name = name
@@ -106,7 +126,7 @@ class NexacroConnector(Connector):
         self.allowed_services = set(allowed_services or [])
         self.auth_config = auth or {}
         self.limits = limits or {}
-        self.timeout = timeout
+        self.timeout = float(timeout) if timeout else default_timeout()
 
         # Concurrency & rate limiting
         max_concurrent = int(self.limits.get("max_concurrent", 3))
@@ -447,7 +467,7 @@ class NexacroConnector(Connector):
                 error=ErrorInfo(
                     kind="timeout",
                     code="TIMEOUT",
-                    message=f"Nexacro call timed out connecting to {url}: {exc}",
+                    message=timeout_message(url, exc, self.timeout),
                     retryable=True,
                 ),
             )

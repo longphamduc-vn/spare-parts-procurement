@@ -6,13 +6,14 @@ import { BTN_PRIMARY, CARD, INPUT, Message } from '../../common/panelUi';
 import { syncErrorText } from './syncText';
 import type { EmsSync } from './useEmsSync';
 
-type NumberField = 'reload_months' | 'interval_seconds' | 'max_consecutive_errors';
+type NumberField = 'reload_months' | 'interval_seconds' | 'max_consecutive_errors' | 'query_days';
 
 /** Same limits as procurement-api (ems_po_sync.settings_from). */
 const FIELDS: { key: NumberField; label: string; hint: string; min: number; max: number; step: number }[] = [
   { key: 'reload_months', label: 'Months a scheduled run reloads', hint: 'Months back that still hold open lines; 0 to 120.', min: 0, max: 120, step: 1 },
   { key: 'interval_seconds', label: 'Pause between two blocks (s)', hint: 'Spares EMS; 0 to 600.', min: 0, max: 600, step: 0.5 },
   { key: 'max_consecutive_errors', label: 'Stop after errors in a row', hint: '1 to 50.', min: 1, max: 50, step: 1 },
+  { key: 'query_days', label: 'Days per EMS query', hint: 'A month is read in ranges of this many days; 1 to 31.', min: 1, max: 31, step: 1 },
 ];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const WEEKDAY_LABEL = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

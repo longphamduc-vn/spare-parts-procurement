@@ -68,6 +68,8 @@ export const emsSync = {
       interval_secondsHint: 'Spares EMS; 0 to 600.',
       max_consecutive_errors: 'Stop after errors in a row',
       max_consecutive_errorsHint: '1 to 50.',
+      query_days: 'Days per EMS query',
+      query_daysHint: 'A month is read in ranges of this many days; 1 to 31.',
     },
     errors: {
       network: 'procurement-api does not answer.',
@@ -146,6 +148,8 @@ export const emsSync = {
       interval_secondsHint: 'Giảm tải cho EMS; 0 đến 600.',
       max_consecutive_errors: 'Dừng sau số lỗi liên tiếp',
       max_consecutive_errorsHint: '1 đến 50.',
+      query_days: 'Số ngày mỗi lần hỏi EMS',
+      query_daysHint: 'Mỗi tháng được đọc theo từng đoạn chừng ấy ngày; 1 đến 31.',
     },
     errors: {
       network: 'procurement-api không phản hồi.',

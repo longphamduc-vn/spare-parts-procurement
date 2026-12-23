@@ -69,7 +69,9 @@ def test_settings_are_checked() -> None:
     assert s.settings_from(None) == s.SyncSettings()
     got = s.settings_from({"weekdays": [5, 1, 1], "times": ["13:30", "7:05"], "first_month": "2020-02"})
     assert (got.weekdays, got.times, got.first_month) == ((1, 5), ("07:05", "13:30"), "2020-02")
-    for bad in ({"times": ["25:00"]}, {"weekdays": [8]}, {"first_month": "2020"}, {"reload_months": -1}):
+    assert s.settings_from({"query_days": 7}).query_days == 7
+    for bad in ({"times": ["25:00"]}, {"weekdays": [8]}, {"first_month": "2020"}, {"reload_months": -1},
+                {"query_days": 0}, {"query_days": 32}):
         with pytest.raises(AppError) as err:
             s.settings_from(bad)
         assert err.value.code == "CONFIG_INVALID"
@@ -79,6 +81,11 @@ def test_months_and_targets() -> None:
     assert s.shift_month("2026-01", -1) == "2025-12" and s.shift_month("2025-12", 1) == "2026-01"
     assert s.months_back("2026-02", "2025-12") == ["2026-02", "2026-01", "2025-12"]
     assert s.month_range("2024-02") == ("20240201", "20240229")
+    assert s.month_pieces("2024-02", 10) == [("20240201", "20240210"), ("20240211", "20240220"),
+                                             ("20240221", "20240229")]
+    assert s.month_pieces("2024-02", 31) == [("20240201", "20240229")]
+    assert s.halves("20240201", "20240210") == (("20240201", "20240205"), ("20240206", "20240210"))
+    assert s.halves("20240207", "20240207") is None
     loaded = {("po", "2026-02"), ("issue", "2026-01")}
     assert s.backfill_targets(loaded, "2026-02", "2026-01") == [
         ("emergency", "2026-02"), ("issue", "2026-02"), ("po", "2026-01"), ("emergency", "2026-01")]
@@ -142,19 +149,40 @@ async def test_reload_logs_changes_and_closes_lines(sm: async_sessionmaker[Async
         assert ("delivery_confirm_date", "", "2026-01-20") in changes
 
 
-async def test_a_block_that_times_out_loads_in_two_halves(sm: async_sessionmaker[AsyncSession]) -> None:
-    class SlowMonth(FakeDirectory):
+async def test_a_block_is_read_in_ranges_of_query_days(sm: async_sessionmaker[AsyncSession]) -> None:
+    directory = FakeDirectory()
+    await manager(sm, directory).load_block("po", "2026-02", query_days=10)
+    assert [c[1:] for c in directory.calls] == [
+        ("20260201", "20260210"), ("20260211", "20260220"), ("20260221", "20260228")]
+
+
+async def test_a_range_that_times_out_is_halved_down_to_one_day(sm: async_sessionmaker[AsyncSession]) -> None:
+    class SlowEms(FakeDirectory):
+        """EMS answers in time for at most 8 days; one day always times out."""
+
         async def fetch_month_block(self, source: str, date_from: str, date_to: str) -> list[dict[str, Any]]:
             self.calls.append((source, date_from, date_to))
-            if (date_from, date_to) == ("20260101", "20260131"):
-                raise AppError("slow", code="DIRECTORY_SEARCH_TIMEOUT", status_code=504)
+            if int(date_to[6:]) - int(date_from[6:]) >= 8:
+                raise AppError("slow", code="TIMEOUT", status_code=502)  # the run's EMS call timed out
             return [po_row(f"WO-{date_from}")]
 
-    directory = SlowMonth()
-    result = await manager(sm, directory).load_block("po", "2026-01")
+    directory = SlowEms()
+    result = await manager(sm, directory).load_block("po", "2026-01", query_days=31)
     assert [c[1:] for c in directory.calls] == [
-        ("20260101", "20260131"), ("20260101", "20260115"), ("20260116", "20260131")]
-    assert result.rows == 2
+        ("20260101", "20260131"), ("20260101", "20260116"), ("20260101", "20260108"),
+        ("20260109", "20260116"), ("20260117", "20260131"), ("20260117", "20260124"),
+        ("20260125", "20260131")]
+    assert result.rows == 4
+
+    class DeadDay(FakeDirectory):
+        async def fetch_month_block(self, source: str, date_from: str, date_to: str) -> list[dict[str, Any]]:
+            self.calls.append((source, date_from, date_to))
+            raise AppError("slow", code="TIMEOUT", status_code=502)
+
+    dead = DeadDay()
+    with pytest.raises(AppError):
+        await manager(sm, dead).load_block("po", "2026-01", query_days=2)
+    assert [c[1:] for c in dead.calls] == [("20260101", "20260102"), ("20260101", "20260101")]
 
 
 async def test_an_sso_error_stops_the_run_and_marks_the_block(sm: async_sessionmaker[AsyncSession]) -> None:

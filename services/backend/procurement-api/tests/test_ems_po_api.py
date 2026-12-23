@@ -111,7 +111,8 @@ def test_a_run_stores_lines_with_their_price(settings: Settings, migrated: str) 
         assert overview["runs"][0]["blocks_done"] == 3 and overview["runs"][0]["lines_new"] == 3
         assert {(b["source"], b["open_lines"]) for b in overview["blocks"]} == {
             ("po", 1), ("emergency", 1), ("issue", 0)}
-        assert ("ems-po-month", {"date_from": "20260101", "date_to": "20260131"}) in engine.inputs
+        # The month is read in ranges of query_days (default 10).
+        assert ("ems-po-month", {"date_from": "20260101", "date_to": "20260110"}) in engine.inputs
 
         page = c.get("/api/v1/ems-po/lines", headers=boss).json()
         lines = {line["wo_no"]: line for line in page["lines"]}

@@ -241,3 +241,36 @@ async def test_nexacro_existing_session_without_login() -> None:
     assert (expired.error.kind, expired.error.code, expired.error.retryable) == ("auth", "NOT_LOGGED_IN", False)
     assert "auth: {type: ems}" in expired.error.message
     await connector.close()
+
+
+@pytest.mark.contract
+def test_nexacro_timeout_comes_from_ems_timeout_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """EMS_TIMEOUT_SECONDS sets the wait (default 120 s); a workflow's own timeout wins."""
+    monkeypatch.delenv("EMS_TIMEOUT_SECONDS", raising=False)
+    assert NexacroConnector(name="ems").timeout == 120.0
+    monkeypatch.setenv("EMS_TIMEOUT_SECONDS", "90")
+    assert NexacroConnector(name="ems").timeout == 90.0
+    assert NexacroConnector(name="ems", timeout=15).timeout == 15.0
+    monkeypatch.setenv("EMS_TIMEOUT_SECONDS", "soon")
+    assert NexacroConnector(name="ems").timeout == 120.0
+
+
+@pytest.mark.contract
+@pytest.mark.asyncio
+@respx.mock
+async def test_nexacro_timeout_says_whether_ems_was_reached() -> None:
+    """A slow answer and an unreachable EMS give different messages, both naming the wait."""
+    base_url = "https://ems.company.local"
+    respx.post(f"{base_url}/eqp/slow.do").mock(side_effect=httpx.ReadTimeout("read"))
+    respx.post(f"{base_url}/eqp/down.do").mock(side_effect=httpx.ConnectTimeout("connect"))
+    connector = NexacroConnector(
+        name="ems", base_url=base_url, timeout=45, allowed_services=["/eqp/slow.do", "/eqp/down.do"],
+        headers={"Cookie": "JSESSIONID=ABC123"},
+    )
+    slow = await connector.call("/eqp/slow.do", {"params": {}})
+    down = await connector.call("/eqp/down.do", {"params": {}})
+    assert slow.error is not None and down.error is not None
+    assert (slow.error.code, slow.error.retryable) == ("TIMEOUT", True)
+    assert "did not answer within 45 s" in slow.error.message
+    assert "Could not connect to EMS within 45 s" in down.error.message
+    await connector.close()

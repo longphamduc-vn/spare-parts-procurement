@@ -62,6 +62,8 @@ export interface EmsSyncSettings {
   first_month: string;
   interval_seconds: number;
   max_consecutive_errors: number;
+  /** Days of one EMS query: a month is read in ranges of this many days. */
+  query_days: number;
 }
 
 export interface EmsSyncConfig {

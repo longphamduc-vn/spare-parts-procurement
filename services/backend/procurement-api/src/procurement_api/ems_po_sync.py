@@ -6,8 +6,9 @@ two. Three kinds of run:
 - ``schedule`` (also "Run now"): the current month of every source, the previous month of the
   issues, and the months of the last ``reload_months`` that still hold open lines;
 - ``months``: the blocks an Admin picked ("Reload month").
-Only one run at a time. An SSO error stops the run (the PC's SSO is needed); a block that times
-out is loaded again in two halves. The settings are the app setting ``ems-po-sync``.
+Only one run at a time. An SSO error stops the run (the PC's SSO is needed). A block is read in
+date ranges of ``query_days`` days (a whole month is too slow for the real EMS); a range that times
+out is read again in two halves, down to one day. The settings are the app setting ``ems-po-sync``.
 """
 
 from __future__ import annotations
@@ -43,7 +44,8 @@ from procurement_api.models import AppConfig, EmsPoLine, EmsSyncBlock, EmsSyncRu
 logger = logging.getLogger("procurement_api.ems_po_sync")
 
 CONFIG_KEY = "ems-po-sync"
-TIMEOUT_CODES = frozenset({"DIRECTORY_SEARCH_TIMEOUT"})
+# procurement-api gave up waiting for the run / the run's EMS call timed out (ops-workflow).
+TIMEOUT_CODES = frozenset({"DIRECTORY_SEARCH_TIMEOUT", "TIMEOUT"})
 SCHEDULER_TICK_SECONDS = 60.0
 
 Block = tuple[str, str]  # (source, "YYYY-MM")
@@ -64,6 +66,8 @@ class SyncSettings:
     #: Pause between two blocks (EMS load), and block errors in a row that stop a run.
     interval_seconds: float = 3.0
     max_consecutive_errors: int = 3
+    #: Days of one EMS query; a month is read in ranges of this many days (31 = the whole month).
+    query_days: int = 10
 
 
 def _invalid(detail: str) -> AppError:
@@ -114,6 +118,7 @@ def settings_from(value: Any) -> SyncSettings:
         first_month=_month(value.get("first_month", d.first_month)),
         interval_seconds=_bounded(value, "interval_seconds", 0, 600, d.interval_seconds),
         max_consecutive_errors=int(_bounded(value, "max_consecutive_errors", 1, 50, d.max_consecutive_errors)),
+        query_days=int(_bounded(value, "query_days", 1, 31, d.query_days)),
     )
 
 
@@ -122,6 +127,7 @@ def settings_value(s: SyncSettings) -> dict[str, Any]:
         "enabled": s.enabled, "weekdays": list(s.weekdays), "times": list(s.times),
         "reload_months": s.reload_months, "first_month": s.first_month,
         "interval_seconds": s.interval_seconds, "max_consecutive_errors": s.max_consecutive_errors,
+        "query_days": s.query_days,
     }
 
 
@@ -180,6 +186,23 @@ def month_range(month: str) -> tuple[str, str]:
     year, mon = int(month[:4]), int(month[5:7])
     last = calendar.monthrange(year, mon)[1]
     return f"{year:04d}{mon:02d}01", f"{year:04d}{mon:02d}{last:02d}"
+
+
+def month_pieces(month: str, days: int) -> list[tuple[str, str]]:
+    """The month's days in ranges of ``days`` days (``yyyyMMdd``), the last one shorter."""
+    first, last = month_range(month)
+    prefix, end = first[:6], int(last[6:])
+    return [(f"{prefix}{start:02d}", f"{prefix}{min(start + days - 1, end):02d}")
+            for start in range(1, end + 1, max(1, days))]
+
+
+def halves(date_from: str, date_to: str) -> tuple[tuple[str, str], tuple[str, str]] | None:
+    """A range of one month in two halves; ``None`` for a single day."""
+    prefix, start, end = date_from[:6], int(date_from[6:]), int(date_to[6:])
+    if start >= end:
+        return None
+    middle = (start + end) // 2
+    return ((date_from, f"{prefix}{middle:02d}"), (f"{prefix}{middle + 1:02d}", date_to))
 
 
 def backfill_targets(loaded: set[Block], current: str, first: str) -> list[Block]:
@@ -320,7 +343,7 @@ class EmsPoSyncManager:
                 break
             self.state.current = f"{block[0]} {block[1]}"
             try:
-                await self.load_block(*block)
+                await self.load_block(*block, query_days=settings.query_days)
                 self.state.blocks_done += 1
                 errors = 0
             except AppError as exc:
@@ -335,24 +358,32 @@ class EmsPoSyncManager:
             if idx + 1 < len(blocks) and settings.interval_seconds > 0 and not self._stop:
                 await asyncio.sleep(settings.interval_seconds)
 
-    async def _fetch(self, source: str, month: str) -> list[dict[str, Any]]:
-        """The block's rows; a block that times out in two halves."""
-        date_from, date_to = month_range(month)
+    async def _fetch(self, source: str, month: str, query_days: int) -> list[dict[str, Any]]:
+        """The block's rows, read in ranges of ``query_days`` days."""
+        rows: list[dict[str, Any]] = []
+        for date_from, date_to in month_pieces(month, query_days):
+            self.state.current = f"{source} {month} ({date_from[6:]}-{date_to[6:]})"
+            rows += await self._fetch_range(source, date_from, date_to)
+        return rows
+
+    async def _fetch_range(self, source: str, date_from: str, date_to: str) -> list[dict[str, Any]]:
+        """One range's rows; a range that times out in two halves, down to one day."""
         try:
             return await self._directory.fetch_month_block(source, date_from, date_to)
         except AppError as exc:
-            if exc.code not in TIMEOUT_CODES:
+            split = halves(date_from, date_to) if exc.code in TIMEOUT_CODES else None
+            if split is None:
                 raise
-        middle = date_from[:6] + "15"
-        first = await self._directory.fetch_month_block(source, date_from, middle)
-        second = await self._directory.fetch_month_block(source, date_from[:6] + "16", date_to)
-        return first + second
+        (first_from, first_to), (second_from, second_to) = split
+        first = await self._fetch_range(source, first_from, first_to)
+        return first + await self._fetch_range(source, second_from, second_to)
 
-    async def load_block(self, source: str, month: str) -> BlockResult:
+    async def load_block(self, source: str, month: str,
+                         query_days: int = SyncSettings.query_days) -> BlockResult:
         """Read one block from EMS and store it; the block record says how it went."""
         started = clock.monotonic()
         try:
-            rows = await self._fetch(source, month)
+            rows = await self._fetch(source, month, query_days)
         except AppError as exc:
             async with self._sessionmaker() as db:
                 outcome = BlockOutcome(error=f"{exc.code}: {exc.detail}", seconds=clock.monotonic() - started)

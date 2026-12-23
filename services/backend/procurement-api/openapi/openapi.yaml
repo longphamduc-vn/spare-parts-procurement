@@ -9250,6 +9250,9 @@ components:
         max_consecutive_errors:
           type: integer
           title: Max Consecutive Errors
+        query_days:
+          type: integer
+          title: Query Days
       type: object
       required:
       - enabled
@@ -9259,6 +9262,7 @@ components:
       - first_month
       - interval_seconds
       - max_consecutive_errors
+      - query_days
       title: SyncSettingsOut
     SyncStatusOut:
       properties:
