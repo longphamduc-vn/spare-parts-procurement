@@ -430,3 +430,51 @@ def test_stock_search_endpoint(settings: Settings, migrated: str) -> None:
             "model": "",
             "stock_flag": "Y",
         }
+
+
+def _stock_row(code: str, model: str) -> dict[str, Any]:
+    return {"item": code, "item_desc": f"Part {code}", "maker": "ACME", "model": model,
+            "stock_onhand_qty": "1", "stock_available_qty": "1", "uom": "EA"}
+
+
+def test_stock_search_by_several_models_merges_duplicates(settings: Settings, migrated: str) -> None:
+    # Both models find QSHARED01; "ZZ-404" finds nothing; "dd-1" repeats "DD-1".
+    by_model = {
+        "DD-1": [_stock_row("QSHARED01", "DD-1"), _stock_row("QONLYA01", "DD-1")],
+        "EE-2": [_stock_row("QSHARED01", "EE-2"), _stock_row("QONLYB01", "EE-2")],
+        "ZZ-404": [],
+    }
+    sent_models: list[str] = []
+
+    class _Handler(MockOpsflow):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path == "/api/v1/workflows/item-stock-search/runs":
+                model = json.loads(request.content)["inputs"]["model"]
+                sent_models.append(model)
+                return httpx.Response(200, json={"run_id": f"run-{model}", "status": "success"})
+            if path.startswith("/api/v1/runs/run-") and path.endswith("/result"):
+                model = path.removeprefix("/api/v1/runs/run-").removesuffix("/result")
+                return httpx.Response(200, json={"ems_stock_search": by_model[model]})
+            return httpx.Response(404)
+
+    with make_client(settings, _Handler()) as c:
+        alice = login(c, "alice01")
+        res = c.post(
+            "/api/v1/items/stock-search",
+            json={"models": ["DD-1", " EE-2 ", "dd-1", "", "ZZ-404"]},
+            headers=alice,
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert sent_models == ["DD-1", "EE-2", "ZZ-404"]
+        assert [i["item"] for i in body["items"]] == ["QONLYA01", "QONLYB01", "QSHARED01"]
+        assert body["total"] == 3
+        assert body["models_without_results"] == ["ZZ-404"]
+
+        short = c.post("/api/v1/items/stock-search", json={"models": ["DD-1", "x"]}, headers=alice)
+        assert short.json()["code"] == "SEARCH_CRITERIA_REQUIRED"
+        many = c.post(
+            "/api/v1/items/stock-search", json={"models": [f"M-{n}" for n in range(31)]}, headers=alice
+        )
+        assert many.json()["code"] == "TOO_MANY_MODELS"

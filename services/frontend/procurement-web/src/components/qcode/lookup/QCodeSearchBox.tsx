@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ChevronDown, List, Search, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { FindInput } from '../../common/FindInput';
 import { Panel } from '../../common/Panel';
@@ -7,10 +7,8 @@ import { Tabs } from '../../common/Tabs';
 import { parseCodeList } from '../../../utils/qcodeFilters';
 import type { CatalogItem } from '../../../services/itemsApi';
 import type { CodeList } from './useQCodeLookup';
-import { EmsStockSearchPanel, SEARCH_BTN_CLASS, type UnifiedSearchMode } from './EmsStockSearchPanel';
-
-/** Small text button inside the code-list popover. */
-const GHOST_BTN = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40';
+import { EmsStockSearchPanel, type UnifiedSearchMode } from './EmsStockSearchPanel';
+import { ListSearchInput } from './ListSearchInput';
 
 /** Splits pasted/typed codes (comma, semicolon, tab, space, newline) onto separate lines immediately. */
 function formatMultilineCodes(raw: string): string {
@@ -22,8 +20,7 @@ function formatMultilineCodes(raw: string): string {
 
 /**
  * Compact single-row unified search bar: horizontal mode tabs (Q-Codes / Catalog / Model) on the
- * left, fixed-height query input in the middle (Q-Codes opens a floating popover textarea for
- * multi-line editing so the bar never stretches the layout), and local filter on the right.
+ * left, the query in the middle (Q-Codes and Model use `ListSearchInput`), and local filter on the right.
  */
 export const QCodeSearchBox: React.FC<{
   list: CodeList;
@@ -37,40 +34,11 @@ export const QCodeSearchBox: React.FC<{
 }> = ({ list, onSearch, onStockResults, unknownCodes, unknownLabel, keyword, onKeyword, hasItems }) => {
   const { t } = useLanguage();
   const [mode, setMode] = useState<UnifiedSearchMode>('codes');
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Keyword is applied on Enter or when the box loses focus, not while typing: filtering a long list per keystroke lags.
   const [draft, setDraft] = useState(keyword);
   useEffect(() => {
     setDraft(keyword);
   }, [keyword]);
-
-  useEffect(() => {
-    if (!popoverOpen) return;
-    requestAnimationFrame(() => {
-      const target = textareaRef.current;
-      if (!target) return;
-      target.focus();
-      const len = target.value.length;
-      target.setSelectionRange(len, len);
-      target.scrollTop = target.scrollHeight;
-    });
-    const onOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        setPopoverOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPopoverOpen(false);
-    };
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [popoverOpen]);
 
   const modes: { id: UnifiedSearchMode; label: string }[] = [
     { id: 'codes', label: t('qcode.pasteCodes') },
@@ -82,166 +50,28 @@ export const QCodeSearchBox: React.FC<{
       : []),
   ];
 
-  const handleModeChange = (next: UnifiedSearchMode) => {
-    setMode(next);
-    setPopoverOpen(false);
-  };
-
-  const triggerSearch = () => {
-    setPopoverOpen(false);
-    onSearch();
-  };
-
-  // Single-line display of pasted codes so newlines never expand the bar.
-  const singleLineValue = list.rawInput.replace(/[\r\n\t]+/g, ' ');
-  const { draftCodes } = list;
-
   return (
     <Panel className="px-3 py-2 text-xs space-y-2">
       <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
         <div className="shrink-0 self-start lg:self-auto">
-          <Tabs variant="segmented" tabs={modes} active={mode} onChange={handleModeChange} ariaLabel={t('qcode.searchMode')} />
+          <Tabs variant="segmented" tabs={modes} active={mode} onChange={setMode} ariaLabel={t('qcode.searchMode')} />
         </div>
 
         <div className="flex-1 min-w-0 lg:min-w-[360px]" data-tour="qcode-tab-batch">
           {mode === 'codes' ? (
-            <div className="relative flex items-center gap-2" ref={popoverRef} data-tour="qcode-batch-box">
-              <div className="relative flex-1 min-w-0">
-                <input
-                  type="text"
-                  value={singleLineValue}
-                  onChange={(e) => list.setRawInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && draftCodes.length > 0) {
-                      e.preventDefault();
-                      triggerSearch();
-                    }
-                  }}
-                  onPaste={(e) => {
-                    const text = e.clipboardData.getData('text');
-                    if (text && /[\r\n\t]/.test(text)) {
-                      e.preventDefault();
-                      const input = e.currentTarget;
-                      const start = input.selectionStart ?? singleLineValue.length;
-                      const end = input.selectionEnd ?? singleLineValue.length;
-                      const next = `${singleLineValue.slice(0, start)}${text}${singleLineValue.slice(end)}`;
-                      list.setRawInput(next);
-                    }
-                  }}
-                  placeholder={t('qcode.pastePlaceholder')}
-                  aria-label={t('qcode.listLabel')}
-                  className="w-full h-8 pl-2.5 pr-16 font-mono text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-surface dark:bg-slate-900 outline-none focus:ring-2 focus:ring-blue-500/30"
-                />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
-                  {list.rawInput && (
-                    <button
-                      type="button"
-                      onClick={list.clear}
-                      title={t('qcode.clearList')}
-                      aria-label={t('qcode.clearList')}
-                      className="p-1 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPopoverOpen((o) => {
-                        const next = !o;
-                        if (next && list.rawInput) {
-                          list.setRawInput(formatMultilineCodes(list.rawInput));
-                        }
-                        return next;
-                      });
-                    }}
-                    aria-expanded={popoverOpen}
-                    title={t('qcode.editList')}
-                    aria-label={t('qcode.editList')}
-                    className={`inline-flex items-center gap-0.5 px-1.5 h-6 rounded text-[11px] font-semibold transition-colors ${
-                      popoverOpen
-                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300'
-                        : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <List className="w-3.5 h-3.5" />
-                    <ChevronDown className={`w-3 h-3 transition-transform ${popoverOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                </div>
-              </div>
-
-              <button type="button" disabled={draftCodes.length === 0} onClick={triggerSearch} className={`${SEARCH_BTN_CLASS} shrink-0`}>
-                <Search className="w-3.5 h-3.5" />
-                {t('common.search')} ({draftCodes.length})
-              </button>
-
-              {popoverOpen && (
-                <div className="absolute z-30 left-0 right-0 sm:right-auto sm:w-[440px] top-full mt-1.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl space-y-2">
-                  <textarea
-                    ref={textareaRef}
-                    autoFocus
-                    rows={7}
-                    placeholder={t('qcode.pastePlaceholder')}
-                    value={list.rawInput}
-                    onChange={(e) => list.setRawInput(formatMultilineCodes(e.target.value))}
-                    onPaste={(e) => {
-                      const text = e.clipboardData.getData('text');
-                      if (!text) return;
-                      e.preventDefault();
-                      const el = e.currentTarget;
-                      const start = el.selectionStart ?? list.rawInput.length;
-                      const end = el.selectionEnd ?? list.rawInput.length;
-                      const merged = `${list.rawInput.slice(0, start)}\n${text}\n${list.rawInput.slice(end)}`;
-                      const next = formatMultilineCodes(merged);
-                      list.setRawInput(next);
-                      requestAnimationFrame(() => {
-                        const target = textareaRef.current;
-                        if (!target) return;
-                        target.focus();
-                        target.setSelectionRange(next.length, next.length);
-                        target.scrollTop = target.scrollHeight;
-                      });
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Tab' && !e.shiftKey) {
-                        e.preventDefault();
-                        const next = formatMultilineCodes(`${list.rawInput}\n`);
-                        list.setRawInput(next);
-                        requestAnimationFrame(() => {
-                          const target = textareaRef.current;
-                          if (!target) return;
-                          target.setSelectionRange(next.length, next.length);
-                          target.scrollTop = target.scrollHeight;
-                        });
-                      }
-                    }}
-                    onBlur={() => draftCodes.length && list.setRawInput(draftCodes.join('\n'))}
-                    aria-label={t('qcode.listLabel')}
-                    className="w-full p-2 font-mono text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-surface dark:bg-slate-950 outline-none resize-none overflow-y-auto focus:ring-2 focus:ring-blue-500/30"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {t('qcode.validCodes', { n: draftCodes.length })}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {list.rawInput && (
-                        <button type="button" onClick={list.clear} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30">
-                          <Trash2 className="w-3 h-3" />
-                          {t('qcode.clearList')}
-                        </button>
-                      )}
-                      <button type="button" onClick={() => setPopoverOpen(false)} className={GHOST_BTN}>
-                        {t('qcode.done')}
-                      </button>
-                      <button type="button" disabled={draftCodes.length === 0} onClick={triggerSearch} className={SEARCH_BTN_CLASS}>
-                        <Search className="w-3.5 h-3.5" />
-                        {t('common.search')} ({draftCodes.length})
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <ListSearchInput
+              tour="qcode-batch-box"
+              value={list.rawInput}
+              onChange={list.setRawInput}
+              onClear={list.clear}
+              entries={list.draftCodes}
+              formatLines={formatMultilineCodes}
+              inlineSeparator=" "
+              onSearch={onSearch}
+              placeholder={t('qcode.pastePlaceholder')}
+              label={t('qcode.listLabel')}
+              countText={t('qcode.validCodes', { n: list.draftCodes.length })}
+            />
           ) : (
             onStockResults && <EmsStockSearchPanel mode={mode} onResults={onStockResults} />
           )}

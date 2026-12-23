@@ -285,12 +285,16 @@ class StockSearchIn(BaseModel):
     category_code: str = Field(default="", max_length=50)
     category_desc: str = Field(default="", max_length=200)
     model: str = Field(default="", max_length=200)
+    models: list[Annotated[str, Field(max_length=200)]] = Field(
+        default_factory=list, description="Several maker models; EMS is asked once per model."
+    )
     stock_only: bool = False
 
 
 class StockSearchOut(BaseModel):
     items: list[ItemOut]
     total: int
+    models_without_results: list[str] = Field(default_factory=list)
 
 
 class RefreshIn(BaseModel):
@@ -511,21 +515,22 @@ async def check_items(request: Request, body: LookupIn, db: Db, _: CurrentUser) 
 async def stock_search_items(
     request: Request, body: StockSearchIn, db: Db, _: CurrentUser
 ) -> StockSearchOut:
-    """Fetch matching items from EMS stock status (catalog and/or model) and store them."""
+    """Fetch matching items from EMS stock status (catalog and/or models) and store them."""
     found = await status_svc.search_stock_items(
         db,
         request.app.state.directory,
         category_code=body.category_code,
         category_desc=body.category_desc,
-        model=body.model,
+        models=[body.model, *body.models],
         stock_only=body.stock_only,
     )
-    codes = [r.item for r in found]
+    codes = [r.item for r in found.items]
     statuses = await status_svc.get_statuses_by_codes(db, codes)
     team_stocks = await status_svc.get_team_stock_by_codes(db, codes)
     return StockSearchOut(
-        items=[_out(r, statuses.get(r.item), team_stocks.get(r.item)) for r in found],
-        total=len(found),
+        items=[_out(r, statuses.get(r.item), team_stocks.get(r.item)) for r in found.items],
+        total=len(found.items),
+        models_without_results=found.models_without_results,
     )
 
 

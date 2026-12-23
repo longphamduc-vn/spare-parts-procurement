@@ -141,12 +141,15 @@ export interface StockSearchParams {
   category_code?: string;
   category_desc?: string;
   model?: string;
+  /** Several maker models: EMS is asked once per model, duplicates merged. */
+  models?: string[];
   stock_only?: boolean;
 }
 
 export interface StockSearchResult {
   items: CatalogItem[];
   total: number;
+  models_without_results?: string[];
 }
 
 export interface ItemStatusRefreshJob {

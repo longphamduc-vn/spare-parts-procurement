@@ -1090,44 +1090,94 @@ class DailyRefreshInfo:
 # ---------------------------------------------------------------------------
 
 
+MAX_STOCK_SEARCH_MODELS = 30
+
+
+@dataclass
+class StockSearchResult:
+    items: list[Item]
+    # Models EMS found nothing for, as the user typed them.
+    models_without_results: list[str]
+
+
+def distinct_models(models: list[str]) -> list[str]:
+    """Models without blanks or repeats (case ignored), in the order given."""
+    seen: dict[str, str] = {}
+    for m in models:
+        clean = m.strip()
+        if clean and clean.upper() not in seen:
+            seen[clean.upper()] = clean
+    return list(seen.values())
+
+
+def _check_stock_criteria(category_code: str, models: list[str]) -> None:
+    if len(models) > MAX_STOCK_SEARCH_MODELS:
+        raise AppError(
+            f"Search at most {MAX_STOCK_SEARCH_MODELS} models at a time.",
+            code="TOO_MANY_MODELS",
+            status_code=422,
+        )
+    short_model = any(len(m) < 2 for m in models)
+    if short_model or (len(category_code) < 4 and not models):
+        raise AppError(
+            "Provide a category code (at least 4 characters) or models of at least 2 characters.",
+            code="SEARCH_CRITERIA_REQUIRED",
+            status_code=422,
+        )
+
+
 async def search_stock_items(
     db: AsyncSession,
     directory: OpsflowDirectory,
     *,
     category_code: str = "",
     category_desc: str = "",
-    model: str = "",
+    models: list[str] | None = None,
     stock_only: bool = False,
-) -> list[Item]:
-    """Query EMS stock status by category and/or model, upsert items and stock snapshot."""
+) -> StockSearchResult:
+    """Query EMS stock status by category and/or each model, upsert items and stock snapshot.
+
+    One EMS call per model (EMS takes one model); an item found by several models is kept once.
+    """
     clean_cat = category_code.strip().upper()
-    clean_desc = category_desc.strip()
-    clean_model = model.strip()
-    if len(clean_cat) < 4 and len(clean_model) < 2:
-        raise AppError(
-            "Provide a category code (at least 4 characters) or a model (at least 2 characters).",
-            code="SEARCH_CRITERIA_REQUIRED",
-            status_code=422,
-        )
-    raw_rows = await directory.search_stock_items(
-        category_code=clean_cat,
-        category_desc=clean_desc,
-        model=clean_model,
-        stock_only=stock_only,
-    )
+    clean_models = distinct_models(models or [])
+    _check_stock_criteria(clean_cat, clean_models)
     now = _utcnow()
     items_by_code: dict[str, Item] = {}
-    for raw in raw_rows:
-        item = await _upsert_item_from_stock_status(db, raw, now)
-        if item is None:
-            continue
-        if clean_cat and not item.category_code:
-            item.category_code = clean_cat[:50]
-        st = await _get_or_create_status(db, item.item)
-        _apply_catalog(db, st, raw, now=now, reason="manual")
-        items_by_code[item.item] = item
+    without_results: list[str] = []
+    for model in clean_models or [""]:
+        raw_rows = await directory.search_stock_items(
+            category_code=clean_cat,
+            category_desc=category_desc.strip(),
+            model=model,
+            stock_only=stock_only,
+        )
+        if model and not raw_rows:
+            without_results.append(model)
+        for raw in raw_rows:
+            if parse_str(raw.get("item"), 50).upper() in items_by_code:
+                continue
+            item = await _store_stock_row(db, raw, clean_cat, now)
+            if item is not None:
+                items_by_code[item.item] = item
     await db.commit()
-    return [items_by_code[k] for k in sorted(items_by_code)]
+    return StockSearchResult(
+        items=[items_by_code[k] for k in sorted(items_by_code)],
+        models_without_results=without_results,
+    )
+
+
+async def _store_stock_row(
+    db: AsyncSession, raw: dict[str, Any], category_code: str, now: datetime
+) -> Item | None:
+    item = await _upsert_item_from_stock_status(db, raw, now)
+    if item is None:
+        return None
+    if category_code and not item.category_code:
+        item.category_code = category_code[:50]
+    st = await _get_or_create_status(db, item.item)
+    _apply_catalog(db, st, raw, now=now, reason="manual")
+    return item
 
 
 async def get_statuses_by_codes(db: AsyncSession, codes: list[str]) -> dict[str, ItemStatus]:

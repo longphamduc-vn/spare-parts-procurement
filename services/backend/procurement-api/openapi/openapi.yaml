@@ -1315,7 +1315,7 @@ paths:
       tags:
       - Items
       summary: Search EMS stock status by category or model
-      description: Fetch matching items from EMS stock status (catalog and/or model)
+      description: Fetch matching items from EMS stock status (catalog and/or models)
         and store them.
       operationId: stock_search_items_api_v1_items_stock_search_post
       requestBody:
@@ -9020,6 +9020,13 @@ components:
           maxLength: 200
           title: Model
           default: ''
+        models:
+          items:
+            type: string
+            maxLength: 200
+          type: array
+          title: Models
+          description: Several maker models; EMS is asked once per model.
         stock_only:
           type: boolean
           title: Stock Only
@@ -9036,6 +9043,11 @@ components:
         total:
           type: integer
           title: Total
+        models_without_results:
+          items:
+            type: string
+          type: array
+          title: Models Without Results
       type: object
       required:
       - items
