@@ -3,6 +3,7 @@
 import json
 
 import httpx
+import pytest
 
 from procurement_api import substitute_models as sm
 from procurement_api.errors import AppError
@@ -56,8 +57,9 @@ async def test_an_answer_without_sources_is_not_sourced_and_a_failed_search_keep
     assert [f.item for f in out.candidates[1].codes] == ["QC-S0200"]
 
 
-def test_the_answer_is_read_safely() -> None:
+def test_the_answer_is_read_safely(caplog: pytest.LogCaptureFixture) -> None:
     assert sm.parse_candidates("no idea") == []
+    assert "not the asked JSON (7 characters)" in caplog.text and "no idea" not in caplog.text
     assert sm.parse_candidates('{"candidates": "NV-02"}') == []
     many = [{"model": f"M-{i}"} for i in range(9)] + [{"model": "m-1"}, {"model": ""}, "x"]
     out = sm.parse_candidates("Here: " + json.dumps({"candidates": many}) + " done", original_model="m-0")

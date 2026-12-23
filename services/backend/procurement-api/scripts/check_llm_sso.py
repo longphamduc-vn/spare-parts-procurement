@@ -1,5 +1,8 @@
 """Check the company LLM sign-in step by step: SSO login, auth page, one question.
 
+With --substitute "MAKER|MODEL|DESCRIPTION" the question is the substitute models one: its answer
+text, link count and the models read from it are printed (the answer holds model names only).
+
 Run on the PC that runs procurement-api (its SSO agent signs in), from services/backend/procurement-api:
 
     .venv\\Scripts\\python.exe scripts\\check_llm_sso.py --env-file .env.real --user <login name>
@@ -23,6 +26,7 @@ import requests
 from ems_auth.errors import LoginError
 from ems_auth.sso import SsoClient, StepTrace
 
+from procurement_api import substitute_models
 from procurement_api.llm_sso import wants_login
 from procurement_api.settings import load_settings
 
@@ -66,6 +70,7 @@ def main() -> None:
     parser.add_argument("--env-file", default=".env.real", help="read on top of .env (default .env.real)")
     parser.add_argument("--user", default="", help="login name sent as user_id in the test question")
     parser.add_argument("--no-question", action="store_true", help="stop after the auth page")
+    parser.add_argument("--substitute", default="", help='ask for substitutes of "MAKER|MODEL|DESCRIPTION"')
     args = parser.parse_args()
 
     load_env(".env")
@@ -100,9 +105,35 @@ def main() -> None:
     print("\n3. One question")
     if not args.user:
         print("  (no --user: user_id is empty; pass your login name)")
-    payload = {"user_id": args.user, "message": "Reply with the word OK.", "model": llm.model}
+    message = substitute_question(args.substitute) if args.substitute else "Reply with the word OK."
+    payload = {"user_id": args.user, "message": message, "model": llm.model}
     resp = session.post(llm.url, json=payload, timeout=llm.timeout_seconds)
     print(f"  POST {llm.url}: {shape(resp)}")
+    if args.substitute:
+        print_substitutes(resp)
+
+
+def substitute_question(spec: str) -> str:
+    maker, model, description = ([*spec.split("|", 2), "", ""])[:3]
+    part = substitute_models.PartFacts(item_code="CHECK", description=description.strip(),
+                                       maker=maker.strip(), model=model.strip())
+    return substitute_models.prompt(part)
+
+
+def print_substitutes(resp: requests.Response) -> None:
+    try:
+        body: Any = resp.json()
+    except ValueError:
+        return
+    if not isinstance(body, dict) or not isinstance(body.get("answer"), str):
+        return
+    links = body.get("links")
+    print(f"  links: {len(links) if isinstance(links, list) else 0}")
+    print("  answer:")
+    for line in body["answer"].splitlines():
+        print(f"    {line}")
+    found = substitute_models.parse_candidates(body["answer"])
+    print(f"  models read: {[(c.maker, c.model, c.kind) for c in found] or 'none'}")
 
 
 if __name__ == "__main__":

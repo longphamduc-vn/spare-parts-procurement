@@ -9,6 +9,7 @@ the ones EMS does not know are the models to register as new codes.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ import httpx
 from procurement_api import llm_chat
 from procurement_api.errors import AppError
 from procurement_api.settings import LlmSettings
+
+logger = logging.getLogger("procurement_api.substitute_models")
 
 #: The most models one answer keeps.
 MAX_CANDIDATES = 5
@@ -73,8 +76,7 @@ def prompt(p: PartFacts) -> str:
         "of a discontinued model, or an equivalent model of the same or another maker that fits "
         "the same machine. Do not invent model numbers; give fewer or none when unsure.\n"
         f"Maker: {p.maker or '-'}\nModel: {p.model or '-'}\nEMS description: {p.description}\n"
-        # No curly braces: the company service may fill the message into a template, where
-        # braces read as placeholders and the service answers without an answer.
+        # The JSON is described in words, without braces, as the quote description asks it.
         'Reply with one JSON object only, no other text, with the key "candidates": a list of at '
         f'most {MAX_CANDIDATES} objects, each with the keys "maker", "model", "kind" ("successor" '
         'or "equivalent") and "reason" (one short line in Vietnamese).'
@@ -94,6 +96,8 @@ def parse_candidates(answer: str, original_model: str = "") -> list[Candidate]:
         data = None
     rows = data.get("candidates") if isinstance(data, dict) else None
     if not isinstance(rows, list):
+        # Length only: an answer in prose would otherwise read as "no substitute found".
+        logger.warning("Substitute answer is not the asked JSON (%d characters)", len(answer))
         return []
     seen = {original_model.strip().upper()} - {""}
     out: list[Candidate] = []
