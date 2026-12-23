@@ -12,10 +12,13 @@ from opsflow.api.main import create_app
 TARGET = Path(__file__).resolve().parent.parent / "openapi" / "openapi.yaml"
 
 
+def render() -> str:
+    return yaml.safe_dump(create_app().openapi(), sort_keys=False, allow_unicode=True)
+
+
 def main() -> None:
-    spec = create_app().openapi()
-    TARGET.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    print(f"Wrote {TARGET} ({len(spec.get('paths', {}))} paths)")
+    TARGET.write_text(render(), encoding="utf-8")
+    print(f"Wrote {TARGET}")
 
 
 if __name__ == "__main__":

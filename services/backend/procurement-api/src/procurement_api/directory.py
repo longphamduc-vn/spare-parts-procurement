@@ -229,7 +229,7 @@ class OpsflowDirectory:
             calls.record("ops_workflow", step, ok=False, since=since, error=type(exc).__name__)
             raise AppError(
                 f"ops-workflow is not reachable at {self.base_url} ({type(exc).__name__}). "
-                "Start the engine (start.ps1 starts it).",
+                "Start the engine (run.ps1 / run.sh start it).",
                 code="OPSFLOW_UNAVAILABLE", status_code=503,
             ) from exc
         calls.record("ops_workflow", step, ok=resp.status_code < 400, since=since,

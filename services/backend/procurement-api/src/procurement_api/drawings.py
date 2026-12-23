@@ -55,7 +55,7 @@ def _pil() -> Any:  # the PIL.Image module
     except ImportError as exc:
         raise AppError(
             "Drawing images need Pillow: run  pip install -e .  in services/backend/procurement-api "
-            "(or setup.ps1), then restart.",
+            "(or run.ps1 setup), then restart.",
             code="DRAWINGS_UNAVAILABLE", status_code=503,
         ) from exc
     pil_image.MAX_IMAGE_PIXELS = 200_000_000

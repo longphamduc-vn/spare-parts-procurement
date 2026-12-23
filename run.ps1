@@ -357,9 +357,9 @@ function Invoke-Setup {
     Write-Host "               SETUP COMPLETED SUCCESSFULLY!                    " -ForegroundColor Green
     Write-Host "================================================================" -ForegroundColor Green
     Write-Host "To start all 4 services of the system:" -ForegroundColor White
-    Write-Host "  Option 1: Double-click on file: start.bat" -ForegroundColor Cyan
-    Write-Host "  Option 2: Open PowerShell and run: .\start.ps1" -ForegroundColor Cyan
-    Write-Host "  Option 3 (Linux / macOS / WSL):    ./start.sh" -ForegroundColor Cyan
+    Write-Host "  Option 1: Double-click on file: run.bat" -ForegroundColor Cyan
+    Write-Host "  Option 2: Open PowerShell and run: .\run.ps1" -ForegroundColor Cyan
+    Write-Host "  Option 3 (Linux / macOS / WSL):    ./run.sh" -ForegroundColor Cyan
     Write-Host "================================================================" -ForegroundColor Green
     Write-Host ""
 }
@@ -374,7 +374,7 @@ function Invoke-Start {
     Write-Host "      |_|                                " -ForegroundColor Cyan
     Write-Host ""
     Write-Host "================================================================" -ForegroundColor White
-    Write-Host "       OPS PLATFORM - STARTING ALL 5 PROJECT SERVICES           " -ForegroundColor White
+    Write-Host "       OPS PLATFORM - STARTING ALL 4 PROJECT SERVICES           " -ForegroundColor White
     Write-Host "================================================================" -ForegroundColor White
 
     # 1. Automatically add Node.js paths if not present in PATH
@@ -532,7 +532,7 @@ function Invoke-Start {
             & $venvPy -m pip install --quiet --disable-pip-version-check -e (Join-Path $ScriptDir "packages\ems-auth") 2>&1 | Out-Null
             $pipExit = $LASTEXITCODE
             $ErrorActionPreference = $previous
-            if ($pipExit -ne 0) { throw "Cannot install packages/ems-auth into $service. Run setup.bat (needs the network once)." }
+            if ($pipExit -ne 0) { throw "Cannot install packages/ems-auth into $service. Run .\run.ps1 setup (needs the network once)." }
         }
 
         # 6. Start [2/4] Opsflow Core Engine API

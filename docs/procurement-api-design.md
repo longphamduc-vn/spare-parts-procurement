@@ -350,82 +350,46 @@ EMS nằm sau một cổng SSO (WebSEAL). Mở EMS khi chưa có phiên sẽ nh�
   - Header hiện người đăng nhập thật và vai trò cố định. Chỉ `ADMIN` có ô "Xem như" để xem giao diện theo vai trò khác, và URL `?role=` không nâng quyền được.
   - Quyền được cấp ở Settings › System › Người dùng & quyền.
 - **API:** `GET /api/v1/users`, `PUT|DELETE /api/v1/users/{sso_id}/role`.
-## 11. Organisation and EM No (built, 2026-12-14)
+## 11. Organisation and equipment (design v7)
 
-Plan and decisions: `plans/org-structure-plan.md`. Code: `org_import.py` (reads the paste),
-`org_import_apply.py` (compares and writes), `em_no_code.py`, `em_no_rules.py`,
-`api/routes/master_data.py`. Migrations `0030_org_from_ems`, `0031_em_no_structure`.
+Decisions: `plans/org-structure-plan.md`. Code: `models/org.py`, `org_tree.py`, `org_save.py`,
+`api/routes/org.py`; `models/master_data.py` (`process`, `equipment`, `production_model`),
+`em_no_code.py`, `em_no_rules.py`, `equipment_lines.py`. Migrations `0039_org_tree`, `0046_equipment`.
 
-### Organisation: Department › Team › Part › Unit › Process
+### Organisation: one tree, Plant › Department › Team › Part › Unit
 
-- **Department, Team, Part, Unit** are entries of the EMS department list (`code` = EMS department
-  code), read through `OpsflowDirectory.search_departments` (workflow `department-directory-search`),
-  never EMS directly. EMS gives no Part → Team or Team → Department link: those come from the paste.
-  The EMS parent of an entry is its budget department, unless that is itself.
-- **Process** is typed and belongs to a **Unit** (`unit.processes`, JSON list). `part.processes` and
-  `team.processes` are **derived**: the union of their units', recomputed on every org save; read only.
-- **Budget Team** on team, part and unit: `budget_code`, `budget_name` (editable) and
-  `ems_budget_code` (last value read from EMS; when it differs, the UI warns). Team and part start
-  with their EMS budget department, a unit with the pasted value.
-  `PUT /api/v1/master/{teams|parts|units}/{key}/budget` with `{budget_code, budget_name}`, permission
-  `master.budget.edit` = ADMIN.
-- **People:** `personnel.processes` (list, may be empty) beside `personnel.process`, the current
-  process, which is "" or one of the list. An Engineer's processes must be processes of their part
-  (`PROCESSES_NOT_IN_PART`); a current process outside the list → `PROCESS_NOT_IN_LIST` (both 422).
-  Personnel role `TECHNICIAN`: sees the whole part, read only (no write permission).
+- Table `org`: `code` (EMS department code; a plant: the EMS organizationId), `level`, `parent_code`
+  (the level just above), `ems_code`, `ems_name` (name EMS gave, cached: the EMS search is slow),
+  `budget_code` (the node whose budget it spends, itself or an ancestor; empty = its parent's),
+  `is_active`, `note`. `org_process`: a team's processes in order; a part or unit picks among its team's.
+- `GET /api/v1/org` lists every node; `POST /api/v1/org/bulk` saves added, changed and deleted nodes,
+  all or nothing. `master.org.edit`: ADMIN any node, LEC the teams, parts and units of their
+  department; a budget change needs `master.budget.edit` (ADMIN), else `BUDGET_EDIT_FORBIDDEN`.
+- Errors (422 `ORG_INVALID`, per node): parent not one level up or budget not on the node or an
+  ancestor (`INVALID`), unknown parent or process (`UNKNOWN_REFERENCE`), a process outside the team's
+  (`OUTSIDE_TEAM`), outside the LEC's department (`OUT_OF_SCOPE`), changed since read (`CONFLICT`),
+  deleting a node still used (`IN_USE`).
+- `GET /api/v1/master/{departments,teams,parts,units}` still answer the old list shape, built from the
+  tree (`org_compat.py`), until every screen reads the tree.
 
-### Organisation import
+### Equipment (EM No)
 
-`POST /api/v1/master/org/import?dry_run=true|false` (default `true`). Permission `master.org.import`
-= LEC; super admins have every permission; ADMIN and the other roles get 403.
-
-```
-{"rows": [{"department", "team", "part", "unit", "process", "budget_team"}]}   (≤ 5000 rows)
-```
-
-One row per Unit–Process pair; a row with only Department and Team is a support team. Names must
-match EMS **exactly** (only spaces around a cell are dropped); each distinct name is looked up once.
-
-Response (`OrgImportOut`, same shape for dry run and apply): `dry_run`, `applied`, `departments`
-(tree: teams › parts › units, each with `budget_*` and `ems_budget_*`, units with `processes`),
-`teams_without_department`, `rows` (`{row, errors, warnings}`, row is 1-based), `changes` per kind
-(`added` / `changed` / `removed` keys of departments, teams, parts, units, processes), `counts`,
-`in_use`.
-
-| Row errors (block the apply) | Row warnings |
-|---|---|
-| `TEAM_REQUIRED`, `UNIT_WITHOUT_PART`, `PROCESS_WITHOUT_UNIT`, `PROCESS_TOO_LONG` (> 20), `NOT_IN_EMS`, `AMBIGUOUS` (name is several EMS entries), `CONFLICTING_PARENT`, `CONFLICTING_BUDGET` | `DEPARTMENT_SKIPPED` (not in EMS: team kept without department), `BUDGET_NOT_IN_EMS`, `BUDGET_DIFFERS` (≠ EMS budget department), `EMS_PARENT_DIFFERS` |
-
-`dry_run=false` replaces every Department, Team, Part, Unit and the unit processes in **one
-transaction**. It keeps a team's id, name, lines, leader and location, a Budget Team already set
-by ADMIN on a team or part, `active` and notes; new process codes are created (name = code).
-- Any row error → **422 `ORG_IMPORT_INVALID`** (`rows`), nothing saved.
-- An entry that would disappear while used (people, requisitions, **EM Nos**, item stock, common
-  items), or an Engineer whose processes would leave their part → **409 `ORG_IMPORT_IN_USE`**
-  (`in_use: [{kind, key, name, used_by}]`), nothing saved.
-
-### EM No
-
-`em_no` is 14 characters, e.g. `HWBMTL21EC0101`. The server decodes it on every save; what a client
-sends for the derived fields is ignored.
+- Table `equipment`: `em_no` (14 characters, key), `team_code`, `process_code`, `machine`, `unit`,
+  `assembly`, `maker`, and the fields decoded from the code on every save (what a client sends for
+  them is ignored):
 
 | Chars | Field | Example |
 |---|---|---|
-| 1–2 | `factory` (letters) | `HW` |
-| 3 | `zone` (letter or digit) | `B` |
-| 4–6 | `group_line` (letters) | `MTL` |
-| 7 | `floor` (digit) | `2` |
-| 8 | `line` = `#` + floor + hex value on 2 digits | `1` → `#201`, `A` → `#210` |
+| 1–2 | factory | `HW` |
+| 3 | shop | `B` |
+| 4–6 | group line | `MTL` |
+| 7 | floor | `2` |
+| 8 | line = `#` + floor + hex value on 2 digits (`line_id`) | `1` → `#201`, `A` → `#210` |
 | 9–14 | not decoded | `EC0101` |
 
-- Errors (rows of `MASTER_DATA_INVALID`): `EM_NO_FORMAT` (pattern), `EM_NO_LINE_CODE` (char 8 not
-  `1`–`F`), `PROCESS_NOT_ON_LINE` (the decoded line does not run the process), `OUT_OF_SCOPE`.
-- `team` (Team id) is **required**. Budget Team (`budget_code`, `budget_name`): empty → the team's;
-  left out → the stored one while the team stays, else the team's; any other value needs
-  `master.budget.edit`.
-- Scope of `master.emno.edit`: Engineer = EM Nos of their team, LEC = of their department's teams
-  (the new team and the stored one).
-- A Team used by EM Nos cannot be deleted, nor removed by the organisation import.
-- Migration 0031 drops `factory_id`, `line_hex`, `status`, `criticality`, `notes`, `extra`,
-  `updated_by`, derives the fields again from the code, and renames line ids `Line #201` → `#201`
-  (`line.id`, `team.lines`, `em_no.line`).
+- There is no line table: a line is a value of `equipment.line_id`; what it runs follows from its
+  machines, the models it makes are `production_model` rows (line, process, model).
+- Saved with `POST /api/v1/master/equipment/bulk` (422 `MASTER_DATA_INVALID`: `EM_NO_FORMAT`,
+  `EM_NO_LINE_CODE`, `REQUIRED`, `UNKNOWN_REFERENCE`, `OUT_OF_SCOPE`, `IN_USE`). Scope of
+  `master.emno.edit`: an Engineer the machines of their team, an LEC those of their department's
+  teams. The budget of a machine is its team's.

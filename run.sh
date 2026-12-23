@@ -163,7 +163,7 @@ do_start() {
   echo " \___/| .__/|___/|_|   |_|\___/ \_/\_/   "
   echo "      |_|                                "
   echo -e "${NC}"
-  echo -e "${BOLD}Launching Ops Platform Services (All 5 Components)...${NC}"
+  echo -e "${BOLD}Launching Ops Platform Services (all 4 services)...${NC}"
   echo "--------------------------------------------------------"
 
   # 1. Load .env, then the --env-file file (if any) on top of it.

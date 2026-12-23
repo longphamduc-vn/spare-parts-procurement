@@ -40,7 +40,7 @@ def _get_db_path(db_name: str) -> Path:
     if db_name == "ems_sim":
         if settings.ems_sim_database_path is not None:
             return settings.ems_sim_database_path
-        # Default layout: simulator DB next to the engine DB (see start.sh / start.ps1)
+        # Default layout: simulator DB next to the engine DB (see run.ps1 / run.sh)
         engine_db = settings.sqlite_path
         base = engine_db.parent if engine_db else Path.cwd()
         return base / "ems_simulation.db"
