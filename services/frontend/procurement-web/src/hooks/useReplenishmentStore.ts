@@ -42,6 +42,7 @@ export function useReplenishmentStore(currentTeam: string) {
   const { session, getToken } = useAuth();
   const [replenishmentError, setReplenishmentError] = useState<string | null>(null);
   const [onServer, setOnServer] = useState(false);
+  const loadedRef = useRef(false);
   const reloadRef = useRef<() => Promise<void>>(async () => {});
   const syncRef = useRef<{
     rules: DocSync<ReplenishmentRule>; groups: DocSync<SubstituteGroup>; cart: DocSync<PurchasePrepItem>; notes: NoteSync;
@@ -87,9 +88,19 @@ export function useReplenishmentStore(currentTeam: string) {
       setCartState(c.items.map((i) => i.document));
       setCustomNames(n.custom_names);
       setLeadTimesState(n.lead_times);
+      loadedRef.current = true;
       setOnServer(true);
       setReplenishmentError(null);
     } catch (err) {
+      // Never read from the server: the browser's earlier copy may show rows deleted since. After a
+      // first read, the rows on screen are the server's and stay through a failed reload.
+      if (!loadedRef.current) {
+        setRules([]);
+        setGroups([]);
+        setCartState([]);
+        setCustomNames({});
+        setLeadTimesState({});
+      }
       setReplenishmentError(err instanceof ApiError ? err.detail : String(err));
     }
   }, [getToken, setRules, setGroups, setCartState, setCustomNames, setLeadTimesState]);

@@ -29,6 +29,10 @@ paths:
 - A `--full` run that fails a smoke test or the build while another session is testing: rerun that step alone
   first: under load a passing smoke test and the build failed, and "Worker exited unexpectedly" is memory.
 - A failing test in a tree shared with other sessions: run it on a clean worktree of HEAD and of the commit before mine (`git worktree add --detach`, node_modules as a junction) to see whose it is.
+- An error that crosses screens (a rename not followed, deleted rows still shown, a lost button) gets a test in
+  `src/test/flows/` with `signIn(role, answer)`; an action added or removed on purpose updates `screenActions.test.tsx`.
+- Browser data of a signed-in test is stored under `sso:<key>` (`data/dataMode.ts`): seeded without the prefix it is
+  never read and the test passes on nothing. Break the code or the data once to see a new test fail.
 - Moving an action into a menu, reshaping the Q-Code box, adding a required cart field or making a list follow
   the header's team/process: run `App.smoke.test.tsx`, whose steps click by role and name (two commits left
   five smoke tests broken this way).
