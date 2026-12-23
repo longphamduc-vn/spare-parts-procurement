@@ -6,7 +6,7 @@ browser never talks to it (it only accepts its own site). Address and model come
 ``PROCUREMENT_API_LLM_URL`` / ``PROCUREMENT_API_LLM_MODEL``; ems-simulation answers ``/llm/chat``.
 
 Each call is one line of the call log (system ``llm``); the message itself is never logged. An
-answer that cannot be read logs its status, content type and JSON keys, never its text.
+answer that cannot be read logs its status, content type, JSON keys and ``operation``, never its text.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ logger = logging.getLogger("procurement_api.llm_chat")
 
 SYSTEM = "llm"
 MAX_MESSAGE_CHARS = 8000
+OPERATION_LOG_CHARS = 300
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,9 @@ def answer_from(body: Any, model: str) -> ChatAnswer:
     """The service's JSON answer; one without a text answer is an error."""
     if not isinstance(body, dict) or not isinstance(body.get("answer"), str):
         shape = sorted(body)[:20] if isinstance(body, dict) else type(body).__name__
-        logger.warning("LLM answer without a text answer: %s", shape)
+        # ``operation`` is a control field of the service, not the answer: its value shows what it wants.
+        operation = repr(body.get("operation"))[:OPERATION_LOG_CHARS] if isinstance(body, dict) else "-"
+        logger.warning("LLM answer without a text answer: %s, operation=%s", shape, operation)
         raise AppError("The LLM service answered without an answer.", code="LLM_BAD_ANSWER", status_code=502)
     links = body.get("links")
     return ChatAnswer(

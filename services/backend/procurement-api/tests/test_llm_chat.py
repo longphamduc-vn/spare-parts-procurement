@@ -139,7 +139,8 @@ def test_chat_route_says_when_the_assistant_is_off(settings: Settings, migrated:
 
 
 async def test_an_unreadable_answer_logs_its_shape_not_its_text(caplog: pytest.LogCaptureFixture) -> None:
-    response = httpx.Response(200, json={"detail": "secret text", "answer": None})
+    response = httpx.Response(200, json={"detail": "secret text", "answer": None, "operation": {"id": "op-1"}})
     with pytest.raises(AppError):
         await llm_chat.chat(CONFIG, "user01", "hi", transport=transport(lambda _r: response))
-    assert "['answer', 'detail']" in caplog.text and "secret text" not in caplog.text
+    assert "['answer', 'detail', 'operation']" in caplog.text and "operation={'id': 'op-1'}" in caplog.text
+    assert "secret text" not in caplog.text
