@@ -10,7 +10,8 @@ import { setupPath } from '../../routes/config';
 import { processKey, sgOverview } from '../../utils/sgTarget';
 import { NO_GROUP } from '../../utils/reasonGroups';
 import type { RequisitionItem } from '../../types/requisition';
-import { groupName, processLabel, totalOf, usd } from './ReasonMatrix';
+import { groupName, totalOf, usd } from './ReasonMatrix';
+import { processLabel } from './leaderSessionFormat';
 import { SgOverviewCard, type OverviewGroupStat } from './SgOverviewCard';
 
 const DETAILS_OPEN_KEY = 'ops_procurement_prep_details_open';
@@ -62,7 +63,7 @@ export const LecOverview: React.FC<Props> = ({ queue, process, onProcess, reason
   const sgPct = sgTotal.target && sgTotal.target > 0 ? Math.round((sgTotal.projected / sgTotal.target) * 100) : null;
   const sgOver = sgTotal.over !== null && sgTotal.over > 0;
   const hasFilter = process !== 'ALL' || reason !== 'ALL';
-  const filterLabel = [process !== 'ALL' && processLabel(process), reason !== 'ALL' && groupName(reason, t)]
+  const filterLabel = [process !== 'ALL' && processLabel(process, t), reason !== 'ALL' && groupName(reason, t)]
     .filter(Boolean)
     .join(' / ');
 

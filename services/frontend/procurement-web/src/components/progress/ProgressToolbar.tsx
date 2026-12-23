@@ -75,9 +75,9 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filter
         onClear={() => setFilter({ query: '' })}
         clearLabel={t('progress.clearSearch', 'Clear the search')}
         placeholder={t('progress.searchPlaceholder', 'REQ, Q-Code, batch, PRV, requester')}
-        aria-label="Search requisitions"
+        aria-label={t('progressDetail.filter.search')}
       />
-      <select value={filter.state} onChange={(e) => setFilter({ state: e.target.value as StateFilter })} className={`${inputClass} !w-44`} aria-label="State">
+      <select value={filter.state} onChange={(e) => setFilter({ state: e.target.value as StateFilter })} className={`${inputClass} !w-44`} aria-label={t('progressDetail.filter.state')}>
         <option value="OPEN">{t('progress.stateOpen', 'Open')}</option>
         <option value="ACTION_NEEDED">{t('progress.stateActionNeeded', 'Needs action')}</option>
         <option value="ORDERED">{t('progress.stateOrdered', 'PO ordered')}</option>
@@ -85,7 +85,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filter
         <option value="REJECTED">{t('progress.stateRejected', 'Rejected / Withdrawn')}</option>
         <option value="ALL">{t('common.all')}</option>
       </select>
-      <select value={filter.reason} onChange={(e) => setFilter({ reason: e.target.value })} className={`${inputClass} !w-32`} aria-label="Demand reason">
+      <select value={filter.reason} onChange={(e) => setFilter({ reason: e.target.value })} className={`${inputClass} !w-32`} aria-label={t('progressDetail.filter.reason')}>
         <option value="ALL">{t('progress.allReasons', 'All reasons')}</option>
         {demandReasons.map((r) => (
           <option key={r.code} value={r.code}>
@@ -93,7 +93,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filter
           </option>
         ))}
       </select>
-      <select value={filter.team} onChange={(e) => setFilter({ team: e.target.value })} className={`${inputClass} !w-48`} aria-label="Team">
+      <select value={filter.team} onChange={(e) => setFilter({ team: e.target.value })} className={`${inputClass} !w-48`} aria-label={t('progressDetail.filter.team')}>
         <option value="ALL">{t('progress.allTeams', 'All teams')}</option>
         {teamsList.map((tm) => (
           <option key={tm.id} value={tm.id}>
@@ -101,7 +101,7 @@ export const ProgressToolbar: React.FC<{ filters: ProgressFilters }> = ({ filter
           </option>
         ))}
       </select>
-      <select value={filter.risk} onChange={(e) => setFilter({ risk: e.target.value as RiskFilter })} className={`${inputClass} !w-48`} aria-label="Delivery risk">
+      <select value={filter.risk} onChange={(e) => setFilter({ risk: e.target.value as RiskFilter })} className={`${inputClass} !w-48`} aria-label={t('progressDetail.filter.risk')}>
         <option value="ALL">{t('progress.riskAll', 'Any delivery')}</option>
         <option value="LATE">{t('progress.riskLate', 'ETA after usage start')}</option>
         <option value="TIGHT">{t('progress.riskTight', 'Tight (< 2d slack)')}</option>

@@ -3,13 +3,12 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { RequisitionItem } from '../../types/requisition';
 import { NO_GROUP } from '../../utils/reasonGroups';
 import { processKey } from '../../utils/sgTarget';
-import { isAnyProcess } from '../../utils/masterData';
 import { useLanguage } from '../../context/LanguageContext';
 import type { Translate } from '../../i18n/translate';
+import { processLabel } from './leaderSessionFormat';
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
 const amountOf = (r: RequisitionItem) => (r.approvedQuantity ?? r.quantity) * (r.estimatedPrice || 0);
-export const processLabel = (p: string) => (isAnyProcess(p) ? 'Any process' : p);
 export const groupName = (g: string, t: Translate) => (g === NO_GROUP ? t('lecOverview.notGrouped') : g);
 
 type Cell = { count: number; amount: number; over: number };
@@ -80,7 +79,10 @@ export const ReasonMatrix: React.FC<{
     c && c.over > 0 ? (
       <button
         type="button"
-        aria-label={`Over purchases ${p === 'ALL' ? 'all processes' : p} ${r === 'ALL' ? 'all groups' : groupName(r, t)}`}
+        aria-label={t('progressDetail.matrix.overAt', {
+          process: p === 'ALL' ? t('progressDetail.matrix.allProcesses') : p,
+          group: r === 'ALL' ? t('progressDetail.matrix.allGroups') : groupName(r, t),
+        })}
         aria-expanded={overAt?.p === p && overAt?.r === r}
         onClick={() => setOverAt(overAt?.p === p && overAt?.r === r ? null : { p, r })}
         className="ml-0.5 px-1 rounded text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950"
@@ -108,13 +110,13 @@ export const ReasonMatrix: React.FC<{
         <thead className="text-[10px] uppercase text-slate-500 align-bottom dark:text-slate-400">
           <tr>
             <th className="p-0.5 text-left">
-              <button type="button" aria-label="All processes and reasons" onClick={() => onPick('ALL', 'ALL')} className={`px-1.5 py-0.5 rounded font-bold ${sel(on('ALL', 'ALL'))}`}>
+              <button type="button" aria-label={t('progressDetail.matrix.all')} onClick={() => onPick('ALL', 'ALL')} className={`px-1.5 py-0.5 rounded font-bold ${sel(on('ALL', 'ALL'))}`}>
                 {t('common.all')}
               </button>
             </th>
             {reasonCols.map((c) => (
               <th key={c} className="p-0.5 text-right max-w-[6rem]" title={groupName(c, t)}>
-                <button type="button" aria-label={`Reason ${c}`} onClick={() => onPick('ALL', c)} className={`w-full text-right px-1 py-0.5 rounded leading-tight line-clamp-2 ${sel(on('ALL', c))}`}>
+                <button type="button" aria-label={t('progressDetail.matrix.reason', { reason: c })} onClick={() => onPick('ALL', c)} className={`w-full text-right px-1 py-0.5 rounded leading-tight line-clamp-2 ${sel(on('ALL', c))}`}>
                   {groupName(c, t)}
                 </button>
               </th>
@@ -126,8 +128,8 @@ export const ReasonMatrix: React.FC<{
           {processRows.map((p) => (
             <tr key={p}>
               <td className="p-0.5">
-                <button type="button" aria-label={`Process ${p}`} onClick={() => onPick(p, 'ALL')} className={`px-1.5 py-0.5 rounded font-bold ${sel(on(p, 'ALL'))}`}>
-                  {processLabel(p)}
+                <button type="button" aria-label={t('progressDetail.matrix.process', { process: p })} onClick={() => onPick(p, 'ALL')} className={`px-1.5 py-0.5 rounded font-bold ${sel(on(p, 'ALL'))}`}>
+                  {processLabel(p, t)}
                 </button>
               </td>
               {reasonCols.map((c) => {
@@ -136,7 +138,7 @@ export const ReasonMatrix: React.FC<{
                   <td key={c} className="p-0.5 text-right">
                     {cell ? (
                       <span className="whitespace-nowrap">
-                        <button type="button" aria-label={`Process ${p} reason ${c}`} onClick={() => onPick(p, c)} className={`px-1 py-0.5 rounded ${sel(on(p, c))}`}>
+                        <button type="button" aria-label={t('progressDetail.matrix.cell', { process: p, reason: c })} onClick={() => onPick(p, c)} className={`px-1 py-0.5 rounded ${sel(on(p, c))}`}>
                           {amountText(cell)}
                         </button>
                         {overButton(cell, p, c)}
@@ -162,10 +164,10 @@ export const ReasonMatrix: React.FC<{
         </tbody>
       </table>
       {overAt && (
-        <div role="region" aria-label="Over purchase detail" className="mt-2 p-2 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20">
+        <div role="region" aria-label={t('progressDetail.matrix.overDetail')} className="mt-2 p-2 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20">
           <div className="flex items-center justify-between mb-1">
             <span className="font-bold text-amber-800 dark:text-amber-300">
-              {t('lecOverview.overPurchase')}: {[overAt.p === 'ALL' ? t('lecOverview.allProcesses') : processLabel(overAt.p), overAt.r === 'ALL' ? t('lecOverview.allGroups') : groupName(overAt.r, t)].join(' · ')} ({overList.length})
+              {t('lecOverview.overPurchase')}: {[overAt.p === 'ALL' ? t('lecOverview.allProcesses') : processLabel(overAt.p, t), overAt.r === 'ALL' ? t('lecOverview.allGroups') : groupName(overAt.r, t)].join(' · ')} ({overList.length})
             </span>
             <button type="button" onClick={() => setOverAt(null)} className="text-slate-500 hover:underline dark:text-slate-400">
               {t('common.close')}
@@ -187,7 +189,7 @@ export const ReasonMatrix: React.FC<{
                   <td className="py-0.5 pr-2 truncate max-w-[14rem]" title={q.customName || q.title}>
                     {q.customName || q.title}
                   </td>
-                  <td className="py-0.5 pr-2 whitespace-nowrap">{processLabel(processKey(q))}</td>
+                  <td className="py-0.5 pr-2 whitespace-nowrap">{processLabel(processKey(q), t)}</td>
                   <td className="py-0.5 pr-2 text-right font-mono whitespace-nowrap">
                     {(q.approvedQuantity ?? q.quantity)} {q.unit} · {usd(amountOf(q))}
                   </td>

@@ -27,19 +27,17 @@ const STATUS_TONE: Record<string, string> = {
   RECEIVED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
   REJECTED: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
-const STATUS_LABEL: Record<string, string> = {
-  NEEDED: 'Needed',
-  REQUESTED: 'Requested',
-  ACTIVE: 'Active',
-  RECEIVED: 'Price received',
-  REJECTED: 'Refused',
-};
+// Labels: progress.sourcing.status.<status>
+const STATUSES = ['NEEDED', 'REQUESTED', 'ACTIVE', 'RECEIVED', 'REJECTED'];
 
-export const SourcingStatus: React.FC<{ status: string; label: string }> = ({ status, label }) => (
-  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${STATUS_TONE[status] ?? ''}`}>
-    {label}: {STATUS_LABEL[status] ?? status}
-  </span>
-);
+export const SourcingStatus: React.FC<{ status: string; label: string }> = ({ status, label }) => {
+  const { t } = useLanguage();
+  return (
+    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${STATUS_TONE[status] ?? ''}`}>
+      {label}: {STATUSES.includes(status) ? t(`progressDetail.sourcing.status.${status}`) : status}
+    </span>
+  );
+};
 
 interface Props {
   req: RequisitionItem;
@@ -85,9 +83,9 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
   // Master Code and the purchaser answer in EMS: LEC reads it back instead of typing it in.
   const ems = emsFindings(req, item);
   const checkEms = () => {
-    if (ems.active) run('ACTIVE_CODE', { activeStatus: 'ACTIVE', note: 'EMS: Stop PO lifted' }, `${req.code}: code active again in EMS`);
-    if (ems.emsStatus && ems.price === undefined) run('QUOTE', { quoteStep: 'EMS_STATUS', emsStatus: ems.emsStatus }, `${req.code}: EMS price status ${ems.emsStatus}`);
-    if (ems.price !== undefined) run('QUOTE', { quoteStatus: 'RECEIVED', unitPrice: ems.price, note: 'Price registered in EMS' }, `${req.code}: price ${ems.price} from EMS`);
+    if (ems.active) run('ACTIVE_CODE', { activeStatus: 'ACTIVE', note: 'EMS: Stop PO lifted' }, t('progressDetail.sourcing.done.active', { code: req.code }));
+    if (ems.emsStatus && ems.price === undefined) run('QUOTE', { quoteStep: 'EMS_STATUS', emsStatus: ems.emsStatus }, t('progressDetail.sourcing.done.emsStatus', { code: req.code, status: ems.emsStatus }));
+    if (ems.price !== undefined) run('QUOTE', { quoteStatus: 'RECEIVED', unitPrice: ems.price, note: 'Price registered in EMS' }, t('progressDetail.sourcing.done.price', { code: req.code, price: ems.price }));
   };
   const emsReady = ems.active || ems.price !== undefined || Boolean(ems.emsStatus);
   const emsButton = (
@@ -99,7 +97,7 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
   const pick = (list: SourcingContact[], id: string) => list.find((c) => c.employeeId === id);
   const contactSelect = (label: string, list: SourcingContact[], value: string, set: (v: string) => void) => (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value)} className={`${inputClass} w-48`}>
-      {!list.length && <option value="">No contact in Settings</option>}
+      {!list.length && <option value="">{t('progressDetail.sourcing.noContact')}</option>}
       {list.map((c) => (
         <option key={c.employeeId} value={c.employeeId}>
           {c.name}
@@ -111,43 +109,43 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
   return (
     <div
       className={bare ? 'space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs' : 'space-y-2 p-2 rounded-lg border border-indigo-200 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs'}
-      aria-label="Before the monthly appraisal"
+      aria-label={t('progressDetail.sourcing.title')}
     >
-      {!bare && <div className={labelClass}>Before the monthly appraisal</div>}
+      {!bare && <div className={labelClass}>{t('progressDetail.sourcing.title')}</div>}
 
       {req.activeCode && (
         <div className="flex flex-wrap items-center gap-1.5">
           <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
-          <SourcingStatus status={req.activeCode.status} label="Active Code" />
+          <SourcingStatus status={req.activeCode.status} label={t('reviewList.activeCode')} />
           {req.activeCode.contact && <span className="text-slate-500 dark:text-slate-400">{req.activeCode.contact}</span>}
           {req.activeCode.note && <span className="text-slate-500 dark:text-slate-400">· {req.activeCode.note}</span>}
           {canActive && req.activeCode.status !== 'ACTIVE' && (
             <>
-              {contactSelect('Master Code contact', masters, master, setMaster)}
+              {contactSelect(t('progressDetail.sourcing.masterContact'), masters, master, setMaster)}
               <button
                 type="button"
                 disabled={!pick(masters, master) || sending}
-                title={mailer.canSend ? undefined : 'Sample data: recorded as asked, no mail is sent'}
+                title={mailer.canSend ? undefined : t('progressDetail.codeIssue.recordTip')}
                 onClick={() => {
                   const to = pick(masters, master)!;
-                  send('ACTIVE_CODE', to, () => run('ACTIVE_CODE', { activeStatus: 'REQUESTED', contact: to.name }, `Active Code requested from ${to.name}`));
+                  send('ACTIVE_CODE', to, () => run('ACTIVE_CODE', { activeStatus: 'REQUESTED', contact: to.name }, t('progressDetail.sourcing.done.requested', { name: to.name })));
                 }}
                 className={buttonClass.secondary}
               >
                 <Mail className="w-3.5 h-3.5 inline mr-1" />
-                {req.activeCode.status === 'REQUESTED' ? 'Send again' : 'Send Active request'}
+                {t(req.activeCode.status === 'REQUESTED' ? 'progressDetail.sourcing.sendAgain' : 'progressDetail.sourcing.sendActive')}
               </button>
               {sendError && (
                 <span className="text-rose-600" role="alert">
-                  Not sent: {sendError}
+                  {t('progressDetail.codeIssue.sendFailed', { error: sendError })}
                 </span>
               )}
               {req.activeCode.status === 'REQUESTED' && (
                 <>
                   {emsButton}
-                  <input aria-label="Active Code refusal" value={refusal} onChange={(e) => setRefusal(e.target.value)} placeholder="Why refused" className={`${inputClass} w-36`} />
-                  <button type="button" disabled={!refusal.trim()} onClick={() => run('ACTIVE_CODE', { activeStatus: 'REJECTED', note: refusal }, `${req.code}: Active Code refused`)} className={buttonClass.danger}>
-                    Refused
+                  <input aria-label={t('progressDetail.sourcing.refusal')} value={refusal} onChange={(e) => setRefusal(e.target.value)} placeholder={t('progressDetail.sourcing.whyRefused')} className={`${inputClass} w-36`} />
+                  <button type="button" disabled={!refusal.trim()} onClick={() => run('ACTIVE_CODE', { activeStatus: 'REJECTED', note: refusal }, t('progressDetail.sourcing.done.refused', { code: req.code }))} className={buttonClass.danger}>
+                    {t('progressDetail.sourcing.refused')}
                   </button>
                 </>
               )}
@@ -159,24 +157,24 @@ export const SourcingBlock: React.FC<Props> = ({ req, actions, lecName, run, bar
       {req.quote && (
         <div className="flex flex-wrap items-center gap-1.5">
           <Receipt className="w-3.5 h-3.5 text-indigo-600" />
-          <SourcingStatus status={req.quote.status} label="Price" />
+          <SourcingStatus status={req.quote.status} label={t('reviewList.price')} />
           {req.quote.purchaser && <span className="text-slate-500 dark:text-slate-400">{req.quote.purchaser}</span>}
           {req.quote.unitPrice !== undefined && (
             <span className="font-mono font-bold">
               {req.quote.unitPrice} {req.currency}/{req.unit}
             </span>
           )}
-          {req.urgent && req.quote.status !== 'RECEIVED' && <span className="text-rose-600 font-semibold">Urgent: may go to the appraisal without a price</span>}
+          {req.urgent && req.quote.status !== 'RECEIVED' && <span className="text-rose-600 font-semibold">{t('progressDetail.sourcing.urgentNoPrice')}</span>}
           {/* One "Use EMS answer" button: the Active Code row has it while that request is open. */}
           {canQuote && req.quote.status !== 'RECEIVED' && req.activeCode?.status !== 'REQUESTED' && emsButton}
           {req.quote.status !== 'RECEIVED' && (
             <ul className="w-full pl-5 space-y-0.5">
-              {priceLines(req).map((l) => (
+              {priceLines(req, t).map((l) => (
                 <li key={l.key} className={l.state === 'NEEDED' ? 'text-rose-600 font-semibold' : l.state === 'WAITING' ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'}>
                   {l.label}: {l.text}
                 </li>
               ))}
-              <li className="text-[11px] text-slate-500 dark:text-slate-400">Assign, EMS request and mail: LEC check → Price, for several codes at once.</li>
+              <li className="text-[11px] text-slate-500 dark:text-slate-400">{t('progressDetail.sourcing.bulkHint')}</li>
             </ul>
           )}
         </div>

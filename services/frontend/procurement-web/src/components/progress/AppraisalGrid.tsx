@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import type { Translate } from '../../i18n/translate';
 import { DataGrid } from '../grid/DataGrid';
 import type { GridChanges, GridColumn, GridSaveError } from '../grid/types';
 import type { DemandReasonConfig, RequisitionItem, ReviewAction } from '../../types/requisition';
@@ -10,13 +11,19 @@ import { normalizeGroup, requestorText } from '../../utils/reasonGroups';
 type Review = (id: string, action: ReviewAction, payload: ReviewPayload) => string | null;
 
 /** Applies the grid changes through the review rules; returns the refused rows and why. */
-export function saveAppraisal({ upserts, deletes }: GridChanges, reqs: readonly RequisitionItem[], review: Review, groups: readonly string[] = []): GridSaveError[] {
+export function saveAppraisal(
+  { upserts, deletes }: GridChanges,
+  reqs: readonly RequisitionItem[],
+  review: Review,
+  groups: readonly string[],
+  t: Translate,
+): GridSaveError[] {
   const known = [...groups];
-  const errors: GridSaveError[] = deletes.map((key) => ({ key, field: null, message: 'Rows are not deleted here: requisitions stay in the appraisal' }));
+  const errors: GridSaveError[] = deletes.map((key) => ({ key, field: null, message: t('progressDetail.appraisal.noDelete') }));
   for (const { draft, key, isNew } of upserts) {
     const req = reqs.find((r) => r.code === key);
     if (isNew || !req) {
-      errors.push({ key, field: null, message: 'Only the requisitions listed can be edited' });
+      errors.push({ key, field: null, message: t('progressDetail.appraisal.onlyListed') });
       continue;
     }
     // A typed name joins a group in use with the same name (other case or spaces); empty clears it.
@@ -83,7 +90,7 @@ export const AppraisalGrid: React.FC<{
     [reasons, t],
   );
 
-  const onSave = async (changes: GridChanges) => saveAppraisal(changes, reqs, review, groups);
+  const onSave = async (changes: GridChanges) => saveAppraisal(changes, reqs, review, groups, t);
   const handleDraft = (changes: GridChanges) => {
     if (!onDraftChange) return;
     const known = [...groups];

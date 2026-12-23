@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RequisitionItem } from '../../types/requisition';
+import { translator } from '../../i18n/translate';
 import { saveAppraisal } from './AppraisalGrid';
 
 const req = (code: string, o: Partial<RequisitionItem> = {}) => ({ id: code, code, demandType: 'BM', ...o }) as RequisitionItem;
@@ -24,6 +25,8 @@ describe('saveAppraisal', () => {
       },
       reqs,
       review,
+      [],
+      translator('vi'),
     );
     expect(calls).toEqual([
       'R1 RECLASSIFY {"changes":{"reasonGroup":"WEAR"}}',
@@ -36,5 +39,7 @@ describe('saveAppraisal', () => {
       ['R3', 'group'],
       ['X', null],
     ]);
+    // The refusals are in the user's language.
+    expect(errors[0].message).toBe('Không xoá dòng ở đây: yêu cầu mua vẫn ở lại kỳ thẩm định');
   });
 });

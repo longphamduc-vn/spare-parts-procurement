@@ -22,15 +22,12 @@ import {
 import { ItemCard, StockStrip } from './LeaderSessionParts';
 import { muted, processLabel, toggled, usd } from './leaderSessionFormat';
 
-const OUTCOMES: { id: StageOutcome; label: string }[] = [
-  { id: 'APPROVE', label: 'Approve' },
-  { id: 'CHANGES', label: 'Changes' },
-  { id: 'REJECT', label: 'Reject' },
-];
-const LINE_STATUS: Record<NonNullable<RequisitionItem['lineRunningStatus']>, { label: string; cls: string } | null> = {
+// Labels: progress.table.outcome.<id> and progress.table.line.<status>.
+const OUTCOMES: StageOutcome[] = ['APPROVE', 'CHANGES', 'REJECT'];
+const LINE_STATUS: Record<NonNullable<RequisitionItem['lineRunningStatus']>, string | null> = {
   NORMAL: null,
-  DEGRADED: { label: 'Degraded', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
-  STALLED: { label: 'Line stopped', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' },
+  DEGRADED: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+  STALLED: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
 };
 /** Flags that point at stock are shown in blue, the others in amber. */
 const FLAG_STYLE: Partial<Record<AgendaFlag, string>> = {
@@ -60,7 +57,7 @@ const SectionRow: React.FC<{ sec: AgendaSection; grouping: AgendaGrouping; group
     <tr className="bg-indigo-50 dark:bg-indigo-950/40 border-t-4 border-indigo-200 dark:border-indigo-900" data-section={sec.key}>
       <td className="p-2" colSpan={COLS}>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-sm font-black text-indigo-900 dark:text-indigo-200">{grouping === 'PROCESS' ? processLabel(sec.key) : groupLabel(sec.key)}</span>
+          <span className="text-sm font-black text-indigo-900 dark:text-indigo-200">{grouping === 'PROCESS' ? processLabel(sec.key, t) : groupLabel(sec.key)}</span>
           <span className={`${muted} font-mono`}>
             {sec.agenda.length} {t('lecOverview.itemsCount')} · {sec.requisitions.length} {t('lecOverview.requestsCount')} · {usd(sec.amount)}
           </span>
@@ -83,6 +80,7 @@ const AgendaItemRows: React.FC<{
   onToggle: () => void;
   onPreview: (item: NexacroItemInfo) => void;
 }> = ({ g, stock, open, onToggle, onPreview }) => {
+  const { t } = useLanguage();
   const { customNames } = useReplenishment();
   const item = g.itemCode ? lookupQCode(g.itemCode) : null;
   const processes = [...new Set(g.requisitions.map((r) => r.processStep).filter((p): p is string => Boolean(p)))];
@@ -94,7 +92,7 @@ const AgendaItemRows: React.FC<{
             type="button"
             onClick={onToggle}
             aria-expanded={open}
-            aria-label={`${open ? 'Close' : 'Open'} ${g.itemCode ?? g.key}`}
+            aria-label={t(open ? 'leaderSession.table.close' : 'leaderSession.table.open', { code: g.itemCode ?? g.key })}
             className="text-slate-500 hover:text-blue-600 dark:text-slate-400"
           >
             {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -119,7 +117,7 @@ const AgendaItemRows: React.FC<{
               <div className="flex flex-wrap items-center gap-1">
                 {processes.map((p) => (
                   <span key={p} className={processChip}>
-                    {processLabel(p)}
+                    {processLabel(p, t)}
                   </span>
                 ))}
                 {g.flags.map((f) => (
@@ -135,7 +133,7 @@ const AgendaItemRows: React.FC<{
                 ))}
               </div>
             </div>
-            {stock ? <StockStrip s={stock} /> : <span className={muted}>Not in the catalog: no stock data</span>}
+            {stock ? <StockStrip s={stock} /> : <span className={muted}>{t('leaderSession.table.noStock')}</span>}
           </div>
         </td>
       </tr>
@@ -153,6 +151,7 @@ const AgendaItemRows: React.FC<{
 
 /** The leader's decision on one request: outcome, approved quantity and feedback. */
 const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean; rows: SessionRows }> = ({ r, qty, enabled, rows }) => {
+  const { t } = useLanguage();
   const d = rows.decisions[r.id] ?? { outcome: 'APPROVE' as const };
   const needsNote = d.outcome !== 'APPROVE' || (d.approvedQty !== undefined && d.approvedQty !== qty);
   const qtyDiff = d.outcome === 'APPROVE' && d.approvedQty !== undefined ? d.approvedQty - qty : 0;
@@ -160,22 +159,22 @@ const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean
     <td className="p-2">
       <div className="flex items-center gap-1.5 whitespace-nowrap">
         <select
-          aria-label={`Leader decision for ${r.code}`}
+          aria-label={t('leaderSession.table.decisionFor', { code: r.code })}
           value={d.outcome}
           onChange={(e) => rows.onDecision(r.id, { outcome: e.target.value as StageOutcome })}
           className={`${inputClass} w-24 py-1 text-xs`}
           disabled={!enabled}
         >
           {OUTCOMES.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
+            <option key={o} value={o}>
+              {t(`leaderSession.table.outcome.${o}`)}
             </option>
           ))}
         </select>
         {d.outcome === 'APPROVE' && (
           <input
             type="number"
-            aria-label={`Approved quantity for ${r.code}`}
+            aria-label={t('leaderSession.table.approvedQtyFor', { code: r.code })}
             min={1}
             value={d.approvedQty ?? qty}
             onChange={(e) => rows.onDecision(r.id, { approvedQty: Number(e.target.value) })}
@@ -193,10 +192,10 @@ const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean
           </span>
         )}
         <input
-          aria-label={`Leader feedback for ${r.code}`}
+          aria-label={t('leaderSession.table.feedbackFor', { code: r.code })}
           value={d.note ?? ''}
           onChange={(e) => rows.onDecision(r.id, { note: e.target.value })}
-          placeholder={needsNote ? 'Feedback (required)' : 'Feedback'}
+          placeholder={t(needsNote ? 'leaderSession.table.feedbackRequired' : 'leaderSession.table.feedback')}
           className={`${inputClass} w-32 py-1 text-xs ${needsNote && !d.note?.trim() ? 'border-amber-400' : ''}`}
           disabled={!enabled}
         />
@@ -207,14 +206,15 @@ const DecisionCell: React.FC<{ r: RequisitionItem; qty: number; enabled: boolean
 
 /** Problem, line situation and buffer of a request; the whole text when its details are open. */
 const ProblemCell: React.FC<{ r: RequisitionItem; open: boolean }> = ({ r, open }) => {
-  const status = r.lineRunningStatus ? LINE_STATUS[r.lineRunningStatus] : null;
+  const { t } = useLanguage();
+  const statusCls = r.lineRunningStatus ? LINE_STATUS[r.lineRunningStatus] : null;
   return (
     <td className="p-2">
       <div className={`text-slate-800 dark:text-slate-200 ${open ? '' : 'line-clamp-2'}`} title={r.problemDescription || undefined}>
         {r.problemDescription || '—'}
       </div>
       <div className={`${muted} mt-0.5 ${open ? '' : 'line-clamp-1'}`} title={r.currentSituation || undefined}>
-        {status && <span className={`mr-1 px-1 rounded text-[10px] font-semibold ${status.cls}`}>{status.label}</span>}
+        {statusCls && <span className={`mr-1 px-1 rounded text-[10px] font-semibold ${statusCls}`}>{t(`leaderSession.table.line.${r.lineRunningStatus}`)}</span>}
         {r.currentSituation}
         {r.bufferQuantityOnLine !== undefined && (
           <>
@@ -229,6 +229,7 @@ const ProblemCell: React.FC<{ r: RequisitionItem; open: boolean }> = ({ r, open 
 
 /** One request of an agenda group, and its full details when opened. */
 const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, rows }) => {
+  const { t } = useLanguage();
   const included = !rows.excluded.has(r.id);
   const qty = r.approvedQuantity ?? r.quantity;
   const reqOpen = rows.openReqs.has(r.id);
@@ -236,13 +237,13 @@ const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, r
     <>
       <tr className={`border-t border-slate-100 dark:border-slate-800 ${included ? '' : 'opacity-50'}`}>
         <td className="p-2 text-center">
-          <input type="checkbox" aria-label={`Include ${r.code} in the session`} checked={included} onChange={() => rows.onToggleExcluded(r.id)} disabled={!rows.canRecord} />
+          <input type="checkbox" aria-label={t('leaderSession.table.include', { code: r.code })} checked={included} onChange={() => rows.onToggleExcluded(r.id)} disabled={!rows.canRecord} />
         </td>
         <td className="p-2 whitespace-nowrap">
           <div className="font-mono">{r.code}</div>
           <div className={muted}>{r.requestorName || r.requestedBy}</div>
           <button type="button" onClick={() => rows.onToggleReq(r.id)} aria-expanded={reqOpen} className="text-[11px] text-blue-600 hover:underline">
-            {reqOpen ? 'Hide details' : 'All details'}
+            {t(reqOpen ? 'leaderSession.table.hideDetails' : 'leaderSession.table.allDetails')}
           </button>
         </td>
         <td className="p-2">
@@ -252,7 +253,7 @@ const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, r
           </div>
         </td>
         <td className="p-2 whitespace-nowrap">
-          <span className={processChip}>{processLabel(r.processStep)}</span>
+          <span className={processChip}>{processLabel(r.processStep, t)}</span>
         </td>
         <td className="p-2">
           <div className="whitespace-nowrap">{linesText(r) || '—'}</div>
@@ -276,7 +277,7 @@ const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, r
         <td className="p-2 whitespace-nowrap">
           {r.overPurchase ? (
             <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-              Over · {r.overPurchaseReason}
+              {t('leaderSession.table.overWith', { reason: r.overPurchaseReason ?? '' })}
             </span>
           ) : (
             <span className="text-slate-300">—</span>
@@ -290,7 +291,7 @@ const RequestRows: React.FC<{ r: RequisitionItem; rows: SessionRows }> = ({ r, r
           <td className="px-2 pb-3" colSpan={COLS - 1}>
             <dl
               className="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_auto_1fr] gap-x-3 gap-y-0.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50"
-              aria-label={`Details of ${r.code}`}
+              aria-label={t('leaderSession.table.detailsOf', { code: r.code })}
             >
               {requestDetails(r, rows.demandLabel).map((x) => (
                 <React.Fragment key={x.label}>
@@ -316,6 +317,7 @@ export const LeaderSessionTable: React.FC<{
   stockOf: (g: AgendaGroup) => StockPicture | null;
   rows: SessionRows;
 }> = ({ sections, grouping, visibleQueue, onOpenReqs, stockOf, rows }) => {
+  const { t } = useLanguage();
   const { customNames } = useReplenishment();
   const [openItems, setOpenItems] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<NexacroItemInfo | null>(null);
@@ -326,14 +328,14 @@ export const LeaderSessionTable: React.FC<{
     <>
       <div className="flex justify-end gap-3 text-xs">
         <button type="button" onClick={() => setOpenItems(allOpen ? new Set() : new Set(fullAgenda.map((g) => g.key)))} className="font-semibold text-blue-600 hover:underline">
-          {allOpen ? 'Close all items' : 'Open all items'}
+          {t(allOpen ? 'leaderSession.table.closeAll' : 'leaderSession.table.openAll')}
         </button>
         <button
           type="button"
           onClick={() => onOpenReqs(rows.openReqs.size ? new Set() : new Set(visibleQueue.map((r) => r.id)))}
           className="text-slate-500 hover:underline dark:text-slate-400"
         >
-          {rows.openReqs.size ? 'Hide request details' : 'Show all request details'}
+          {t(rows.openReqs.size ? 'leaderSession.table.hideReqDetails' : 'leaderSession.table.showReqDetails')}
         </button>
       </div>
 
@@ -342,18 +344,18 @@ export const LeaderSessionTable: React.FC<{
           <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase text-slate-500 dark:text-slate-400">
             <tr>
               <th className="p-2 w-8">
-                <span className="sr-only">In session</span>
+                <span className="sr-only">{t('leaderSession.table.col.inSession')}</span>
               </th>
-              <th className={th}>Requisition</th>
-              <th className={th}>Reason group (LEC)</th>
-              <th className={th}>Process</th>
-              <th className={th}>Line / equipment</th>
-              <th className={`${th} min-w-[16rem]`}>Problem / line situation</th>
-              <th className={`${th} text-right`}>Qty / logic</th>
-              <th className={th}>Usage</th>
-              <th className={`${th} text-right`}>Amount</th>
-              <th className={th}>Over</th>
-              <th className={th}>Leader decision</th>
+              <th className={th}>{t('leaderSession.table.col.requisition')}</th>
+              <th className={th}>{t('leaderSession.table.col.reasonGroup')}</th>
+              <th className={th}>{t('leaderSession.table.col.process')}</th>
+              <th className={th}>{t('leaderSession.table.col.line')}</th>
+              <th className={`${th} min-w-[16rem]`}>{t('leaderSession.table.col.problem')}</th>
+              <th className={`${th} text-right`}>{t('leaderSession.table.col.qty')}</th>
+              <th className={th}>{t('leaderSession.table.col.usage')}</th>
+              <th className={`${th} text-right`}>{t('leaderSession.table.col.amount')}</th>
+              <th className={th}>{t('leaderSession.table.col.over')}</th>
+              <th className={th}>{t('leaderSession.table.col.decision')}</th>
             </tr>
           </thead>
           <tbody>

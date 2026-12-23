@@ -100,7 +100,7 @@ export const LeaderSessionPanel: React.FC = () => {
   const activeReason = filters.reasonFilter.size === 1 ? [...filters.reasonFilter][0] : 'ALL';
   const hasFilter = filters.processFilter.size > 0 || filters.reasonFilter.size > 0;
   const filterLabel = [
-    filters.processFilter.size > 0 && [...filters.processFilter].map(processLabel).join(', '),
+    filters.processFilter.size > 0 && [...filters.processFilter].map((p) => processLabel(p, t)).join(', '),
     filters.reasonFilter.size > 0 && [...filters.reasonFilter].map(groupLabel).join(', '),
   ]
     .filter(Boolean)
@@ -189,9 +189,9 @@ export const LeaderSessionPanel: React.FC = () => {
     const text = agenda.map((g) => `[${g.itemCode ?? g.key}] ${g.title}\n${groupBriefing(g, demandLabel, stockOf(g))}`).join('\n\n');
     try {
       await navigator.clipboard.writeText(text);
-      notify(`Briefing of ${agenda.length} items copied`);
+      notify(t('leaderSession.leader.briefingCopied', { n: agenda.length }));
     } catch {
-      notify('The browser blocked the clipboard: download the agenda instead');
+      notify(t('leaderSession.leader.clipboardBlocked'));
     }
   };
 
@@ -199,7 +199,7 @@ export const LeaderSessionPanel: React.FC = () => {
     // Every team in the session: over its department or a process target needs the reason first.
     const missing = sessionTeams(inSession).flatMap((team) =>
       sgOf(team).missingReasons.map((k) => {
-        const what = k === TEAM_KEY ? teamName(team) : `${teamName(team)} · ${processLabel(k)}`;
+        const what = k === TEAM_KEY ? teamName(team) : `${teamName(team)} · ${processLabel(k, t)}`;
         return t('lecOverview.overSgTarget', { what, month });
       }),
     );
@@ -217,7 +217,7 @@ export const LeaderSessionPanel: React.FC = () => {
     setDecisions({});
     setExcluded(new Set());
     const { APPROVE, CHANGES, REJECT } = result.counts;
-    notify(`${sessionCode} recorded: ${APPROVE} approved, ${CHANGES} sent back for changes, ${REJECT} rejected`);
+    notify(t('leaderSession.leader.recorded', { code: sessionCode, approved: APPROVE, changes: CHANGES, rejected: REJECT }));
   };
 
   if (!queue.length) {
@@ -237,7 +237,7 @@ export const LeaderSessionPanel: React.FC = () => {
   };
 
   return (
-    <section className="space-y-3 pb-20" aria-label="Leader review session">
+    <section className="space-y-3 pb-20" aria-label={t('leaderSession.leader.session')}>
       {/* One single unified card: session header bar + either compact KPI strip or expanded executive overview. */}
       <div className="rounded-2xl bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
         <LeaderSessionHeader

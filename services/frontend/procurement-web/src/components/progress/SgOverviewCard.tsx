@@ -4,7 +4,8 @@ import { useLanguage } from '../../context/LanguageContext';
 import { TEAM_KEY, type SgOverview, type SgRow } from '../../utils/sgTarget';
 import { NO_GROUP } from '../../utils/reasonGroups';
 import { inputClass } from '../common/Drawer';
-import { groupName, processLabel, usd } from './ReasonMatrix';
+import { groupName, usd } from './ReasonMatrix';
+import { processLabel } from './leaderSessionFormat';
 
 export interface OverviewGroupStat {
   group: string;
@@ -111,14 +112,14 @@ export const SgOverviewCard: React.FC<SgOverviewCardProps> = ({
             <div
               className="absolute inset-y-0 w-0.5 bg-slate-600/80 dark:bg-slate-300/80"
               style={{ left: w(baseProj) }}
-              title={`Before: ${usd(baseProj)}`}
+              title={t('progressDetail.sg.before', { amount: usd(baseProj) })}
             />
           )}
         </div>
         <div
           className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-slate-900 dark:bg-white rounded-full"
           style={{ left: `calc(${w(row.target)} - 1px)` }}
-          title={`Target: ${usd(row.target)}`}
+          title={t('progressDetail.sg.target', { amount: usd(row.target) })}
         />
       </div>
     );
@@ -131,7 +132,7 @@ export const SgOverviewCard: React.FC<SgOverviewCardProps> = ({
           ? 'flex flex-col lg:flex-row text-xs'
           : 'flex flex-col lg:flex-row rounded-2xl bg-surface dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden text-xs'
       }
-      aria-label="SG monthly cost target"
+      aria-label={t('progressDetail.sg.title')}
     >
       {/* Left: Team Budget Summary */}
       <div className="lg:w-80 shrink-0 p-4 bg-slate-50/70 dark:bg-slate-800/30 border-b lg:border-b-0 lg:border-r border-slate-100 dark:border-slate-800 space-y-3">
@@ -215,7 +216,7 @@ export const SgOverviewCard: React.FC<SgOverviewCardProps> = ({
             </label>
             <input
               id="sg-over-team"
-              aria-label="SG over reason team"
+              aria-label={t('progressDetail.sg.overReasonTeam')}
               value={total.overReason}
               onChange={(e) => onOverReason?.(TEAM_KEY, e.target.value)}
               placeholder={t('lecOverview.meeting.missingReason')}
@@ -271,7 +272,7 @@ export const SgOverviewCard: React.FC<SgOverviewCardProps> = ({
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-blue-400 hover:text-blue-600'
                       }`}
                     >
-                      {processLabel(r.process)}
+                      {processLabel(r.process, t)}
                     </button>
 
                     <div
@@ -371,7 +372,7 @@ export const SgOverviewCard: React.FC<SgOverviewCardProps> = ({
                   {editableOverReason && (over || r.overReason) && (
                     <div className="pl-[4.25rem] max-w-md">
                       <input
-                        aria-label={`SG over reason ${r.process}`}
+                        aria-label={t('progressDetail.sg.overReasonProcess', { process: r.process })}
                         value={r.overReason}
                         onChange={(e) => onOverReason?.(r.process, e.target.value)}
                         placeholder={t('lecOverview.meeting.missingReason')}

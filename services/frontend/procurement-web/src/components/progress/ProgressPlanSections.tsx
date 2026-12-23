@@ -40,7 +40,7 @@ export const UsagePlanSection: React.FC<{ req: RequisitionItem; isOwner: boolean
     setError(err);
     if (err) return;
     setReason('');
-    notify(`Usage plan updated for ${req.code}; LEC is informed`);
+    notify(t('progressDetail.plan.updated', { code: req.code }));
   };
 
   return (
@@ -49,23 +49,23 @@ export const UsagePlanSection: React.FC<{ req: RequisitionItem; isOwner: boolean
         <CalendarClock className="w-3.5 h-3.5 text-indigo-500" /> {t('progress.usagePlanTitle', 'Usage plan (engineer)')}
       </h4>
       <div className="grid grid-cols-2 gap-2">
-        <DateField label="Start" aria="Usage start" value={usageStart} onChange={setUsageStart} disabled={!canEditPlan} />
-        <DateField label="End" aria="Usage end" value={usageEnd} min={usageStart} onChange={setUsageEnd} disabled={!canEditPlan} />
+        <DateField label={t('progressDetail.plan.start')} aria={t('progressDetail.plan.usageStart')} value={usageStart} onChange={setUsageStart} disabled={!canEditPlan} />
+        <DateField label={t('progressDetail.plan.end')} aria={t('progressDetail.plan.usageEnd')} value={usageEnd} min={usageStart} onChange={setUsageEnd} disabled={!canEditPlan} />
       </div>
       {canEditPlan ? (
         <div className="space-y-2">
           <div>
             <label className={labelClass} htmlFor="usage-reason">
-              Reason for the change *
+              {t('progressDetail.plan.reasonLabel')}
             </label>
             <input
               id="usage-reason"
-              aria-label="Reason for the usage change"
+              aria-label={t('progressDetail.plan.reasonAria')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               disabled={!changed}
               className={inputClass}
-              placeholder={changed ? 'e.g. line build moved to week 6' : 'Change a date first'}
+              placeholder={t(changed ? 'progressDetail.plan.reasonExample' : 'progressDetail.plan.changeDateFirst')}
             />
           </div>
           {inlineErrors.map((e) => (
@@ -75,12 +75,12 @@ export const UsagePlanSection: React.FC<{ req: RequisitionItem; isOwner: boolean
           ))}
           {error && <p className="text-rose-600 font-semibold">{error}</p>}
           <button type="button" onClick={save} disabled={!changed || !usageStart || !usageEnd || inlineErrors.length > 0 || !reason.trim()} className={buttonClass.primary}>
-            Update usage plan
+            {t('progressDetail.plan.update')}
           </button>
         </div>
       ) : (
         <p className="text-slate-500 dark:text-slate-400">
-          {isOwner ? 'Closed: the usage plan can no longer change.' : can.editDelivery ? 'Entered by the requestor. LEC can re-schedule right.' : 'Entered by the requesting engineer.'}
+          {t(isOwner ? 'progressDetail.plan.closed' : can.editDelivery ? 'progressDetail.plan.byRequestorLec' : 'progressDetail.plan.byRequestor')}
         </p>
       )}
       {req.changeLog?.some((c) => c.field === 'usageStart' || c.field === 'usageEnd') && (
@@ -111,13 +111,13 @@ export const DeliverySection: React.FC<{ req: RequisitionItem; isClosed: boolean
   const save = () => {
     const { changed, patch, message } = deliveryChange(form, req, currentUser.name);
     if (!changed) {
-      notify('Nothing changed');
+      notify(t('progressDetail.plan.nothingChanged'));
       return;
     }
     updateRequisition(req.id, patch);
     // Log the change in the requisition conversation so the engineer sees it.
     if (message) addFeedback(req.id, currentUser.name, 'REVIEWER', message, undefined, currentUser.employeeId);
-    notify(`Saved for ${req.code}`);
+    notify(t('progressDetail.plan.saved', { code: req.code }));
   };
 
   return (
@@ -126,19 +126,19 @@ export const DeliverySection: React.FC<{ req: RequisitionItem; isClosed: boolean
         <Truck className="w-3.5 h-3.5 text-blue-500" /> {t('progress.lecDeliveryTitle', 'LEC: re-scheduled usage & delivery')}
       </h4>
       <div className="grid grid-cols-2 gap-2">
-        <DateField label="Re-scheduled start" aria="Re-scheduled start" value={form.replanStart} onChange={(v) => set({ replanStart: v })} disabled={!canEdit} />
-        <DateField label="Re-scheduled end" aria="Re-scheduled end" value={form.replanEnd} min={form.replanStart} onChange={(v) => set({ replanEnd: v })} disabled={!canEdit} />
-        <DateField label="ETD (vendor dispatch)" aria="ETD" value={form.etd} onChange={(v) => set({ etd: v })} disabled={!canEdit} />
-        <DateField label="ETA (arrival on site)" aria="ETA" value={form.eta} min={form.etd} onChange={(v) => set({ eta: v })} disabled={!canEdit} />
+        <DateField label={t('progressDetail.plan.replanStart')} aria={t('progressDetail.plan.replanStart')} value={form.replanStart} onChange={(v) => set({ replanStart: v })} disabled={!canEdit} />
+        <DateField label={t('progressDetail.plan.replanEnd')} aria={t('progressDetail.plan.replanEnd')} value={form.replanEnd} min={form.replanStart} onChange={(v) => set({ replanEnd: v })} disabled={!canEdit} />
+        <DateField label={t('progressDetail.plan.etd')} aria="ETD" value={form.etd} onChange={(v) => set({ etd: v })} disabled={!canEdit} />
+        <DateField label={t('progressDetail.plan.eta')} aria="ETA" value={form.eta} min={form.etd} onChange={(v) => set({ eta: v })} disabled={!canEdit} />
         <div className="col-span-2">
-          <label className={labelClass}>Re-schedule note</label>
+          <label className={labelClass}>{t('progressDetail.plan.replanNote')}</label>
           <input
-            aria-label="Re-schedule note"
+            aria-label={t('progressDetail.plan.replanNote')}
             value={form.replanNote}
             onChange={(e) => set({ replanNote: e.target.value })}
             disabled={!canEdit}
             className={inputClass}
-            placeholder="Why the plan moved"
+            placeholder={t('progressDetail.plan.whyMoved')}
           />
         </div>
       </div>
@@ -149,15 +149,15 @@ export const DeliverySection: React.FC<{ req: RequisitionItem; isClosed: boolean
       ))}
       {canEdit ? (
         <button type="button" onClick={save} disabled={errors.length > 0} className={buttonClass.primary}>
-          Save and notify engineer
+          {t('progressDetail.plan.saveNotify')}
         </button>
       ) : (
-        <p className="text-slate-500 dark:text-slate-400">{isClosed ? t('progress.closedDeliveryNote', 'Closed requisition: delivery dates are locked.') : 'Maintained by LEC.'}</p>
+        <p className="text-slate-500 dark:text-slate-400">{isClosed ? t('progress.closedDeliveryNote', 'Closed requisition: delivery dates are locked.') : t('progressDetail.plan.byLec')}</p>
       )}
       {(req.replannedBy || req.deliveryUpdatedBy) && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          {req.replannedBy && `Re-scheduled by ${req.replannedBy} ${req.replannedAt?.slice(0, 10)}. `}
-          {req.deliveryUpdatedBy && `Delivery updated by ${req.deliveryUpdatedBy} ${req.deliveryUpdatedAt?.slice(0, 10)}.`}
+          {req.replannedBy && `${t('progressDetail.plan.replannedBy', { name: req.replannedBy, date: req.replannedAt?.slice(0, 10) ?? '' })} `}
+          {req.deliveryUpdatedBy && t('progressDetail.plan.deliveryBy', { name: req.deliveryUpdatedBy, date: req.deliveryUpdatedAt?.slice(0, 10) ?? '' })}
         </p>
       )}
     </section>

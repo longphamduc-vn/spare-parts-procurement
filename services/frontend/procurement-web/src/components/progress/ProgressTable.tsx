@@ -140,6 +140,7 @@ const EmsCell: React.FC<{ r: RequisitionItem; e: EmsState | undefined }> = ({ r,
 
 /** Code, item and line, as the first columns of a row. */
 const ItemCells: React.FC<{ r: RequisitionItem }> = ({ r }) => {
+  const { t } = useLanguage();
   const { customNames } = useReplenishment();
   const { demandReasons } = useProcurement();
   const itemTitle = (r.itemCode && customNames[r.itemCode]) || r.customName || r.title;
@@ -179,7 +180,7 @@ const ItemCells: React.FC<{ r: RequisitionItem }> = ({ r }) => {
           '—'
         )}
         {r.overPurchase && (
-          <div className="inline-block px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">Over</div>
+          <div className="inline-block px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">{t('leaderSession.table.col.over')}</div>
         )}
       </td>
     </>

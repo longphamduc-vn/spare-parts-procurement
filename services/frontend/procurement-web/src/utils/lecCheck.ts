@@ -11,13 +11,15 @@ export type CheckState = 'OK' | 'NOT_NEEDED' | 'NEEDED' | 'WAITING' | 'REFUSED' 
 export type Holder = 'REQUESTOR' | 'MASTER_CODE' | 'PURCHASER' | 'LEC';
 export type PriceSource = 'QUOTE' | 'REFERENCE' | 'NONE';
 
+export type MissingCheck = 'info' | 'active' | 'activeRefused' | 'price';
+
 export interface LecCheck {
   info: CheckState;
   active: CheckState;
   price: CheckState;
   ready: boolean;
-  /** What is still missing, in words. */
-  missing: string[];
+  /** What is still missing (text keys progress.check.missing.<id>). */
+  missing: MissingCheck[];
   holder: Holder;
   /** Since when the holder has it (ISO). */
   since: string;
@@ -77,10 +79,10 @@ export function lecCheck(req: RequisitionItem): LecCheck {
         : priceWaiting(q)
           ? 'WAITING'
           : 'NEEDED';
-  const missing = [
-    ...(waitingRequestor ? ['information from the requestor'] : []),
-    ...(active === 'NEEDED' || active === 'WAITING' ? ['Active Code'] : active === 'REFUSED' ? ['Active Code (refused)'] : []),
-    ...(price === 'NEEDED' || price === 'WAITING' ? ['price'] : []),
+  const missing: MissingCheck[] = [
+    ...(waitingRequestor ? (['info'] as const) : []),
+    ...(active === 'NEEDED' || active === 'WAITING' ? (['active'] as const) : active === 'REFUSED' ? (['activeRefused'] as const) : []),
+    ...(price === 'NEEDED' || price === 'WAITING' ? (['price'] as const) : []),
   ];
   // Only a requisition at the LEC check can be ready for the appraisal (later steps are past it).
   const ready = stageOf(req) === 'LEC' && !waitingRequestor && appraisalBlocker(req) === null;

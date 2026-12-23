@@ -1,16 +1,19 @@
 import React, { useMemo } from 'react';
 import { AlertTriangle, ArrowRight, Wallet } from 'lucide-react';
 import { useProcurement } from '../../context/ProcurementContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { lookupQCode } from '../../data/nexacroItems';
 import type { RequisitionItem } from '../../types/requisition';
 import { costOverview } from '../../utils/cost';
 import { isOpenForReview } from '../../utils/review';
 
-const STRATEGY_LABEL: Record<NonNullable<RequisitionItem['procurementStrategy']>, string> = {
-  PURCHASE_NEW: 'new purchase',
-  WH_TRANSFER: 'WH2 transfer',
-  WORKSHOP_REPAIR: 'workshop repair',
-  CI_SUBSTITUTE: 'substitute code',
+// costOverview names its quantity steps in English; their text keys (progress.cost.step.*):
+const STEP_KEY: Record<string, string> = {
+  Requested: 'requested',
+  'Leader approved': 'leaderApproved',
+  'Final approved': 'finalApproved',
+  Current: 'current',
+  'Rounded to MOQ': 'moq',
 };
 
 const Tile: React.FC<{ label: string; value: string; sub?: React.ReactNode; tone?: string }> = ({ label, value, sub, tone = 'text-slate-900 dark:text-slate-100' }) => (
@@ -23,6 +26,7 @@ const Tile: React.FC<{ label: string; value: string; sub?: React.ReactNode; tone
 
 /** Money of one requisition at a glance: price and its source, quantities, MOQ, savings, limit and related spend. */
 export const CostOverviewCard: React.FC<{ req: RequisitionItem }> = ({ req }) => {
+  const { t } = useLanguage();
   const { lecReviewers, requisitions } = useProcurement();
   const item = req.itemCode ? lookupQCode(req.itemCode) : null;
   const c = useMemo(() => costOverview(req, { item, reviewers: lecReviewers, requisitions }), [req, item, lecReviewers, requisitions]);
@@ -30,22 +34,22 @@ export const CostOverviewCard: React.FC<{ req: RequisitionItem }> = ({ req }) =>
   const qty = (q: number) => `${q.toLocaleString()} ${c.unit}`;
 
   return (
-    <section className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]" aria-label="Cost overview">
+    <section className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2 text-[11px]" aria-label={t('progressDetail.cost.title')}>
       <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-slate-100">
-        <Wallet className="w-3.5 h-3.5 text-indigo-600" /> Cost overview
+        <Wallet className="w-3.5 h-3.5 text-indigo-600" /> {t('progressDetail.cost.title')}
         <span className="font-normal text-slate-500 dark:text-slate-400">({c.currency})</span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         <Tile
-          label="Unit price"
-          value={c.noPrice ? 'No price' : money(c.unitPrice)}
+          label={t('progressDetail.cost.unitPrice')}
+          value={c.noPrice ? t('progressDetail.cost.noPrice') : money(c.unitPrice)}
           tone={c.noPrice ? 'text-rose-600' : undefined}
-          sub={c.priceSource === 'COST_TEAM' ? `Cost team${c.priceBy ? ` (${c.priceBy})` : ''}` : 'As registered'}
+          sub={c.priceSource === 'COST_TEAM' ? (c.priceBy ? t('progressDetail.cost.costTeamBy', { name: c.priceBy }) : t('progressDetail.cost.costTeam')) : t('progressDetail.cost.asRegistered')}
         />
-        <Tile label="Requested" value={money(c.requested.amount)} sub={qty(c.requested.quantity)} />
+        <Tile label={t('progressDetail.cost.requested')} value={money(c.requested.amount)} sub={qty(c.requested.quantity)} />
         <Tile
-          label="Approved now"
+          label={t('progressDetail.cost.approvedNow')}
           value={money(c.current.amount)}
           sub={
             c.reduction > 0 ? (
@@ -56,64 +60,77 @@ export const CostOverviewCard: React.FC<{ req: RequisitionItem }> = ({ req }) =>
           }
         />
         <Tile
-          label="To purchase"
+          label={t('progressDetail.cost.toPurchase')}
           value={money(c.netPurchase)}
           tone="text-indigo-700 dark:text-indigo-300"
-          sub={c.savings > 0 && c.strategy ? <span className="text-emerald-700 dark:text-emerald-400">after {money(c.savings)} by {STRATEGY_LABEL[c.strategy]}</span> : 'no saving chosen'}
+          sub={
+            c.savings > 0 && c.strategy ? (
+              <span className="text-emerald-700 dark:text-emerald-400">{t('progressDetail.cost.after', { amount: money(c.savings), strategy: t(`progressDetail.cost.strategy.${c.strategy}`) })}</span>
+            ) : (
+              t('progressDetail.cost.noSaving')
+            )
+          }
         />
       </div>
 
       <ul className="space-y-0.5 text-slate-600 dark:text-slate-300">
         {c.noPrice && (
           <li className="flex items-center gap-1 text-rose-600 font-semibold">
-            <AlertTriangle className="w-3 h-3" /> No usable price in EMS (Complete RFQ without a price, or $0): an RFQ is needed before the amount is final
+            <AlertTriangle className="w-3 h-3" /> {t('progressDetail.cost.noUsablePrice')}
           </li>
         )}
         {(c.registeredUnitPrice !== undefined || c.catalogPrice !== undefined) && (
           <li>
-            Price:
+            {t('progressDetail.cost.price')}
             {c.registeredUnitPrice !== undefined && (
               <>
-                {' '}registered at <b className="font-mono">{money(c.registeredUnitPrice)}</b>, now <b className="font-mono">{money(c.unitPrice)}</b>
+                {' '}
+                {t('progressDetail.cost.registeredNow', { registered: money(c.registeredUnitPrice), now: money(c.unitPrice) })}
                 <span className={c.unitPrice > c.registeredUnitPrice ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-400'}>
-                  {' '}({c.unitPrice > c.registeredUnitPrice ? '+' : '−'}
-                  {money(Math.abs(c.unitPrice - c.registeredUnitPrice) * c.current.quantity)} on this quantity)
+                  {' '}
+                  {t('progressDetail.cost.onQuantity', {
+                    sign: c.unitPrice > c.registeredUnitPrice ? '+' : '−',
+                    amount: money(Math.abs(c.unitPrice - c.registeredUnitPrice) * c.current.quantity),
+                  })}
                 </span>
               </>
             )}
-            {c.catalogPrice !== undefined && <> · EMS catalog price now <b className="font-mono">{money(c.catalogPrice)}</b></>}
+            {c.catalogPrice !== undefined && <> · {t('progressDetail.cost.catalogNow', { price: money(c.catalogPrice) })}</>}
           </li>
         )}
         {c.steps.length > 0 && (
           <li className="flex flex-wrap items-center gap-1">
-            Quantity:
+            {t('progressDetail.cost.quantity')}
             {[c.requested, ...c.steps].map((s, i) => (
               <span key={s.label} className="inline-flex items-center gap-1">
                 {i > 0 && <ArrowRight className="w-3 h-3 text-slate-400" />}
-                {s.label} <b className="font-mono">{qty(s.quantity)}</b> ({money(s.amount)})
+                {t(`progressDetail.cost.step.${STEP_KEY[s.label] ?? 'current'}`)} <b className="font-mono">{qty(s.quantity)}</b> ({money(s.amount)})
               </span>
             ))}
           </li>
         )}
         {c.moqRounded && (
           <li className="text-amber-700 dark:text-amber-300">
-            Not a multiple of MOQ {c.moq}: ordering {qty(c.moqRounded.quantity)} costs {money(c.moqRounded.amount)} (+{money(c.moqRounded.amount - c.current.amount)})
+            {t('progressDetail.cost.moq', { moq: c.moq, qty: qty(c.moqRounded.quantity), amount: money(c.moqRounded.amount), extra: money(c.moqRounded.amount - c.current.amount) })}
           </li>
         )}
         {c.limit && isOpenForReview(req.status) && (
           <li className={c.limit.exceeded ? 'text-rose-600 font-semibold' : ''}>
-            Approval limit of {c.limit.reviewer}: {money(c.limit.amount)}
-            {c.limit.exceeded ? ' – this amount is above it, an admin must give the final approval' : ' – within the limit'}
+            {t(c.limit.exceeded ? 'progressDetail.cost.limitAbove' : 'progressDetail.cost.limitWithin', { reviewer: c.limit.reviewer, amount: money(c.limit.amount) })}
           </li>
         )}
         {c.sameCode.count > 0 && (
           <li>
-            Same code: {c.sameCode.count} other open request{c.sameCode.count > 1 ? 's' : ''}, {qty(c.sameCode.quantity)}, {money(c.sameCode.amount)} · together{' '}
-            <b className="font-mono">{money(c.sameCode.amount + c.current.amount)}</b>
+            {t('progressDetail.cost.sameCode', {
+              n: c.sameCode.count,
+              qty: qty(c.sameCode.quantity),
+              amount: money(c.sameCode.amount),
+              total: money(c.sameCode.amount + c.current.amount),
+            })}
           </li>
         )}
         <li className="text-slate-500 dark:text-slate-400">
-          {req.department}: {c.team.count} other open request{c.team.count === 1 ? '' : 's'}, {money(c.team.amount)}
+          {t('progressDetail.cost.team', { team: req.department, n: c.team.count, amount: money(c.team.amount) })}
         </li>
       </ul>
     </section>

@@ -30,7 +30,7 @@ describe('lecCheck', () => {
   it('says what is missing and who holds the requisition', () => {
     expect(lecCheck(req({ status: 'FEEDBACK_PENDING' }))).toMatchObject({ ready: false, holder: 'REQUESTOR' });
     const ac = lecCheck(req({ activeCode: { status: 'REQUESTED', requestedAt: '2026-12-04T00:00:00Z' }, quote: { status: 'NEEDED' }, estimatedPrice: 0 }));
-    expect(ac).toMatchObject({ active: 'WAITING', price: 'NEEDED', ready: false, holder: 'MASTER_CODE', priceSource: 'NONE', missing: ['Active Code', 'price'] });
+    expect(ac).toMatchObject({ active: 'WAITING', price: 'NEEDED', ready: false, holder: 'MASTER_CODE', priceSource: 'NONE', missing: ['active', 'price'] });
     expect(lecCheck(req({ quote: { status: 'REQUESTED', requestedAt: '2026-12-05T00:00:00Z' } })).holder).toBe('PURCHASER');
     expect(lecCheck(req({ quote: { status: 'RECEIVED', unitPrice: 5 } }))).toMatchObject({ ready: true, priceSource: 'QUOTE' });
   });
