@@ -338,9 +338,13 @@ do_status() {
   fi
   for entry in "${SERVICES[@]}"; do
     IFS='|' read -r name port path <<< "$entry"
-    if healthy "$port" "$path"; then
+    # A busy machine answers late: ask again while the port is still held, and never call that one down.
+    if healthy "$port" "$path" || { [[ -n "$(port_pids "$port")" ]] && { healthy "$port" "$path" || healthy "$port" "$path"; }; }; then
       ok "$name (port $port)"
       if [[ "$name" == procurement-web ]]; then web_port="$port"; fi
+    elif [[ -n "$(port_pids "$port")" ]]; then
+      echo -e "  [${YELLOW}SLOW${NC}] $name (port $port): running, but gives no healthy answer"
+      failed=1
     else
       echo -e "  [${RED}DOWN${NC}] $name (port $port): see logs/$name.log"
       failed=1

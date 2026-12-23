@@ -499,10 +499,21 @@ function Write-WebAddresses([string]$Port) {
 function Invoke-Status {
     $services = @(Read-PidFile | Where-Object { $_.Log -ne "runner" })
     if ($services.Count -eq 0) { $services = @(Get-Services (Import-RunEnv)) }
-    $healthy = @(Get-Healthy $services)
+    # A busy PC answers late: ask again while the port is still held, and never call that one down.
+    $healthy = @()
+    foreach ($try in 1..3) {
+        $silent = @($services | Where-Object { $_.Log -notin $healthy })
+        if ($silent.Count -eq 0) { break }
+        $healthy += @(Get-Healthy $silent)
+        $holders = Get-PortHolders @($silent | ForEach-Object { $_.Port })
+        if (@($silent | Where-Object { $_.Log -notin $healthy -and $holders.ContainsKey($_.Port) }).Count -eq 0) { break }
+    }
     foreach ($s in $services) {
         if ($s.Log -in $healthy) {
             Write-Host "  [OK]   $($s.Log) (port $($s.Port))" -ForegroundColor Green
+        } elseif ($holders.ContainsKey($s.Port)) {
+            Write-Host "  [SLOW] $($s.Log) (port $($s.Port)): running, but gives no healthy answer" -ForegroundColor Yellow
+            $script:ExitCode = 1
         } else {
             Write-Host "  [DOWN] $($s.Log) (port $($s.Port)): see logs\$($s.Log)-err.log" -ForegroundColor Red
             $script:ExitCode = 1
