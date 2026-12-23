@@ -24,9 +24,10 @@ export const candidateKey = (itemCode: string, model: string) => `${itemCode}|${
 /** A model EMS answered for and has no code of: the ones to register. */
 export const needsRegistering = (c: SubstituteCandidate) => c.codes.length === 0 && !c.search_error;
 
-function confidence(t: Translate, answer: SubstituteAnswer): string {
+/** The AI's own level for the model; a code without a model is always low. */
+function confidence(t: Translate, answer: SubstituteAnswer, c: SubstituteCandidate): string {
   if (answer.description_only) return t('substituteAi.lowConfidence');
-  return t(answer.sourced ? 'substituteAi.sourced' : 'substituteAi.unchecked');
+  return t(`substituteAi.confidenceLevel.${c.confidence}`);
 }
 
 /** Header and rows of the Excel of models to register as new codes. */
@@ -46,7 +47,7 @@ export function substituteExcelRows(t: Translate, rows: readonly SubstituteExpor
       t(`substituteAi.kind.${c.kind}`),
       c.reason,
       answer.links.join('\n'),
-      confidence(t, answer),
+      confidence(t, answer, c),
     ]),
   ];
 }

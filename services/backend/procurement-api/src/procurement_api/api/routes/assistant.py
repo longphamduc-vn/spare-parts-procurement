@@ -108,6 +108,7 @@ class SubstituteCandidateOut(BaseModel):
     model: str
     kind: str = Field(description="successor or equivalent")
     reason: str
+    confidence: str = Field(description="How sure the LLM is: high, medium or low")
     codes: list[SubstituteCodeOut] = Field(description="EMS codes of this model; empty: not registered")
     search_error: str = Field(description="Why EMS could not be asked; empty when it answered")
 
@@ -137,6 +138,7 @@ async def assistant_substitute_models(body: SubstituteIn, request: Request, db: 
     return SubstituteOut(
         item_code=body.item_code,
         candidates=[SubstituteCandidateOut(maker=c.maker, model=c.model, kind=c.kind, reason=c.reason,
+                                           confidence=c.confidence,
                                            codes=[SubstituteCodeOut(**vars(f)) for f in c.codes],
                                            search_error=c.search_error)
                     for c in out.candidates],

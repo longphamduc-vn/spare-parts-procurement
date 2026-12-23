@@ -35,6 +35,7 @@ const CandidateRow: React.FC<CandidateProps> = ({ itemCode, candidate: c, picked
         <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{c.model}</span>
         {c.maker && <span className={muted}>· {c.maker}</span>}
         <span className={`${pill} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>{t(`substituteAi.kind.${c.kind}`)}</span>
+        <span className={`${pill} bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300`}>{t(`substituteAi.confidenceLevel.${c.confidence}`)}</span>
         {c.codes.length > 0 && <span className={`${pill} bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300`}>{t('substituteAi.inEms')}</span>}
         {needsRegistering(c) && <span className={`${pill} bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300`}>{t('substituteAi.notInEms')}</span>}
       </div>

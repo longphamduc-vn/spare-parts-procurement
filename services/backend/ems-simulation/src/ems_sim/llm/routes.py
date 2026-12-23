@@ -69,11 +69,13 @@ def substitutes(message: str) -> tuple[str, list[str]]:
     facts = {k: v.strip() for k, v in _FIELD.findall(message)}
     model = facts.get("Model", "-")
     if model in ("", "-") or "NOTFOUND" in model:
-        rows = [{"maker": "SIM", "model": "SIM-GENERIC-01", "kind": "equivalent",
+        rows = [{"maker": "SIM", "model": "SIM-GENERIC-01", "kind": "equivalent", "confidence": "low",
                  "reason": "Đoán theo mô tả (mô phỏng)"}]
         return json.dumps({"candidates": rows}, ensure_ascii=False), []
-    rows = [{"maker": "SIM", "model": f"{model}-N2", "kind": "successor", "reason": "Đời mới thay model cũ (mô phỏng)"},
-            {"maker": "SIM", "model": f"{model}-ALT", "kind": "equivalent", "reason": "Cùng kích thước lắp (mô phỏng)"}]
+    rows = [{"maker": "SIM", "model": f"{model}-N2", "kind": "successor", "confidence": "high",
+             "reason": "Đời mới thay model cũ (mô phỏng)"},
+            {"maker": "SIM", "model": f"{model}-ALT", "kind": "equivalent", "confidence": "medium",
+             "reason": "Cùng kích thước lắp (mô phỏng)"}]
     return json.dumps({"candidates": rows}, ensure_ascii=False), [f"https://example.com/substitute/{model}"]
 
 

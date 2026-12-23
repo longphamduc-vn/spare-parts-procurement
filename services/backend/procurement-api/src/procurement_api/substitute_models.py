@@ -1,8 +1,8 @@
 """Models that may replace a part, suggested by the company LLM and checked against EMS stock.
 
-The LLM is asked for successors or equivalents of the part's maker and model, as JSON. Its answer
-rests on sources only when the service returns links: without links (or without a model to look
-up) the suggestions are shown as not checked. Each suggested model is then searched in EMS stock;
+The LLM is asked for successors or equivalents of the part's maker and model, as JSON, each with
+how sure it is. The company service answers from the model's knowledge (it gives no links so far):
+an answer rests on sources only when the service returns links, else it is shown as not checked. Each suggested model is then searched in EMS stock;
 the ones EMS does not know are the models to register as new codes.
 """
 
@@ -26,6 +26,7 @@ logger = logging.getLogger("procurement_api.substitute_models")
 #: The most models one answer keeps.
 MAX_CANDIDATES = 5
 KINDS = ("successor", "equivalent")
+CONFIDENCES = ("high", "medium", "low")
 _JSON = re.compile(r"\{.*\}", re.S)
 
 
@@ -51,6 +52,8 @@ class Candidate:
     model: str
     kind: str
     reason: str
+    #: How sure the LLM says it is: high, medium or low.
+    confidence: str = "low"
     codes: list[FoundCode] = field(default_factory=list)
     #: Why EMS could not be asked for this model; empty when it answered.
     search_error: str = ""
@@ -72,14 +75,16 @@ SearchModel = Callable[[str], Awaitable[list[FoundCode]]]
 
 def prompt(p: PartFacts) -> str:
     return (
-        "Search the web for models that replace this industrial spare part: the maker's successor "
-        "of a discontinued model, or an equivalent model of the same or another maker that fits "
-        "the same machine. Do not invent model numbers; give fewer or none when unsure.\n"
+        "Suggest models that replace this industrial spare part: the maker's successor of a "
+        "discontinued model, or an equivalent model of the same or another maker for the same use. "
+        f"Give up to {MAX_CANDIDATES}, the most likely first, with how sure you are of each; use "
+        "real model numbers only.\n"
         f"Maker: {p.maker or '-'}\nModel: {p.model or '-'}\nEMS description: {p.description}\n"
         # The JSON is described in words, without braces, as the quote description asks it.
         'Reply with one JSON object only, no other text, with the key "candidates": a list of at '
         f'most {MAX_CANDIDATES} objects, each with the keys "maker", "model", "kind" ("successor" '
-        'or "equivalent") and "reason" (one short line in Vietnamese).'
+        'or "equivalent"), "confidence" ("high", "medium" or "low") and "reason" (one short line '
+        'in Vietnamese).'
     )
 
 
@@ -109,8 +114,10 @@ def parse_candidates(answer: str, original_model: str = "") -> list[Candidate]:
             continue
         seen.add(model.upper())
         kind = _text(row.get("kind"), 20).lower()
+        sure = _text(row.get("confidence"), 20).lower()
         out.append(Candidate(maker=_text(row.get("maker"), 200), model=model,
-                             kind=kind if kind in KINDS else "equivalent", reason=_text(row.get("reason"), 500)))
+                             kind=kind if kind in KINDS else "equivalent", reason=_text(row.get("reason"), 500),
+                             confidence=sure if sure in CONFIDENCES else "low"))
         if len(out) == MAX_CANDIDATES:
             break
     return out

@@ -12,7 +12,7 @@ from procurement_api.settings import LlmSettings
 CONFIG = LlmSettings(url="http://llm.test/chat", model="test-model", timeout_seconds=5)
 PART = sm.PartFacts(item_code="QC-S0001", description="Conveyor Roller ** NV-01", maker="MAKER-01", model="NV-01")
 ROWS = [
-    {"maker": "MAKER-01", "model": "NV-02", "kind": "successor", "reason": "Đời mới"},
+    {"maker": "MAKER-01", "model": "NV-02", "kind": "successor", "confidence": "High", "reason": "Đời mới"},
     {"maker": "OTHER", "model": "RX-9", "kind": "Equivalent", "reason": "Cùng kích thước"},
 ]
 
@@ -41,7 +41,9 @@ async def test_each_model_is_searched_and_the_part_itself_is_left_out() -> None:
     search = codes_of({"NV-02": ["QC-S0001", "QC-S0100"]})
     out = await sm.suggest(CONFIG, "user01", PART, search, transport=transport)
     assert out.sourced and not out.description_only and out.links == ["https://example.com/nv"]
-    assert [(c.model, c.kind) for c in out.candidates] == [("NV-02", "successor"), ("RX-9", "equivalent")]
+    assert [(c.model, c.kind, c.confidence) for c in out.candidates] == [
+        ("NV-02", "successor", "high"), ("RX-9", "equivalent", "low")]
+    assert '"confidence" ("high", "medium" or "low")' in asked[0] and "Search the web" not in asked[0]
     assert [f.item for f in out.candidates[0].codes] == ["QC-S0100"]
     assert out.candidates[1].codes == []
     assert "Model: NV-01" in asked[0] and "Maker: MAKER-01" in asked[0]

@@ -55,6 +55,8 @@ export interface SubstituteCandidate {
   model: string;
   kind: 'successor' | 'equivalent';
   reason: string;
+  /** How sure the AI says it is. */
+  confidence: 'high' | 'medium' | 'low';
   codes: SubstituteCode[];
   /** Why EMS could not be asked for this model; empty when it answered. */
   search_error: string;

@@ -9095,6 +9095,10 @@ components:
         reason:
           type: string
           title: Reason
+        confidence:
+          type: string
+          title: Confidence
+          description: 'How sure the LLM is: high, medium or low'
         codes:
           items:
             $ref: '#/components/schemas/SubstituteCodeOut'
@@ -9111,6 +9115,7 @@ components:
       - model
       - kind
       - reason
+      - confidence
       - codes
       - search_error
       title: SubstituteCandidateOut

@@ -45,8 +45,8 @@ describe('SubstituteAiDrawer', () => {
         description_only: false,
         links: ['https://example.com/nv'],
         candidates: [
-          { maker: 'MAKER-01', model: 'NV-02', kind: 'successor', reason: 'Newer', codes: [found], search_error: '' },
-          { maker: 'OTHER', model: 'RX-9', kind: 'equivalent', reason: 'Same size', codes: [], search_error: '' },
+          { maker: 'MAKER-01', model: 'NV-02', kind: 'successor', confidence: 'high', reason: 'Newer', codes: [found], search_error: '' },
+          { maker: 'OTHER', model: 'RX-9', kind: 'equivalent', confidence: 'low', reason: 'Same size', codes: [], search_error: '' },
         ],
       })
       .mockRejectedValueOnce(new ApiError(503, 'LLM_UNAVAILABLE', 'down'));
@@ -57,6 +57,7 @@ describe('SubstituteAiDrawer', () => {
     await waitFor(() => expect(screen.getByText('The assistant service cannot be reached. Try again later.')).toBeTruthy());
     expect(api.substituteModels).toHaveBeenNthCalledWith(1, 'token', parts[0], expect.any(AbortSignal));
     expect(screen.getByText('No model: suggested from the description only')).toBeTruthy();
+    expect(screen.getByText('AI sure: high')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show in results' }));
     expect(onShowCodes).toHaveBeenCalledWith(['QC-S0100']);
