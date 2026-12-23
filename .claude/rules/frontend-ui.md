@@ -123,8 +123,9 @@ Disabled actions explain why (title/tooltip), they do not just disappear.
 - Filters go in `FilterBar` (`common/FilterBar.tsx`), chips in the `ChipStrip` atop the table card,
   as on Suggestions. A control on `inputClass` takes an important width (`!w-48`): every plain `w-*`
   loses to its `w-full` in the CSS order, and the filter stretches across the page.
-- Rewriting or unifying a screen never removes a visible action (Template, Add from EMS) without
-  asking: list what would go, even when its old backend is gone (rebuild it on the new one).
+- Rewriting or unifying a screen never removes a visible action or fact (Template, Add from EMS, a
+  group's name, members' price/stock/badges) without asking: list what would go, even when its old
+  backend is gone (rebuild it on the new one); the dropped component then looked dead to an audit.
 - Small UI consistency work: agree one reference screen with the user first, then one agent and
   targeted checks (three parallel agents and a standard changed twice cost far too many tokens).
 - A new default for a stored record (cart line, draft) also fills the records already saved, when
