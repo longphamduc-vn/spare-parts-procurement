@@ -281,10 +281,10 @@ export const CartLineDetail: React.FC<Props> = ({ line, item, onChange, issues =
           <dt className="text-slate-500 dark:text-slate-400">{t('purchasePrep.info.moqLeadTime')}</dt>
           <dd className="font-mono">{item.min_order_qty || 1} {item.uom} · {leadTime !== undefined ? `${leadTime}d` : t('purchasePrep.info.leadTimeNotSet')}</dd>
           <dt className="text-slate-500 dark:text-slate-400">{t('purchasePrep.info.source')}</dt>
-          <dd className="truncate" title={rule ? describeRule(rule) : undefined}>
+          <dd className="truncate" title={rule ? describeRule(rule, t) : undefined}>
             {t(`purchasePrep.source.${line.source}`)}
             {line.ruleCode && ` · ${t('purchasePrep.info.insteadOf', { code: line.ruleCode })}`}
-            {rule && ` · ${describeRule(rule)}`}
+            {rule && ` · ${describeRule(rule, t)}`}
           </dd>
           <dt className="text-slate-500 dark:text-slate-400">{t('purchasePrep.info.openReqs')}</dt>
           <dd title={openReqs.map((r) => `${r.code} · ${r.department} · ${r.processStep ?? ''} · ${r.status}`).join(' | ')}>

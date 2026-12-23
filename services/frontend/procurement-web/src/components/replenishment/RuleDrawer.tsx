@@ -189,7 +189,7 @@ export const RuleDrawer: React.FC<RuleDrawerProps> = ({ codes: newCodes = [], ru
                   {teamName(r.team)} · {r.processStep ?? 'any process'}
                 </span>
                 <span className="text-slate-500 dark:text-slate-400">
-                  {describeRule(r)}
+                  {describeRule(r, t)}
                   {r.minStock !== undefined && ` (${t(`rules.minMode.${r.minStockMode ?? 'OWN'}`).toLowerCase()})`}
                   {r.paused && ' · paused'}
                 </span>

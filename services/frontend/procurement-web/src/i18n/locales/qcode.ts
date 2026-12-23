@@ -38,6 +38,13 @@ export const qcode = {
     itemsShown: '{{shown}} of {{total}} items',
     refreshPricesHint: 'Read the EMS detail item by item (exact PO price, vendor, PO, Stop PO reason)',
     pasteCodes: 'Q-Codes',
+    ruleText: { min: 'Min {{min}}', minTarget: 'Min {{min}}→{{target}}', every: 'Every {{days}}d' },
+    statusBadge: {
+      openReqs: 'Show open requisitions: {{list}}',
+      rules: 'Show rules: {{list}}',
+      paused: '{{rule}} (paused)',
+      group: 'Show substitute group {{name}}: {{codes}}',
+    },
     interlockBadge: {
       stop: 'Stop PO',
       disuse: 'Disuse',
@@ -185,6 +192,13 @@ export const qcode = {
     itemsShown: '{{shown}} / {{total}} mã',
     refreshPricesHint: 'Tra chi tiết EMS từng item (giá PO chính xác, vendor, PO, lý do Stop PO)',
     pasteCodes: 'Q-Code',
+    ruleText: { min: 'Tối thiểu {{min}}', minTarget: 'Tối thiểu {{min}}→{{target}}', every: 'Mỗi {{days}} ngày' },
+    statusBadge: {
+      openReqs: 'Xem yêu cầu mua đang mở: {{list}}',
+      rules: 'Xem quy tắc: {{list}}',
+      paused: '{{rule}} (tạm dừng)',
+      group: 'Xem nhóm mã thay thế {{name}}: {{codes}}',
+    },
     interlockBadge: {
       stop: 'Ngừng PO',
       disuse: 'Khoá thủ công',

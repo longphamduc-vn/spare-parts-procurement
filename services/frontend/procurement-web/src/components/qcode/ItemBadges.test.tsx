@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { translator } from '../../i18n/translate';
 import type { NexacroItemInfo } from '../../data/nexacroItems';
-import { InterlockBadges } from './ItemBadges';
+import type { ReplenishmentRule } from '../../types/replenishment';
+import type { RequisitionItem } from '../../types/requisition';
+import { InterlockBadges, StatusBadges, describeRule } from './ItemBadges';
 
 let t = translator('en');
 vi.mock('../../context/LanguageContext', () => ({ useLanguage: () => ({ t, language: 'en' }) }));
@@ -33,5 +35,26 @@ describe('InterlockBadges', () => {
     cleanup();
     render(<InterlockBadges item={item({})} />);
     expect(screen.getByText('Cleared')).toBeTruthy();
+  });
+});
+
+describe('StatusBadges and describeRule', () => {
+  const rule = { id: 'r1', itemCode: 'QC-S0001', team: 'T1', minStock: 2, targetStock: 5, periodic: { intervalDays: 30 }, paused: true } as unknown as ReplenishmentRule;
+  afterEach(() => {
+    cleanup();
+    t = translator('en');
+  });
+
+  it('describes a rule in the user language', () => {
+    expect(describeRule(rule, translator('en'))).toBe('Min 2→5 · Every 30d');
+    expect(describeRule(rule, translator('vi'))).toBe('Tối thiểu 2→5 · Mỗi 30 ngày');
+  });
+
+  it('labels the chips with translated statuses, processes and paused rules', () => {
+    t = translator('vi');
+    const req = { code: 'REQ-2026-0001', status: 'SUBMITTED' } as RequisitionItem;
+    render(<StatusBadges openReqs={[req]} rules={[rule]} onSelect={() => undefined} teamName={() => 'Nhóm 1'} />);
+    expect(screen.getByRole('button', { name: `Xem yêu cầu mua đang mở: REQ-2026-0001 (${t('status.SUBMITTED')})` })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Xem quy tắc: Nhóm 1 · Mọi công đoạn · Tối thiểu 2→5 · Mỗi 30 ngày (tạm dừng)' })).toBeTruthy();
   });
 });

@@ -6,6 +6,8 @@ import type { NexacroItemInfo } from '../../data/nexacroItems';
 import type { RequisitionItem } from '../../types/requisition';
 import type { ReplenishmentRule, SubstituteGroup } from '../../types/replenishment';
 import { activeInterlocks } from '../../utils/qcodeFilters';
+import { statusKey } from '../../utils/requisitionStatus';
+import type { Translate } from '../../i18n/translate';
 
 /** Tabs of the Q-Code detail drawer. */
 export type DetailTab = 'overview' | 'interlocks' | 'substitutes' | 'rule' | 'history' | 'statusHistory';
@@ -72,12 +74,14 @@ export const InterlockBadges: React.FC<{ item: NexacroItemInfo; max?: number; on
   );
 };
 
-export function describeRule(rule: ReplenishmentRule): string {
+export function describeRule(rule: ReplenishmentRule, t: Translate): string {
   const parts: string[] = [];
   if (rule.minStock !== undefined) {
-    parts.push(`Min ${rule.minStock}${rule.targetStock ? `→${rule.targetStock}` : ''}`);
+    parts.push(rule.targetStock
+      ? t('qcode.ruleText.minTarget', { min: rule.minStock, target: rule.targetStock })
+      : t('qcode.ruleText.min', { min: rule.minStock }));
   }
-  if (rule.periodic) parts.push(`Every ${rule.periodic.intervalDays}d`);
+  if (rule.periodic) parts.push(t('qcode.ruleText.every', { days: rule.periodic.intervalDays }));
   return parts.join(' · ');
 }
 
@@ -103,8 +107,13 @@ export const GREY_CHIP =
  * rules, substitute group); the full text is in the tooltip. Colour is left to the verdict.
  */
 export const StatusBadges: React.FC<StatusBadgesProps> = ({ openReqs, rules, group, onSelect, onGroup, groupLabel, teamName = (t) => t }) => {
+  const { t } = useLanguage();
   if (!openReqs.length && !rules.length && !group) return null;
   const chip = GREY_CHIP;
+  const ruleText = (r: ReplenishmentRule) => {
+    const text = `${teamName(r.team)} · ${r.processStep ?? t('purchasePrep.anyProcess')} · ${describeRule(r, t)}`;
+    return r.paused ? t('qcode.statusBadge.paused', { rule: text }) : text;
+  };
   const activeRules = rules.filter((r) => !r.paused);
   const open = (target: DetailTarget) => (onSelect ? () => onSelect(target) : undefined);
   return (
@@ -112,7 +121,7 @@ export const StatusBadges: React.FC<StatusBadgesProps> = ({ openReqs, rules, gro
       {openReqs.length > 0 && (
         <Clickable
           onClick={open({ tab: 'history', anchor: openReqs.length === 1 ? `req-${openReqs[0].code}` : undefined })}
-          label={`Show open requisitions: ${openReqs.map((r) => `${r.code} (${r.status})`).join(', ')}`}
+          label={t('qcode.statusBadge.openReqs', { list: openReqs.map((r) => `${r.code} (${t(statusKey(r.status))})`).join(', ') })}
         >
           <span className={chip}>
             <FileText className="w-3 h-3" />
@@ -123,7 +132,7 @@ export const StatusBadges: React.FC<StatusBadgesProps> = ({ openReqs, rules, gro
       {rules.length > 0 && (
         <Clickable
           onClick={open({ tab: 'rule', anchor: rules.length === 1 ? `rule-${rules[0].id}` : undefined })}
-          label={`Show rules: ${rules.map((r) => `${teamName(r.team)} · ${r.processStep ?? 'any'} · ${describeRule(r)}${r.paused ? ' (paused)' : ''}`).join(' | ')}`}
+          label={t('qcode.statusBadge.rules', { list: rules.map(ruleText).join(' | ') })}
         >
           <span className={`${chip} ${activeRules.length ? '' : 'opacity-60'}`}>
             <Repeat className="w-3 h-3" />
@@ -134,7 +143,7 @@ export const StatusBadges: React.FC<StatusBadgesProps> = ({ openReqs, rules, gro
       {group && (
         <Clickable
           onClick={onGroup ? () => onGroup(group) : open({ tab: 'substitutes', anchor: 'group' })}
-          label={onGroup && groupLabel ? groupLabel : `Show substitute group ${group.name}: ${group.codes.join(', ')}`}
+          label={onGroup && groupLabel ? groupLabel : t('qcode.statusBadge.group', { name: group.name, codes: group.codes.join(', ') })}
         >
           <span className={chip}>
             <ArrowLeftRight className="w-3 h-3" />

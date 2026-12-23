@@ -172,6 +172,7 @@ export const SubstitutesTab: React.FC<{ item: NexacroItemInfo; anchor: Anchor }>
 };
 
 export const RuleTab: React.FC<{ code: string; anchor: Anchor; onEditRule: (target: RuleTarget) => void }> = ({ code, anchor, onEditRule }) => {
+  const { t } = useLanguage();
   const { rulesByCode, teamName } = useReplenishment();
   const codeRules = rulesByCode.get(code) ?? [];
   return (
@@ -198,7 +199,7 @@ export const RuleTab: React.FC<{ code: string; anchor: Anchor; onEditRule: (targ
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">{r.processStep ?? 'any process'}</div>
                 </td>
                 <td className="py-1.5">
-                  {describeRule(r)}
+                  {describeRule(r, t)}
                   {r.minStock !== undefined && r.minStockMode && r.minStockMode !== 'OWN' && (
                     <span className="text-slate-500 dark:text-slate-400"> ({r.minStockMode === 'SHARED' ? 'shared' : 'pooled'})</span>
                   )}
