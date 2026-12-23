@@ -45,6 +45,7 @@ async def test_sends_the_user_message_and_model_and_reads_the_answer() -> None:
     ("response", "code"),
     [
         (httpx.Response(401), "LLM_FORBIDDEN"),
+        (httpx.Response(200, json={"operation": "login"}), "LLM_FORBIDDEN"),
         (httpx.Response(500), "LLM_ERROR"),
         (httpx.Response(200, text="<html>sign in</html>"), "LLM_BAD_ANSWER"),
         (httpx.Response(200, json={"links": []}), "LLM_BAD_ANSWER"),

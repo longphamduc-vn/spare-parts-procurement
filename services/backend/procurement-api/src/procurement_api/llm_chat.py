@@ -55,6 +55,9 @@ def _float(value: Any) -> float:
 
 def answer_from(body: Any, model: str) -> ChatAnswer:
     """The service's JSON answer; one without a text answer is an error."""
+    if isinstance(body, dict) and body.get("operation") == "login":
+        # The service answers HTTP 200 {"operation": "login"} to a request without its sign-in.
+        raise AppError("The LLM service wants a sign-in.", code="LLM_FORBIDDEN", status_code=502)
     if not isinstance(body, dict) or not isinstance(body.get("answer"), str):
         shape = sorted(body)[:20] if isinstance(body, dict) else type(body).__name__
         # ``operation`` is a control field of the service, not the answer: its value shows what it wants.
