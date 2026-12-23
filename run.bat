@@ -1,13 +1,8 @@
 @echo off
 setlocal
-title Ops Platform - Unified Runner
-
-echo ================================================================
-echo   OPS PLATFORM - UNIFIED RUNNER
-echo ================================================================
-echo Usage: run.bat [start ^| setup ^| docker] [options]
-echo.
-
+title procurement-system
+rem Same commands and options as run.ps1 (run.bat help).
+rem ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0run.ps1" %*
 set ERR=%ERRORLEVEL%
 if %ERR% NEQ 0 (

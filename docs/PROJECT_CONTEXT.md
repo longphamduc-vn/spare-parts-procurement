@@ -37,7 +37,7 @@ spare-parts-procurement/
 
 | Source | Target | Protocol | Default URL | Description |
 |---|---|---|---|---|
-| Browser / UI | `procurement-web` | HTTP | `http://<PROCUREMENT_WEB_HOST>:8443` | Procurement Portal |
+| Browser / UI | `procurement-web` | HTTP | `http://<this PC's IP>:8443` | Procurement Portal |
 | `procurement-web` (Operations, super admins) | `procurement-api` | REST / JSON | `/papi/api/v1/ops/*` | Runs, workflows, approvals, connector health, database view; procurement-api calls ops-workflow with `PROCUREMENT_API_OPSFLOW_ADMIN_KEY` (the browser holds no engine key) |
 | `procurement-api` | `ops-workflow` | REST / JSON | `http://localhost:8000/api/v1` | Runs workflows (EMS calls, PO sync, directory, mail) and the Operations area; never calls EMS directly except `common.login.login` for user login |
 | `ops-workflow` | `ems-simulation` | Nexacro XML | `http://localhost:9000` | Legacy EMS XML Session & RPC (services by logical name, paths from the endpoint map) |
@@ -70,7 +70,6 @@ spare-parts-procurement/
 | `PROCUREMENT_API_DEFAULT_ROLE` | `REQUESTOR` | `procurement-api` | Role of users nobody granted a role to |
 | `PROCUREMENT_API_SSO_SSOID_SOURCE` | empty = EMS `/ems/start` (`gv_SsoId`) | `procurement-api` | Override: `cookie:<NAME>` or `page:<URL>\|<REGEX>`; check with `POST /api/v1/auth/sso/diagnose` |
 | `PROCUREMENT_WEB_PORT` | `8443` | `procurement-web` | Procurement web port |
-| `PROCUREMENT_WEB_HOST` | empty = `localhost` | run scripts | Address users open the web with (this PC's IP); printed and opened by `run.ps1` / `run.sh` |
 | `OPSFLOW_ENV` | `development` | `ops-workflow` | Built-in dev keys only in development |
 | `OPSFLOW_API_KEY` / `OPSFLOW_ADMIN_KEY` | dev: `test_api_key` / `admin_key` | `ops-workflow` | X-API-Key authentication |
 | `OPSFLOW_DATABASE_URL` | `sqlite+aiosqlite:///opsflow.db` | `ops-workflow` | Run store + read models |
@@ -84,6 +83,7 @@ spare-parts-procurement/
 
 - **Setup and start**: `.\run.ps1` (Windows; `run.bat` by double-click) or `./run.sh`; first run sets up
   venvs, npm packages and `.env`. `setup` only sets up; `start -EnvFile .env.real` adds the real EMS/SSO.
+  `status` shows the health of each service, `stop` ends them from any window (`help`: all options).
 - **Docker**: `.\run.ps1 docker` / `./run.sh docker` (`docker compose up --build`).
 - **Sample data** (simulator only): stop the services, then `.\run.ps1 sample` (or `procurement-api seed-sample`)
   adds `services/backend/procurement-api/seed/sample/*.json` to the procurement DB: only missing rows; refused

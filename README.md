@@ -80,11 +80,14 @@ tạo virtualenv cho 3 backend và cài npm packages cho `procurement-web`.
 | Chạy 4 dịch vụ (tự cài nếu cần) | nhấp đúp `run.bat` hoặc `.\run.ps1` | `./run.sh` |
 | Chỉ cài môi trường | `.\run.ps1 setup` | `./run.sh setup` |
 | Dùng EMS / SSO thật | `.\run.ps1 start -EnvFile .env.real` | `./run.sh start --env-file .env.real` |
-| Thêm dữ liệu mẫu (simulator, dừng dịch vụ trước) | `.\run.ps1 sample` | |
+| Xem tình trạng các dịch vụ | `.\run.ps1 status` | `./run.sh status` |
+| Dừng (từ cửa sổ bất kỳ) | `.\run.ps1 stop` | `./run.sh stop` |
+| Thêm dữ liệu mẫu (simulator, dừng dịch vụ trước) | `.\run.ps1 sample` | `./run.sh sample` |
 | Docker Compose | `.\run.ps1 docker` | `./run.sh docker` |
 
-Khi chạy, script giải phóng các cổng 9000, 8000, 8100, 8443, kiểm tra health và mở trình duyệt.
-`Ctrl + C` dừng cả 4 dịch vụ.
+Khi chạy, script giải phóng các cổng 9000, 8000, 8100, 8443 (chỉ dừng tiến trình python / node; cổng do
+chương trình khác giữ thì báo tên và dừng lại), kiểm tra health; bản Windows mở luôn trình duyệt. `Ctrl + C` dừng cả 4 dịch vụ.
+Log ở `logs/`, log của lần chạy trước giữ lại thành `*.prev.log`.
 
 ---
 
@@ -92,7 +95,7 @@ Khi chạy, script giải phóng các cổng 9000, 8000, 8100, 8443, kiểm tra 
 
 | Dịch vụ | Loại | Cổng mặc định | URL Truy cập |
 |---|---|---|---|
-| **Procurement Web UI** | Frontend UI | `8443` | `http://<PROCUREMENT_WEB_HOST>:8443` (vd. [http://192.168.1.4:8443](http://192.168.1.4:8443)) |
+| **Procurement Web UI** | Frontend UI | `8443` | `http://<IP của máy>:8443` (script tự tìm IP và in ra khi chạy) |
 | **Opsflow Core Engine API** | Backend API | `8000` | [http://localhost:8000](http://localhost:8000) (Docs: `/api/v1/docs`) |
 | **Procurement API** | Backend API | `8100` | [http://localhost:8100](http://localhost:8100) (Docs: `/api/v1/docs`) |
 | **EMS Simulation Mock Server**| Backend Sim | `9000` | [http://localhost:9000](http://localhost:9000) (Health: `/health`) |
@@ -137,6 +140,6 @@ curl http://localhost:8000/ready
 curl -H 'X-API-Key: test_api_key' http://localhost:8000/api/v1/workflows
 
 # Access Web Interfaces:
-# - Procurement Web:    http://<PROCUREMENT_WEB_HOST>:8443
+# - Procurement Web:    http://<IP của máy>:8443
 # - EMS Simulator:      http://localhost:9000
 ```
