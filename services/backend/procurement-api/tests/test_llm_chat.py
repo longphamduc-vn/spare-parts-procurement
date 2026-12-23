@@ -145,3 +145,73 @@ async def test_an_unreadable_answer_logs_its_shape_not_its_text(caplog: pytest.L
         await llm_chat.chat(CONFIG, "user01", "hi", transport=transport(lambda _r: response))
     assert "['answer', 'detail', 'operation']" in caplog.text and "operation={'id': 'op-1'}" in caplog.text
     assert "secret text" not in caplog.text
+
+
+SSO_CONFIG = replace(CONFIG, sso_login_url="https://llm.test/", sso=AuthSettings())
+
+
+@pytest.fixture
+def sso_sessions(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """Each SSO login gives the cookie ``S=<n>``; the logins are recorded."""
+    from ems_auth.config import EmsAuthConfig
+
+    from procurement_api import llm_sso
+
+    opened: list[str] = []
+
+    def opener(_sso: EmsAuthConfig, url: str) -> dict[str, str]:
+        opened.append(url)
+        return {"S": str(len(opened))}
+
+    llm_sso.forget()
+    monkeypatch.setattr(llm_sso, "opener", opener)
+    yield opened
+    llm_sso.forget()
+
+
+async def test_questions_carry_the_sso_session_opened_once(sso_sessions: list[str]) -> None:
+    cookies: list[str] = []
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        cookies.append(req.headers.get("cookie", ""))
+        return httpx.Response(200, json=ANSWER)
+
+    for _ in range(2):
+        await llm_chat.chat(SSO_CONFIG, "user01", "hi", transport=transport(answer))
+    assert sso_sessions == ["https://llm.test/"] and cookies == ["S=1", "S=1"]
+
+
+async def test_a_session_the_service_refuses_is_opened_again_once(sso_sessions: list[str]) -> None:
+    def answer(req: httpx.Request) -> httpx.Response:
+        ok = req.headers.get("cookie") == "S=2"
+        return httpx.Response(200, json=ANSWER if ok else {"operation": "login"})
+
+    out = await llm_chat.chat(SSO_CONFIG, "user01", "hi", transport=transport(answer))
+    assert out.answer == "Hello" and len(sso_sessions) == 2
+
+    def never(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"operation": "login"})
+
+    with pytest.raises(AppError) as err:
+        await llm_chat.chat(SSO_CONFIG, "user01", "hi", transport=transport(never))
+    assert err.value.code == "LLM_FORBIDDEN" and len(sso_sessions) == 3
+
+
+async def test_a_failed_sso_login_has_its_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ems_auth.errors import LoginError
+
+    from procurement_api import llm_sso
+
+    def fail(*_args: object) -> dict[str, str]:
+        raise LoginError("SSO_AGENT_UNREACHABLE", "no agent", status_code=502, step="agent")
+
+    llm_sso.forget()
+    monkeypatch.setattr(llm_sso, "opener", fail)
+    with pytest.raises(AppError) as err:
+        await llm_chat.chat(SSO_CONFIG, "user01", "hi", transport=transport(lambda _r: httpx.Response(200, json=ANSWER)))
+    assert err.value.code == "LLM_SSO_FAILED"
+
+
+def test_the_sso_login_page_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PROCUREMENT_API_LLM_SSO_LOGIN_URL", " https://llm.test/ ")
+    assert _load_llm("development", AuthSettings()).sso_login_url == "https://llm.test/"

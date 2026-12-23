@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 from ems_auth import calls
 
+from procurement_api import llm_sso
 from procurement_api.errors import AppError
 from procurement_api.settings import LlmSettings
 
@@ -55,8 +56,8 @@ def _float(value: Any) -> float:
 
 def answer_from(body: Any, model: str) -> ChatAnswer:
     """The service's JSON answer; one without a text answer is an error."""
-    if isinstance(body, dict) and body.get("operation") == "login":
-        # The service answers HTTP 200 {"operation": "login"} to a request without its sign-in.
+    if llm_sso.wants_login(body):
+        # HTTP 200 {"operation": "login"}: no SSO login page is set, or the SSO session was refused.
         raise AppError("The LLM service wants a sign-in.", code="LLM_FORBIDDEN", status_code=502)
     if not isinstance(body, dict) or not isinstance(body.get("answer"), str):
         shape = sorted(body)[:20] if isinstance(body, dict) else type(body).__name__
@@ -76,11 +77,12 @@ def answer_from(body: Any, model: str) -> ChatAnswer:
     )
 
 
-async def _post(config: LlmSettings, payload: dict[str, str],
-                transport: httpx.AsyncBaseTransport | None) -> httpx.Response:
+async def _post(config: LlmSettings, payload: dict[str, str], transport: httpx.AsyncBaseTransport | None,
+                cookies: llm_sso.Cookies | None) -> httpx.Response:
     since = calls.started()
     try:
-        async with httpx.AsyncClient(timeout=config.timeout_seconds, transport=transport) as client:
+        async with httpx.AsyncClient(timeout=config.timeout_seconds, transport=transport,
+                                     cookies=cookies) as client:
             resp = await client.post(config.url, json=payload)
     except httpx.TimeoutException as exc:
         calls.record(SYSTEM, "chat", ok=False, since=since, error=type(exc).__name__)
@@ -91,6 +93,27 @@ async def _post(config: LlmSettings, payload: dict[str, str],
         raise AppError(f"The LLM service is not reachable ({type(exc).__name__}).",
                        code="LLM_UNAVAILABLE", status_code=503) from exc
     calls.record(SYSTEM, "chat", ok=resp.status_code < 400, since=since, status=resp.status_code)
+    return resp
+
+
+def _json_or_none(resp: httpx.Response) -> Any:
+    try:
+        return resp.json()
+    except ValueError:
+        return None
+
+
+async def _send(config: LlmSettings, payload: dict[str, str],
+                transport: httpx.AsyncBaseTransport | None) -> httpx.Response:
+    """One question; with an SSO login page set, sent with the session's cookies, which are opened
+    again once when the service asks for a sign-in."""
+    if config.sso is None or not config.sso_login_url:
+        return await _post(config, payload, transport, None)
+    for fresh in (False, True):
+        jar = await llm_sso.cookies(config.sso, config.sso_login_url, fresh=fresh)
+        resp = await _post(config, payload, transport, jar)
+        if not llm_sso.wants_login(_json_or_none(resp)):
+            break
     return resp
 
 
@@ -106,7 +129,7 @@ async def chat(config: LlmSettings, user_id: str, message: str, *,
     if len(text) > MAX_MESSAGE_CHARS:
         raise AppError(f"The question is longer than {MAX_MESSAGE_CHARS} characters.",
                        code="LLM_MESSAGE_TOO_LONG", status_code=422)
-    resp = await _post(config, {"user_id": user_id, "message": text, "model": config.model}, transport)
+    resp = await _send(config, {"user_id": user_id, "message": text, "model": config.model}, transport)
     if resp.status_code in (401, 403):
         raise AppError("The LLM service refused the request (it may need a sign-in or a key).",
                        code="LLM_FORBIDDEN", status_code=502)

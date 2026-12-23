@@ -96,6 +96,10 @@ class LlmSettings:
     url: str = ""
     model: str = ""
     timeout_seconds: float = 60.0
+    #: A page of the service served on GET, where the SSO login returns; empty: no SSO (simulator).
+    sso_login_url: str = ""
+    #: The SSO (host, agent) the session is opened with; None: no SSO.
+    sso: EmsAuthConfig | None = None
 
     @property
     def enabled(self) -> bool:
@@ -217,7 +221,7 @@ def _default_role() -> str:
     return default_role
 
 
-def _load_llm(env: str) -> LlmSettings:
+def _load_llm(env: str, auth: EmsAuthConfig | None = None) -> LlmSettings:
     url = (_env("PROCUREMENT_API_LLM_URL", "") or "").strip()
     if env == "production" and (urlsplit(url).hostname or "").lower() in SIMULATOR_HOSTS:
         raise ValueError("PROCUREMENT_API_LLM_URL points at ems-simulation, which is refused with "
@@ -226,6 +230,8 @@ def _load_llm(env: str) -> LlmSettings:
         url=url,
         model=(_env("PROCUREMENT_API_LLM_MODEL", "") or "").strip(),
         timeout_seconds=max(_number("PROCUREMENT_API_LLM_TIMEOUT", LlmSettings.timeout_seconds), 1.0),
+        sso_login_url=(_env("PROCUREMENT_API_LLM_SSO_LOGIN_URL", "") or "").strip(),
+        sso=auth,
     )
 
 
@@ -277,7 +283,7 @@ def load_settings() -> Settings:
         mail_domains=tuple(d.lower().lstrip("@") for d in _env_list("MAIL_ALLOWED_DOMAINS")),
         api_keys=keys,
         auth=auth,
-        llm=_load_llm(env),
+        llm=_load_llm(env, auth),
         opsflow=OpsflowSettings(
             url=(_env("PROCUREMENT_API_OPSFLOW_URL", OpsflowSettings.url)
                  or OpsflowSettings.url).rstrip("/"),
