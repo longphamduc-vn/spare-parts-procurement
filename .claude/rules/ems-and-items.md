@@ -15,6 +15,8 @@ paths:
 ## Real EMS vs simulation
 - Real and simulated EMS run the same web and API code: only `EMS_BASE_URL` and the FDM settings
   differ. `isSsoDataMode() === false` in the web is signed-out/tests, not the simulation.
+- Never report a pattern in `procurement-sim.db` as an EMS finding before reading the simulator case
+  that made it (`po_sample.py`): the issue price at 92% of the PO price and PRV codes QP004/QP013 are invented.
 - The EMS department search (`departments/ems/search`, via ops-workflow) takes up to a minute:
   never per row or on load; a list that shows department names needs a stored copy.
 - Search screens over EMS data offer only what EMS searches by (Q-Code list, category): no extra
