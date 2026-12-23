@@ -27,7 +27,9 @@ paths:
 - A migration test of a dropped table stops at its revision (`upgrade(url, "0035_contacts")`).
 - A Setup page test mocks `useProcurement` (`currentTeam`, `currentProcess`, `teamsList`): `ScopeFilter` reads it.
 - A `--full` run that fails a smoke test or the build while another session is testing: rerun that step alone
-  first: under load a passing smoke test and the build failed, and "Worker exited unexpectedly" is memory.
+  first: under load a passing smoke test and the build failed.
+- "Worker exited unexpectedly" twice is a test that never ends, not load: find the file missing from the report. A
+  `renderHook` that builds an object or `[]` inside its callback reruns the effects until memory is gone.
 - A failing test in a tree shared with other sessions: run it on a clean worktree of HEAD and of the commit before mine (`git worktree add --detach`, node_modules as a junction) to see whose it is.
 - An error that crosses screens (a rename not followed, deleted rows still shown, a lost button) gets a test in
   `src/test/flows/` with `signIn(role, answer)`; an action added or removed on purpose updates `screenActions.test.tsx`.
