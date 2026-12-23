@@ -32,3 +32,13 @@ async def test_a_quote_description_search_finds_a_model_with_a_link_and_drafts_o
     missing = search.replace("NV-01", "NOTFOUND-1")
     body = (await client.post(CHAT_PATH, json={"user_id": "u", "message": missing, "model": "m"})).json()
     assert json.loads(body["answer"])["found"] is False and body["links"] == []
+
+
+async def test_a_substitute_search_names_two_models_with_a_source_and_guesses_without_a_model(client: AsyncClient):
+    ask = "Search the web for models that replace this part\nMaker: M\nModel: NV-01\nEMS description: Roller"
+    body = (await client.post(CHAT_PATH, json={"user_id": "u", "message": ask, "model": "m"})).json()
+    models = [c["model"] for c in json.loads(body["answer"])["candidates"]]
+    assert models == ["NV-01-N2", "NV-01-ALT"] and body["links"]
+    guess = ask.replace("Model: NV-01", "Model: -")
+    body = (await client.post(CHAT_PATH, json={"user_id": "u", "message": guess, "model": "m"})).json()
+    assert len(json.loads(body["answer"])["candidates"]) == 1 and body["links"] == []

@@ -11,6 +11,8 @@ Settings for local testing (in .env):
 A message starting with ``FAIL:`` answers HTTP 500, to try the error path. A message asking for
 "one JSON object" (procurement-api's quote description) gets that JSON: a search by a model
 finds it with a source link unless the model contains ``NOTFOUND``; a draft has no link.
+A substitute search (procurement-api's substitute models) names ``<model>-N2`` (successor) and
+``<model>-ALT`` (equivalent) with a source link; a part without a model gets one unsourced guess.
 """
 
 from __future__ import annotations
@@ -59,12 +61,30 @@ def described(message: str) -> tuple[str, list[str]]:
     return json.dumps(body, ensure_ascii=False), []
 
 
+SUBSTITUTE_ASK = "models that replace"
+
+
+def substitutes(message: str) -> tuple[str, list[str]]:
+    """Two replacement models of the asked one, with a source; none known without a model."""
+    facts = {k: v.strip() for k, v in _FIELD.findall(message)}
+    model = facts.get("Model", "-")
+    if model in ("", "-") or "NOTFOUND" in model:
+        rows = [{"maker": "SIM", "model": "SIM-GENERIC-01", "kind": "equivalent",
+                 "reason": "Đoán theo mô tả (mô phỏng)"}]
+        return json.dumps({"candidates": rows}, ensure_ascii=False), []
+    rows = [{"maker": "SIM", "model": f"{model}-N2", "kind": "successor", "reason": "Đời mới thay model cũ (mô phỏng)"},
+            {"maker": "SIM", "model": f"{model}-ALT", "kind": "equivalent", "reason": "Cùng kích thước lắp (mô phỏng)"}]
+    return json.dumps({"candidates": rows}, ensure_ascii=False), [f"https://example.com/substitute/{model}"]
+
+
 @llm_router.post(CHAT_PATH)
 async def chat(body: ChatIn) -> JSONResponse:
     if body.message.startswith(FAIL_PREFIX):
         return JSONResponse({"detail": "simulated failure"}, status_code=500)
     links: list[str] = []
-    if JSON_ASK in body.message:
+    if SUBSTITUTE_ASK in body.message:
+        answer, links = substitutes(body.message)
+    elif JSON_ASK in body.message:
         answer, links = described(body.message)
     else:
         answer = f"(simulated {body.model}) You asked: {body.message.strip()}"

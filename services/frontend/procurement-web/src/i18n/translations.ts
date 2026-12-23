@@ -60,6 +60,7 @@ import { poTracking } from './locales/poTracking';
 import { ebom } from './locales/ebom';
 import { ebomParts } from './locales/ebomParts';
 import { ebomProgress } from './locales/ebomProgress';
+import { substituteAi } from './locales/substituteAi';
 
 export const translations = {
   en: {
@@ -121,6 +122,7 @@ export const translations = {
     ebom: ebom.en,
     ebomParts: ebomParts.en,
     ebomProgress: ebomProgress.en,
+    substituteAi: substituteAi.en,
   },
   vi: {
     ops: ops.vi,
@@ -181,5 +183,6 @@ export const translations = {
     ebom: ebom.vi,
     ebomParts: ebomParts.vi,
     ebomProgress: ebomProgress.vi,
+    substituteAi: substituteAi.vi,
   },
 };

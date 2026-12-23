@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { usePermissions } from '../../hooks/usePermissions';
-import { Download, Repeat, ShoppingCart, Tag } from 'lucide-react';
+import { Download, Repeat, ShoppingCart, Sparkles, Tag } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useProcurement } from '../../context/ProcurementContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -30,6 +30,9 @@ import { QCodeLookupToolbar } from '../qcode/lookup/QCodeLookupToolbar';
 import { setViewState } from '../../hooks/useViewState';
 import { CART_KIND_VIEW } from '../../utils/requisitionPurpose';
 import { QCodeResultsSection, type QCodeRowActions } from '../qcode/lookup/QCodeResultsSection';
+import { SubstituteAiDrawer } from '../qcode/substitute/SubstituteAiDrawer';
+import type { SubstitutePart } from '../qcode/substitute/substituteExcel';
+import { MAX_SUBSTITUTE_CODES } from '../qcode/substitute/useSubstituteSearch';
 
 export const QCodeLookupView: React.FC = () => {
   const { getToken } = useAuth();
@@ -56,6 +59,7 @@ export const QCodeLookupView: React.FC = () => {
   const [nameItem, setNameItem] = useState<NexacroItemInfo | null>(null);
   const [exportingImages, setExportingImages] = useState(false);
   const [stockItems, setStockItems] = useState<NexacroItemInfo[] | null>(null);
+  const [substituteParts, setSubstituteParts] = useState<SubstitutePart[] | null>(null);
 
   // SSO mode: the codes read from procurement-api / EMS, their status, and the refresh runs.
   const emsData = useQCodeEmsData(parsedCodes, (mapped) =>
@@ -105,6 +109,19 @@ export const QCodeLookupView: React.FC = () => {
     list.submit(merged);
     results.setPage(0);
     notify(t('qcode.groupAdded', { n: merged.length - parsedCodes.length }));
+  };
+
+  /** Codes the AI search found in EMS: back from a stock search to the code list, with them added. */
+  const showSubstituteCodes = (codes: string[]) => {
+    setStockItems(null);
+    addCodesToSearch(codes);
+  };
+
+  const openSubstitutes = () => {
+    const parts = displayedItems
+      .filter((i) => selected.has(i.item_code))
+      .map(({ item_code, description, maker, model }) => ({ item_code, description, maker, model }));
+    setSubstituteParts(parts);
   };
 
   const addCodesToCart = (codes: string[]) => {
@@ -257,7 +274,7 @@ export const QCodeLookupView: React.FC = () => {
                 }}
                 className={selectionButton.primary}
               >
-                <ShoppingCart className="w-3.5 h-3.5" /> Add to purchase prep
+                <ShoppingCart className="w-3.5 h-3.5" /> {t('qcode.results.addToPrep')}
               </button>
             )}
             {can.registerPurchases && (
@@ -274,13 +291,28 @@ export const QCodeLookupView: React.FC = () => {
             )}
             {can.editRules && (
               <button type="button" onClick={() => setRuleTarget({ codes: [...selected] })} className={selectionButton.secondary}>
-                <Repeat className="w-3.5 h-3.5" /> Register rule
+                <Repeat className="w-3.5 h-3.5" /> {t('qcodeDetail.rule.register')}
+              </button>
+            )}
+            {ssoMode && (
+              <button
+                type="button"
+                onClick={openSubstitutes}
+                disabled={selected.size > MAX_SUBSTITUTE_CODES}
+                title={selected.size > MAX_SUBSTITUTE_CODES ? t('substituteAi.tooMany', { max: MAX_SUBSTITUTE_CODES }) : undefined}
+                className={`${selectionButton.secondary} disabled:opacity-50`}
+              >
+                <Sparkles className="w-3.5 h-3.5" /> {t('substituteAi.open')}
               </button>
             )}
             <button type="button" onClick={() => exportCsv(displayedItems.filter((i) => selected.has(i.item_code)))} className={selectionButton.secondary}>
               <Download className="w-3.5 h-3.5" /> {t('common.export')}
             </button>
           </SelectionBar>
+        )}
+
+        {substituteParts && (
+          <SubstituteAiDrawer parts={substituteParts} onClose={() => setSubstituteParts(null)} onShowCodes={showSubstituteCodes} />
         )}
 
         {detailItem && (

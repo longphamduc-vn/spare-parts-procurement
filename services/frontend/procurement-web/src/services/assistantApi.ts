@@ -33,6 +33,43 @@ export interface QuoteDescriptionAnswer {
   links: string[];
 }
 
+/** What the assistant is told about a part to replace. */
+export interface SubstituteAsk {
+  item_code: string;
+  description: string;
+  maker?: string;
+  model?: string;
+}
+
+/** An EMS code of a suggested model. */
+export interface SubstituteCode {
+  item: string;
+  description: string;
+  maker: string;
+  model: string;
+}
+
+/** A model that may replace the part; no `codes`: EMS has no code for it yet. */
+export interface SubstituteCandidate {
+  maker: string;
+  model: string;
+  kind: 'successor' | 'equivalent';
+  reason: string;
+  codes: SubstituteCode[];
+  /** Why EMS could not be asked for this model; empty when it answered. */
+  search_error: string;
+}
+
+/** The assistant's models; `sourced` false: no sources were given, the models are not checked. */
+export interface SubstituteAnswer {
+  item_code: string;
+  candidates: SubstituteCandidate[];
+  sourced: boolean;
+  /** The part has no model: the models were suggested from its description only. */
+  description_only: boolean;
+  links: string[];
+}
+
 /** Error codes of /assistant/chat that have their own text (`assistant.error.<code>`). */
 export const ASSISTANT_ERROR_CODES = [
   'LLM_NOT_CONFIGURED',
@@ -59,4 +96,7 @@ export const assistantApi = {
   /** The Vietnamese description of a part to quote: looked up by model, else drafted. */
   quoteDescription: (token: string, ask: QuoteDescriptionAsk, signal?: AbortSignal) =>
     request<QuoteDescriptionAnswer>('/api/v1/assistant/quote-description', { method: 'POST', token, body: ask, signal }),
+  /** Models that may replace a part, each searched in EMS stock by the server. */
+  substituteModels: (token: string, ask: SubstituteAsk, signal?: AbortSignal) =>
+    request<SubstituteAnswer>('/api/v1/assistant/substitute-models', { method: 'POST', token, body: ask, signal }),
 };

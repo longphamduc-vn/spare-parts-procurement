@@ -3143,6 +3143,33 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
       - HTTPBearer: []
+  /api/v1/assistant/substitute-models:
+    post:
+      tags:
+      - Assistant
+      summary: Models that may replace a part, each searched in EMS stock
+      operationId: assistant_substitute_models_api_v1_assistant_substitute_models_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubstituteIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubstituteOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
   /api/v1/ops/health:
     get:
       tags:
@@ -9053,6 +9080,61 @@ components:
       - items
       - total
       title: StockSearchOut
+    SubstituteCandidateOut:
+      properties:
+        maker:
+          type: string
+          title: Maker
+        model:
+          type: string
+          title: Model
+        kind:
+          type: string
+          title: Kind
+          description: successor or equivalent
+        reason:
+          type: string
+          title: Reason
+        codes:
+          items:
+            $ref: '#/components/schemas/SubstituteCodeOut'
+          type: array
+          title: Codes
+          description: 'EMS codes of this model; empty: not registered'
+        search_error:
+          type: string
+          title: Search Error
+          description: Why EMS could not be asked; empty when it answered
+      type: object
+      required:
+      - maker
+      - model
+      - kind
+      - reason
+      - codes
+      - search_error
+      title: SubstituteCandidateOut
+    SubstituteCodeOut:
+      properties:
+        item:
+          type: string
+          title: Item
+        description:
+          type: string
+          title: Description
+        maker:
+          type: string
+          title: Maker
+        model:
+          type: string
+          title: Model
+      type: object
+      required:
+      - item
+      - description
+      - maker
+      - model
+      title: SubstituteCodeOut
     SubstituteGroupFullOut:
       properties:
         id:
@@ -9179,6 +9261,63 @@ components:
       - codes
       - primary
       title: SubstituteGroupOut
+    SubstituteIn:
+      properties:
+        item_code:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Item Code
+        description:
+          type: string
+          maxLength: 1000
+          title: Description
+          default: ''
+        maker:
+          type: string
+          maxLength: 200
+          title: Maker
+          default: ''
+        model:
+          type: string
+          maxLength: 200
+          title: Model
+          default: ''
+      type: object
+      required:
+      - item_code
+      title: SubstituteIn
+    SubstituteOut:
+      properties:
+        item_code:
+          type: string
+          title: Item Code
+        candidates:
+          items:
+            $ref: '#/components/schemas/SubstituteCandidateOut'
+          type: array
+          title: Candidates
+        sourced:
+          type: boolean
+          title: Sourced
+          description: 'The LLM gave sources; false: the models are not checked'
+        description_only:
+          type: boolean
+          title: Description Only
+          description: 'The part has no model: suggested from its description'
+        links:
+          items:
+            type: string
+          type: array
+          title: Links
+      type: object
+      required:
+      - item_code
+      - candidates
+      - sourced
+      - description_only
+      - links
+      title: SubstituteOut
     SyncConfigIn:
       properties:
         version:

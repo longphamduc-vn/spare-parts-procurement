@@ -3,18 +3,24 @@
 ``GET /api/v1/assistant/status``: whether the assistant is set up, and its model.
 ``POST /api/v1/assistant/chat``: one question, asked for the signed-in user (their login name).
 ``POST /api/v1/assistant/quote-description``: the Vietnamese description of a part to quote.
+``POST /api/v1/assistant/substitute-models``: models that may replace a part, each searched in EMS.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from typing import Annotated
 
-from procurement_api import llm_chat, quote_description
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from procurement_api import item_status, llm_chat, quote_description, substitute_models
 from procurement_api.api.auth import CurrentUser
+from procurement_api.db import get_session
 from procurement_api.settings import Settings
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
+Db = Annotated[AsyncSession, Depends(get_session)]
 
 
 class AssistantStatusOut(BaseModel):
@@ -80,3 +86,60 @@ async def assistant_quote_description(body: QuoteDescriptionIn, request: Request
     part = quote_description.PartFacts(**body.model_dump())
     out = await quote_description.describe(settings.llm, user.employee_number, part)
     return QuoteDescriptionOut(text=out.text, found=out.found, links=out.links)
+
+
+class SubstituteIn(BaseModel):
+    item_code: str = Field(min_length=1, max_length=50)
+    description: str = Field(default="", max_length=1000)
+    maker: str = Field(default="", max_length=200)
+    model: str = Field(default="", max_length=200)
+
+
+class SubstituteCodeOut(BaseModel):
+    item: str
+    description: str
+    maker: str
+    model: str
+
+
+class SubstituteCandidateOut(BaseModel):
+    maker: str
+    model: str
+    kind: str = Field(description="successor or equivalent")
+    reason: str
+    codes: list[SubstituteCodeOut] = Field(description="EMS codes of this model; empty: not registered")
+    search_error: str = Field(description="Why EMS could not be asked; empty when it answered")
+
+
+class SubstituteOut(BaseModel):
+    item_code: str
+    candidates: list[SubstituteCandidateOut]
+    sourced: bool = Field(description="The LLM gave sources; false: the models are not checked")
+    description_only: bool = Field(description="The part has no model: suggested from its description")
+    links: list[str]
+
+
+@router.post("/substitute-models", response_model=SubstituteOut,
+             summary="Models that may replace a part, each searched in EMS stock")
+async def assistant_substitute_models(body: SubstituteIn, request: Request, db: Db,
+                                      user: CurrentUser) -> SubstituteOut:
+    settings: Settings = request.app.state.settings
+    directory = request.app.state.directory
+
+    async def search(model: str) -> list[substitute_models.FoundCode]:
+        found = await item_status.search_stock_items(db, directory, models=[model])
+        return [substitute_models.FoundCode(item=i.item, description=i.item_desc, maker=i.maker, model=i.model)
+                for i in found.items]
+
+    part = substitute_models.PartFacts(**body.model_dump())
+    out = await substitute_models.suggest(settings.llm, user.employee_number, part, search)
+    return SubstituteOut(
+        item_code=body.item_code,
+        candidates=[SubstituteCandidateOut(maker=c.maker, model=c.model, kind=c.kind, reason=c.reason,
+                                           codes=[SubstituteCodeOut(**vars(f)) for f in c.codes],
+                                           search_error=c.search_error)
+                    for c in out.candidates],
+        sourced=out.sourced,
+        description_only=out.description_only,
+        links=out.links,
+    )
