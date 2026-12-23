@@ -169,7 +169,9 @@ def sso_sessions(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     llm_sso.forget()
 
 
-async def test_questions_carry_the_sso_session_opened_once(sso_sessions: list[str]) -> None:
+async def test_questions_carry_the_sso_session_opened_once(sso_sessions: list[str],
+                                                         caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level("INFO", logger="procurement_api.llm_sso")
     cookies: list[str] = []
 
     def answer(req: httpx.Request) -> httpx.Response:
@@ -179,6 +181,7 @@ async def test_questions_carry_the_sso_session_opened_once(sso_sessions: list[st
     for _ in range(2):
         await llm_chat.chat(SSO_CONFIG, "user01", "hi", transport=transport(answer))
     assert sso_sessions == ["https://llm.test/"] and cookies == ["S=1", "S=1"]
+    assert "cookies: ['S']" in caplog.text and "S=1" not in caplog.text
 
 
 async def test_a_session_the_service_refuses_is_opened_again_once(sso_sessions: list[str]) -> None:

@@ -9,6 +9,7 @@ its cookies with every question; a session the service no longer accepts is open
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -18,6 +19,8 @@ from ems_auth.errors import LoginError
 from ems_auth.sso import SsoClient
 
 from procurement_api.errors import AppError
+
+logger = logging.getLogger("procurement_api.llm_sso")
 
 Cookies = dict[str, str]
 #: Opens an SSO session on a page and gives its cookies (blocking: run in a thread).
@@ -42,7 +45,10 @@ async def cookies(sso: EmsAuthConfig, login_url: str, *, fresh: bool = False) ->
         if fresh or login_url not in _cookies:
             try:
                 _cookies[login_url] = await asyncio.to_thread(opener, sso, login_url)
+                # Names only, never values: they show whether the service's session cookie came back.
+                logger.info("LLM SSO session opened, cookies: %s", sorted(_cookies[login_url]))
             except LoginError as exc:
+                logger.warning("LLM SSO login failed at %s: %s %s", exc.step, exc.code, exc.detail)
                 raise AppError(f"SSO login to the LLM service failed: {exc.detail}",
                                code="LLM_SSO_FAILED", status_code=502) from exc
         return _cookies[login_url]
